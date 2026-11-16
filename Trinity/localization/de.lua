@@ -1,4 +1,7 @@
 return {misc={dictionary={
+  trinity_lobby='Lobby',trinity_preview_waiting='Warte auf Mitspieler',trinity_preview_cards='Karten',trinity_preview_selected='gewaehlt',
+  trinity_preview_hand='Hand',trinity_preview_play='Spielt aus',trinity_preview_shop='Shop',trinity_preview_blind='Blind-Auswahl',
+  trinity_preview_hide='Liveansicht ausblenden',trinity_preview_show='Liveansicht einblenden',
   trinity_classic='Classic Co-op',trinity_development='ENTWICKLUNG — echte Multiplayer-Abnahme UNGEPRUEFT',
   trinity_steam_required='Original-Balatro ueber angemeldetes Steam starten.',
   trinity_create='Private Lobby erstellen',trinity_accept='Einladung annehmen von',trinity_ready='Bereit',

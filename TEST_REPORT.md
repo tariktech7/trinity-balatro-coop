@@ -6,6 +6,29 @@ Executed 15–16 November 2026 on Windows x64. Balatro 1.0.1o-FULL, Steam build
 
 ## Executed local ledger/content checks
 
+### Teammate preview addition, 16 November 2026
+
+The current suite now reports **51 PASS** on the installed Balatro LuaJIT DLL.
+Five added checks cover concealed hand identity, bounded/malformed/nonfinite data,
+replay/round/connection-epoch handling, real-area capture including selection/drag
+and face-down/Stone-card concealment, and host-stamped routing to other members.
+Routing tests use stubbed transport; they are not real Steam sessions.
+
+An explicit `preview_suite` QA request runs the actual Steam game with a seeded
+native hand. Detached UI-only fixtures exercise two, three and four occupied seats,
+three remote panels, selected/dragged backs and face-up/face-down play-area sprites.
+The layouts passed at the original desktop size and at 1280x720.
+No fixture is added to session membership or connected as a peer. Native screenshots
+were inspected and the sidebar reduced/moved to keep the hand, consumable counter
+and deck visible at four seats. The fixture asserts that drawing previews creates
+no gameplay Card objects or extra sort IDs. Game files/assets are not packaged.
+Local evidence is retained outside the repository in the QA workspace.
+
+This does not establish real Steam preview traffic, latency or smooth motion over
+different networks, full controller/small-resolution coverage, or 2/3/4-client
+gameplay acceptance. Those remain UNVERIFIED. Miniatures currently omit edition
+and seal shaders and do not reproduce the entire scoring animation.
+
 `powershell -NoProfile -ExecutionPolicy Bypass -File tools/Test-Native.ps1`
 
 **46 PASS**, using the actual installed Balatro LuaJIT DLL. Syntax for all shipped

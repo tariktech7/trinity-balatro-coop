@@ -3,6 +3,13 @@
 - **Online UNVERIFIED:** Bisher ist nur ein echtes Steam-Konto beteiligt. Einladung,
   Join, simultane Hände, 2/3/4-Client-Runs und alle Netzwerkrandfälle sind noch nicht
   abgenommen. Code und lokale Prüfungen sind kein Beweis für funktionierendes Online.
+- **Liveansicht:** Lokale Protokoll- und native Layout-Fixtures fuer 2/3/4 Plaetze
+  vorhanden; keine echte Rechner-zu-Rechner-Abnahme. Maximal zehn Updates/Sekunde,
+  keine Video-/Pixeluebertragung. Handkarten bleiben verdeckt; Miniaturen zeigen
+  nach dem Ausspielen native Werte/Farben und Grund-Enhancements, derzeit keine
+  Editions-/Siegelshader oder vollstaendige Wertungsanimationen. Boss-verdeckte
+  Karten bleiben verdeckt. Obergrenze 128 Handkarten/5 ausgespielte Karten;
+  beliebig grosse modifizierte Haende werden nicht vollstaendig dargestellt.
 - **Wiederherstellung:** Implementiert, aber nur lokale atomare Speicherung,
   Prüfsumme, Unicode-Pfad und Backup-Fallback nativ geprüft. Nach Prozessverlust
   braucht jeder Teilnehmer einen passenden lokalen Checkpoint und das ursprüngliche

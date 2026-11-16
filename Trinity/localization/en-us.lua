@@ -1,4 +1,7 @@
 return {misc={dictionary={
+  trinity_lobby='Lobby',trinity_preview_waiting='Waiting for teammates',trinity_preview_cards='cards',trinity_preview_selected='selected',
+  trinity_preview_hand='Hand',trinity_preview_play='Playing',trinity_preview_shop='Shop',trinity_preview_blind='Blind select',
+  trinity_preview_hide='Hide live previews',trinity_preview_show='Show live previews',
   trinity_classic='Classic Co-op',trinity_development='DEVELOPMENT — real multiplayer acceptance UNVERIFIED',
   trinity_steam_required='Launch the original Balatro through logged-in Steam.',
   trinity_create='Create private lobby',trinity_accept='Accept invite from',trinity_ready='Ready',

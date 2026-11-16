@@ -1,7 +1,9 @@
 # Installation — Windows / Steam, 0.3.0-dev
 
-Auf diesem PC sind Lovely, Steamodded und Trinity bereits im echten Steam-Spiel
-installiert. Balatro über Steam starten. Die Online-Gesamtabnahme steht aus.
+Diese Anleitung setzt eine eigene Steam-Installation von Balatro voraus.
+Lovely, Steamodded und Trinity muessen auf jedem Rechner separat eingerichtet
+werden. Eine heruntergeladene Quellcodekopie installiert die Mod nicht automatisch.
+Die Online-Gesamtabnahme steht aus.
 Vor Tests `%APPDATA%/Balatro` sichern; alle Teilnehmer brauchen ihre eigene legitime
 Balatro-Kopie und ihr eigenes Steam-Konto. Balatro gibt es im Steam-Shop als App 2379780.
 

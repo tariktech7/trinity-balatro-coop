@@ -19,6 +19,7 @@ local function write(name,value)
 end
 function T.qa_update(dt)
   local q=T.qa;if not q then return end
+  if q.request.test=='preview_suite' then return T.preview_qa_update(dt) end
   q.clock=q.clock+dt
   if q.clock>90 and q.step<99 then write('failure.json',{reason='QA timeout',step=q.step});q.step=99;return end
   if q.step==0 and G.STAGE==G.STAGES.MAIN_MENU and G.MAIN_MENU_UI and G.TIMERS.REAL>3 then

@@ -19,6 +19,11 @@ angenommene Hand-/Geld-/Verbrauchskartentransfers sowie Checkpoint-Wiederherstel
 Die Zusatzinhalte kommen in Trinity vor; die anderen Koop-Modi verwenden Grundinhalte.
 Alle Karten, Wertungen, Grafik, Ton, Shops und Blinds laufen in Balatro selbst.
 
+Die neue rechte Liveansicht zeigt die Lobby-Belegung und bis zu drei Mitspieler:
+verdeckte Handkarten mit Auswahl/Bewegung, ausgespielte Karten darunter aufgedeckt.
+Im Team-Menue ausblendbar. Lokal mit Protokolltests und nativen Layout-Fixtures
+geprueft; echte Liveuebertragung zwischen Steam-Clients noch UNVERIFIED.
+
 Online-Ablauf: Private Lobby erstellen, Run-Einstellungen wählen, Steam-Freunde
 einladen, alle bereit, dann starten. Select/Skip braucht einstimmige Zustimmung;
 Next Round im eigenen echten Shop schaltet Bereit/Nicht bereit um. Die Ziele sind
@@ -43,5 +48,6 @@ Host-Ledger und Inhalte, ersetzen aber weder native Wertungstests noch Online-Te
 
 Gemeinsam entwickeln: [Projektplan](docs/PROJECT_PLAN.md),
 [aktueller Stand](docs/STATUS.md) und [Arbeitsregeln](CONTRIBUTING.md).
-Vor Beginn ein GitHub Issue uebernehmen und einen Draft-PR verknuepfen.
-Jeder Mod-Code-PR aktualisiert den Stand; CI prueft Dateien und Statuspflicht.
+Gepruefte Aenderungen duerfen direkt auf `main` gepusht werden; Branches/PRs sind
+optional. Aufgaben ueber Issues abstimmen. Jede Mod-Codeaenderung aktualisiert den
+Stand; Push-CI prueft Dateien, PR-CI zusaetzlich die Statuspflicht.

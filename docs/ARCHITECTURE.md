@@ -26,6 +26,15 @@ fingerprint and capacity gate entry. Only host state is canonical. JSON packets
 have size/rate limits; no network-provided Lua is evaluated. This is friends-trust
 code: remote scores are not independently recomputed; fingerprints are not anti-cheat.
 
+preview.lua owns ephemeral bounded spectator frames. Hand entries contain opaque
+card IDs, normalized positions and selection/drag flags, never ranks or suits.
+Only native face-up play-area cards expose identity/enhancement. Host stamps the
+owner and connection epoch, validates run/sequence/bounds and relays to members.
+Updates are capped at 10 Hz per sender and do not touch the score ledger or saves.
+preview_ui.lua uses native UIBoxes and Sprites for up to three remote views; it
+creates no gameplay Card/CardArea objects and hides stale frames after 3 seconds.
+Local UI QA fixtures are detached from session membership and are not online proof.
+
 synergy.lua records only committed categories and real nondebuffed inventory metadata.
 Chains grant bounded separate Co-op Chips, native next-hand modifiers or once-only
 resource mail. Native modifiers reserve/cancel with HAND_BEGIN. content.lua registers

@@ -6,7 +6,7 @@ function T.digest(s) return (love.data.hash('sha256',s):gsub('.',function(c) ret
 function T.fingerprint()
   local mods={G.VERSION,SMODS.version,T.version}
   for _,m in ipairs(SMODS.mod_list or {}) do if not m.disabled then mods[#mods+1]=m.id..':'..tostring(m.version) end end
-  for _,file in ipairs({'authority.lua','synergy.lua','transactions.lua','storage.lua','scaling.lua','flow.lua','messages.lua','content.lua','blinds.lua','main.lua','session.lua','gameplay.lua','ui.lua','qa.lua','localization/en-us.lua','localization/de.lua','net/steam.lua','lovely.toml','Trinity.json','DEPENDENCIES.lock'}) do
+  for _,file in ipairs({'authority.lua','synergy.lua','transactions.lua','storage.lua','scaling.lua','flow.lua','preview.lua','preview_ui.lua','messages.lua','content.lua','blinds.lua','main.lua','session.lua','gameplay.lua','ui.lua','qa.lua','localization/en-us.lua','localization/de.lua','net/steam.lua','lovely.toml','Trinity.json','DEPENDENCIES.lock'}) do
     mods[#mods+1]=assert(T.fs.read(T.mod.path..file))
   end
   table.sort(mods);return T.digest(table.concat(mods,'\n'))
@@ -37,6 +37,7 @@ function T.publish()
   end end
 end
 function T.create()
+  T.previews={};T.preview_epochs={};T.preview_serial=0;T.preview_sent_at=nil
   if not SN.available() then return T.error('Steam networking unavailable. Launch Balatro through logged-in Steam.') end
   T.me=SN.my_id();T.host=T.me;T.lobby=uid();T.run_id=nil;T.authority=nil;T.view=nil;T.members={};T.votes={};T.choice=nil;T.shop_go=nil
   T.members[T.me]={name=SN.my_name() or 'Host',ready=true,connected=true,seen=now()}
@@ -48,6 +49,7 @@ function T.join(host,token)
   if T.in_run then return T.error('Leave the current run before joining another lobby.') end
   if not (type(host)=='string' and host:match('^%d+$') and #host==17 and type(token)=='string' and token:match('^%x+$') and #token==32) then return T.error('Invalid or expired Steam invite') end
   T.me=SN.my_id();if host==T.me then return end
+  T.previews={};T.preview_epochs={};T.preview_serial=0;T.preview_sent_at=nil
   T.host=host;T.lobby=token;T.members={};T.joining=true;T.last_join=-10;T.status=T.message('Joining Steam host...');SN.accept(host)
 end
 function T.leave()
@@ -60,6 +62,8 @@ function T.leave()
   T.waiting_offer=nil;T.waiting_transfer=nil;T.granted=nil;T.local_scoring=false
   T.restored=nil;T.pending_run=nil;T.recovering=false;T.save_deferred=false;T.last_croupier=nil
   T.boss_pending=nil;T.boss_granted=nil;T.boss_queue=nil;T.rendered_plan=nil
+  T.previews={};T.preview_epochs={};T.preview_serial=0;T.preview_sent_at=nil
+  if T.preview_ui_remove then T.preview_ui_remove() end
   if T.profile_before then G.PROFILES=T.profile_before;T.profile_before=nil end
   if T.discovery_before then
     for key,v in pairs(T.discovery_before) do
@@ -168,12 +172,33 @@ function T.handle(from,m)
       end
     end
     T.members[from]=T.members[from] or {name=SN.friend_name(from),ready=false}
-    T.members[from].seen=now();T.members[from].connected=true;T.publish();return
+    T.members[from].seen=now();T.members[from].connected=true
+    -- A rejoining process starts its ephemeral sequence at one again.
+    if T.previews then T.previews[from]=nil end
+    T.preview_epochs=T.preview_epochs or {};T.preview_epochs[from]=(T.preview_epochs[from] or 0)+1
+    T.publish();return
   end
   if from~=T.host and not T.members[from] then return end
   if T.members[from] then T.members[from].seen=now();T.members[from].connected=true end
   if kind=='heartbeat' then
     if T.is_host() and type(d.echo)=='number' and d.echo<=now() and now()-d.echo<10 then T.members[from].ping=math.floor((now()-d.echo)*1000) end
+    return
+  end
+  if kind=='preview' then
+    if not T.run_id or m.run~=T.run_id or not T.in_run then return end
+    T.previews=T.previews or {}
+    if T.is_host() then
+      if not T.members[from] or not T.members[from].connected then return end
+      local previous=T.previews[from]
+      if previous and now()-previous.at<T.preview.interval*.8 then return end
+      local frame=T.preview.clean(d.frame);if not frame then return end
+      frame.epoch=T.preview_epochs and T.preview_epochs[from] or 0
+      if T.preview.accept(T.previews,from,frame,now()) then
+        for id in pairs(T.members) do if id~=T.me and id~=from then T.send(id,'preview',{owner=from,frame=T.previews[from].frame}) end end
+      end
+    elseif from==T.host and type(d.owner)=='string' and d.owner~=T.me and T.members[d.owner] then
+      T.preview.accept(T.previews,d.owner,d.frame,now())
+    end
     return
   end
   if kind=='leave' and T.is_host() then
@@ -224,6 +249,14 @@ function T.session_update()
   end
   for _,p in ipairs(SN.receive()) do
     local ok,err=pcall(T.handle,p.from,p.msg);if not ok then T.error('Rejected session packet: '..tostring(err)) end
+  end
+  if T.active() and not T.recovering and t-(T.preview_sent_at or -10)>=T.preview.interval then
+    T.preview_sent_at=t;T.preview_serial=(T.preview_serial or 0)+1
+    local frame=T.preview.capture(G,T.preview_serial)
+    if frame then
+      if T.is_host() then T.broadcast('preview',{owner=T.me,frame=frame})
+      else T.send(T.host,'preview',{frame=frame}) end
+    end
   end
   if T.joining and t-(T.last_join or -10)>2 then
     T.last_join=t;T.send(T.host,'join',{fingerprint=T.fingerprint(),checkpoint=T.restored and T.restored.view})

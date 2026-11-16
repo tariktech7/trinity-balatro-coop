@@ -15,6 +15,7 @@ observed evidence; they do not sign off an unexecuted release gate.
 | Six genuine SMODS Boss Blinds | six native hand cases and Taxman cost check | fixture PASS; full runs OPEN |
 | Every vanilla Boss | 28 actual first-hand cases, scope table | partial fixture PASS; multiplayer OPEN |
 | Setup, modes and rules/solo-test UI | actual native menu/solo callback | local UI PASS; full modes OPEN |
+| Teammate cards, selection/drag and lobby occupancy | 5 protocol/privacy tests; detached native 2/3/4-seat UI fixtures | local PASS; real network UNVERIFIED |
 | Money/hand/card consent, Negative edition | conservation/role/replay fixtures | unit PASS; real transfers UNVERIFIED |
 | Shared Boss/tag plan and serialized reroll | four state-machine unit cases | unit PASS; network/native reroll OPEN |
 | Atomic checkpoint, checksum, Unicode, backup | actual local save/fault-injection | local PASS |

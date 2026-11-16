@@ -26,8 +26,11 @@ No proactive subagents are requested by this file.
 
 The user now explicitly authorized a private GitHub repository and upload of reviewed
 mod source, project plan and status. This supersedes the earlier no-publication rule
-for that scope only. Follow CONTRIBUTING.md: claim an issue before coding, use a
-branch/PR, and update docs/STATUS.md with code changes. Run the repository hygiene
+for that scope only. Latest explicit user instruction (2026-11-16): reviewed changes
+may be committed and pushed directly to main; a branch/PR or owner approval is not
+required. Follow CONTRIBUTING.md, coordinate overlapping work through existing issues,
+and update docs/STATUS.md with code changes. Respect branch protection, check the
+remote head before pushing and never force-push. Run the repository hygiene
 guard before upload; never commit local/, dist/, game files, saves or credentials.
 
 Latest explicit user instruction: online acceptance comes LAST. Continue implementing

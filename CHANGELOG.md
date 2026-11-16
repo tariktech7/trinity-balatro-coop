@@ -2,6 +2,13 @@
 
 ## 0.3.0-dev — 16 November 2026
 
+- Added native teammate previews for up to three other players: live occupancy,
+  concealed hand selection/drag/reordering and revealed played cards. Host-relayed
+  bounded 10-Hz frames, stale/replay/rejoin handling, hide/show in Team actions.
+- Expanded local tests to 51; verified detached native 2/3/4-seat layouts including
+  1280x720. Real Steam preview exchange remains unverified. Audited the project plan,
+  documented missing extras and enabled the user-requested direct-main workflow.
+- Fixed missing project-plan/contribution documents in the native source package.
 - Implemented all 16 capped Chains, 24 native co-op Jokers and six native Boss Blinds.
 - Added native setup controls, Classic/Trinity/Hardcore/Endless/4-Ante Quick rules,
   explicit party/per-Ante scaling, team HUD/records and Chain glossary.

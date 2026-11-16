@@ -46,7 +46,8 @@ function T.menu()
       nodes[#nodes+1]=btn(fn,T.loc('accept')..' '..invitation.name,G.C.GREEN)
     end
   else
-    nodes[#nodes+1]=row({text(#T.ids()..'/4 / v'..T.version..' / '..T.fingerprint():sub(1,12),.28,G.C.UI.TEXT_LIGHT)})
+    local connected=T.preview.count(T.members)
+    nodes[#nodes+1]=row({text(T.loc('lobby')..' '..connected..'/4 / v'..T.version..' / '..T.fingerprint():sub(1,12),.28,G.C.UI.TEXT_LIGHT)})
     for _,id in ipairs(T.ids()) do
       local m=T.members[id]
       nodes[#nodes+1]=row({text(m.name..(id==T.host and ' [Host]' or '')..' — '..(m.connected and (m.ready and T.loc('ready') or T.loc('not_ready')) or T.loc('recovering')),0.35)})
@@ -127,6 +128,7 @@ function T.team_menu(new_transfer)
   local ids=T.ids();local others={};for _,id in ipairs(ids) do if id~=T.me then others[#others+1]=id end end
   if not T.recipient or not T.members[T.recipient] or T.recipient==T.me then T.recipient=others[1] end
   local nodes={row({text(T.loc('team_actions'),.5)})}
+  nodes[#nodes+1]=btn('trinity_preview_toggle',T.loc(T.preview_hidden and 'preview_show' or 'preview_hide'))
   if new_transfer then
   nodes[#nodes+1]=btn('trinity_target',T.loc('recipient')..': '..tostring(T.recipient and T.members[T.recipient].name or '-'))
   nodes[#nodes+1]=btn('trinity_amount','$'..tostring(T.gift_amount or 1))
@@ -164,6 +166,7 @@ function T.team_menu(new_transfer)
   G.FUNCS.overlay_menu({definition=create_UIBox_generic_options({back_func=new_transfer and 'trinity_team' or 'exit_overlay_menu',contents=nodes})})
 end
 G.FUNCS.trinity_team=function() T.team_menu() end
+G.FUNCS.trinity_preview_toggle=function() T.preview_hidden=not T.preview_hidden;T.team_menu() end
 G.FUNCS.trinity_new_transfer=function() T.team_menu(true) end
 G.FUNCS.trinity_next_offer=function() T.offer_page=(T.offer_page or 0)+1;T.team_menu() end
 G.FUNCS.trinity_target=function()
@@ -235,7 +238,8 @@ function T.ui_update()
   end
   if G.TIMERS.REAL-(T.hud_at or -10)<0.5 then return end
   T.hud_at=G.TIMERS.REAL;hud_remove()
-  local rows={row({text('TRINITY '..T.loc('team_chips')..': '..number_format(T.view and T.view.total or 0)..' / '..number_format(T.view and T.view.target or 0),0.28,G.C.CHIPS)})}
+  local connected=T.preview.count(T.members)
+  local rows={row({text('TRINITY '..connected..'/4 / '..T.loc('team_chips')..': '..number_format(T.view and T.view.total or 0)..' / '..number_format(T.view and T.view.target or 0),0.28,G.C.CHIPS)})}
   for _,id in ipairs(T.ids()) do
     local m=T.members[id];local p=T.view and T.view.players[id]
     local status=not m.connected and T.loc('recovering') or p and ((p.hands or 0)..' '..T.loc('hands')..' / '..(p.discards or 0)..' D / '..number_format(p.total or 0)..' + '..number_format(p.bonus or 0)..(p.category and ' / '..localize(p.category,'poker_hands') or '')) or '...'
@@ -251,5 +255,5 @@ end
 local update=Game.update
 function Game:update(dt)
   update(self,dt)
-  T.session_update();T.gameplay_update();T.ui_update();T.qa_update(dt)
+  T.session_update();T.gameplay_update();T.ui_update();T.preview_ui_update(T.qa and T.qa.fixture);T.qa_update(dt)
 end

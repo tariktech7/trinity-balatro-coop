@@ -12,6 +12,14 @@ normalen Profilfortschritt. Normales Solo läuft weiter über Spielen.
 
 ## Gemeinsame Regeln
 
+Die Lobby zeigt die Anzahl verbundener Spieler (bis vier). Rechts erscheint eine
+kompakte Liveansicht fuer bis zu drei Mitspieler: verdeckte Handkarten, aktuelle
+Auswahl und Kartenbewegung; ausgespielte Karten erscheinen darunter aufgedeckt,
+sobald sie im nativen Spiel sichtbar sind. Handwerte werden vorher nicht gesendet.
+Bei Verbindungsverlust oder veralteten Daten verschwindet die Kartenansicht.
+Unter Team-Aktionen kann die Seitenleiste aus-/eingeblendet werden. Im normalen
+Solo und Solo-Contenttest erscheinen keine erfundenen Mitspieler.
+
 Jeder hat sein echtes eigenes Deck, Joker, Geld, Discards und Shop. Jeder besitzt
 zunächst seine normalen nativen Hände; eine angenommene Handgabe verschiebt genau
 eine ungenutzte Ladung. Schnellere Spieler können keine fremden Hände verbrauchen.
