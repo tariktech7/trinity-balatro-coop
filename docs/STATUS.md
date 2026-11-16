@@ -9,6 +9,16 @@ Balatro 1.0.1o-FULL (Steam 17459173), Lovely 0.10.0, Steamodded 26.1104.0~dev-c,
 Quellcommit 6916f1e5. Das ursprüngliche Balatro.exe wurde nicht verändert.
 
 Implementiert:
+- neue nachvollziehbare Skalierung: 2/3/4 Sitze x2,1/x3,3/x4,6; native
+  Einsatz-/Ante-Kurven und Boss-/Deckfaktoren bleiben wirksam, Auswahlziel und
+  tatsaechliches Blind-Ziel verwenden dieselbe einmal skalierte Basis;
+- alle 15 Originaldecks/acht Einsatzfarben nativ; deckbezogener Koop-Aufstieg,
+  Solo-Unlocks als verfuegbare Grundlage, getrennte atomare Fortschrittsdatei pro
+  Konto/Profil, Sieg-/Entdeckungsbedingungen und Seed-/Quick-Ausschluss;
+  dauerhafte Abschlussquittung verhindert Verlust des Abschlusses bei Shop-Races;
+- vier native waehlbare Anime-Skins (Herz Dragon Ball, Pik One Piece, Karo Naruto,
+  Kreuz Blue Lock), zwoelf neue generierte Hofkarten, 1x/2x und Kontrastpaletten.
+  Zahlenkarten/Asse bleiben original, keine automatisch ersetzte Skin-Auswahl;
 - native Hauptmenü-Ergänzung, private Steam-Sitzung, Fingerprint, 2–4 Sitze,
   Einladung/Join, Bereitschaft, Deck/Einsatz/Seed, fünf Regelmodi, RTT-Anzeige;
 - aufgeraeumter Host-/Join-Einstieg mit zugeordneten Untermenues, kopierbarer
@@ -39,7 +49,7 @@ Implementiert:
   vier Sekunden Ergebnisanzeige und fokussierte Einzelansicht. Native Handflaeche
   wird fuer den Platz angepasst und beim Schliessen wiederhergestellt.
 
-Ausgeführt: 68 Syntax/Ledger/Inhalt-/Vorschau-/Gruppenabgabe-/Lobbytests; tatsächliche native Wertungsfälle für
+Ausgeführt: 76 Syntax/Ledger/Inhalt-/Vorschau-/Gruppenabgabe-/Lobby-/Fortschrittstests; tatsächliche native Wertungsfälle für
 24 Joker, sechs neue und 28 originale Boss Blinds, zehn zusätzliche Joker-Fälle;
 originaler Solo-Speicherdispatcher in isoliertem Profil; Prüfsummen-/Backup-Test mit
 Unicode-Dateiname und Schutztest gegen Solo-Save-Löschung beim Moduswechsel.
@@ -60,6 +70,11 @@ zweiter Steam-Client beigetreten; Code-Join bleibt fuer Online-Abnahme offen.
 Folgeboni verwenden jetzt drei freigegebene Handgruppen als Ablaufzeit; zwei
 Regressionstests verhindern vorzeitigen Relay-Station-Verfall bei vier Spielern.
 Versions-/Fingerprint-Anzeige aus der Lobby entfernt; interne Pruefung bleibt aktiv.
+Neue native Setup-Fixtures: 22 Starts (acht Einsatzfarben auf Rot plus 14 weitere
+Originaldecks), kumulative Modifier, persoenliche Budgets, Plasma und Abandoned;
+104 native Kartenatlas-Pruefungen (52 x zwei Paletten), Fortschrittsdatei mit
+Backup und Kontobindung. Deutsche native Menues/Skins bei 1280x720 geprueft.
+Das sind lokale Setup-/Grafikfixtures, keine gespielten Kampagnen oder Online-Siege.
 
 Noch zwingend: echte Einladungsrunde mit zwei Clients; drei Spieler über acht Antes;
 vier Spieler über mehrere Blinds; Gleichzeitigkeit, Transfers, Shop/Skip/Payout,

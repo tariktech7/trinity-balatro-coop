@@ -19,6 +19,7 @@ local function write(name,value)
 end
 function T.qa_update(dt)
   local q=T.qa;if not q then return end
+  if q.request.test=='run_suite' then return T.run_qa_update(dt) end
   if q.request.test=='preview_suite' then return T.preview_qa_update(dt) end
   if q.request.test=='menu_suite' then return T.menu_qa_update(dt) end
   q.clock=q.clock+dt
@@ -300,5 +301,108 @@ function T.menu_qa_update(dt)
     T.fs.write(q.request.output..'/menu-suite.json',json.encode({host_join_only=true,root_buttons=2,join_input=true,short_code_length=6,steam_directory_lookup=q.code_checked,
       session_callback_registered=true,joker_descriptions=24,real_lobby_members=1,multiplayer_verified=false,
       width=love.graphics.getWidth(),height=love.graphics.getHeight(),language=G.SETTINGS.language}))
+  end
+end
+
+-- Native setup/skin fixtures, not a multiplayer session or a played campaign.
+function T.run_qa_update(dt)
+  local q=T.qa;q.clock=q.clock+dt
+  if q.clock>90 and q.step<99 then error('Run QA timeout at '..q.step) end
+  local function capture(name)
+    love.graphics.captureScreenshot(function(data)T.fs.write(q.request.output..'/'..name..'.png',data:encode('png'):getString())end)
+  end
+  local function launch()
+    local c=q.cases[q.case]
+    G.GAME.viewed_back=Back(G.P_CENTERS[c.deck]);G.FUNCS.start_run(nil,{stake=c.stake,seed='TRINITYQA'})
+    q.step=5;q.clock=0
+  end
+  if q.step==0 and G.STAGE==G.STAGES.MAIN_MENU and G.MAIN_MENU_UI and G.TIMERS.REAL>3 then
+    if q.request.language and not q.language_changed and G.SETTINGS.language~=q.request.language then
+      q.language_changed=true;G.FUNCS.change_lang({config={ref_table=G.LANGUAGES[q.request.language]}});q.clock=0;return
+    end
+    if q.language_changed and q.clock<4 then return end
+    if q.request.width and not q.sized then q.sized=true;assert(love.window.setMode(q.request.width,q.request.height,{resizable=true}));q.clock=0;return end
+    T.create();T.coop_progress()
+    -- Detached QA-only progress in TrinityQA; never awards an actual account win.
+    T.progress=T.progression.new();T.progression.record(T.progress,{mode='classic',deck='b_red',stake=7},'qa-ui-only')
+    T.settings={mode='classic',deck='b_red',stake=8,seed=''};T.settings_menu();q.step=1;q.clock=0
+  elseif q.step==1 and q.clock>1 then capture('run-settings');q.step=11;q.clock=0
+  elseif q.step==11 and q.clock>.2 then G.FUNCS.trinity_run_details();q.step=2;q.clock=0
+  elseif q.step==2 and q.clock>1 then capture('run-rules-gold');q.step=21;q.clock=0
+  elseif q.step==21 and q.clock>.2 then
+    for i=1,8 do G.FUNCS.trinity_info_stake() end
+    local checks=0
+    for row,d in ipairs(T.anime_skins) do
+      G.SETTINGS.CUSTOM_DECK.Collabs[d.suit]='trinity_'..d.key
+      for _,pal in ipairs({'lc','hc'}) do
+        G.SETTINGS.colour_palettes[d.suit]=pal
+        for _,front in pairs(G.P_CARDS) do if front.suit==d.suit then
+          local atlas,pos=get_front_spriteinfo(front)
+          if front.value=='Jack' or front.value=='Queen' or front.value=='King' then
+            local x=({Jack=0,Queen=1,King=2})[front.value]
+            assert(atlas==G.ASSET_ATLAS[pal=='lc' and 'trinity_anime_faces' or 'trinity_anime_faces_hc'] and pos.x==x and pos.y==row-1,'anime face atlas mismatch')
+          else assert(atlas==G.ASSET_ATLAS['cards_'..(pal=='hc' and 2 or 1)],'numeric/Ace card changed') end
+          checks=checks+1
+        end end
+      end
+      G.SETTINGS.colour_palettes[d.suit]='lc'
+    end
+    assert(checks==104,'all 52 cards in both palettes required');q.skin_checks=checks
+    G.FUNCS.overlay_menu({definition=create_UIBox_generic_options({back_func='trinity_settings',contents={{n=G.UIT.R,config={align='cm'},nodes={G.UIDEF.custom_deck_tab('Hearts')}}}})})
+    q.step=3;q.clock=0
+  elseif q.step==3 and q.clock>1 then capture('anime-native-hearts');q.step=31;q.clock=0
+  elseif q.step==31 and q.clock>.2 then
+    G.FUNCS.overlay_menu({definition=create_UIBox_generic_options({back_func='trinity_settings',contents={{n=G.UIT.R,config={align='cm'},nodes={G.UIDEF.custom_deck_tab('Spades')}}}})})
+    q.step=4;q.clock=0
+  elseif q.step==4 and q.clock>1 then capture('anime-native-spades');q.step=41;q.clock=0
+  elseif q.step==41 and q.clock>.2 then
+    T.leave();G.FUNCS.exit_overlay_menu();q.cases={}
+    if q.request.ui_only then write('run-ui-suite.json',{skin_front_checks=q.skin_checks,menus=true,fixture_only=true});q.step=99;return end
+    for i=1,8 do q.cases[#q.cases+1]={deck='b_red',stake=i} end
+    for _,c in ipairs(G.P_CENTER_POOLS.Back) do if not c.mod and c.key~='b_red' then q.cases[#q.cases+1]={deck=c.key,stake=1} end end
+    assert(#q.cases==22,'15 vanilla decks and eight stakes expected');q.case=1;q.results={};launch()
+  elseif q.step==5 and G.STATE==G.STATES.BLIND_SELECT and G.blind_select and not G.CONTROLLER.locked then
+    local c=q.cases[q.case];local m=G.GAME.modifiers
+    assert(G.GAME.selected_back.effect.center.key==c.deck and G.GAME.stake==c.stake,'native setup mismatch')
+    assert((m.no_blind_reward and m.no_blind_reward.Small or false)==(c.stake>=2),'Red Stake reward')
+    assert((m.scaling or 1)==(c.stake>=6 and 3 or c.stake>=3 and 2 or 1),'Green/Purple native curve')
+    assert((m.enable_eternals_in_shop or false)==(c.stake>=4),'Black eternal')
+    assert((m.enable_perishables_in_shop or false)==(c.stake>=7),'Orange perishable')
+    assert((m.enable_rentals_in_shop or false)==(c.stake>=8),'Gold rental')
+    local discards=3+(c.deck=='b_red' and 1 or 0)-(c.stake>=5 and 1 or 0)
+    assert(G.GAME.starting_params.discards==discards,'native deck/Blue discard budget')
+    local native={}
+    for _,ante in ipairs({1,2,4,8,10}) do
+      local base=get_blind_amount(ante);assert(base>0)
+      native[tostring(ante)]=base
+      for n=2,4 do
+        local factor=T.scaling.factor(n,ante,'classic')
+        assert(math.abs(factor/n-(1+.05*(n-1)))<1e-10)
+      end
+    end
+    q.current={deck=c.deck,stake=c.stake,native_amounts=native,scaling=m.scaling,discards=discards,
+      cards=#G.playing_cards,ante_scaling=G.GAME.starting_params.ante_scaling}
+    G.FUNCS.select_blind({UIBox=G.blind_select_opts.small,config={ref_table=G.P_BLINDS[G.GAME.round_resets.blind_choices.Small]}})
+    q.step=6;q.clock=0
+  elseif q.step==6 and G.STATE==G.STATES.SELECTING_HAND and #G.hand.cards>0 and not G.CONTROLLER.locked then
+    local c=q.current
+    assert(G.GAME.blind.chips==get_blind_amount(1)*G.GAME.blind.mult*G.GAME.starting_params.ante_scaling,'native target mismatch')
+    if c.deck=='b_plasma' then assert(c.ante_scaling==2,'Plasma multiplier') end
+    if c.deck=='b_black' then assert(G.GAME.round_resets.hands==3,'Black Deck hands') end
+    if c.deck=='b_blue' then assert(G.GAME.round_resets.hands==5,'Blue Deck hands') end
+    if c.deck=='b_abandoned' then assert(#G.playing_cards==40,'Abandoned Deck composition') end
+    c.native_target=G.GAME.blind.chips;q.results[#q.results+1]=c
+    write('native-run-cases.json',q.results)
+    if q.case<#q.cases then q.case=q.case+1;launch()
+    else
+      local path=q.request.output..'/progress-check.jkr';local rec={kind='coop_progress_v1',owner='qa-isolated'}
+      T.storage.write(path,{marker=1},rec);T.storage.write(path,{marker=2},rec)
+      T.fs.write(path,'damaged')
+      local saved,note=T.storage.load(path,rec);assert(saved and saved.marker==1 and note)
+      assert(not T.storage.load(path,{kind=rec.kind,owner='other'}),'progress account isolation')
+      write('run-suite.json',{native_run_cases=#q.results,skin_front_checks=q.skin_checks,progress_backup=true,progress_identity=true,
+        fixture_only=true,multiplayer_verified=false,solo_profiles_isolated=true})
+      q.step=99;G.FUNCS.go_to_menu()
+    end
   end
 end

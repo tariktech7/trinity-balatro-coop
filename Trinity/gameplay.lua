@@ -8,6 +8,12 @@ local function safe()
     and not G.CONTROLLER.locked
 end
 local refs={}
+refs.blind_amount=get_blind_amount
+function get_blind_amount(ante,...)
+  local amount=refs.blind_amount(ante,...)
+  if T.active() then return math.floor(amount*T.scaling.factor(count(),ante,T.options and T.options.mode)) end
+  return amount
+end
 refs.shuffle=CardArea.shuffle
 function CardArea:shuffle(seed)
   if T.active() and self==G.deck then seed=(seed or 'shuffle')..'_trinity_'..T.me end
@@ -22,8 +28,7 @@ refs.set_blind=Blind.set_blind
 function Blind:set_blind(blind,reset,silent)
   refs.set_blind(self,blind,reset,silent)
   if T.active() and blind and not reset and not T.loading_resume and type(self.chips)=='number' and self.chips>0 then
-    local scaling=T.scaling.factor(count(),G.GAME.round_resets.ante,T.options and T.options.mode)
-    self.chips=math.floor(self.chips*scaling);self.chip_text=number_format(self.chips)
+    -- get_blind_amount scales both the native selection preview and actual Blind.
     T.native_target=self.chips;T.entered_round=nil;T.ended_round=nil;T.pending_action=nil;T.local_scoring=false
     if T.is_host() then T.A.open(T.authority,round(),self.chips,G.GAME.round_resets.ante,blind.key);T.choice=nil;T.publish() end
   end
@@ -97,10 +102,11 @@ refs.end_round=end_round
 function end_round(...)
   if T.active() then
     if T.ended_round==round() then return end
-    if not T.view or T.view.round~=round() or (T.view.phase~='BLIND_COMPLETE' and T.view.phase~='DEFEAT') or T.pending_action then
+    if not T.view or T.view.round~=round() or (T.view.phase~='BLIND_COMPLETE' and T.view.phase~='DEFEAT' and T.view.cleared_round~=round()) or T.pending_action then
       if G.GAME.blind.in_blind and not T.pending_action then T.request('exhaust',{run=T.run_id,round=round()}) end
       return
     end
+    if T.record_coop_win then T.record_coop_win() end
     T.ended_round=round();G.GAME.chips=T.view.total
   end
   return refs.end_round(...)
@@ -238,6 +244,7 @@ function Game:start_run(args)
   if T.active() and T.options and T.options.mode=='endless' then G.GAME.win_notified=true end
 end
 function T.gameplay_update()
+  if T.flush_coop_progress then T.flush_coop_progress() end
   if T.pending_run then
     local d=T.pending_run;T.pending_run=nil
     if G.STAGE==G.STAGES.RUN then T.error('Finish or leave the Solo run before starting Co-op');return end
@@ -337,7 +344,7 @@ function T.gameplay_update()
     if safe() then
       G.GAME.chips=s.total
       if T.save_deferred then T.save_deferred=false;save_run() end
-      if (s.phase=='BLIND_COMPLETE' or s.phase=='DEFEAT') and T.connected() then
+      if (s.phase=='BLIND_COMPLETE' or s.phase=='DEFEAT' or s.cleared_round==round()) and T.connected() then
         G.STATE=G.STATES.NEW_ROUND;G.STATE_COMPLETE=false
       end
     end

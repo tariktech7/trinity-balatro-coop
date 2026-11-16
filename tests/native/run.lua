@@ -12,7 +12,7 @@ local function score(s,id,action,n,hands)
   return A.score(s,id,{run=s.run,round=s.round,action=action,score=n,hands=hands or 3,fingerprint=string.rep('a',64),category='Pair'})
 end
 test('all mod Lua files parse under actual Balatro LuaJIT',function()
-  for _,f in ipairs({'main.lua','authority.lua','synergy.lua','transactions.lua','storage.lua','scaling.lua','flow.lua','preview.lua','preview_ui.lua','lobby_code.lua','joker_text.lua','messages.lua','content.lua','blinds.lua','session.lua','gameplay.lua','ui.lua','qa.lua','net/steam.lua','localization/en-us.lua','localization/de.lua'}) do assert(loadfile('Trinity/'..f)) end
+  for _,f in ipairs({'main.lua','authority.lua','synergy.lua','transactions.lua','storage.lua','scaling.lua','progression.lua','run_progress.lua','flow.lua','preview.lua','preview_ui.lua','lobby_code.lua','joker_text.lua','messages.lua','content.lua','blinds.lua','skins.lua','session.lua','gameplay.lua','ui.lua','qa.lua','net/steam.lua','localization/en-us.lua','localization/de.lua'}) do assert(loadfile('Trinity/'..f)) end
 end)
 test('2/3/4 personal native hand allowances and shared scores',function()
   for n=2,4 do local s,ids=setup(n)
@@ -70,4 +70,5 @@ assert(loadfile('tests/native/flow.lua'))()(test)
 assert(loadfile('tests/native/preview.lua'))()(test)
 assert(loadfile('tests/native/volley.lua'))()(test)
 assert(loadfile('tests/native/lobby.lua'))()(test)
+assert(loadfile('tests/native/progression.lua'))()(test)
 print('ALL OK: '..count..' native-mod syntax/ledger/content tests. Not Steam or in-game scoring tests.')

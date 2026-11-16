@@ -6,7 +6,7 @@ function T.digest(s) return (love.data.hash('sha256',s):gsub('.',function(c) ret
 function T.fingerprint()
   local mods={G.VERSION,SMODS.version,T.version}
   for _,m in ipairs(SMODS.mod_list or {}) do if not m.disabled then mods[#mods+1]=m.id..':'..tostring(m.version) end end
-  for _,file in ipairs({'authority.lua','synergy.lua','transactions.lua','storage.lua','scaling.lua','flow.lua','preview.lua','preview_ui.lua','lobby_code.lua','joker_text.lua','messages.lua','content.lua','blinds.lua','main.lua','session.lua','gameplay.lua','ui.lua','qa.lua','localization/en-us.lua','localization/de.lua','net/steam.lua','lovely.toml','Trinity.json','DEPENDENCIES.lock'}) do
+  for _,file in ipairs({'authority.lua','synergy.lua','transactions.lua','storage.lua','scaling.lua','progression.lua','run_progress.lua','flow.lua','preview.lua','preview_ui.lua','lobby_code.lua','joker_text.lua','messages.lua','content.lua','blinds.lua','skins.lua','main.lua','session.lua','gameplay.lua','ui.lua','qa.lua','localization/en-us.lua','localization/de.lua','net/steam.lua','lovely.toml','Trinity.json','DEPENDENCIES.lock'}) do
     mods[#mods+1]=assert(T.fs.read(T.mod.path..file))
   end
   table.sort(mods);return T.digest(table.concat(mods,'\n'))
@@ -120,6 +120,7 @@ function T.start()
   local ids=T.ids();if not T.is_host() or #ids<2 or #ids>4 then return T.error('Need 2–4 connected players') end
   for _,m in pairs(T.members) do if not m.ready or not m.connected then return T.error('All players must be ready and connected') end end
   if not T.resuming then
+    if T.validate_run_settings then local ok,err=T.validate_run_settings(T.settings);if not ok then return T.error(err) end end
     T.votes={};T.choice=nil;T.shop_go=nil
     T.run_id=uid();T.options=copy_table(T.settings or {mode='classic',deck='b_red',stake=1})
     T.authority=T.A.new(T.run_id,ids,T.options)

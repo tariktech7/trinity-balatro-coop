@@ -2,6 +2,15 @@
 
 ## 0.3.0-dev — 16 November 2026
 
+- Added native vanilla deck/stake progression for co-op, durable separate account/
+  profile unlocks, deck win/discovery unlocks, seeded/Quick exclusion and replay safety.
+- Replaced party targets with x2.1/x3.3/x4.6, one shared native preview/Blind basis;
+  native stake/Ante/Boss/Plasma effects remain intact. Human balance testing pending.
+- Added four optional anime DeckSkins and 12 newly generated pixel court cards,
+  normal/high-contrast 1x/2x atlases; numbered cards and Aces retain native fallback.
+- Kept clear receipts across shop readiness so delayed clients can finish/win.
+- Local suite: 76 PASS; actual native setup: 22 cases; card atlas checks: 104.
+
 - Reorganized Co-op into Host/Join with scoped submenus. Added copy/paste direct
   six-character Steam-directory lobby codes and bounded nonfriend session requests;
   no second-client code join has been verified. Rewrote all 24 bilingual Joker

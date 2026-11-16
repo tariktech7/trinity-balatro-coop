@@ -13,31 +13,36 @@ local function replace(from,to)
     assert(ffi.C.MoveFileExW(wide(from),wide(to),9)~=0,'atomic checkpoint replacement failed')
   else assert(os.rename(from,to)) end
 end
-local function read_one(path)
+local function read_one(path,record)
   local text=assert(T.fs.read(path));assert(#text<32*1024*1024,'checkpoint size limit')
   local e=STR_UNPACK(text)
   assert(e and e.schema==2 and type(e.payload)=='string' and T.digest(e.payload)==e.checksum,'invalid checkpoint/checksum')
   local data=STR_UNPACK(e.payload)
-  assert(data and data.version==T.version and data.fingerprint==T.fingerprint(),'incompatible mod or checkpoint version')
+  if record then
+    assert(data and data.kind==record.kind and data.owner==record.owner,'incompatible progress record')
+  else
+    assert(data and data.version==T.version and data.fingerprint==T.fingerprint(),'incompatible mod or checkpoint version')
+  end
   return data
 end
 function P.path() return love.filesystem.getSaveDirectory()..'/Trinity/checkpoint.jkr' end
-function P.load(path)
+function P.load(path,record)
   path=path or P.path();local errors={}
   for _,p in ipairs({path,path..'.bak'}) do
-    local ok,v=pcall(read_one,p);if ok then return v,p~=path and 'Recovered previous checkpoint' or nil end
+    local ok,v=pcall(read_one,p,record);if ok then return v,p~=path and 'Recovered previous checkpoint' or nil end
     errors[#errors+1]=tostring(v)
   end
   return nil,table.concat(errors,'; ')
 end
-function P.write(path,data)
-  data.version=T.version;data.fingerprint=T.fingerprint()
+function P.write(path,data,record)
+  if record then data.kind=record.kind;data.owner=record.owner
+  else data.version=T.version;data.fingerprint=T.fingerprint() end
   local payload=STR_PACK(data)
   local envelope=STR_PACK({schema=2,payload=payload,checksum=T.digest(payload)})
   assert(#envelope<32*1024*1024,'checkpoint size limit')
-  local previous=pcall(read_one,path)
+  local previous=pcall(read_one,path,record)
   if previous then assert(T.fs.write(path..'.bak.tmp',assert(T.fs.read(path))));replace(path..'.bak.tmp',path..'.bak') end
-  assert(T.fs.write(path..'.tmp',envelope));assert(read_one(path..'.tmp'))
+  assert(T.fs.write(path..'.tmp',envelope));assert(read_one(path..'.tmp',record))
   replace(path..'.tmp',path);return true
 end
 function T.restore_checkpoint(previous)

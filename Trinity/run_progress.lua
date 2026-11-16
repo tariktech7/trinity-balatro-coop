@@ -1,0 +1,63 @@
+local T=TRINITY
+local P=T.progression
+local function profile() return (T.profile_before or G.PROFILES)[G.SETTINGS.profile] end
+local function location()
+  local owner=tostring(T.STEAMNET.my_id())..':'..tostring(G.SETTINGS.profile)
+  local dir=love.filesystem.getSaveDirectory()..(T.qa and '/TrinityQA' or '/Trinity')
+  assert(T.fs.createDirectory(dir))
+  return dir..'/progress-'..T.digest(owner):sub(1,24)..'.jkr',{kind='coop_progress_v1',owner=owner}
+end
+function T.coop_progress()
+  local path,record=location()
+  if T.progress_path~=path then
+    T.progress_path=path;T.progress_record=record;T.progress_error=nil
+    local data,err=T.storage.load(path,record)
+    if data and P.valid(data) then T.progress=data
+    elseif T.fs.getInfo(path) or T.fs.getInfo(path..'.bak') then
+      T.progress=P.new();T.progress_error=err or 'Invalid co-op progress';T.error(T.progress_error)
+    else T.progress=P.new() end
+  end
+  return T.progress,profile()
+end
+local function persist()
+  if T.progress_error then return T.error(T.progress_error) end
+  T.progress_dirty=true
+  local ok,err=pcall(T.storage.write,T.progress_path,T.progress,T.progress_record)
+  if not ok then T.error('Co-op progress could not be saved: '..tostring(err)) end
+  if ok then T.progress_dirty=nil end
+  return ok
+end
+function T.flush_coop_progress()
+  local now=G.TIMERS.REAL
+  if T.progress_dirty and now-(T.progress_retry or -10)>5 then T.progress_retry=now;persist() end
+end
+function T.coop_stake_limit(deck)
+  local p,n=T.coop_progress();return P.limit(p,deck,n)
+end
+function T.coop_decks()
+  local p,n=T.coop_progress();local decks={}
+  for _,c in ipairs(G.P_CENTER_POOLS.Back) do if P.deck_available(p,c,n,G.P_CENTERS) then decks[#decks+1]=c end end
+  table.sort(decks,function(a,b)return a.order<b.order end)
+  return decks
+end
+function T.validate_run_settings(o)
+  if not o or not G.P_CENTERS[o.deck] or not P.deck_available(T.coop_progress(),G.P_CENTERS[o.deck],profile(),G.P_CENTERS) then return nil,'Deck is not unlocked' end
+  if type(o.stake)~='number' or o.stake%1~=0 or o.stake<1 or o.stake>T.coop_stake_limit(o.deck) then return nil,'Stake is not unlocked for this deck' end
+  if not ({classic=true,trinity=true,hardcore=true,endless=true,quick=true})[o.mode] then return nil,'Invalid co-op mode' end
+  return true
+end
+function T.record_coop_win()
+  local v=T.view
+  if not T.active() or T.solo_content or not v or v.phase=='DEFEAT' or (v.phase~='BLIND_COMPLETE' and v.cleared_round~=v.round) or v.round~=G.GAME.round
+    or G.GAME.blind_on_deck~='Boss' or G.GAME.round_resets.ante<8 or (v.ante or 0)<8 then return end
+  local p=T.coop_progress()
+  if P.record(p,T.options,T.run_id) then persist() end
+end
+local discover=discover_card
+function discover_card(card,...)
+  if T.active() and P.rated(T.options) and card and card.key and not card.mod and not card.wip then
+    local p=T.coop_progress()
+    if not p.discoveries[card.key] then p.discoveries[card.key]=true;persist() end
+  end
+  return discover(card,...)
+end

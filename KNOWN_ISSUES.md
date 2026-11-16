@@ -39,9 +39,17 @@
 - **Solo-Contenttest:** Keine künstlichen Teammitglieder. Teamabhängige Joker und
   Chains benötigen echte Mitspieler. Der gewählte Joker und Boss sind nativ testbar,
   nicht automatisch ihre gesamte Koop-Wirkung. Testläufe sind ungewertet/isoliert.
-- **Balance:** 2,8/4,8/7,0 und Hardcore zusätzlich 1,25 sind Ausgangswerte. Noch keine
+- **Balance:** 2,1/3,3/4,6 und Hardcore zusätzlich 1,25 sind Ausgangswerte. Noch keine
   echte Drei-Spieler-Kampagne oder menschliche Balance-Stichprobe. Quick Run nutzt
   legales Red-/gewähltes Deck, normalen Start und Sieg nach Ante 4, kein eigenes Spiel.
+- **Einsatz-Aufstieg:** Separate Koop-Leiter pro Konto/Profil, Solo-Unlocks als
+  verfuegbare Grundlage, acht Farben und native Deckbedingungen implementiert.
+  Zufallsruns zaehlen trotz intern gemeinsamem Seed; eigene Seeds/Quick/Tests nicht.
+  Lokale Sieg-/Replay-/Shop-Race-Fixtures bestanden. Noch kein echtes Team durch
+  Ante 8 mit gemeinsamem Sieg und anschliessendem Neustart gespielt.
+- **Anime-Skins:** Zwoelf generierte Hofkarten, normale/kontrastreiche 1x/2x-Atlanten.
+  Native Zuordnung fuer alle 52 Karten in beiden Paletten geprueft. Keine neuen
+  Logos auf Zahlenkarten/Assen. Nicht auf anderen Grafikmods oder Konsolen getestet.
 - **Sprache/UI:** Hauptmenüs, Karten, Blinds und öffentliche Meldungen Deutsch/Englisch; rohe
   Fehlerdetails und Steam-/Dateisystemdiagnosen können Englisch bleiben. Noch keine vollständige
   Controller-, kleine-Auflösung- oder Sonderzeichen-Abnahme. Avatare nicht ergänzt.

@@ -27,6 +27,9 @@ observed evidence; they do not sign off an unexecuted release gate.
 | Three-client eight-Ante run / four-client multi-Blind | not executed | UNVERIFIED |
 | Disconnection/rejoin/host-loss/soak and NAT | not executed | UNVERIFIED |
 | Balance, controller, broad Solo/mod regression | no full human campaigns | OPEN |
+| Vanilla deck/stake setup and scaling hook | 22 actual native starts, 76 local tests including one-time preview/Blind composition | fixture PASS; human/team campaigns OPEN |
+| Co-op stake/deck progression | local eligibility, per-deck ladder, replay/shop race, native atomic record/owner/backup checks | local PASS; real shared victory/restart OPEN |
+| Anime DeckSkins, numbers/Aces unchanged | 104 native atlas checks, four new generated skins, inspected native menus at 720p | local PASS; other graphics mods OPEN |
 | Native source/license-only installable ZIP | packaging allowlist; reproducible hash check | package validation |
 | Gates 1–6 fully complete / stable release | not achieved | NOT RELEASED AS STABLE |
 

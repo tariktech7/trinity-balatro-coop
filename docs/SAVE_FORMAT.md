@@ -1,5 +1,13 @@
 # Native checkpoints — schema 2
 
+Co-op progression is a separate stable record, described in RUNS_AND_SKINS.md:
+`Trinity/progress-<owner-hash>.jkr`, kind `coop_progress_v1`, model schema 1.
+Its owner combines transport identity and native profile. It uses the same checksum,
+atomic-write and backup envelope but deliberately does not require a source
+fingerprint, so future source updates retain unlocks. No checkpoint compatibility
+checks have been relaxed. Invalid existing progress is preserved and reported;
+failed writes remain dirty and retry. QA uses only TrinityQA records.
+
 Balatro's original save_run serializer supplies the complete native table: game,
 card areas/cards, Joker ability/edition state, hand levels, RNG, wallet, shops,
 current hands/discards, native state and save version. Trinity intercepts its

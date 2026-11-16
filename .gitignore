@@ -32,6 +32,10 @@
 **/*.tmp
 **/*.bak
 **/*.png
+!Trinity/assets/1x/anime_faces.png
+!Trinity/assets/1x/anime_faces_hc.png
+!Trinity/assets/2x/anime_faces.png
+!Trinity/assets/2x/anime_faces_hc.png
 **/*.ogg
 **/*.wav
 **/node_modules/

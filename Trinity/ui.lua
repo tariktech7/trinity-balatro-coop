@@ -160,24 +160,75 @@ G.FUNCS.trinity_joker_help=function()
   G.FUNCS.overlay_menu({definition=create_UIBox_generic_options({back_func='trinity_content_menu',contents=nodes})})
 end
 function T.settings_menu()
+  if not T.is_host() or T.in_run then return end
   local s=T.settings
+  local limit=T.coop_stake_limit(s.deck)
+  s.stake=math.max(1,math.min(s.stake or 1,limit))
+  local p=T.coop_progress();local best=T.progression.highest(p,s.deck)
   local nodes={row({text(T.loc('run_settings'),.5)}),
     btn('trinity_mode',T.loc('mode')..': '..T.loc('mode_'..s.mode)),
     btn('trinity_deck',T.loc('deck')..': '..localize{type='name_text',set='Back',key=s.deck}),btn('trinity_stake',T.loc('stake')..': '..stake_name(s.stake)),
-    row({create_text_input({w=4,max_length=8,prompt_text='Seed',ref_table=s,ref_value='seed'})})}
+    row({text(T.loc('coop_best')..': '..(best>0 and stake_name(best) or '-'),.3)}),
+    row({text(T.loc('available_stakes')..': '..stake_name(limit),.3)}),
+    btn('trinity_run_details',T.loc('run_details')),
+    row({create_text_input({w=4,max_length=8,prompt_text='Seed',ref_table=s,ref_value='seed'})}),
+    row({text(T.loc('seed_unranked'),.27,G.C.ORANGE)})}
   G.FUNCS.overlay_menu({definition=create_UIBox_generic_options({back_func='trinity_menu',contents=nodes})})
 end
 G.FUNCS.trinity_settings=function() T.settings_menu() end
 G.FUNCS.trinity_mode=function()
+  if not T.is_host() or T.in_run then return end
   local modes={'classic','trinity','hardcore','endless','quick'};local i=1
   for k,v in ipairs(modes) do if v==T.settings.mode then i=k%#modes+1;break end end
   T.settings.mode=modes[i];T.publish();T.settings_menu()
 end
-G.FUNCS.trinity_stake=function() T.settings.stake=T.settings.stake%8+1;T.publish();T.settings_menu() end
+G.FUNCS.trinity_stake=function()
+  if not T.is_host() or T.in_run then return end
+  T.settings.stake=T.settings.stake%T.coop_stake_limit(T.settings.deck)+1;T.publish();T.settings_menu()
+end
 G.FUNCS.trinity_deck=function()
-  local decks={};for _,b in ipairs(G.P_CENTER_POOLS.Back) do if not b.mod and b.unlocked then decks[#decks+1]=b.key end end
-  table.sort(decks);local i=1;for k,v in ipairs(decks) do if v==T.settings.deck then i=k%#decks+1;break end end
-  T.settings.deck=decks[i] or 'b_red';T.publish();T.settings_menu()
+  if not T.is_host() or T.in_run then return end
+  local decks=T.coop_decks();local i=1;for k,v in ipairs(decks) do if v.key==T.settings.deck then i=k%#decks+1;break end end
+  T.settings.deck=decks[i] and decks[i].key or 'b_red'
+  T.settings.stake=math.min(T.settings.stake,T.coop_stake_limit(T.settings.deck));T.publish();T.settings_menu()
+end
+G.FUNCS.trinity_run_details=function()
+  local function row(nodes) return {n=G.UIT.R,config={align='cm',padding=.015},nodes=nodes} end
+  local s=T.settings
+  local nodes={row({text(localize{type='name_text',set='Back',key=s.deck},.45)}),
+    btn('trinity_deck_details',T.loc('deck_details'))}
+  -- One original description at a time keeps Gold readable at 1280x720.
+  local shown=math.min(T.info_stake or s.stake,s.stake)
+  for i=shown,shown do
+    local c=G.P_CENTER_POOLS.Stake[i];local desc={};local v=c.loc_vars and c:loc_vars({}) or {}
+    nodes[#nodes+1]=row({text(stake_name(i),.3,get_stake_col(i))})
+    localize{type='descriptions',key=v.key or c.key,set=v.set or c.set,nodes=desc,vars=v.vars or {},scale=.75}
+    local rows={};for _,line in ipairs(desc) do rows[#rows+1]=row(line) end
+    nodes[#nodes+1]={n=G.UIT.R,config={align='cm',colour=G.C.WHITE,r=.1,padding=.08},nodes=rows}
+  end
+  if s.stake>1 then
+    nodes[#nodes+1]=btn('trinity_info_stake',T.loc('stake_rule_next'))
+    nodes[#nodes+1]=row({text(T.loc('stake_cumulative')..' (1-'..s.stake..')',.26)})
+  end
+  nodes[#nodes+1]=btn('trinity_progress_help',T.loc('progress_title'))
+  nodes[#nodes+1]=row({text(T.loc('balance_help'),.27)})
+  nodes[#nodes+1]=row({text('2: x2.1   /   3: x3.3   /   4: x4.6'..(s.mode=='hardcore' and '   /   Hardcore x1.25' or ''),.32)})
+  G.FUNCS.overlay_menu({definition=create_UIBox_generic_options({back_func='trinity_settings',contents=nodes})})
+end
+G.FUNCS.trinity_deck_details=function()
+  local center=copy_table(G.P_CENTERS[T.settings.deck]);center.unlocked=true
+  local ui=Back(center):generate_UI(center,.8,.6);ui.n=G.UIT.C
+  G.FUNCS.overlay_menu({definition=create_UIBox_generic_options({back_func='trinity_run_details',contents={
+    row({text(localize{type='name_text',set='Back',key=center.key},.45)}),row({ui})}})})
+end
+G.FUNCS.trinity_progress_help=function()
+  local nodes={row({text(T.loc('progress_title'),.45)})}
+  for _,line in ipairs(lines(T.loc('progress_help'),62)) do nodes[#nodes+1]=row({text(line,.32)}) end
+  nodes[#nodes+1]=row({text(T.loc('seed_unranked'),.3,G.C.ORANGE)})
+  G.FUNCS.overlay_menu({definition=create_UIBox_generic_options({back_func='trinity_run_details',contents=nodes})})
+end
+G.FUNCS.trinity_info_stake=function()
+  T.info_stake=(T.info_stake or T.settings.stake)%T.settings.stake+1;G.FUNCS.trinity_run_details()
 end
 function T.offer(kind)
   if not T.active() or not T.connected() or G.CONTROLLER.locked or T.pending_action or T.resource_pending() or not T.recipient then return end

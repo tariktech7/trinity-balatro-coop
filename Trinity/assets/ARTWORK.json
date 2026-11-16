@@ -1,0 +1,24 @@
+{
+  "layout": "12 mirrored court cards, 71x95 cells, three columns and four rows; 2x is nearest-neighbour",
+  "files": [
+    {
+      "path": "assets/1x/anime_faces_hc.png",
+      "sha256": "290C82034CE4C2DFD0F9F002CE44C477605AAEBC11B0616D20843EDAB34D33E6"
+    },
+    {
+      "path": "assets/1x/anime_faces.png",
+      "sha256": "580A6133F1E91568AA255E1A92A1A275C594BE663144AD868FAE74ED60D7946C"
+    },
+    {
+      "path": "assets/2x/anime_faces_hc.png",
+      "sha256": "C7D343F0FC1CC38752EC62B6C137B00CB912518F9409442880111E000BDCFD65"
+    },
+    {
+      "path": "assets/2x/anime_faces.png",
+      "sha256": "9D1625C176037C561EB5D715C591DF1B9C7CB78294267D7E30C25DE66C289A70"
+    }
+  ],
+  "schema": 1,
+  "characters": "Dragon Ball, One Piece, Naruto and Blue Lock characters remain associated with their respective creators. Unofficial fan skin.",
+  "origin": "New AI-generated fan art, 2026-11-16; no game texture pixels redistributed"
+}

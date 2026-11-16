@@ -10,6 +10,8 @@ Online-Abnahme kommt zuletzt. Details/Evidenz: STATUS.md und ../TEST_REPORT.md.
 | Transfers / Shops / Boss-Auswahl | vorhanden | Ledger-/UI-Fixtures | Client-Rennen und echte Inventare |
 | Checkpoints / Recovery | vorhanden | lokale Speicherung/Backup geprueft | koordinierter Restore, Hostverlust |
 | Modi / UI / Balance | vorhanden | lokale UI geprueft | volle Runs, Controller, kleine Aufloesung |
+| Vanilla-Decks / Einsaetze / Aufstieg | 15 Decks, acht Farben, separate Koop-Leiter, x2,1/x3,3/x4,6 | 22 native Setup-Fixtures, Fortschritt/Hooks lokal geprueft | echte Ante-8-Siege und menschliche Balance |
+| Anime-Skins | 12 generierte Hofkarten fuer vier Farben, 1x/2x und Kontrast | 104 native Kartenatlas-Pruefungen; native Skin-Menues | Spielbarkeit mit anderen Grafikmods pruefen |
 | Steam 2/3/4 Clients | Code vorhanden | UNVERIFIED | abschliessende echte Online-Abnahme |
 | Mitspieler-Liveansicht | neu: Lobby-Belegung, verdeckte Hand/Auswahl/Bewegung, ausgespielte Karten | lokale Protokolltests; native Layout-Fixtures | echte 2/3/4-Client-Abnahme |
 | Gemeinsame Handabgabe / Lesbarkeit | Bereitschaft, gemeinsame Reservierung, Ruecknahme, dynamische Karten/Fokus | 68 lokale Tests insgesamt; native 720p-Ansichten und Solo-Nachtest | gemeinsame echte Abgabe und Controller-Abnahme |
@@ -32,7 +34,8 @@ enthalten die 24 Joker, 16 Chains und sechs Bosse; `transactions.lua` die Transf
 `storage.lua` Checkpoints und `gameplay.lua`/`scaling.lua` die Modusregeln.
 
 Noch nicht implementiert: der optionale Modus Flexible Shared Hands, eigene
-Team-Tags/Voucher, Steam-Avatare und eigene Kartenillustrationen. Die bisherigen
+Team-Tags/Voucher und Steam-Avatare. Eigene generierte Anime-Kartenillustrationen sind
+jetzt als optionale native Deck-Skins vorhanden. Die bisherigen
 persoenlichen Haende mit angenommenen Transfers ersetzen den flexiblen Modus nicht.
 Neue Team-Tags/Voucher sind in der grossen Spezifikation erwaehnt, haben aber noch
 keinen konkreten Effektkatalog und keine eigene Umsetzung. Kein nahtloser Hostwechsel

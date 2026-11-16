@@ -1,0 +1,96 @@
+return function(test)
+local P=assert(loadfile('Trinity/progression.lua'))()
+test('co-op ladder unlocks each next colour per deck, capped at Gold',function()
+  local p=P.new();local profile={deck_usage={}}
+  for stake=1,8 do
+    assert(P.limit(p,'b_red',profile)==stake)
+    assert(P.record(p,{mode='classic',deck='b_red',stake=stake,seed=''},'win'..stake))
+    assert(P.limit(p,'b_blue',profile)==1)
+  end
+  assert(P.limit(p,'b_red',profile)==8 and P.valid(p))
+end)
+test('native solo unlocks are read without mutating them; co-op wins fill lower stakes',function()
+  local p=P.new();local native={deck_usage={b_blue={wins={[3]=2}}}}
+  assert(P.limit(p,'b_blue',native)==4 and P.limit(p,'b_red',native)==1)
+  assert(P.record(p,{mode='trinity',deck='b_red',stake=6},'guest-on-host-deck'))
+  assert(p.decks.b_red[1]==1 and p.decks.b_red[5]==1 and P.limit(p,'b_red',native)==7)
+  assert(native.deck_usage.b_red==nil and native.deck_usage.b_blue.wins[3]==2 and native.deck_usage.b_blue.wins[2]==nil)
+end)
+test('seeded, Quick and malformed wins cannot advance; recovery replay is idempotent',function()
+  local p=P.new()
+  for _,o in ipairs({{mode='quick',deck='b_red',stake=1},{mode='classic',deck='b_red',stake=1,seed='REPEAT'},
+    {mode='classic',deck='b_red',stake=9},{mode='classic',deck='b_red',stake=1.5}}) do assert(not P.record(p,o,'invalid')) end
+  for _,mode in ipairs({'classic','trinity','hardcore','endless'}) do assert(P.record(p,{mode=mode,deck='b_red',stake=1},mode)) end
+  assert(not P.record(p,{mode='classic',deck='b_red',stake=1},'classic') and p.decks.b_red[1]==4)
+end)
+test('native deck win, stake and discovery unlock conditions work in co-op',function()
+  local p=P.new();local native={deck_usage={}}
+  local magic={unlock_condition={type='win_deck',deck='b_red'}}
+  local plasma={unlock_condition={type='win_stake',stake=5}}
+  assert(not P.deck_available(p,magic,native))
+  P.record(p,{mode='classic',deck='b_red',stake=5},'win')
+  assert(P.deck_available(p,magic,native) and P.deck_available(p,plasma,native))
+  assert(not P.deck_available(p,{mod={},unlocked=true},native))
+  local blue={unlock_condition={type='discover_amount',amount=2}}
+  local centers={j_one={set='Joker',discovered=true},c_one={set='Tarot',consumeable=true},j_mod={set='Joker',discovered=true,mod={}}}
+  assert(not P.deck_available(p,blue,native,centers));p.discoveries.c_one=true
+  assert(P.deck_available(p,blue,native,centers))
+end)
+test('progress validation rejects corrupted and nonfinite wins',function()
+  local p=P.new();assert(P.valid(p));p.decks.b_red={[1]=math.huge};assert(not P.valid(p))
+  p.decks.b_red={[1]=0/0};assert(not P.valid(p));p.decks={};p.runs.x=12;assert(not P.valid(p))
+end)
+test('only a canonical completed Ante-eight Boss records local co-op progress',function()
+  local oldT,oldG,oldLove,oldDiscover=TRINITY,G,love,discover_card
+  local writes=0;local active=true
+  local t={progression=P,STEAMNET={my_id=function()return 'local' end},digest=function()return 'digest' end,
+    fs={createDirectory=function()return true end,getInfo=function()return nil end},
+    storage={load=function()return nil end,write=function()writes=writes+1;return true end},
+    options={mode='classic',deck='b_red',stake=1,seed=''},run_id='won',active=function()return active end,error=function(e)error(e)end}
+  TRINITY=t;G={SETTINGS={profile=1},PROFILES={{deck_usage={}}},GAME={round=24,blind_on_deck='Boss',round_resets={ante=8}}}
+  love={filesystem={getSaveDirectory=function()return 'fixture' end}};discover_card=function()end
+  assert(loadfile('Trinity/run_progress.lua'))()
+  t.view={round=24,ante=8,phase='BLIND_ACTIVE'};t.record_coop_win();assert(writes==0)
+  t.view.phase='DEFEAT';t.record_coop_win();assert(writes==0)
+  t.view.phase='BLIND_COMPLETE';G.GAME.blind_on_deck='Small';t.record_coop_win();assert(writes==0)
+  G.GAME.blind_on_deck='Boss';G.GAME.round_resets.ante=7;t.record_coop_win();assert(writes==0)
+  G.GAME.round_resets.ante=8;active=false;t.record_coop_win();assert(writes==0)
+  active=true;t.record_coop_win();t.record_coop_win();assert(writes==1 and t.coop_stake_limit('b_red')==2)
+  t.run_id='shop-race';t.view.phase='SHOPS';t.view.cleared_round=24;t.record_coop_win();assert(writes==2)
+  t.run_id='stale-round';t.view.round=25;G.GAME.round=25;t.record_coop_win();assert(writes==2)
+  assert(G.PROFILES[1].deck_usage.b_red==nil)
+  TRINITY=oldT;G=oldG;love=oldLove;discover_card=oldDiscover
+end)
+test('canonical clear receipt survives shop readiness but not the next Blind',function()
+  local A=assert(loadfile('Trinity/authority.lua'))();local s=A.new('run',{'one','two'})
+  A.open(s,24,100,8,'bl_final_bell');A.enter(s,'one',24,4,100);A.enter(s,'two',24,4,100)
+  assert(A.begin(s,'one',{run='run',round=24,action='finish'}))
+  assert(A.score(s,'one',{run='run',round=24,action='finish',score=100,hands=3,fingerprint=string.rep('a',64),category='Pair'}))
+  s.phase='SHOPS';assert(A.view(s).cleared_round==24)
+  A.open(s,25,1000,9,'bl_small');assert(A.view(s).cleared_round~=25)
+end)
+test('gameplay hook scales preview and native Blind once and leaves Solo unchanged',function()
+  local env=setmetatable({},{__index=_G});local t={in_run=true,host='host',members={},options={mode='classic'},
+    scaling=assert(loadfile('Trinity/scaling.lua'))(),is_host=function()return false end}
+  env.TRINITY=t;env.require=function(name)if name=='json' then return {} end;return require(name)end
+  env.G={STAGE=1,STAGES={RUN=1},FUNCS={},GAME={round=1,round_resets={ante=1},starting_params={ante_scaling=1}}}
+  env.Game={};env.Card={};env.CardArea={};env.Blind={}
+  env.get_blind_amount=function(ante)return ({300,800,2000,5000,11000,20000,35000,50000})[ante]end
+  local native=env.get_blind_amount
+  env.Blind.set_blind=function(self)
+    self.chips=env.get_blind_amount(env.G.GAME.round_resets.ante)*self.mult*env.G.GAME.starting_params.ante_scaling
+  end
+  setfenv(assert(loadfile('Trinity/gameplay.lua')),env)()
+  for n=2,4 do
+    t.members={};for i=1,n do t.members[tostring(i)]={connected=i~=n} end
+    for _,ante in ipairs({1,4,8}) do for _,boss in ipairs({1,2,4,6}) do for _,deck in ipairs({1,2}) do
+      env.G.GAME.round_resets.ante=ante;env.G.GAME.starting_params.ante_scaling=deck
+      local expected=math.floor(native(ante)*t.scaling.factor(n,ante,'classic'))
+      assert(env.get_blind_amount(ante)==expected)
+      local blind={mult=boss};env.Blind.set_blind(blind,{key='fixture'},false)
+      assert(blind.chips==expected*boss*deck and t.native_target==blind.chips)
+    end end end
+  end
+  t.in_run=false;assert(env.get_blind_amount(8)==native(8))
+end)
+end

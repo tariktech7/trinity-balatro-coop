@@ -6,6 +6,35 @@ Executed 15–16 November 2026 on Windows x64. Balatro 1.0.1o-FULL, Steam build
 
 ## Executed local ledger/content checks
 
+### Run scaling, stake progression and anime skins, 16 November 2026
+
+Current suite: **76 PASS**. Eight added progression/hook checks cover each colour
+through Gold per deck, read-only Solo unlock inheritance, lower-stake fill, seeded
+and Quick exclusion, duplicate/resume victory receipts, native deck unlock conditions,
+invalid data, completed Ante-eight Boss eligibility and a delayed client's shop race.
+A gameplay-module fixture checks that preview and actual Blind scale exactly once
+for 2/3/4 seats, Antes 1/4/8, four Boss factors and normal/Plasma multipliers; a
+disconnected original seat remains counted and inactive Solo remains unchanged.
+
+An explicit native `run_suite` ran 22 actual seeded setup/first-Blind cases:
+all eight stakes on Red and all 14 other vanilla decks on White. Assertions checked
+native selected deck/stake, cumulative no-Small-reward/Green-Purple curves/eternal/
+perishable/rental modifiers, Blue-Stake discard budget, Blue/Black personal hands,
+Plasma's doubled target and Abandoned's 40-card composition. Native Blind amounts
+were sampled at Antes 1/2/4/8/10. No full campaigns or simulated peers were used.
+
+The actual Steamodded front-sprite resolver checked all 52 cards in both palettes
+(104 assertions): only J/Q/K resolve to the new atlas/correct cell; every numerical
+card and Ace resolves to the original normal/high-contrast atlas. The original
+deck-customization widgets displayed the generated Dragon Ball and One Piece skins.
+Native German settings/rules were visually inspected at 1280x720. Stable co-op
+progress records passed native checksum/backup fallback and wrong-owner rejection.
+These are local setup/art/storage fixtures. Multiplayer victory propagation,
+cross-process unlock progression and human eight-Ante balance remain unverified.
+After QA, all 13 pre-existing non-mod save/settings files matched the fresh baseline
+hashes (four QA-changed files restored). The original Balatro executable hash remained
+unchanged. The installed opt-in QA request was removed before delivery.
+
 ### Host/Join, direct codes and Joker wording, 16 November 2026
 
 Current suite: **68 PASS**. Six lobby/text tests normalize six-character input,

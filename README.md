@@ -41,8 +41,17 @@ Alle 24 Joker haben neue deutsche/englische Texte mit Ausloeser, Wirkung und Lim
 Online-Ablauf: Private Lobby erstellen, Run-Einstellungen wählen, Steam-Freunde
 einladen, alle bereit, dann starten. Select/Skip braucht einstimmige Zustimmung;
 Next Round im eigenen echten Shop schaltet Bereit/Nicht bereit um. Die Ziele sind
-anfänglich 2,8/4,8/7,0-mal das bereits von Balatro berechnete Ziel für 2/3/4 Spieler.
+2,1/3,3/4,6-mal das von Balatro berechnete Ziel für 2/3/4 Spieler.
 Diese Werte sind noch nicht durch gemeinsame Langzeitruns balanciert.
+
+Alle 15 Originaldecks und acht Einsatzfarben verwenden ihre normalen Regeln.
+Vorhandene Solo-Freischaltungen sind verfuegbar; neue Koop-Siege schalten pro Deck
+die naechste Einsatzfarbe in einer separaten Koop-Datei frei. Eigene Seeds und Quick
+zaehlen nicht fuer den Aufstieg. Die Host-Auswahl gilt fuer alle Mitspieler.
+Vier neue Anime-Skins stehen im originalen **Optionen → Deck anpassen** bereit:
+Herz/Dragon Ball, Pik/One Piece, Karo/Naruto, Kreuz/Blue Lock. Nur Hofkarten wechseln
+die Grafik; Zahlenkarten und Asse bleiben original. Bestehende Auswahl bleibt erhalten.
+Details: [Runs, Balance und Skins](docs/RUNS_AND_SKINS.md).
 
 [Installation](INSTALL_WINDOWS_STEAM.md), [Spielregeln und Inhalte](docs/CONTENT_GUIDE.md),
 [Testbericht](TEST_REPORT.md), [offene Grenzen](KNOWN_ISSUES.md),

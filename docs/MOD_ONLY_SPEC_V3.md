@@ -1,6 +1,18 @@
 # TRINITY — BALATRO CO-OP MOD: FINAL CODEX IMPLEMENTATION BRIEF
 **Version 3.0 | 15 November 2026 | Hard reset of previous incorrect game design**
 
+**Latest user amendment, 16 November 2026 (runs/skins):** Support all vanilla decks
+and eight cumulative stakes with per-deck co-op progression. Read existing Solo
+unlocks, keep newly earned co-op progress separate, award only a confirmed Boss
+clear from Ante 8 on an unseeded/non-Quick run and preserve receipts across shop
+readiness. Replace the old illustrative 2.8/4.8/7.0 coefficients with seat-linear
+2.1/3.3/4.6 (5% additional workload per extra seat); native stake/Ante/Deck/Boss
+rules remain in force. This supersedes the old scaling table below. Human balance
+acceptance is still required. Add optional native anime DeckSkins for Hearts/Dragon
+Ball, Spades/One Piece, Diamonds/Naruto and Clubs/Blue Lock; only J/Q/K change art,
+numbers and Aces retain native fallback. Newly generated artwork may ship; original
+game pixels may not. Final user decision: keep Steam required, no custom relay.
+
 **User amendment, 16 November 2026:** Co-op hands now use a shared ready barrier.
 Each player selects privately and presses Play Hand; every player who entered the
 Blind and still has a personal hand must be ready before the host reserves and

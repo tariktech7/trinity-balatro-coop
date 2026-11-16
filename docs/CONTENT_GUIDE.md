@@ -79,7 +79,7 @@ zusammen höchstens +35% Rohwert. Rohwerte selbst werden nicht künstlich gekapp
 
 Host wählt freigeschaltetes Originaldeck, Einsatz 1–8 und optional Seed. Alle starten
 mit demselben Decktyp, aber eigenem Karten-/Shuffle-Zustand. Skalierung auf dem
-fertigen nativen Ziel: 2 Spieler ×2,8, 3 ×4,8, 4 ×7,0. Tuning in scaling.lua; gleiche
+nativen Ziel: 2 Spieler ×2,1, 3 ×3,3, 4 ×4,6. Tuning in scaling.lua; gleiche
 Datei ist Teil des Join-Fingerprints. Zahlen noch nicht in realen Langläufen balanciert.
 
 ## 16 Team-Chains (nur Trinity)

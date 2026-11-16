@@ -113,10 +113,13 @@ test('Negative consumables retain editions and fit a full native recipient inven
   assert(X.resolve(s,'p2',id,true,S.mail));assert(s.players.p2.free_slots==0)
   assert(s.players.p2.mail[1].card.edition.negative and #s.players.p1.items==1)
 end)
-test('initial and per-Ante scaling compose once with Hardcore',function()
+test('seat scaling preserves native Ante growth and composes once with Hardcore',function()
   local C=assert(loadfile('Trinity/scaling.lua'))()
-  assert(C.factor(2,1,'classic')==2.8 and C.factor(3,1,'trinity')==4.8 and C.factor(4,1,'hardcore')==8.75)
-  C.ante[8]=1.1;assert(C.factor(3,8,'classic')==4.8*1.1)
+  assert(C.factor(2,1,'classic')==2.1 and C.factor(3,1,'trinity')==3.3 and C.factor(4,1,'hardcore')==4.6*1.25)
+  for n=2,4 do
+    assert(C.factor(n,1,'classic')==C.factor(n,16,'classic'))
+    assert(math.abs(C.factor(n,1,'classic')/n-(1+.05*(n-1)))<1e-12)
+  end
 end)
 test('Sponsor and Lucky Delivery require owned non-debuffed sources and apply only once',function()
   local s=setup();s.phase='SHOPS';S.metadata(s.players.p1,{jokers=joker('sponsor')})

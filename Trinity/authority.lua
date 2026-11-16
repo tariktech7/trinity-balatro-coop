@@ -144,7 +144,7 @@ function A.exhaust(s,id,round)
   p.hands=0;s.seq=s.seq+1;settle(s);return true
 end
 function A.view(s,viewer)
-  local v={run=s.run,seq=s.seq,phase=s.phase,round=s.round,target=s.target,total=s.total,players={},
+  local v={run=s.run,seq=s.seq,phase=s.phase,round=s.round,cleared_round=s.recorded_round,target=s.target,total=s.total,players={},
     volley=s.volley or 0,hand_barrier=A.hand_barrier(s),ante=s.ante,plan=s.plan,reroll=s.reroll,clears=s.clears,best_team_total=s.best_team_total,options=s.options,disabled=s.disabled,bones_saved=s.bones_saved,last_numeric=s.last_numeric,offers=TRINITY and TRINITY.X and TRINITY.X.view(s),sy=s.sy and {count=s.sy.count,history=s.sy.history,last_chain=s.sy.last_chain,categories=s.sy.categories},boss=s.boss}
   for id,p in pairs(s.players) do
     v.players[id]={hands=p.hands,total=p.total,played=p.played,entered=p.entered,
