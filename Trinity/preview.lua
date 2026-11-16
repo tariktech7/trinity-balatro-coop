@@ -75,7 +75,16 @@ function P.accept(cache,id,frame,at)
   local previous=cache[id]
   if previous and (clean.epoch<previous.frame.epoch or clean.epoch==previous.frame.epoch and clean.seq<=previous.frame.seq
     or clean.round<previous.frame.round) then return false end
-  cache[id]={frame=clean,at=at};return true
+  local last=previous and previous.frame.round==clean.round and previous.last_play or nil
+  if #clean.play>0 then last={cards=clean.play,until_at=at+4} end
+  cache[id]={frame=clean,at=at,last_play=last};return true
+end
+function P.presentation(entry,at)
+  local f=entry.frame;local selected=0
+  for _,c in ipairs(f.hand) do if c.selected then selected=selected+1 end end
+  local play=f.play
+  if #play==0 and selected==0 and f.phase=='hand' and entry.last_play and at<entry.last_play.until_at then play=entry.last_play.cards end
+  return play,selected
 end
 function P.count(members)
   local connected,seats=0,0

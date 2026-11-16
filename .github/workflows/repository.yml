@@ -13,13 +13,23 @@ jobs:
         shell: pwsh
         run: ./tools/Check-Repository.ps1
       - name: Require current status with mod changes
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
         shell: bash
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.sha }}
         run: |
-          git diff --name-only "$BASE_SHA" "$HEAD_SHA" > /tmp/trinity-changes
+          if [ -z "$BASE_SHA" ]; then
+            BASE_SHA="$PUSH_BEFORE"
+            HEAD_SHA="$PUSH_AFTER"
+          fi
+          if [ -z "$BASE_SHA" ] || [[ "$BASE_SHA" =~ ^0+$ ]]; then
+            git ls-tree -r --name-only "$HEAD_SHA" > /tmp/trinity-changes
+          else
+            git diff --name-only "$BASE_SHA" "$HEAD_SHA" > /tmp/trinity-changes
+          fi
           if grep -q '^Trinity/' /tmp/trinity-changes && ! grep -qx 'docs/STATUS.md' /tmp/trinity-changes; then
             echo 'Mod changes require an updated docs/STATUS.md.'
             exit 1

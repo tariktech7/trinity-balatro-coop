@@ -6,7 +6,7 @@ Die echte Online-Abnahme mit getrennten Steam-Konten steht als letzter Schritt a
 dies ist deshalb noch keine als vollständig verifizierte Veröffentlichung.
 
 Im ursprünglichen Hauptmenü öffnet **Co-op** die Mod. **Spielen** bleibt normales Solo.
-Zum Ausprobieren allein: **Co-op → Test-Joker / Test-Boss wählen → Solo-Contenttest**.
+Zum Ausprobieren allein: **Co-op → Host → Inhalte ausprobieren → Solo-Contenttest**.
 Das startet eine echte gesetzte Balatro-Runde mit dem gewählten Joker. Der gewählte
 Boss erscheint am normalen Boss-Platz des ersten Antes. Team-Effekte brauchen echte
 Mitspieler; der Test erfindet keine Teamkollegen. **Regeln / Team-Chains** erklärt
@@ -19,10 +19,24 @@ angenommene Hand-/Geld-/Verbrauchskartentransfers sowie Checkpoint-Wiederherstel
 Die Zusatzinhalte kommen in Trinity vor; die anderen Koop-Modi verwenden Grundinhalte.
 Alle Karten, Wertungen, Grafik, Ton, Shops und Blinds laufen in Balatro selbst.
 
-Die neue rechte Liveansicht zeigt die Lobby-Belegung und bis zu drei Mitspieler:
-verdeckte Handkarten mit Auswahl/Bewegung, ausgespielte Karten darunter aufgedeckt.
-Im Team-Menue ausblendbar. Lokal mit Protokolltests und nativen Layout-Fixtures
-geprueft; echte Liveuebertragung zwischen Steam-Clients noch UNVERIFIED.
+Die rechte Liveansicht passt sich an die Gruppengroesse an: grosse verdeckte Karten,
+deutlich angehobene Auswahl und beim Ausspielen grosse offene Karten statt der
+Resthand. Im Team-Menue sind Einzelansicht und Ausblenden moeglich. **Play Hand**
+bestaetigt zuerst die eigene Auswahl; erst wenn alle Spieler mit verbleibenden
+Haenden bereit sind, gibt der Host die Haende gemeinsam frei. Bereitschaft kann
+vorher zurueckgenommen werden. Normales Solo spielt weiterhin sofort aus.
+Lokal mit Protokolltests und nativen Layout-Fixtures geprueft; echte gemeinsame
+Abgabe und Liveuebertragung zwischen Steam-Clients noch UNVERIFIED.
+
+**Co-op** beginnt mit **Host** und **Join**. Host erstellt eine Lobby; dort liegen
+Run-Einstellungen, Steam-Einladungen und **Lobby-Code teilen**. Mitspieler koennen
+unter **Join → Code einfuegen → Beitreten** auch ohne Steam-Freundschaft beitreten.
+Der sechsstellige Code steht direkt neben der Lobby-Belegung. Versionsnummer und
+Fingerprint bleiben in der Oberflaeche verborgen; Kompatibilitaet wird intern
+weiterhin geprueft. Die Aufloesung nutzt das Steam-Lobbyverzeichnis. Der Code gilt
+nur fuer die offene Lobby; Steam bleibt erforderlich.
+Echter Code-Beitritt zwischen getrennten Clients ist noch nicht abgenommen.
+Alle 24 Joker haben neue deutsche/englische Texte mit Ausloeser, Wirkung und Limit.
 
 Online-Ablauf: Private Lobby erstellen, Run-Einstellungen wählen, Steam-Freunde
 einladen, alle bereit, dann starten. Select/Skip braucht einstimmige Zustimmung;
@@ -50,4 +64,4 @@ Gemeinsam entwickeln: [Projektplan](docs/PROJECT_PLAN.md),
 [aktueller Stand](docs/STATUS.md) und [Arbeitsregeln](CONTRIBUTING.md).
 Gepruefte Aenderungen duerfen direkt auf `main` gepusht werden; Branches/PRs sind
 optional. Aufgaben ueber Issues abstimmen. Jede Mod-Codeaenderung aktualisiert den
-Stand; Push-CI prueft Dateien, PR-CI zusaetzlich die Statuspflicht.
+Stand; Push- und PR-CI pruefen Dateien und Statuspflicht.

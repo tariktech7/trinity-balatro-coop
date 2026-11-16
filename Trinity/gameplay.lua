@@ -39,12 +39,32 @@ G.FUNCS.play_cards_from_highlighted=function(e,...)
   if #ids<1 or #ids>5 or G.GAME.current_round.hands_left<1 then return end
   T.action_serial=math.max(T.action_serial or 0,G.GAME.trinity_serial or 0)+1
   G.GAME.trinity_serial=T.action_serial
-  T.pending_action={id=T.me..'-'..round()..'-'..T.action_serial,cards=ids,stage='begin',at=-10}
+  if T.view.hand_barrier and T.view.hand_barrier.active then return end
+  T.pending_action={id=T.me..'-'..round()..'-'..T.action_serial,cards=ids,stage='begin',at=-10,volley=T.view.volley or 0}
+end
+G.FUNCS.trinity_unready_hand=function()
+  local p=T.pending_action
+  if p and p.stage=='begin' then p.withdraw=true;p.at=-10 end
+end
+local function hand_locked() return T.active() and T.pending_action and T.pending_action.stage=='begin' and not T.native_play end
+for _,name in ipairs({'add_to_highlighted','remove_from_highlighted','sort'}) do
+  local original=CardArea[name]
+  if original then CardArea[name]=function(self,...)
+    if self==G.hand and hand_locked() then return end
+    return original(self,...)
+  end end
+end
+for _,name in ipairs({'click','drag'}) do
+  local original=Card[name]
+  if original then Card[name]=function(self,...)
+    if self.area==G.hand and hand_locked() then return end
+    return original(self,...)
+  end end
 end
 refs.can_play=G.FUNCS.can_play
 G.FUNCS.can_play=function(e)
   refs.can_play(e)
-  if T.active() and (not T.connected() or T.pending_action or T.resource_pending() or not T.view or T.view.phase~='BLIND_ACTIVE') then
+  if T.active() and (not T.connected() or T.pending_action or T.resource_pending() or not T.view or T.view.phase~='BLIND_ACTIVE' or T.view.hand_barrier and T.view.hand_barrier.active) then
     e.config.button=nil;e.config.colour=G.C.UI.BACKGROUND_INACTIVE
   end
 end
@@ -162,7 +182,7 @@ function save_run()
   local native=G.ARGS.save_run;G.ARGS.save_run=nil;G.FILE_HANDLER.run=nil
   if native then
     local unsafe=T.pending_action~=nil or T.local_scoring or T.boss_pending~=nil or T.authority and T.authority.reroll~=nil
-    for _,p in pairs(T.authority and T.authority.players or {}) do if p.pending or p.offering then unsafe=true end end
+    for _,p in pairs(T.authority and T.authority.players or {}) do if p.pending or p.hand_ready or p.offering then unsafe=true end end
     if unsafe then T.save_deferred=true;return end
     local dir=love.filesystem.getSaveDirectory()..((T.qa or T.solo_content) and '/TrinityQA' or '/Trinity')
     local fs=T.fs
@@ -293,6 +313,12 @@ function T.gameplay_update()
       T.request('enter',{run=T.run_id,round=round(),hands=G.GAME.current_round.hands_left,target=T.native_target,boss=G.GAME.blind.config.blind.key})
     end
     local p=T.pending_action
+    local unready=T.unready_result
+    if p and p.stage=='begin' and unready and unready.action==p.id then
+      T.unready_result=nil
+      if unready.ok then T.pending_action=nil;T.granted=nil;p=nil
+      else p.withdraw=nil end
+    end
     if p and p.stage=='begin' and T.granted and T.granted.action==p.id then
       local ids={};for _,c in ipairs(G.hand.highlighted) do ids[#ids+1]=c.sort_id end
       if table.concat(ids,',')~=table.concat(p.cards,',') or G.STATE~=G.STATES.SELECTING_HAND then
@@ -300,11 +326,12 @@ function T.gameplay_update()
       else
         T.native_mods=T.granted.mods;T.native_mods_used=false;T.hand_context=copy_table(T.view);T.last_numeric=nil
         T.granted=nil;p.stage='scoring';T.before_native=G.GAME.chips;T.resolved_native_score=nil;T.local_scoring=true;T.native_play=true
+        if G.OVERLAY_MENU then G.FUNCS.exit_overlay_menu() end
         refs.play();T.native_play=false
       end
     elseif p and (p.stage=='begin' or p.stage=='score') and G.TIMERS.REAL-p.at>1 then
       p.at=G.TIMERS.REAL
-      T.request(p.stage,{run=T.run_id,round=round(),action=p.id,score=p.score,hands=p.hands,category=p.category,fingerprint=p.fingerprint,metadata=T.metadata(),numeric=T.last_numeric})
+      T.request(p.stage=='begin' and p.withdraw and 'unready_hand' or p.stage,{run=T.run_id,round=round(),action=p.id,volley=p.volley,score=p.score,hands=p.hands,category=p.category,fingerprint=p.fingerprint,metadata=T.metadata(),numeric=T.last_numeric})
     end
     if p and p.stage=='score' and s.players[T.me] and s.players[T.me].last==p.id then T.pending_action=nil;T.hand_context=nil;T.native_mods=nil;T.save_deferred=true end
     if safe() then

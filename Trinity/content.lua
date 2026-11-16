@@ -1,29 +1,30 @@
 local T=TRINITY
+T.joker_text=T.load('joker_text.lua')
 T.catalog={
- {'conductor','The Conductor','Der Dirigent',1,4,'After you, a teammate scores: next different player +20 Chips. Max 3/Blind.','Nach dir wertet ein Mitspieler: naechster anderer Spieler +20 Chips. Max. 3/Blind.'},
- {'relay_station','Relay Station','Relaisstation',1,4,'Your first hand/Blind gives the next teammate +15 Mult.','Deine erste Hand/Blind gibt dem naechsten Mitspieler +15 Mult.'},
- {'shared_spark','Shared Spark','Gemeinsamer Funke',2,6,'First team Chain/Blind: next different player +10% Co-op Chips.','Erste Team-Chain/Blind: naechster anderer Spieler +10% Coop-Chips.'},
- {'echo_pair','Echo Pair','Echo-Paar',2,6,'Match the preceding teammate hand category: your next hand +30 Chips. Once/Blind.','Gleiche Handart wie der letzte Mitspieler: deine naechste Hand +30 Chips. Einmal/Blind.'},
- {'high_card_courier','High Card Courier','Hohe-Karte-Kurier',1,4,'Your High Card gives the next teammate +25 Chips. Once/Blind.','Deine Hohe Karte gibt dem naechsten Mitspieler +25 Chips. Einmal/Blind.'},
- {'low_roller','Low Roller','Kleiner Einsatz',2,6,'Your first contribution below 10% of target arms +25 Mult for your next hand.','Erster Beitrag unter 10% des Ziels: deine naechste Hand erhaelt +25 Mult.'},
- {'brotherhood','Brotherhood','Bruderschaft',3,8,'After everyone has contributed: your next hand X1.5 Mult. Once/Blind.','Nachdem alle beigetragen haben: deine naechste Hand X1.5 Mult. Einmal/Blind.'},
- {'chain_weaver','Chain Weaver','Kettenweber',2,6,'First Chain involving you/Ante pays you $2 when the Blind clears.','Erste Chain mit dir/Ante zahlt dir $2 bei bestandener Blind.'},
- {'sponsor','The Sponsor','Der Sponsor',2,6,'After a clear, offer $2 to a teammate in Team actions. Accepted gift refunds $1. Once/Blind.','Nach einer Blind im Team-Menue $2 schenken. Annahme erstattet $1. Einmal/Blind.'},
- {'accountant','The Accountant','Der Buchhalter',1,4,'Clear with every player contributing: earn $2. Once/Blind.','Blind bestanden, alle haben beigetragen: erhalte $2. Einmal/Blind.'},
- {'mutual_funds','Mutual Funds','Gemeinschaftsfonds',3,8,'+1 Chips per dollar held by other players, max +100 Chips.','+1 Chips pro Dollar der Mitspieler, maximal +100 Chips.'},
- {'double_shift','Double Shift','Doppelschicht',3,8,'A teammate Pair followed by your Pair: +40 Mult. Once/Blind.','Paar eines Mitspielers, dann dein Paar: +40 Mult. Einmal/Blind.'},
- {'full_house_party','Full House Party','Full-House-Party',2,6,'After a teammate Full House, your next hand +30 Chips. Once/Blind.','Nach einem Full House eines Mitspielers: deine naechste Hand +30 Chips. Einmal/Blind.'},
- {'mechanic','The Mechanic','Der Mechaniker',2,6,'Your Straight gives the next different contributor +1 Discard. Once/Ante.','Deine Strasse gibt dem naechsten anderen Spieler +1 Abwurf. Einmal/Ante.'},
- {'flush_signal','Flush Signal','Flush-Signal',2,6,'First Flush/Blind gives next teammate +10% Co-op Chips.','Erster Flush/Blind gibt dem naechsten Mitspieler +10% Coop-Chips.'},
- {'four_leaf_pact','Four-Leaf Pact','Vierblattpakt',3,8,'Two players score Four of a Kind this Ante: those players earn $3 on clear. Once/Ante.','Zwei Spieler werten Vierling in diesem Ante: je $3 bei bestandener Blind. Einmal/Ante.'},
- {'mirror_friends','Mirror Friends','Spiegelfreunde',3,8,'Copy the previous teammate numeric Co-op Joker effect. No copy effects. Once/Blind.','Kopiere letzten numerischen Coop-Joker-Effekt eines Mitspielers. Keine Kopierer. Einmal/Blind.'},
- {'lucky_delivery','Lucky Delivery','Glueckslieferung',2,6,'In a Booster, offer one unchosen eligible consumable through Team actions. Once/Ante.','Im Booster eine nicht gewaehlte Verbrauchskarte im Team-Menue anbieten. Einmal/Ante.'},
- {'cleanup_crew','Cleanup Crew','Aufraeumtrupp',1,4,'A teammate uses their final Discard: your next hand +30 Chips. Once/Blind.','Mitspieler nutzt letzten Abwurf: deine naechste Hand +30 Chips. Einmal/Blind.'},
- {'red_thread','Red Thread','Roter Faden',3,8,'Two different first contributors: next team hand +10% Co-op Chips. Once/Blind.','Zwei verschiedene erste Beitraege: naechste Teamhand +10% Coop-Chips. Einmal/Blind.'},
- {'sidekick','Sidekick','Helfer',1,4,'Outscore the preceding teammate hand: their next hand +30 Chips. Once/Blind.','Uebertriff die letzte Mitspielerhand: deren naechste Hand +30 Chips. Einmal/Blind.'},
- {'anchor','The Anchor','Der Anker',3,8,'First Joker debuffed by Boss: next eligible hand +50 Chips. Once/Blind.','Erster Joker von Boss entkraeftet: naechste moegliche Hand +50 Chips. Einmal/Blind.'},
- {'encore','Encore','Zugabe',3,8,'After 3 different team categories: next hand X1.5 Mult. Once/Blind.','Nach 3 verschiedenen Team-Handarten: naechste Hand X1.5 Mult. Einmal/Blind.'},
- {'syndicate','The Syndicate','Das Syndikat',4,12,'Everyone contributed: your next hand X1.5 Mult; teammates next hand +10% Co-op Chips. Once/Ante.','Alle haben beigetragen: deine naechste Hand X1.5 Mult; Mitspieler +10% Coop-Chips. Einmal/Ante.'}
+ {'conductor','The Conductor','Der Dirigent',1,4},
+ {'relay_station','Relay Station','Relaisstation',1,4},
+ {'shared_spark','Shared Spark','Gemeinsamer Funke',2,6},
+ {'echo_pair','Echo Pair','Echo-Paar',2,6},
+ {'high_card_courier','High Card Courier','Hohe-Karte-Kurier',1,4},
+ {'low_roller','Low Roller','Kleiner Einsatz',2,6},
+ {'brotherhood','Brotherhood','Bruderschaft',3,8},
+ {'chain_weaver','Chain Weaver','Kettenweber',2,6},
+ {'sponsor','The Sponsor','Der Sponsor',2,6},
+ {'accountant','The Accountant','Der Buchhalter',1,4},
+ {'mutual_funds','Mutual Funds','Gemeinschaftsfonds',3,8},
+ {'double_shift','Double Shift','Doppelschicht',3,8},
+ {'full_house_party','Full House Party','Full-House-Party',2,6},
+ {'mechanic','The Mechanic','Der Mechaniker',2,6},
+ {'flush_signal','Flush Signal','Flush-Signal',2,6},
+ {'four_leaf_pact','Four-Leaf Pact','Vierblattpakt',3,8},
+ {'mirror_friends','Mirror Friends','Spiegelfreunde',3,8},
+ {'lucky_delivery','Lucky Delivery','Glueckslieferung',2,6},
+ {'cleanup_crew','Cleanup Crew','Aufraeumtrupp',1,4},
+ {'red_thread','Red Thread','Roter Faden',3,8},
+ {'sidekick','Sidekick','Helfer',1,4},
+ {'anchor','The Anchor','Der Anker',3,8},
+ {'encore','Encore','Zugabe',3,8},
+ {'syndicate','The Syndicate','Das Syndikat',4,12}
 }
 function T.content_enabled() return T.solo_content or T.active() and T.options and T.options.mode=='trinity' end
 local function view() return T.hand_context or T.view or {players={},sy={history={},categories={}}} end
@@ -72,17 +73,15 @@ function T.joker_effect(key,card,context)
   end
   return effect
 end
-local function wrap(s)
-  local lines={};while #s>48 do local i=s:sub(1,48):match('.*() ');i=i or 48;lines[#lines+1]=s:sub(1,i);s=s:sub(i+1) end
-  lines[#lines+1]=s;return lines
-end
 for i,d in ipairs(T.catalog) do
   local key=d[1]
+  local description=assert(T.joker_text[key],'Missing Joker description: '..key)
+  d[6]=table.concat(description.en,' ');d[7]=table.concat(description.de,' ')
   SMODS.Joker({key=key,rarity=d[4],cost=d[5],config={extra={}},
     -- Existing game atlas is referenced at runtime, never copied into the mod ZIP.
     atlas='Joker',prefix_config={atlas=false},pos={x=(i-1)%10,y=math.floor((i-1)/10)},
     discovered=true,unlocked=true,blueprint_compat=numeric[key] and key~='mirror_friends' or false,
-    loc_txt={['en-us']={name=d[2],text=wrap(d[6])},de={name=d[3],text=wrap(d[7])}},
+    loc_txt={['en-us']={name=d[2],text=description.en},de={name=d[3],text=description.de}},
     in_pool=function() return T.content_enabled() end,
     calculate=function(self,card,context) return T.joker_effect(key,card,context) end})
 end

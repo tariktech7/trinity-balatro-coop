@@ -20,6 +20,7 @@ end
 function T.qa_update(dt)
   local q=T.qa;if not q then return end
   if q.request.test=='preview_suite' then return T.preview_qa_update(dt) end
+  if q.request.test=='menu_suite' then return T.menu_qa_update(dt) end
   q.clock=q.clock+dt
   if q.clock>90 and q.step<99 then write('failure.json',{reason='QA timeout',step=q.step});q.step=99;return end
   if q.step==0 and G.STAGE==G.STAGES.MAIN_MENU and G.MAIN_MENU_UI and G.TIMERS.REAL>3 then
@@ -38,7 +39,7 @@ function T.qa_update(dt)
       G.SETTINGS.tutorial_complete=true
       G.FUNCS.start_run(nil,{stake=1,seed='TRINITYQA'})
     elseif q.request.test=='lobby' then
-      T.create();T.menu()
+      T.create();T.menu('lobby')
       write('native-lobby.json',{steam=T.STEAMNET.available(),created=T.lobby~=nil,
         local_members=#T.ids(),host=T.is_host(),fingerprint_length=#T.fingerprint(),multiplayer_verified=false})
       love.graphics.captureScreenshot(function(data) T.fs.write(q.request.output..'/native-lobby.png',data:encode('png'):getString()) end)
@@ -193,6 +194,13 @@ function T.qa_update(dt)
     love.graphics.captureScreenshot(function(data) T.fs.write(q.request.output..'/native-hand.png',data:encode('png'):getString()) end)
     q.step=5;q.clock=0
   elseif q.step==5 and q.clock>1 then
+    if q.request.test=='ui_suite' and not q.tooltip_done then
+      q.tooltip_done=true
+      local card=SMODS.find_card('j_trinity_mutual_funds')[1]
+      assert(card,'Native tooltip Joker missing');card:hover()
+      love.graphics.captureScreenshot(function(data)T.fs.write(q.request.output..'/native-joker-tooltip.png',data:encode('png'):getString())end)
+      q.clock=0;return
+    end
     if q.request.test=='joker_edge_suite' and q.case>=7 and not q.repeated then
       q.repeated=true;q.expected=32;q.step=31;q.clock=0
       G.hand.cards[1]:set_base(G.P_CARDS.S_3);G.hand.cards[2]:set_base(G.P_CARDS.H_3)
@@ -231,12 +239,66 @@ function T.qa_update(dt)
     G.SETTINGS.profile=q.original_profile;G.PROFILES[q.test_profile]=nil
     q.step=6;G.FUNCS.go_to_menu()
   elseif q.step==6 and G.STAGE==G.STAGES.MAIN_MENU and G.MAIN_MENU_UI then
-    T.create();T.menu();q.step=99;q.clock=0
+    T.create();T.menu('lobby');q.step=99;q.clock=0
     write('native-lobby.json',{steam=T.STEAMNET.available(),created=T.lobby~=nil,
       local_members=#T.ids(),host=T.is_host(),multiplayer_verified=false})
     love.graphics.captureScreenshot(function(data) T.fs.write(q.request.output..'/native-lobby.png',data:encode('png'):getString()) end)
   elseif q.step==99 and q.clock>2 and not q.capture_complete and G.OVERLAY_MENU then
     q.capture_complete=true
     love.graphics.captureScreenshot(function(data) T.fs.write(q.request.output..'/native-lobby-settled.png',data:encode('png'):getString()) end)
+  end
+end
+
+function T.menu_qa_update(dt)
+  local q=T.qa;q.clock=q.clock+dt
+  if q.clock>60 and q.step<99 then error('Menu QA timed out at '..q.step) end
+  local function capture(name)
+    love.graphics.captureScreenshot(function(data)T.fs.write(q.request.output..'/'..name..'.png',data:encode('png'):getString())end)
+  end
+  if q.step==0 and G.STAGE==G.STAGES.MAIN_MENU and G.MAIN_MENU_UI and G.TIMERS.REAL>3 then
+    if q.request.language and not q.language_changed and G.SETTINGS.language~=q.request.language then
+      q.language_changed=true;G.FUNCS.change_lang({config={ref_table=G.LANGUAGES[q.request.language]}});q.clock=0;return
+    end
+    if q.request.width and not q.sized then q.sized=true;assert(love.window.setMode(q.request.width,q.request.height,{resizable=true}));q.clock=0;return end
+    G.FUNCS.trinity_open_coop()
+    assert(#T.menu_buttons==2 and T.menu_buttons[1]=='trinity_host_menu' and T.menu_buttons[2]=='trinity_join_menu','Co-op root must contain only Host and Join')
+    q.step=1;q.clock=0
+  elseif q.step==1 and q.clock>1 then
+    capture('menu-root');q.step=11;q.clock=0
+  elseif q.step==11 and q.clock>.1 then
+    G.FUNCS.trinity_host_menu();assert(T.menu_page=='host');q.step=2;q.clock=0
+  elseif q.step==2 and q.clock>1 then
+    capture('menu-host');q.step=21;q.clock=0
+  elseif q.step==21 and q.clock>.1 then
+    G.FUNCS.trinity_join_menu();assert(T.menu_page=='join' and T.join_input);q.step=3;q.clock=0
+  elseif q.step==3 and q.clock>1 then
+    capture('menu-join');q.step=31;q.clock=0
+  elseif q.step==31 and q.clock>.1 then
+    T.test_joker=11;G.FUNCS.trinity_content_menu();G.FUNCS.trinity_joker_help();q.step=4;q.clock=0
+  elseif q.step==4 and q.clock>1 then
+    capture('menu-joker-help');q.step=41;q.clock=0
+  elseif q.step==41 and q.clock>.1 then
+    G.FUNCS.trinity_create();assert(T.is_host() and #T.ids()==1 and T.menu_page=='lobby');q.step=5;q.clock=0
+  elseif q.step==5 and q.clock>1 and T.short_code then
+    capture('menu-lobby');q.step=51;q.clock=0
+  elseif q.step==51 and q.clock>.1 then
+    local code=assert(T.short_code);assert(#code==6 and T.lobby_code.normalize(code)==code)
+    assert(T.registered_session_request,'Steam session-request callback must be registered')
+    T.join_code(code);assert(not T.joining,'own code must not join itself')
+    q.code_checked=false;q.find_attempts=0;q.step=52;q.clock=0
+  elseif q.step==52 and q.clock>.8 and not q.find_waiting then
+    q.find_waiting=true;q.find_attempts=q.find_attempts+1
+    T.STEAMNET.directory_find(T.short_code,function(info,err)
+      q.find_waiting=false;q.clock=0
+      if info then
+        assert(info.host==T.host and info.token==T.lobby and info.fingerprint==T.fingerprint(),'Steam directory resolved wrong lobby')
+        q.code_checked=true;T.leave();T.menu('root');q.step=61
+      elseif q.find_attempts>=5 then error('Real Steam short-code lookup failed: '..tostring(err)) end
+    end)
+  elseif q.step==61 and q.clock>2 then
+    capture('menu-root');q.step=99;q.clock=0
+    T.fs.write(q.request.output..'/menu-suite.json',json.encode({host_join_only=true,root_buttons=2,join_input=true,short_code_length=6,steam_directory_lookup=q.code_checked,
+      session_callback_registered=true,joker_descriptions=24,real_lobby_members=1,multiplayer_verified=false,
+      width=love.graphics.getWidth(),height=love.graphics.getHeight(),language=G.SETTINGS.language}))
   end
 end

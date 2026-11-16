@@ -21,6 +21,13 @@ test('spectator cache rejects replay and old rounds and tracks live occupancy',f
   local connected,seats=P.count({a={connected=true},b={connected=false},c={connected=true}})
   assert(connected==2 and seats==3)
 end)
+test('revealed result stays visible briefly but next selection takes priority',function()
+  local cache={};local f=frame();f.hand[1].selected=false;f.play={{id=2,front='H_K'}}
+  assert(P.accept(cache,'a',f,10));f=frame(2);f.hand[1].selected=false
+  assert(P.accept(cache,'a',f,11));assert(#P.presentation(cache.a,12)==1)
+  f=frame(3);assert(P.accept(cache,'a',f,12));assert(#P.presentation(cache.a,12)==0)
+  f=frame(4);f.hand[1].selected=false;assert(P.accept(cache,'a',f,13));assert(#P.presentation(cache.a,15)==0)
+end)
 test('native spectator capture conceals hand and face-down played cards while preserving drag',function()
   local g={STATE=1,STAGE=1,STAGES={RUN=1},STATES={SELECTING_HAND=1,SHOP=2,BLIND_SELECT=3,HAND_PLAYED=4,DRAW_TO_HAND=5},
     GAME={round=1},hand={T={x=0,y=0,w=10,h=2},cards={

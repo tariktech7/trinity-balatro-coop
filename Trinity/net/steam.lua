@@ -51,12 +51,53 @@ local DECLS = {
 	'typedef struct { void** vtable; uint8_t flags; int32_t id; } trinity_CallbackBase;',
 	'typedef struct { uint64_t friend_id; char connect[256]; } trinity_JoinRequested;',
 	'void SteamAPI_RegisterCallback(trinity_CallbackBase* callback, int id);',
+ 'void* SteamAPI_SteamMatchmaking_v009();',
+ 'void* SteamAPI_SteamUtils_v010();',
+ 'uint64_t SteamAPI_ISteamMatchmaking_CreateLobby(void*, int, int);',
+ 'bool SteamAPI_ISteamMatchmaking_SetLobbyData(void*, uint64_t, const char*, const char*);',
+ 'const char* SteamAPI_ISteamMatchmaking_GetLobbyData(void*, uint64_t, const char*);',
+ 'uint64_t SteamAPI_ISteamMatchmaking_GetLobbyOwner(void*, uint64_t);',
+ 'void SteamAPI_ISteamMatchmaking_AddRequestLobbyListStringFilter(void*, const char*, const char*, int);',
+ 'void SteamAPI_ISteamMatchmaking_AddRequestLobbyListDistanceFilter(void*, int);',
+ 'void SteamAPI_ISteamMatchmaking_AddRequestLobbyListResultCountFilter(void*, int);',
+ 'uint64_t SteamAPI_ISteamMatchmaking_RequestLobbyList(void*);',
+ 'uint64_t SteamAPI_ISteamMatchmaking_GetLobbyByIndex(void*, int);',
+ 'void SteamAPI_ISteamMatchmaking_LeaveLobby(void*, uint64_t);',
+ 'bool SteamAPI_ISteamMatchmaking_SetLobbyJoinable(void*, uint64_t, bool);',
+ 'bool SteamAPI_ISteamUtils_IsAPICallCompleted(void*, uint64_t, bool*);',
+ 'bool SteamAPI_ISteamUtils_GetAPICallResult(void*, uint64_t, void*, int, int, bool*);',
+ 'typedef struct { int result; uint64_t lobby; } trinity_LobbyCreated;',
+ 'typedef struct { uint32_t count; } trinity_LobbyList;',
 }
 
 local LIB_NAMES = { 'steam_api64', 'steam_api', 'libsteam_api' }
 
 local function id_string(id64)
 	return (tostring(id64):gsub('ULL$', ''))
+end
+
+-- Valve callback 1251 carries one SteamNetworkingIdentity (136 bytes).
+-- Accepting transport does not admit a lobby member; session.lua checks its token.
+local request_cb
+local resolve
+function SN.on_session_requested(handler)
+  if request_cb or not resolve() then return request_cb~=nil end
+  local ok,err=pcall(function()
+    local run=ffi.cast('void (*)(void*, void*)',function(_,param)
+      local accepted,reason=pcall(function()
+        local id=id_string(lib.SteamAPI_SteamNetworkingIdentity_GetSteamID64(param))
+        if id~='0' then handler(id) end
+      end)
+      if not accepted then sendWarnMessage('steam: session request failed: '..tostring(reason),TRINITY.id) end
+    end)
+    local size=ffi.cast('int (*)(void*)',function()return 136 end)
+    local vtable=ffi.new('void*[3]');vtable[0]=ffi.cast('void*',run);vtable[1]=ffi.cast('void*',run);vtable[2]=ffi.cast('void*',size)
+    local base=ffi.new('trinity_CallbackBase');base.vtable=vtable;base.flags=0;base.id=1251
+    lib.SteamAPI_RegisterCallback(base,1251)
+    request_cb={run=run,size=size,vtable=vtable,base=base}
+  end)
+  if not ok then sendWarnMessage('steam: session callback unavailable: '..tostring(err),TRINITY.id) end
+  return ok
 end
 
 local function id64_of(s)
@@ -67,7 +108,7 @@ local function id64_of(s)
 	return v
 end
 
-local function resolve()
+resolve=function()
 	if resolved then
 		return lib ~= nil
 	end
@@ -216,7 +257,11 @@ function SN.is_friend(id)
 end
 function SN.friend_name(id)
 	if not resolve() then return 'Steam friend' end
-	return ffi.string(lib.SteamAPI_ISteamFriends_GetFriendPersonaName(friends_iface,id64_of(id)))
+	local ok,name=pcall(function()
+    local ptr=lib.SteamAPI_ISteamFriends_GetFriendPersonaName(friends_iface,id64_of(id))
+    return ptr~=nil and ffi.string(ptr) or nil
+  end)
+  return ok and name and name~='' and name or 'Steam player'
 end
 
 -- Someone who messages us first has to be accepted before their messages
@@ -228,6 +273,7 @@ end
 function SN.close(id)
 	if resolve() and id then
 		lib.SteamAPI_ISteamNetworkingMessages_CloseSessionWithUser(msgs_iface, identity(id))
+		identities[id]=nil
 	end
 end
 
@@ -321,4 +367,96 @@ function SN.on_join_requested(handler)
 		sendWarnMessage('steam: join callback not registered: ' .. tostring(err), TRINITY.id)
 	end
 	return ok
+end
+
+-- Steam-backed six-character directory; gameplay still uses the existing P2P channel.
+local matchmaking,utils
+local directory_jobs={}
+local hosted_lobby,hosted_open
+local function directory_ready()
+  if not resolve() then return false end
+  if matchmaking and utils then return true end
+  local ok=pcall(function()
+    matchmaking=lib.SteamAPI_SteamMatchmaking_v009()
+    utils=lib.SteamAPI_SteamUtils_v010()
+  end)
+  return ok and matchmaking~=nil and utils~=nil
+end
+local function directory_time() return G.TIMERS.REAL end
+function SN.directory_host(code,token,fingerprint,done)
+  if not directory_ready() then done(nil,'Steam lobby search unavailable');return end
+  if directory_jobs.create then done(nil,'Steam lobby creation busy; retry');return end
+  if hosted_lobby then lib.SteamAPI_ISteamMatchmaking_LeaveLobby(matchmaking,hosted_lobby);hosted_lobby=nil end
+  local handle=lib.SteamAPI_ISteamMatchmaking_CreateLobby(matchmaking,3,4)
+  if handle==0 then done(nil,'Steam lobby creation failed');return end
+  directory_jobs.create={handle=handle,at=directory_time(),type='trinity_LobbyCreated',callback=513,done=done,code=code,token=token,fingerprint=fingerprint}
+end
+function SN.directory_find(code,done)
+  if not directory_ready() then done(nil,'Steam lobby search unavailable');return end
+  if directory_jobs.find then done(nil,'Steam lobby search busy; retry');return end
+  lib.SteamAPI_ISteamMatchmaking_AddRequestLobbyListStringFilter(matchmaking,'trinity_namespace','trinity_v1',0)
+  lib.SteamAPI_ISteamMatchmaking_AddRequestLobbyListStringFilter(matchmaking,'trinity_code',code,0)
+  lib.SteamAPI_ISteamMatchmaking_AddRequestLobbyListDistanceFilter(matchmaking,3)
+  lib.SteamAPI_ISteamMatchmaking_AddRequestLobbyListResultCountFilter(matchmaking,2)
+  local handle=lib.SteamAPI_ISteamMatchmaking_RequestLobbyList(matchmaking)
+  if handle==0 then done(nil,'Steam lobby search failed');return end
+  directory_jobs.find={handle=handle,at=directory_time(),type='trinity_LobbyList',callback=510,done=done,code=code}
+end
+function SN.directory_set_open(open)
+  if hosted_lobby and open~=hosted_open then
+    hosted_open=open;lib.SteamAPI_ISteamMatchmaking_SetLobbyJoinable(matchmaking,hosted_lobby,open)
+  end
+end
+function SN.directory_cancel_find()
+  if directory_jobs.find then directory_jobs.find.cancelled=true end
+end
+function SN.directory_close()
+  if hosted_lobby then lib.SteamAPI_ISteamMatchmaking_LeaveLobby(matchmaking,hosted_lobby);hosted_lobby=nil;hosted_open=nil end
+  if directory_jobs.create then directory_jobs.create.cancelled=true end
+  SN.directory_cancel_find()
+end
+local function directory_result(kind,job,result)
+  if kind=='create' then
+    if result.result~=1 then if not job.cancelled then job.done(nil,'Steam lobby creation failed: '..result.result) end;return end
+    if job.cancelled then lib.SteamAPI_ISteamMatchmaking_LeaveLobby(matchmaking,result.lobby);return end
+    hosted_lobby=ffi.new('uint64_t',result.lobby);hosted_open=true
+    for key,value in pairs({trinity_namespace='trinity_v1',trinity_code=job.code,trinity_token=job.token,trinity_fingerprint=job.fingerprint}) do
+      if not lib.SteamAPI_ISteamMatchmaking_SetLobbyData(matchmaking,hosted_lobby,key,value) then
+        SN.directory_close();job.done(nil,'Steam lobby publication failed');return
+      end
+    end
+    job.done({code=job.code});return
+  end
+  if job.cancelled then return end
+  if result.count==0 then job.done(nil,'Lobby code not found');return end
+  if result.count~=1 then job.done(nil,'Lobby code is ambiguous; host must recreate');return end
+  local lobby=lib.SteamAPI_ISteamMatchmaking_GetLobbyByIndex(matchmaking,0)
+  local function data(key)
+    local ptr=lib.SteamAPI_ISteamMatchmaking_GetLobbyData(matchmaking,lobby,key)
+    return ptr~=nil and ffi.string(ptr) or ''
+  end
+  local host=id_string(lib.SteamAPI_ISteamMatchmaking_GetLobbyOwner(matchmaking,lobby))
+  local token=data('trinity_token')
+  if #host~=17 or #token~=32 or not token:match('^%x+$') or data('trinity_code')~=job.code then job.done(nil,'Lobby data unavailable; retry');return end
+  job.done({host=host,token=token,fingerprint=data('trinity_fingerprint'),code=job.code})
+end
+function SN.directory_update()
+  if not next(directory_jobs) or not directory_ready() then return end
+  for kind,job in pairs(directory_jobs) do
+    local failed=ffi.new('bool[1]')
+    local complete=lib.SteamAPI_ISteamUtils_IsAPICallCompleted(utils,job.handle,failed)
+    if complete then
+      directory_jobs[kind]=nil
+      local result=ffi.new(job.type..'[1]')
+      local ok=lib.SteamAPI_ISteamUtils_GetAPICallResult(utils,job.handle,result,ffi.sizeof(job.type),job.callback,failed)
+      if ok and not failed[0] then
+        local ran,err=pcall(directory_result,kind,job,result[0])
+        if not ran and not job.cancelled then job.done(nil,'Steam lobby result failed: '..tostring(err)) end
+      elseif not job.cancelled then job.done(nil,'Steam lobby request failed') end
+    elseif directory_time()-job.at>25 and not job.notified then
+      job.notified=true;job.cancelled=true;job.done(nil,'Steam lobby request timed out')
+      -- Keep a cancelled Create handle until completion so a late lobby is left.
+      if kind=='find' then directory_jobs[kind]=nil end
+    end
+  end
 end

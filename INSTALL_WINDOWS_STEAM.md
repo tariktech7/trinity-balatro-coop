@@ -23,11 +23,15 @@ Balatro-Kopie und ihr eigenes Steam-Konto. Balatro gibt es im Steam-Shop als App
    und Big-Number-Mods vorher gesichert deaktivieren; siehe COMPATIBILITY.md.
    Es gibt keinen zusätzlichen Netzwerkserver oder separat zu installierende
    Steam-Bibliothek: der Transport nutzt die Steam-DLL des gekauften Spiels.
-5. Steam angemeldet lassen, **Balatro in Steam starten → Co-op**. Allein:
-   Test-Joker/Test-Boss wählen → Solo-Contenttest. Keine Mitspieler werden simuliert.
+5. Steam angemeldet lassen, **Balatro in Steam starten → Co-op → Host oder Join**.
+   Allein: Host → Inhalte ausprobieren → Test-Joker/Test-Boss → Solo-Contenttest.
+   Keine Mitspieler werden simuliert.
    Im Originalmenü Spielen läuft weiterhin normales Solo.
-6. Gemeinsam: Private Lobby erstellen → Run-Einstellungen (Modus/Deck/Einsatz/Seed),
-   gewählte Freunde über Steam-Picker oder den Ingame-Freundesknopf einladen.
+6. Gemeinsam: Host → Lobby erstellen → Run-Einstellungen (Modus/Deck/Einsatz/Seed).
+   Unter Steam-Einladungen gewaehlte Freunde einladen oder Lobby-Code teilen oeffnen
+   und den sechsstelligen Code kopieren. Er steht auch direkt in der Lobby-Kopfzeile.
+   Mitspieler: Join → Code einfuegen → Beitreten.
+   Code-Beitritt setzt keine Steam-Freundschaft voraus, aber eigenes Steam-Balatro.
    Identischer Source-/Mod-Fingerprint ist Pflicht. Gäste Bereit; Host startet
    mit 2–4 verbundenen Spielern. Einladung/Join über getrennte Clients UNVERIFIED.
 7. Normale Balatro-Hände spielen, echte Wertungen zum Team-Chipziel beitragen.
@@ -38,7 +42,7 @@ Die lokale Datei Balatro.exe im Arbeitsordner und frühere Standalone-Prototypen
 gehören nicht zu dieser Installation. Es gibt keinen Trinity-Launcher/EXE.
 ZIP enthält Quellcode, Anleitungen und GPL-Lizenz, keine Original-Spielassets.
 
-Wiederherstellung: Co-op → gespeicherte Lobby bzw. vorheriger Checkpoint.
+Wiederherstellung: Co-op → Host oder Join → Spielstand wiederherstellen.
 Originalhost und Gäste müssen passende lokale Saves unter den ursprünglichen
 Steam-Konten laden. Details/Limitierungen in docs/SAVE_FORMAT.md; gemeinsamer
 Recovery-Test noch offen. Solo wird nicht mit einem Koop-Checkpoint überschrieben.

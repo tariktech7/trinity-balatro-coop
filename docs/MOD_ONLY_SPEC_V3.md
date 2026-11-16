@@ -1,6 +1,28 @@
 # TRINITY — BALATRO CO-OP MOD: FINAL CODEX IMPLEMENTATION BRIEF
 **Version 3.0 | 15 November 2026 | Hard reset of previous incorrect game design**
 
+**User amendment, 16 November 2026:** Co-op hands now use a shared ready barrier.
+Each player selects privately and presses Play Hand; every player who entered the
+Blind and still has a personal hand must be ready before the host reserves and
+releases that group together. Players with zero hands do not block it. Readiness
+can be withdrawn before release, without spending a hand; a released group must
+finish its accepted native scoring before the next group can release. Solo remains
+immediate. This supersedes earlier descriptions of immediate independent HAND_BEGIN.
+Pending co-op effects expire after three released hand groups, not three individual
+commits; otherwise a four-player group's later results could erase a native bonus
+before the next eligible hand. Readiness/disconnect resets do not advance that clock.
+The teammate view must prioritize larger backs and raised selection before release,
+then larger revealed played cards with smaller remaining backs. Adapt to 2/3/4 seats
+and offer a focused single-player view. Real network timing still requires acceptance.
+The Co-op root now offers only Host and Join. Settings, invitations, recovery and
+content tests belong in scoped submenus. Add copy/paste direct lobby codes that
+permit nonfriend admission with the same private-token/version/capacity checks;
+Steam remains required. Rewrite all 24 Joker tooltips with clear trigger, effect,
+recipient and limit, without changing their mechanics.
+The final code is six characters, visible next to occupancy instead of version/hash.
+It resolves through a searchable invisible Steam matchmaking entry; this discovery
+entry is not a private friends-only/password boundary. No external custom server.
+
 > **READ THIS FIRST.** This document REPLACES all earlier Trinity specifications wherever they conflict. The previous design drifted into a standalone RPG. That was wrong. **TRINITY MUST BE A MOD THAT RUNS *INSIDE THE ACTUAL PURCHASED BALATRO GAME*, NOT A STANDALONE GAME, CLONE, WEB PAGE, SIMULATOR, REIMPLEMENTATION, SEPARATE EXE, OR NEW ENGINE.** The user starts Balatro through Steam, selects Co-op from Balatro's own menus, invites two or three friends, and all play a single genuine Balatro run. The project is complete only when a real, installable mod is built and functional in the actual game.
 
 ## 0. EXECUTION CONTRACT — ACT, DO NOT JUST DESCRIBE

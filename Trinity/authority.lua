@@ -14,10 +14,11 @@ end
 function A.open(s,round,target,ante,boss)
   assert(int(round) and round>s.round and A.finite(target) and target>0)
   s.round=round;s.target=target;s.total=0;s.phase='BLIND_ACTIVE';s.receipts={}
+  s.volley=0;s.hand_groups=0
   s.choice=nil;s.votes={};s.reroll=nil
   s.boss=boss;Sy.open(s,ante or 1)
   s.disabled=false;s.bones_saved=false
-  for _,p in pairs(s.players) do p.hands=0;p.entered=false;p.pending=nil;p.total=0;p.bonus=0;p.played=0;p.ready=false;p.last=nil;p.signals={} end
+  for _,p in pairs(s.players) do p.hands=0;p.entered=false;p.pending=nil;p.hand_ready=nil;p.total=0;p.bonus=0;p.played=0;p.ready=false;p.last=nil;p.signals={} end
   s.seq=s.seq+1
 end
 function A.retarget(s,target,disabled)
@@ -66,6 +67,51 @@ function A.begin(s,id,m)
   p.mods,p.reserved_buffs=Sy.consume_native(s,id)
   s.seq=s.seq+1;return true
 end
+-- Readiness never spends a hand or reveals cards. Reserve the whole volley together.
+function A.hand_ready(s,id,m)
+  local p=s.players[id]
+  if not p or m.run~=s.run or m.round~=s.round or type(m.action)~='string' or #m.action<1 or #m.action>96 then return nil,'stale/invalid hand' end
+  if p.pending==m.action then return true end
+  if m.volley~=(s.volley or 0) or s.receipts[id..':'..m.action] then return nil,'Hand group changed; select and ready again' end
+  if s.phase~='BLIND_ACTIVE' or s.total>=s.target or not p.entered or p.pending or p.hands<1 or p.offering then return nil,'No available hand or transfer unresolved' end
+  if p.hand_ready and p.hand_ready~=m.action then return nil,'Withdraw ready before changing your hand' end
+  p.hand_ready=m.action;s.seq=s.seq+1;return true
+end
+function A.hand_unready(s,id,m)
+  local p=s.players[id]
+  if not p or m.run~=s.run or m.round~=s.round then return nil,'stale hand readiness' end
+  if p.pending==m.action then return nil,'Hand group already released' end
+  if p.hand_ready and p.hand_ready~=m.action then return nil,'different ready action' end
+  p.hand_ready=nil;s.seq=s.seq+1;return true
+end
+function A.hand_barrier(s)
+  local b={ready=0,required=0,active=false,entered=true}
+  for _,p in pairs(s.players) do
+    if not p.entered then b.entered=false end
+    if p.pending then b.active=true end
+    if p.entered and (p.hands or 0)>0 then b.required=b.required+1;if p.hand_ready then b.ready=b.ready+1 end end
+  end
+  return b
+end
+function A.release_hands(s)
+  local b=A.hand_barrier(s)
+  if s.phase~='BLIND_ACTIVE' or s.total>=s.target or b.active or not b.entered or b.required==0 or b.ready~=b.required then return end
+  for _,p in pairs(s.players) do if p.offering then return end end
+  local ids={};for id,p in pairs(s.players) do if p.hand_ready then ids[#ids+1]=id end end;table.sort(ids)
+  local grants={}
+  s.hand_groups=(s.hand_groups or 0)+1
+  for _,id in ipairs(ids) do
+    local p=s.players[id];local action=p.hand_ready
+    assert(A.begin(s,id,{run=s.run,round=s.round,action=action}))
+    p.hand_ready=nil;grants[id]={action=action,round=s.round,mods=p.mods,volley=(s.volley or 0)+1}
+  end
+  s.volley=(s.volley or 0)+1;s.seq=s.seq+1;return grants
+end
+function A.reset_hand_ready(s)
+  local changed=false
+  for _,p in pairs(s.players) do if p.hand_ready then p.hand_ready=nil;changed=true end end
+  if changed then s.volley=(s.volley or 0)+1;s.seq=s.seq+1 end
+end
 function A.score(s,id,m)
   local p=s.players[id];local key=id..':'..tostring(m.action)
   if not p or m.run~=s.run or m.round~=s.round then return nil,'stale hand score' end
@@ -94,15 +140,15 @@ function A.cancel(s,id,action)
 end
 function A.exhaust(s,id,round)
   local p=s.players[id]
-  if not p or round~=s.round or p.pending or not p.entered or s.phase~='BLIND_ACTIVE' then return nil,'cannot exhaust' end
+  if not p or round~=s.round or p.pending or p.hand_ready or not p.entered or s.phase~='BLIND_ACTIVE' then return nil,'cannot exhaust' end
   p.hands=0;s.seq=s.seq+1;settle(s);return true
 end
 function A.view(s,viewer)
   local v={run=s.run,seq=s.seq,phase=s.phase,round=s.round,target=s.target,total=s.total,players={},
-    ante=s.ante,plan=s.plan,reroll=s.reroll,clears=s.clears,best_team_total=s.best_team_total,options=s.options,disabled=s.disabled,bones_saved=s.bones_saved,last_numeric=s.last_numeric,offers=TRINITY and TRINITY.X and TRINITY.X.view(s),sy=s.sy and {count=s.sy.count,history=s.sy.history,last_chain=s.sy.last_chain,categories=s.sy.categories},boss=s.boss}
+    volley=s.volley or 0,hand_barrier=A.hand_barrier(s),ante=s.ante,plan=s.plan,reroll=s.reroll,clears=s.clears,best_team_total=s.best_team_total,options=s.options,disabled=s.disabled,bones_saved=s.bones_saved,last_numeric=s.last_numeric,offers=TRINITY and TRINITY.X and TRINITY.X.view(s),sy=s.sy and {count=s.sy.count,history=s.sy.history,last_chain=s.sy.last_chain,categories=s.sy.categories},boss=s.boss}
   for id,p in pairs(s.players) do
     v.players[id]={hands=p.hands,total=p.total,played=p.played,entered=p.entered,
-      pending=p.pending,last=p.last,category=p.category,ready=p.ready,mail=(not viewer or viewer==id) and p.mail or nil,money=p.money,discards=p.discards,bonus=p.bonus,signals=p.signals,offering=p.offering}
+      pending=p.pending,hand_ready=p.hand_ready~=nil,last=p.last,category=p.category,ready=p.ready,mail=(not viewer or viewer==id) and p.mail or nil,money=p.money,discards=p.discards,bonus=p.bonus,signals=p.signals,offering=p.offering}
   end
   return v
 end

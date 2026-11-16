@@ -8,7 +8,12 @@ separates personal cards; the common seed still controls the shared Blind sequen
 lovely.toml observes SMODS.calculate_round_score() at the native score-easing site
 and returns the value unchanged. Game:update_hand_played finalizes after native
 queued scoring, then submits the resolved value, remaining native hands, category,
-action ID and consistency fingerprint. HAND_BEGIN reserves only the owner's hand.
+action ID and consistency fingerprint. HAND_BEGIN first queues private readiness
+without spending a hand. authority.lua releases all eligible ready participants in
+one host update, reserving one personal hand each. Zero-hand players are excluded;
+all players must have entered the Blind, and a previous pending group must finish.
+Queued readiness can be withdrawn without cost. Disconnect clears queued readiness
+and advances its generation so delayed packets cannot silently ready again.
 Host receipts deduplicate commits. Reaching target closes new submissions; already
 accepted hands finish before shared outcome. Local counters reconcile outside scoring.
 
@@ -21,10 +26,27 @@ Native shops stay personal; Next Round becomes a reversible Ready toggle and all
 ready clients advance together. Purchases/use/sales lock while ready or disconnected.
 
 SteamNetworkingMessages channel 19 is the sole transport, derived from Dallowin
-under GPL-3.0. Real Steam identity, friendship, random private token, source/mod
+under GPL-3.0. Real Steam identity, a random private invitation token, source/mod
 fingerprint and capacity gate entry. Only host state is canonical. JSON packets
-have size/rate limits; no network-provided Lua is evaluated. This is friends-trust
+have size/rate limits; no network-provided Lua is evaluated. This is cooperative-trust
 code: remote scores are not independently recomputed; fingerprints are not anti-cheat.
+
+lobby_code.lua generates/normalizes six-character codes. net/steam.lua publishes
+a searchable invisible Steam matchmaking lobby with namespace/code and connection
+metadata. RequestLobbyList filters by exact namespace/code worldwide and rejects
+multiple matches. The owner comes from Steam, never an untrusted metadata owner.
+Uint64 handles remain FFI values/decimal strings. SteamUtils polls CreateLobby (513)
+and LobbyMatchList (510) results. Full/started rooms close discovery; leave removes
+the entry, including late cancelled creations. This is discovery, not a private
+friends-only directory or password boundary. The P2P handshake still checks token,
+source, capacity, started-run and recovery state. Valve's session-request
+callback 1251 permits provisional transport for nonfriends, capped at 8 pending
+identities and 15 seconds; membership still requires the valid join packet.
+See [Valve's API](https://partner.steamgames.com/doc/api/ISteamNetworkingMessages).
+Root UI exposes only Host/Join, with scoped lobby/settings/invite/code/test menus.
+The lobby header shows the short code and connected count; version/fingerprint
+stay internal. Cancelled searches cannot asynchronously join after leaving the page.
+joker_text.lua provides explicit bilingual tooltip lines used by native registrations.
 
 preview.lua owns ephemeral bounded spectator frames. Hand entries contain opaque
 card IDs, normalized positions and selection/drag flags, never ranks or suits.
@@ -33,6 +55,10 @@ owner and connection epoch, validates run/sequence/bounds and relays to members.
 Updates are capped at 10 Hz per sender and do not touch the score ledger or saves.
 preview_ui.lua uses native UIBoxes and Sprites for up to three remote views; it
 creates no gameplay Card/CardArea objects and hides stale frames after 3 seconds.
+The presentation reallocates space between large raised backs and larger played
+faces, with a four-second result hold and optional focused view. Native hand-area
+width is temporarily reduced for the wider sidebar and restored on hide/leave;
+this changes layout, never card limits or budgets. Focus uses native menu buttons.
 Local UI QA fixtures are detached from session membership and are not online proof.
 
 synergy.lua records only committed categories and real nondebuffed inventory metadata.

@@ -2,7 +2,8 @@
 
 ## Allein ausprobieren
 
-Steam → Balatro → Co-op → Test-Joker / Test-Boss durchklicken → Solo-Contenttest.
+Steam → Balatro → Co-op → Host → Inhalte ausprobieren → Test-Joker / Test-Boss
+durchklicken → Solo-Contenttest. Joker-Effekt erklaeren zeigt den gewaehlten Text.
 Eine echte gesetzte Red-Deck-/White-Stake-Runde startet mit dem gewählten Joker.
 Der gewählte Zusatzboss ersetzt den ersten regulären Boss-Platz, nicht Small Blind.
 Keine Teammitglieder werden simuliert. Karten lassen sich anschauen, spielen,
@@ -12,13 +13,44 @@ normalen Profilfortschritt. Normales Solo läuft weiter über Spielen.
 
 ## Gemeinsame Regeln
 
+**Menues und Beitritt:** Co-op zeigt zuerst nur Host und Join. Unter Host finden
+sich Lobby-Erstellung, Wiederherstellung und Contenttests. Die aktive Lobby hat
+eigene Untermenues fuer Einstellungen, Steam-Einladungen und Code-Teilen. Unter
+Join kann man den ganzen Lobby-Code einfuegen oder eine Steam-Einladung annehmen.
+Der sechsstellige Code steht direkt neben Lobby 1/4 und laesst sich kopieren/einfuegen.
+Gross-/Kleinschreibung, Leerzeichen und Bindestriche werden normalisiert. Die Suche
+nutzt das Steam-Lobbyverzeichnis; es braucht keinen separat betriebenen Server.
+Der Eintrag ist ueber Steam suchbar und kein Freunde-/Passwortschutz. Nur mit
+gewuenschten Mitspielern teilen. Code-Beitritt braucht
+keine Freundschaft, aber weiterhin Steam und identische Moddateien. Ein neuer Host
+bzw. eine neu erstellte Lobby bekommt einen neuen Code. Nach 25 Sekunden ohne
+Antwort wird ein Beitrittsversuch beendet und kann erneut gestartet werden.
+Bei voller oder gestarteter Lobby wird der Such-Eintrag geschlossen. Schliessen
+der Lobby entfernt den Eintrag; derselbe Code ist dann nicht mehr gueltig. Seltene
+Code-Kollisionen werden als mehrdeutig abgewiesen statt einen beliebigen Host zu
+waehlen. Version/Fingerprint werden nur intern geprueft, nicht im Lobby-Header angezeigt.
+
 Die Lobby zeigt die Anzahl verbundener Spieler (bis vier). Rechts erscheint eine
-kompakte Liveansicht fuer bis zu drei Mitspieler: verdeckte Handkarten, aktuelle
-Auswahl und Kartenbewegung; ausgespielte Karten erscheinen darunter aufgedeckt,
-sobald sie im nativen Spiel sichtbar sind. Handwerte werden vorher nicht gesendet.
+dynamische Liveansicht: zu zweit automatisch gross, zu dritt mittel, zu viert drei
+kompakte Felder. Die verdeckte Hand ist gross; ausgewaehlte Karten steigen deutlich
+nach oben. Beim Ausspielen werden die offenen Karten gross und die verbleibenden
+Rueckseiten klein. Die Anzeige Name + Auswahl/Hand zeigt etwa 2/8 oder OK bei
+Bereitschaft. Ausgespielte Karten bleiben bis zu vier Sekunden sichtbar; eine neue
+Auswahl hat Vorrang. Handwerte werden vor dem Ausspielen nicht gesendet.
 Bei Verbindungsverlust oder veralteten Daten verschwindet die Kartenansicht.
-Unter Team-Aktionen kann die Seitenleiste aus-/eingeblendet werden. Im normalen
+Unter Team-Aktionen kann die Seitenleiste aus-/eingeblendet und eine vergroesserte
+Einzelansicht gewaehlt werden, auch mit nativer Controller-Menuebedienung. Im normalen
 Solo und Solo-Contenttest erscheinen keine erfundenen Mitspieler.
+
+**Gemeinsame Abgabe:** Play Hand bestaetigt die eigene Auswahl und sperrt sie.
+Dabei wird noch keine Hand verbraucht. Der HUD zeigt Bereit/erforderlich; ueber
+Bereitschaft zuruecknehmen kann man vor der Freigabe wieder aendern. Erst wenn alle
+Spieler im Blind mit verbleibender Hand bestaetigt haben, reserviert der Host alle
+beteiligten persoenlichen Haende gemeinsam und gibt sie zur nativen Wertung frei.
+Spieler ohne Haende brauchen nicht zu bestaetigen. Eine laufende Gruppe muss erst
+fertig gewertet sein. Bei Disconnect wird wartende Bereitschaft aufgehoben;
+bereits freigegebene Haende bleiben einmalige, angenommene Aktionen. Normales
+Solo und der Solo-Contenttest brauchen keine Gruppenbestaetigung.
 
 Jeder hat sein echtes eigenes Deck, Joker, Geld, Discards und Shop. Jeder besitzt
 zunächst seine normalen nativen Hände; eine angenommene Handgabe verschiebt genau
@@ -56,7 +88,9 @@ Es zählen die letzten drei angenommenen, vollständig gewerteten Handarten.
 Zwei-Hand-Kombinationen brauchen zwei verschiedene Spieler; ihre Reihenfolge ist
 vertauschbar. Trinity hat Vorrang. Eine Wertung gehört höchstens einer Chain.
 Jede Chain einmal/Blind, Full Tide einmal/Ante. Folgeboni verfallen nach drei
-weiteren Team-Commits. Als „nächster anderer Spieler“ gilt ein anderer als der
+weiteren gemeinsam freigegebenen Handgruppen. Native Chips-/Mult-Boni werden bei
+der naechsten Freigabe reserviert; Team-Chips koennen bei spaeteren Wertungen der
+aktuellen Gruppe hinzukommen. Als „nächster anderer Spieler“ gilt ein anderer als der
 letzte Auslöser. Chain-Chips maximal 20% des verbleibenden Ziels, Prozentboni
 zusammen maximal +35% des empfangenden Rohwerts. Geld/Rerolls erst nach Blinderfolg.
 

@@ -35,13 +35,19 @@ local function once(s,key,ante)
   if used[key] then return false end;used[key]=true;return true
 end
 function S.queue(s,e)
-  e.expires=(s.commits or 0)+3;s.sy.pending[#s.sy.pending+1]=e
+  e.expires=(s.commits or 0)+3
+  if (s.hand_groups or 0)>0 then e.expires_group=s.hand_groups+3 end
+  s.sy.pending[#s.sy.pending+1]=e
+end
+local function expired(s,b)
+  if b.expires_group then return (s.hand_groups or 0)>b.expires_group end
+  return b.expires<(s.commits or 0)
 end
 function S.consume_native(s,id)
   local mods={chips=0,mult=0}
   local reserved={}
   for i=#s.sy.pending,1,-1 do local b=s.sy.pending[i]
-    if b.expires<(s.commits or 0) then table.remove(s.sy.pending,i)
+    if expired(s,b) then table.remove(s.sy.pending,i)
     elseif (b.chips or b.mult) and (not b.target or b.target==id) and b.exclude~=id then
       mods.chips=mods.chips+(b.chips or 0);mods.mult=mods.mult+(b.mult or 0);reserved[#reserved+1]=b;table.remove(s.sy.pending,i)
     end
@@ -56,7 +62,7 @@ end
 local function bonus(s,id,raw)
   local pct,fixed=0,0
   for i=#s.sy.pending,1,-1 do local b=s.sy.pending[i]
-    if b.expires<(s.commits or 0) then table.remove(s.sy.pending,i)
+    if expired(s,b) then table.remove(s.sy.pending,i)
     elseif (b.pct or b.fixed) and b.exclude~=id and (not b.target or b.target==id) then
       pct=pct+(b.pct or 0);fixed=fixed+(b.fixed or 0);table.remove(s.sy.pending,i)
     end

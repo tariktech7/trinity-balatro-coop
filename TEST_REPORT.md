@@ -6,9 +6,53 @@ Executed 15–16 November 2026 on Windows x64. Balatro 1.0.1o-FULL, Steam build
 
 ## Executed local ledger/content checks
 
+### Host/Join, direct codes and Joker wording, 16 November 2026
+
+Current suite: **68 PASS**. Six lobby/text tests normalize six-character input,
+reject malformed/oversized input, enforce token/fingerprint/capacity/code policy,
+ignore cancelled asynchronous lookups and incompatible results, bound/expire
+provisional transport, and check all 24 native bilingual Joker
+registrations for explicit line arrays. Tooltip wording does not change effects.
+Two further regressions verify that the four-player Relay Station bonus survives
+until the next reservation, and that pending effects expire after three released
+groups rather than individual teammate commits or disconnected readiness resets.
+
+Native menu QA checks the exact two-button Host/Join root, host/join/help/lobby
+submenus, six-character code in the header without version/hash, self-code rejection and
+successful registration of Steam's session-request callback. It created a real
+Steam matchmaking discovery entry and resolved its code through a real filtered
+Steam lobby-list request, matching actual owner/token/fingerprint. German 1280x720
+screens were inspected; the host session contains only one real account. This
+does not establish that callback data from a remote client, code copy/paste across
+machines or nonfriend admission works end to end. Real Steam code join remains
+UNVERIFIED, along with shared-hand/network acceptance already described below.
+
+### Shared hand release and adaptive previews, 16 November 2026
+
+The shared-hand iteration reported **60 PASS**. Eight new group/recovery checks cover
+2/3/4-seat readiness without debits, atomic group reservation, withdrawal and replay,
+zero-hand participants and delayed Blind entry, disconnect-generation resets,
+in-flight target crossing, transfer locks, host grant routing and local host
+rejection without a Steam loopback. A further preview test covers the four-second
+result hold and priority of the next selection. These are local ledger/stub tests.
+
+Actual Steam Balatro ran detached native UI fixtures for 2/3/4 seats, large raised
+backs, five revealed played cards with small remaining backs and a focused view
+at 1280x720. Screenshots were inspected. Native assertions confirm no extra Card
+objects/sort IDs, 52 original playing cards, and restoration of the native hand-area
+width when the wider sidebar closes. There were zero fixture session members and
+no simulated connected peers. The fixture drives presentation only.
+
+After the gameplay hooks changed, the native German UI/Solo suite was rerun:
+selected Joker/Boss, native score/counter delta 32, original native save dispatcher
+in an isolated profile, handoff save-deletion guards, Unicode/checksum/backup
+fallback and a one-account Steam session passed. This is still not a Solo campaign,
+controller signoff or real synchronized multiplayer run. Logical group release is
+implemented; same-frame animation timing over real networks remains unverified.
+
 ### Teammate preview addition, 16 November 2026
 
-The current suite now reports **51 PASS** on the installed Balatro LuaJIT DLL.
+The first preview addition reported **51 PASS** on the installed Balatro LuaJIT DLL.
 Five added checks cover concealed hand identity, bounded/malformed/nonfinite data,
 replay/round/connection-epoch handling, real-area capture including selection/drag
 and face-down/Stone-card concealment, and host-stamped routing to other members.

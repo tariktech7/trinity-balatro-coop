@@ -11,8 +11,17 @@ Quellcommit 6916f1e5. Das ursprüngliche Balatro.exe wurde nicht verändert.
 Implementiert:
 - native Hauptmenü-Ergänzung, private Steam-Sitzung, Fingerprint, 2–4 Sitze,
   Einladung/Join, Bereitschaft, Deck/Einsatz/Seed, fünf Regelmodi, RTT-Anzeige;
+- aufgeraeumter Host-/Join-Einstieg mit zugeordneten Untermenues, kopierbarer
+  sechsstelliger Lobby-Code direkt neben der Belegung, Steam-Verzeichnisaufloesung
+  und Code-Beitritt auch ohne Freundschaft; provisorische
+  Steam-Transportannahme mit Grenzen, lokale/native Callback-Registrierung geprueft;
+- alle 24 Joker-Texte Deutsch/Englisch neu: Ausloeser, Empfaenger/Wirkung und Limit
+  in expliziten Tooltip-Zeilen, plus Erklaerung im Contenttest-Menue;
 - unabhängige native Spielerzustände, persönliches Handbudget, gemeinsames Chipziel,
   idempotente Host-Commits und Barriere für bereits angenommene Wertungen;
+- gemeinsame Abgabe: Play Hand setzt private Bereitschaft; atomare Host-Reservierung
+  aller bereiten Spieler mit verbleibender Hand, kostenlose Ruecknahme vor Freigabe,
+  gesperrte Auswahl/Transfers, Bereitschaftszaehler und Reset bei Disconnect;
 - native Blind-/Skip-Abstimmung, eigene Shops, Ready-Barriere, native Boss-Regeln,
   Synchronisierung von Zielsenkungen/Deaktivierungen und Mr.-Bones-Ausnahme;
 - alle 16 Chains, alle 24 zusätzlichen SMODS-Joker, sechs SMODS-Boss-Blinds;
@@ -25,8 +34,12 @@ Implementiert:
   Ephemere, begrenzte 10-Hz-Updates ueber den Host; keine Handwerte im Hand-Payload.
   Native UIBox/Sprite-Objekte, ohne zusaetzliche Gameplay-Karten. Im Team-Menue
   ausblendbar; veraltete Vorschauen nach drei Sekunden verborgen.
+  Dynamische Groessen fuer 2/3/4 Plaetze, deutlich angehobene Auswahl, grosse
+  ausgespielte Karten mit verkleinerter Resthand, kurze Umdreh-/Abspielanimation,
+  vier Sekunden Ergebnisanzeige und fokussierte Einzelansicht. Native Handflaeche
+  wird fuer den Platz angepasst und beim Schliessen wiederhergestellt.
 
-Ausgeführt: 51 Syntax/Ledger/Inhalt-/Vorschautests; tatsächliche native Wertungsfälle für
+Ausgeführt: 68 Syntax/Ledger/Inhalt-/Vorschau-/Gruppenabgabe-/Lobbytests; tatsächliche native Wertungsfälle für
 24 Joker, sechs neue und 28 originale Boss Blinds, zehn zusätzliche Joker-Fälle;
 originaler Solo-Speicherdispatcher in isoliertem Profil; Prüfsummen-/Backup-Test mit
 Unicode-Dateiname und Schutztest gegen Solo-Save-Löschung beim Moduswechsel.
@@ -35,6 +48,18 @@ Inhaltsfixtures sind Teststimuli, keine verbundenen Clients oder Multiplayer-Bew
 Die Liveansicht wurde mit abgetrennten nativen Layout-Fixtures fuer 2/3/4 Plaetze
 geprueft, auch bei 1280x720; dabei wurden keine Session-Mitglieder oder verbundenen Peers angelegt.
 Die Uebertragung zwischen echten Rechnern bleibt UNVERIFIED.
+Nach den Aenderungen erneut native deutsche Menues, Solo-Contenthand (32 Chips),
+isoliertes Save, Speicherwaechter und Backup-Fallback geprueft. Die synchrone
+Abgabe ist durch Ledger-/Routing-Fixtures, nicht durch echte Clients belegt.
+Zusaetzlich Host-Selbstablehnung bei Verbindungsverlust repariert und Statuspflicht
+auch fuer direkte main-Pushes in CI aktiviert.
+Neue Menues, echte Steam-Verzeichniserstellung und Suche des sechsstelligen Codes,
+eigene-Code-Abweisung und
+Registrierung von Steam-Callback 1251 nativ geprueft. Kein echter Nichtfreund oder
+zweiter Steam-Client beigetreten; Code-Join bleibt fuer Online-Abnahme offen.
+Folgeboni verwenden jetzt drei freigegebene Handgruppen als Ablaufzeit; zwei
+Regressionstests verhindern vorzeitigen Relay-Station-Verfall bei vier Spielern.
+Versions-/Fingerprint-Anzeige aus der Lobby entfernt; interne Pruefung bleibt aktiv.
 
 Noch zwingend: echte Einladungsrunde mit zwei Clients; drei Spieler über acht Antes;
 vier Spieler über mehrere Blinds; Gleichzeitigkeit, Transfers, Shop/Skip/Payout,
@@ -48,5 +73,5 @@ Beim Architekturreset war kein Git vorhanden; keine alte Historie wurde geloesch
 Seit 2026-11-16: privates GitHub-Repository JoyBoyra/trinity-balatro-coop,
 gemeinsamer Projektplan in PROJECT_PLAN.md und Arbeitsablauf in CONTRIBUTING.md.
 Aktuelle Nutzeranweisung erlaubt gepruefte direkte Commits auf main. Jede
-Mod-Codeaenderung aktualisiert diesen Stand; Push-CI prueft Repository-Hygiene,
-PR-CI zusaetzlich die Statuspflicht. Aufgaben ueber Issues koordinieren.
+Mod-Codeaenderung aktualisiert diesen Stand; Push-/PR-CI pruefen Repository-Hygiene
+und Statuspflicht. Aufgaben ueber Issues koordinieren.

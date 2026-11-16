@@ -12,7 +12,7 @@ function X.offer(s,from,m)
   s.offers=s.offers or {};local id=from..':'..m.id
   local sig=table.concat({tostring(m.to),tostring(m.kind),tostring(m.amount),tostring(m.uid)},'|')
   if s.offers[id] then if s.offers[id].signature~=sig then return nil,'transfer id collision' end;return id end
-  if p.pending or p.offering or (s.phase~='BLIND_ACTIVE' and s.phase~='SHOPS' and s.phase~='BLIND_COMPLETE') then return nil,'unsafe transfer boundary' end
+  if p.pending or p.hand_ready or q.hand_ready or p.offering or (s.phase~='BLIND_ACTIVE' and s.phase~='SHOPS' and s.phase~='BLIND_COMPLETE') then return nil,'unsafe transfer boundary' end
   local amount,item,source
   if m.kind=='hand' then
     if s.options.mode=='hardcore' or s.phase~='BLIND_ACTIVE' or p.hands<1 then return nil,'hand gifting unavailable' end
@@ -41,7 +41,7 @@ function X.resolve(s,actor,id,accept,mail)
   if actor~=o.to and not (actor==o.from and not accept) then return nil,'not a transfer participant' end
   if o.state~='offered' then return true end
   local p,q=s.players[o.from],s.players[o.to]
-  if p.pending or q.pending then return nil,'player is scoring' end
+  if p.pending or q.pending or p.hand_ready or q.hand_ready then return nil,'player is scoring or ready' end
   if not accept then o.state='canceled';p.offering=nil;s.seq=s.seq+1;return true end
   if o.round~=s.round then return nil,'stale transfer' end
   if o.kind=='hand' then

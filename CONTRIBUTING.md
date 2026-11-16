@@ -19,8 +19,8 @@ Projektplan: [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md). Aktueller technischer
 6. Vor dem Push die Aenderungen und Testergebnisse pruefen. Issues erst nach
    erfuellter Abnahme schliessen; Teilstaende und offene Grenzen dokumentieren.
 
-Bei Mod-Codeaenderungen ist ein mitgeaendertes STATUS.md Pflicht; die PR-CI
-kontrolliert das automatisch. Die aktuelle Push-CI prueft die Repository-Hygiene.
+Bei Mod-Codeaenderungen ist ein mitgeaendertes STATUS.md Pflicht; Push- und PR-CI
+kontrollieren das automatisch und pruefen die Repository-Hygiene.
 Die CI kann inhaltliche Richtigkeit nicht feststellen. Kein automatischer Prozess
 erfindet Fortschritt; der jeweilige Autor aktualisiert den Stand mit seinem Code.
 

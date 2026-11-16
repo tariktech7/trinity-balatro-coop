@@ -2,6 +2,22 @@
 
 ## 0.3.0-dev — 16 November 2026
 
+- Reorganized Co-op into Host/Join with scoped submenus. Added copy/paste direct
+  six-character Steam-directory lobby codes and bounded nonfriend session requests;
+  no second-client code join has been verified. Rewrote all 24 bilingual Joker
+  tooltips into explicit condition/effect/limit lines. Local suite now 68 PASS.
+- Moved the short lobby code directly beside occupancy and removed visible version/
+  fingerprint. Verified real Steam directory publication and own-code lookup.
+- Fixed native follow-up bonuses expiring inside four-player batches; expiry now
+  counts released groups, independently of cancelled readiness generations.
+- Reworked spectator readability: large raised backs before play, larger revealed
+  faces with tiny remaining backs, party-size scaling, four-second result hold,
+  native flip animation and controller-accessible focused view. Restores hand layout.
+- Added shared Play Hand readiness with withdrawal before release, atomic personal
+  hand reservations, zero-hand exclusion and disconnect-generation invalidation.
+- Fixed host self-rejection on disconnect; expanded local suite to 60 and reran
+  native 720p layouts and Solo/save guards. Group release is not online-verified.
+- Enforced status updates in push CI as well as PR CI for the direct-main workflow.
 - Added native teammate previews for up to three other players: live occupancy,
   concealed hand selection/drag/reordering and revealed played cards. Host-relayed
   bounded 10-Hz frames, stale/replay/rejoin handling, hide/show in Team actions.

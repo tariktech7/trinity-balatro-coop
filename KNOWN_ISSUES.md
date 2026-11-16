@@ -3,11 +3,22 @@
 - **Online UNVERIFIED:** Bisher ist nur ein echtes Steam-Konto beteiligt. Einladung,
   Join, simultane Hände, 2/3/4-Client-Runs und alle Netzwerkrandfälle sind noch nicht
   abgenommen. Code und lokale Prüfungen sind kein Beweis für funktionierendes Online.
+- **Code-Join:** Sechs Zeichen, echte Steam-Verzeichnisveroeffentlichung/-suche,
+  Zulassung und Callback-Registrierung geprueft; noch kein echter Nichtfreund
+  beigetreten. Steam-Suchverzeichnis ist kein Freunde-/Passwortschutz. Offline/LAN
+  ohne Steam nicht enthalten. Kollisionen werden abgewiesen; Host muss dann neu
+  erstellen. Gleiche Moddateien erforderlich; kein externer eigener Server noetig.
+- **Gemeinsame Abgabe:** Logische Host-Barriere implementiert und lokal geprueft.
+  Kein Nachweis fuer framegenau gleiche Animationen ueber verschiedene Netzwerke.
+  Vor Freigabe kann Bereitschaft zurueckgenommen werden; danach sind die Haende
+  angenommen und werden fertig gewertet. Gruppen- und Reconnect-Abnahme mit
+  echten Clients steht aus; Solo bleibt sofortiges Ausspielen.
 - **Liveansicht:** Lokale Protokoll- und native Layout-Fixtures fuer 2/3/4 Plaetze
   vorhanden; keine echte Rechner-zu-Rechner-Abnahme. Maximal zehn Updates/Sekunde,
   keine Video-/Pixeluebertragung. Handkarten bleiben verdeckt; Miniaturen zeigen
   nach dem Ausspielen native Werte/Farben und Grund-Enhancements, derzeit keine
-  Editions-/Siegelshader oder vollstaendige Wertungsanimationen. Boss-verdeckte
+  Editions-/Siegelshader oder vollstaendige Wertungsanimationen. Kurze Vorschau-
+  Umdrehanimation, Ergebnis-Haltezeit und Einzelansicht sind vorhanden. Boss-verdeckte
   Karten bleiben verdeckt. Obergrenze 128 Handkarten/5 ausgespielte Karten;
   beliebig grosse modifizierte Haende werden nicht vollstaendig dargestellt.
 - **Wiederherstellung:** Implementiert, aber nur lokale atomare Speicherung,

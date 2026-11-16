@@ -16,11 +16,14 @@ observed evidence; they do not sign off an unexecuted release gate.
 | Every vanilla Boss | 28 actual first-hand cases, scope table | partial fixture PASS; multiplayer OPEN |
 | Setup, modes and rules/solo-test UI | actual native menu/solo callback | local UI PASS; full modes OPEN |
 | Teammate cards, selection/drag and lobby occupancy | 5 protocol/privacy tests; detached native 2/3/4-seat UI fixtures | local PASS; real network UNVERIFIED |
+| Shared Play Hand / withdraw / zero-hand exclusion | 8 ledger/routing/recovery checks; native Solo regression | unit PASS; real group timing UNVERIFIED |
+| Larger dynamic backs/faces, focused view, result hold | retained-result test; native hand/play/focus screenshots at 1280x720; width restoration assertion | fixture PASS; human/controller acceptance OPEN |
 | Money/hand/card consent, Negative edition | conservation/role/replay fixtures | unit PASS; real transfers UNVERIFIED |
 | Shared Boss/tag plan and serialized reroll | four state-machine unit cases | unit PASS; network/native reroll OPEN |
 | Atomic checkpoint, checksum, Unicode, backup | actual local save/fault-injection | local PASS |
 | Recovery lobby and original matching seats | implemented validation | coordinated clients UNVERIFIED |
 | Invitation/join with two separate Steam clients | unavailable second account | UNVERIFIED |
+| Six-character code / Host-Join menus / clearer Joker text | 6 input/admission/lookup/text checks; native menus, Steam directory publication and own-code lookup | local/service PASS; remote code join UNVERIFIED |
 | Three-client eight-Ante run / four-client multi-Blind | not executed | UNVERIFIED |
 | Disconnection/rejoin/host-loss/soak and NAT | not executed | UNVERIFIED |
 | Balance, controller, broad Solo/mod regression | no full human campaigns | OPEN |

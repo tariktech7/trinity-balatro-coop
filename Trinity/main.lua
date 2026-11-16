@@ -13,6 +13,7 @@ T.A=T.load('authority.lua')
 T.scaling=T.load('scaling.lua')
 T.flow=T.load('flow.lua')
 T.preview=T.load('preview.lua')
+T.lobby_code=T.load('lobby_code.lua')
 T.translate=T.load('messages.lua')
 function T.message(msg) return T.translate(msg,G.SETTINGS.language) end
 T.load('net/steam.lua')

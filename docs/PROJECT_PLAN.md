@@ -12,8 +12,18 @@ Online-Abnahme kommt zuletzt. Details/Evidenz: STATUS.md und ../TEST_REPORT.md.
 | Modi / UI / Balance | vorhanden | lokale UI geprueft | volle Runs, Controller, kleine Aufloesung |
 | Steam 2/3/4 Clients | Code vorhanden | UNVERIFIED | abschliessende echte Online-Abnahme |
 | Mitspieler-Liveansicht | neu: Lobby-Belegung, verdeckte Hand/Auswahl/Bewegung, ausgespielte Karten | lokale Protokolltests; native Layout-Fixtures | echte 2/3/4-Client-Abnahme |
+| Gemeinsame Handabgabe / Lesbarkeit | Bereitschaft, gemeinsame Reservierung, Ruecknahme, dynamische Karten/Fokus | 68 lokale Tests insgesamt; native 720p-Ansichten und Solo-Nachtest | gemeinsame echte Abgabe und Controller-Abnahme |
+| Einstieg / Code-Join / Joker-Texte | Host-/Join-Menues, 6-Zeichen-Code im Header, Steam-Suche, 24 erklaerte Joker | Eingabe-/Zulassungs-/Texttests; echte Steam-Verzeichniserstellung und eigene Code-Suche | echten Nichtfreund per Code verbinden |
 
 ## Abgleich mit Code und Spezifikation, 16. November 2026
+
+Neu nach Nutzerfeedback: persoenliche Play-Hand-Bestaetigung vor gemeinsamer
+Abgabe; keine Reservierung vor vollstaendiger Bereitschaft. Null-Hand-Spieler
+blockieren nicht. UI verbessert: groessere Karten, klare Auswahl, Ergebnis-Haltezeit,
+native Einzelansicht und temporaere Platzreserve ohne Eingriff ins Kartenbudget.
+Recovery-Verbesserung: wartende Bereitschaft bei Disconnect zuruecksetzen und
+Host-Ablehnung lokal behandeln statt ueber einen Steam-Selbstversand.
+Arbeitsablauf verbessert: CI prueft die Statuspflicht jetzt auch bei main-Pushes.
 
 Die sechs bisherigen Kernpakete sind als Code vorhanden, aber nicht insgesamt
 abgenommen. Aktuell blockiert vor allem fehlende echte Client-Evidenz, nicht eine
