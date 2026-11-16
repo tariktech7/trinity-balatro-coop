@@ -1,0 +1,14 @@
+{
+  "id": "Trinity",
+  "name": "TRINITY Co-op",
+  "display_name": "TRINITY",
+  "author": ["TRINITY contributors", "Dallowin (Steam transport)"],
+  "description": "Shared native Balatro Blinds for 2–4 Steam players. Development build; multiplayer acceptance pending.",
+  "prefix": "trinity",
+  "main_file": "main.lua",
+  "version": "0.3.0-dev",
+  "priority": 1000,
+  "badge_colour": "458F78",
+  "dependencies": ["Steamodded", "Lovely (>=0.10)", "Balatro (>=1.0.1o)"],
+  "conflicts": ["BalatroCoop", "MultiplayerAPI", "MultiplayerExperimental", "MultiplayerPvP", "VirtualizedMultiplayer", "Talisman", "Cryptid"]
+}

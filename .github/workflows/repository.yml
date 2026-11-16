@@ -1,0 +1,26 @@
+name: Repository hygiene and status
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  source-and-status:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Reject unapproved files and sensitive patterns
+        shell: pwsh
+        run: ./tools/Check-Repository.ps1
+      - name: Require current status with mod changes
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git diff --name-only "$BASE_SHA" "$HEAD_SHA" > /tmp/trinity-changes
+          if grep -q '^Trinity/' /tmp/trinity-changes && ! grep -qx 'docs/STATUS.md' /tmp/trinity-changes; then
+            echo 'Mod changes require an updated docs/STATUS.md.'
+            exit 1
+          fi

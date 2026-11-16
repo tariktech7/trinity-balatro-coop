@@ -1,0 +1,22 @@
+return {misc={dictionary={
+  trinity_classic='Classic Co-op',trinity_development='DEVELOPMENT — real multiplayer acceptance UNVERIFIED',
+  trinity_steam_required='Launch the original Balatro through logged-in Steam.',
+  trinity_create='Create private lobby',trinity_accept='Accept invite from',trinity_ready='Ready',
+  trinity_not_ready='Not ready',trinity_recovering='Recovering',trinity_rules='Classic: Red Deck, White Stake, own hands and shops.',
+  trinity_invite='Invite Steam friend',trinity_start='Start shared run',trinity_toggle_ready='Ready / Unready',
+  trinity_leave='Leave Co-op',trinity_invite_sent='Invite sent in game.',
+  trinity_overlay_error='Steam overlay invitation could not open. Use an in-game friend invite.',
+  trinity_team_chips='TEAM CHIPS',trinity_hands='hands',trinity_mode='Mode',trinity_deck='Deck',trinity_stake='Stake',
+  trinity_team_actions='Team actions',trinity_recipient='Recipient',trinity_gift_money='Offer money',trinity_give_hand='Offer one unused hand',
+  trinity_consumable='Consumable',trinity_send_card='Offer selected consumable',trinity_sponsor='Sponsor: offer $2, receive $1 on acceptance',
+  trinity_delivery='Lucky Delivery: offer first eligible pack card',trinity_cancel='Decline / Cancel',trinity_accept_trade='Accept transfer',
+  trinity_resume='Recover saved Co-op lobby',trinity_resume_previous='Recover previous Co-op checkpoint',trinity_test_joker='Test Joker',trinity_test_blind='Test Boss',
+  trinity_solo_content='Solo content test (native, unranked; no teammates)',trinity_run_settings='Run settings',trinity_next_offer='Next offer',
+  trinity_transfer_money='Money',trinity_transfer_hand='Hand',trinity_transfer_consumable='Card',trinity_transfer_sponsor='Sponsor',trinity_transfer_delivery='Delivery',
+  trinity_clears='Blinds cleared',trinity_best_team='best team Blind',trinity_rules_title='Rules / Team Chains',trinity_new_transfer='New transfer',trinity_next_chain='Next Chain',
+  trinity_chain_rules='Trinity only. Different players, consecutive committed hands; each hand used once. One trigger per Chain/Blind; Full Tide once/Ante. Next-hand bonuses expire after 3 team commits. Percent bonuses together max +35% raw score; Chain Chips max 20% remaining target.',
+  trinity_trinity_combo='3 different hand types; 3 different players (both in a 2-player run). Two players: +12%.',
+  trinity_chain_money='Each contributor receives $1 after clearing the Blind.',trinity_chain_discard='Second contributor receives +1 personal Discard.',
+  trinity_chain_reroll='Each contributor receives one free personal shop reroll on clear.',trinity_chain_fixed='Next different player receives +40 separate Co-op Chips.',trinity_chain_pct='Co-op Chips for next different player.',
+  trinity_mode_classic='Classic Co-op',trinity_mode_trinity='Trinity Co-op',trinity_mode_hardcore='Hardcore Co-op',trinity_mode_endless='Endless Co-op',trinity_mode_quick='Quick Run (4 Antes)'
+}}}

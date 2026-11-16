@@ -1,0 +1,109 @@
+-- Native Balatro score ledger. This module never evaluates poker cards or Jokers.
+local A={}
+local Sy=TRINITY and TRINITY.sy or assert(loadfile('Trinity/synergy.lua'))()
+function A.finite(n) return type(n)=='number' and n==n and n>=0 and n<math.huge end
+local function int(n) return A.finite(n) and n%1==0 end
+local function check(ok,msg) if not ok then return nil,msg end return true end
+local settle
+function A.new(run,ids,options)
+  assert(type(run)=='string' and #run<=96 and #ids>=2 and #ids<=4)
+  local s={run=run,seq=0,phase='BLIND_SELECT',round=0,target=0,total=0,players={},receipts={},options=options or {mode='classic'}}
+  for _,id in ipairs(ids) do assert(type(id)=='string' and not s.players[id]);s.players[id]={hands=0,total=0,ready=false,played=0} end
+  return s
+end
+function A.open(s,round,target,ante,boss)
+  assert(int(round) and round>s.round and A.finite(target) and target>0)
+  s.round=round;s.target=target;s.total=0;s.phase='BLIND_ACTIVE';s.receipts={}
+  s.choice=nil;s.votes={};s.reroll=nil
+  s.boss=boss;Sy.open(s,ante or 1)
+  s.disabled=false;s.bones_saved=false
+  for _,p in pairs(s.players) do p.hands=0;p.entered=false;p.pending=nil;p.total=0;p.bonus=0;p.played=0;p.ready=false;p.last=nil;p.signals={} end
+  s.seq=s.seq+1
+end
+function A.retarget(s,target,disabled)
+  if not A.finite(target) or target<=0 or target>s.target then return nil,'invalid native target change' end
+  s.target=target;s.disabled=s.disabled or disabled==true;s.seq=s.seq+1;settle(s)
+  if s.phase=='BLIND_COMPLETE' and s.total>=s.target then Sy.clear(s) end;return true
+end
+function A.enter(s,id,round,hands,target)
+  local p=s.players[id]
+  if not p or round~=s.round or s.phase~='BLIND_ACTIVE' then return nil,'wrong Blind/member' end
+  if not int(hands) or hands>100 or not A.finite(target) or target~=s.target then return nil,'incompatible native Blind' end
+  if p.entered then return true end
+  p.entered=true;p.hands=hands;s.seq=s.seq+1;settle(s);return true
+end
+settle=function(s)
+  local pending,all,remaining=false,true,0
+  for _,p in pairs(s.players) do
+    if p.pending then pending=true end
+    if not p.entered then all=false end
+    remaining=remaining+p.hands
+  end
+  if not pending and all then
+    if s.total>=s.target then s.phase='BLIND_COMPLETE'
+    elseif remaining==0 then
+      local bones=false
+      if s.total>=s.target*.25 then
+        for _,p in pairs(s.players) do for _,j in ipairs(p.jokers or {}) do if j.key=='j_mr_bones' then bones=true end end end
+      end
+      if bones then s.bones_saved=true;s.phase='BLIND_COMPLETE' else s.phase='DEFEAT' end
+    end
+  end
+  s.best_team_total=math.max(s.best_team_total or 0,s.total)
+  if s.phase=='BLIND_COMPLETE' and s.recorded_round~=s.round then
+    s.recorded_round=s.round;s.clears=(s.clears or 0)+1
+  end
+end
+function A.begin(s,id,m)
+  local p=s.players[id]
+  if not p or m.run~=s.run or m.round~=s.round or type(m.action)~='string' or #m.action>96 then return nil,'stale/invalid hand' end
+  if p.pending==m.action then return true end
+  if s.receipts[id..':'..m.action] then return nil,'already committed' end
+  if s.phase~='BLIND_ACTIVE' or s.total>=s.target then return nil,'Blind closed' end
+  if not p.entered or p.pending or p.hands<1 then return nil,'no available personal hand' end
+  if p.offering then return nil,'resolve or cancel your transfer first' end
+  p.hands=p.hands-1;p.pending=m.action
+  p.mods,p.reserved_buffs=Sy.consume_native(s,id)
+  s.seq=s.seq+1;return true
+end
+function A.score(s,id,m)
+  local p=s.players[id];local key=id..':'..tostring(m.action)
+  if not p or m.run~=s.run or m.round~=s.round then return nil,'stale hand score' end
+  if s.receipts[key] then return check(s.receipts[key].score==m.score,'score replay mismatch') end
+  if s.phase~='BLIND_ACTIVE' or p.pending~=m.action then return nil,'no accepted native hand' end
+  if not A.finite(m.score) or not int(m.hands) or m.hands>100 or type(m.fingerprint)~='string' or #m.fingerprint~=64 then return nil,'invalid native result' end
+  if not A.finite(s.total+m.score) then return nil,'native score overflow' end
+  if type(m.category)~='string' then return nil,'missing native hand category' end
+  -- Vanilla Jokers may legally grant/remove hands; report comes from the native context.
+  -- Remote scoring is trusted among friends, not recomputed/anti-cheat verified here.
+  Sy.metadata(p,m.metadata)
+  p.hands=m.hands;p.total=p.total+m.score;p.played=p.played+1;p.pending=nil;p.last=m.action;p.category=m.category
+  local bonus=Sy.after_score(s,id,m)
+  bonus=math.min(bonus,math.max(0,1.7976931348623157e308-(s.total+m.score)))
+  p.reserved_buffs=nil
+  p.bonus=(p.bonus or 0)+bonus
+  s.total=s.total+m.score+bonus;s.receipts[key]={score=m.score,bonus=bonus};s.seq=s.seq+1
+  settle(s);if s.phase=='BLIND_COMPLETE' and s.total>=s.target then Sy.clear(s) end;return true
+end
+function A.cancel(s,id,action)
+  local p=s.players[id]
+  if not p or p.pending~=action then return nil,'no reservation' end
+  for _,b in ipairs(p.reserved_buffs or {}) do s.sy.pending[#s.sy.pending+1]=b end
+  p.reserved_buffs=nil;p.mods=nil
+  p.pending=nil;p.hands=p.hands+1;s.seq=s.seq+1;settle(s);return true
+end
+function A.exhaust(s,id,round)
+  local p=s.players[id]
+  if not p or round~=s.round or p.pending or not p.entered or s.phase~='BLIND_ACTIVE' then return nil,'cannot exhaust' end
+  p.hands=0;s.seq=s.seq+1;settle(s);return true
+end
+function A.view(s,viewer)
+  local v={run=s.run,seq=s.seq,phase=s.phase,round=s.round,target=s.target,total=s.total,players={},
+    ante=s.ante,plan=s.plan,reroll=s.reroll,clears=s.clears,best_team_total=s.best_team_total,options=s.options,disabled=s.disabled,bones_saved=s.bones_saved,last_numeric=s.last_numeric,offers=TRINITY and TRINITY.X and TRINITY.X.view(s),sy=s.sy and {count=s.sy.count,history=s.sy.history,last_chain=s.sy.last_chain,categories=s.sy.categories},boss=s.boss}
+  for id,p in pairs(s.players) do
+    v.players[id]={hands=p.hands,total=p.total,played=p.played,entered=p.entered,
+      pending=p.pending,last=p.last,category=p.category,ready=p.ready,mail=(not viewer or viewer==id) and p.mail or nil,money=p.money,discards=p.discards,bonus=p.bonus,signals=p.signals,offering=p.offering}
+  end
+  return v
+end
+return A

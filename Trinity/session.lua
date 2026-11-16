@@ -1,0 +1,242 @@
+local T=TRINITY
+local SN=T.STEAMNET
+local json=require('json')
+local function now() return G.TIMERS and G.TIMERS.REAL or 0 end
+function T.digest(s) return (love.data.hash('sha256',s):gsub('.',function(c) return string.format('%02x',c:byte()) end)) end
+function T.fingerprint()
+  local mods={G.VERSION,SMODS.version,T.version}
+  for _,m in ipairs(SMODS.mod_list or {}) do if not m.disabled then mods[#mods+1]=m.id..':'..tostring(m.version) end end
+  for _,file in ipairs({'authority.lua','synergy.lua','transactions.lua','storage.lua','scaling.lua','flow.lua','messages.lua','content.lua','blinds.lua','main.lua','session.lua','gameplay.lua','ui.lua','qa.lua','localization/en-us.lua','localization/de.lua','net/steam.lua','lovely.toml','Trinity.json','DEPENDENCIES.lock'}) do
+    mods[#mods+1]=assert(T.fs.read(T.mod.path..file))
+  end
+  table.sort(mods);return T.digest(table.concat(mods,'\n'))
+end
+local function uid() return T.digest(tostring(love.math.random())..tostring(love.timer.getTime())..tostring(os.time())..tostring(SN.my_id())):sub(1,32) end
+function T.ids()
+  local ids={};for id in pairs(T.members) do ids[#ids+1]=id end;table.sort(ids);return ids
+end
+local function packet(kind,data)
+  return {protocol=1,kind=kind,data=data or {},lobby=T.lobby,run=T.run_id}
+end
+function T.send(id,kind,data) return SN.send(id,packet(kind,data)) end
+function T.broadcast(kind,data)
+  for id in pairs(T.members) do if id~=T.me then T.send(id,kind,data) end end
+end
+function T.is_host() return T.me~=nil and T.host==T.me end
+function T.error(msg) T.status=T.message(msg);T.debug('%s',T.status) end
+function T.publish()
+  if not T.is_host() then return end
+  if T.authority and T.active() and G.STATE==G.STATES.BLIND_SELECT and not T.boss_pending then
+    local r=G.GAME.round_resets
+    T.flow.capture(T.authority,tostring(G.GAME.round)..':'..G.GAME.blind_on_deck,r.ante,r.blind_choices,r.blind_tags)
+    T.choice=T.authority.choice
+  end
+  T.view=T.authority and T.A.view(T.authority,T.me) or nil
+  for id in pairs(T.members) do if id~=T.me then
+    T.send(id,'state',{members=T.members,state=T.authority and T.A.view(T.authority,id) or nil,choice=T.choice,shop_go=T.shop_go,settings=T.settings,ping_at=now()})
+  end end
+end
+function T.create()
+  if not SN.available() then return T.error('Steam networking unavailable. Launch Balatro through logged-in Steam.') end
+  T.me=SN.my_id();T.host=T.me;T.lobby=uid();T.run_id=nil;T.authority=nil;T.view=nil;T.members={};T.votes={};T.choice=nil;T.shop_go=nil
+  T.members[T.me]={name=SN.my_name() or 'Host',ready=true,connected=true,seen=now()}
+  T.status=T.message('Private Steam lobby; invite friends.')
+  T.settings=T.settings or {mode='classic',deck='b_red',stake=1,seed=''}
+  SN.set_connect('+trinity_join '..T.me..' '..T.lobby)
+end
+function T.join(host,token)
+  if T.in_run then return T.error('Leave the current run before joining another lobby.') end
+  if not (type(host)=='string' and host:match('^%d+$') and #host==17 and type(token)=='string' and token:match('^%x+$') and #token==32) then return T.error('Invalid or expired Steam invite') end
+  T.me=SN.my_id();if host==T.me then return end
+  T.host=host;T.lobby=token;T.members={};T.joining=true;T.last_join=-10;T.status=T.message('Joining Steam host...');SN.accept(host)
+end
+function T.leave()
+  if T.host then if T.is_host() then T.broadcast('close') else T.send(T.host,'leave') end end
+  for id in pairs(T.members) do if id~=T.me then SN.close(id) end end
+  SN.set_connect(nil)
+  T.host=nil;T.lobby=nil;T.members={};T.authority=nil;T.view=nil;T.joining=false;T.run_id=nil
+  T.in_run=false;T.status='';T.choice=nil;T.shop_go=nil;T.pending_action=nil
+  T.solo_content=false;T.resuming=false;T.loading_resume=false;T.native_mods=nil;T.hand_context=nil
+  T.waiting_offer=nil;T.waiting_transfer=nil;T.granted=nil;T.local_scoring=false
+  T.restored=nil;T.pending_run=nil;T.recovering=false;T.save_deferred=false;T.last_croupier=nil
+  T.boss_pending=nil;T.boss_granted=nil;T.boss_queue=nil;T.rendered_plan=nil
+  if T.profile_before then G.PROFILES=T.profile_before;T.profile_before=nil end
+  if T.discovery_before then
+    for key,v in pairs(T.discovery_before) do
+      local c=G.P_CENTERS[key]
+      if c then c.discovered=v.discovered;c.unlocked=v.unlocked;c.alerted=v.alerted end
+    end
+    T.discovery_before=nil
+  end
+end
+function T.start()
+  local ids=T.ids();if not T.is_host() or #ids<2 or #ids>4 then return T.error('Need 2–4 connected players') end
+  for _,m in pairs(T.members) do if not m.ready or not m.connected then return T.error('All players must be ready and connected') end end
+  if not T.resuming then
+    T.votes={};T.choice=nil;T.shop_go=nil
+    T.run_id=uid();T.options=copy_table(T.settings or {mode='classic',deck='b_red',stake=1})
+    T.authority=T.A.new(T.run_id,ids,T.options)
+  end
+  local data={run=T.run_id,resume=T.resuming,seed=type(T.options.seed)=='string' and T.options.seed~='' and T.options.seed or tostring(love.math.random(10000000,99999999)),ids=ids,stake=T.options.stake or 1,options=T.options}
+  T.broadcast('start',data);T.pending_run=data;T.publish()
+end
+function T.request(kind,data)
+  if not T.host then return end
+  if T.is_host() then return T.handle(T.me,packet(kind,data)) end
+  return T.send(T.host,kind,data)
+end
+local function phase_key() return G.GAME and tostring(G.GAME.round)..':'..tostring(G.GAME.blind_on_deck) end
+local function all_connected()
+  for _,m in pairs(T.members) do if not m.connected then return false end end;return true
+end
+function T.connected() return T.host~=nil and next(T.members)~=nil and not T.joining and all_connected() end
+local function host_action(from,kind,d)
+  local s=T.authority
+  if kind=='ready' and not T.in_run then T.members[from].ready=d.value==true;T.publish();return end
+  if kind=='choice' then
+    if not s or type(d.key)~='string' or d.key~=phase_key() or not all_connected() then return end
+    local ok,err=T.flow.vote(s,from,d)
+    if not ok then if from==T.me then T.error(err) else T.send(from,'error',{reason=err}) end end
+    T.choice=s.choice;T.publish()
+    return
+  end
+  if not s or d.run~=s.run then return end
+  local ok,err
+  if kind=='reroll_begin' or kind=='reroll_commit' then
+    local result
+    if not all_connected() then err='A player is recovering'
+    elseif kind=='reroll_begin' then result,err=T.flow.reserve(s,from,d)
+    else result,err=T.flow.commit(s,from,d,type(d.boss)=='string' and G.P_BLINDS[d.boss] and G.P_BLINDS[d.boss].boss) end
+    if kind=='reroll_commit' and result then G.GAME.round_resets.blind_choices.Boss=result;T.choice=nil end
+    local response={id=d.id,ok=result~=nil,done=type(result)=='string',reason=err}
+    if from==T.me then T.boss_granted=response else T.send(from,'reroll_result',response) end
+    T.publish();return
+  elseif kind=='enter' then
+    if d.boss~=s.boss then err='Native Boss differs from shared selection' else ok,err=T.A.enter(s,from,d.round,d.hands,d.target) end
+  elseif kind=='blind_change' and d.round==s.round then ok,err=T.A.retarget(s,d.target,d.disabled)
+  elseif kind=='begin' then
+    if not all_connected() then return T.send(from,'reject',{action=d.action,reason='A player is recovering'}) end
+    ok,err=T.A.begin(s,from,d)
+    if ok then
+      local grant={action=d.action,round=d.round,mods=s.players[from].mods}
+      if from==T.me then T.granted=grant else T.send(from,'grant',grant) end
+    end
+  elseif kind=='score' then ok,err=T.A.score(s,from,d)
+  elseif kind=='status' and type(d.metadata)=='table' then T.sy.status(s,from,d.metadata);s.seq=s.seq+1;ok=true
+  elseif kind=='offer' then
+    if type(d.metadata)=='table' then T.sy.metadata(s.players[from],d.metadata) end
+    local id;id,err=T.X.offer(s,from,d);ok=id~=nil
+    if from==T.me then T.waiting_offer=nil else T.send(from,'offer_result',{ok=ok,reason=err}) end
+  elseif kind=='resolve_offer' then ok,err=T.X.resolve(s,from,d.id,d.accept==true,T.sy.mail)
+  elseif kind=='cancel' then ok,err=T.A.cancel(s,from,d.action)
+  elseif kind=='exhaust' then ok,err=T.A.exhaust(s,from,d.round)
+  elseif kind=='shop_ready' then
+    if d.round~=s.round or (s.phase~='BLIND_COMPLETE' and s.phase~='SHOPS') or next(T.X.view(s)) then return end
+    s.phase='SHOPS';s.players[from].ready=d.value==true;s.seq=s.seq+1
+    local all=all_connected();for _,p in pairs(s.players) do if not p.ready then all=false end end
+    if all then T.shop_go=s.round;s.phase='BLIND_SELECT' end
+    ok=true
+  end
+  if ok then T.publish()
+  elseif err then if from==T.me then T.error(err);T.pending_action=nil else T.send(from,'reject',{action=d.action,reason=err}) end end
+end
+function T.handle(from,m)
+  if type(m)~='table' or m.protocol~=1 or type(m.kind)~='string' or type(m.data)~='table' then return end
+  local d=m.data;local kind=m.kind
+  T.rates=T.rates or {}
+  local rate=T.rates[from]
+  if not rate or now()-rate.at>1 then rate={at=now(),count=0};T.rates[from]=rate end
+  rate.count=rate.count+1;if rate.count>64 then return end
+  if kind=='invite' and not T.in_run and type(d.token)=='string' and #d.token==32 and SN.is_friend(from) then
+    T.invites[from]={name=SN.friend_name(from),token=d.token};return
+  end
+  if not T.lobby or m.lobby~=T.lobby then return end
+  if kind=='join' and T.is_host() then
+    if not SN.is_friend(from) then return end
+    if d.fingerprint~=T.fingerprint() then T.send(from,'error',{reason='Version/mod fingerprint mismatch'});return end
+    if T.run_id and not T.members[from] then T.send(from,'error',{reason='Run already started; no late join'});return end
+    if not T.members[from] and #T.ids()>=4 then T.send(from,'error',{reason='Lobby full'});return end
+    if T.resuming and (not d.checkpoint or d.checkpoint.run~=T.run_id or d.checkpoint.round~=T.authority.round or d.checkpoint.total~=T.authority.total) then
+      T.send(from,'error',{reason='Matching original checkpoint required for recovery'});return
+    end
+    if T.resuming then
+      for id,p in pairs(T.authority.players) do
+        local q=d.checkpoint.players and d.checkpoint.players[id]
+        if not q or q.last~=p.last or q.played~=p.played or q.hands~=p.hands then
+          T.send(from,'error',{reason='Checkpoint action/hand state mismatch; recover matching backup'});return
+        end
+      end
+    end
+    T.members[from]=T.members[from] or {name=SN.friend_name(from),ready=false}
+    T.members[from].seen=now();T.members[from].connected=true;T.publish();return
+  end
+  if from~=T.host and not T.members[from] then return end
+  if T.members[from] then T.members[from].seen=now();T.members[from].connected=true end
+  if kind=='heartbeat' then
+    if T.is_host() and type(d.echo)=='number' and d.echo<=now() and now()-d.echo<10 then T.members[from].ping=math.floor((now()-d.echo)*1000) end
+    return
+  end
+  if kind=='leave' and T.is_host() then
+    if T.in_run then T.members[from].connected=false;T.members[from].seen=-100
+    else T.members[from]=nil end
+    T.publish();return
+  end
+  if from==T.host then
+    T.host_seen=now()
+    if kind=='error' then T.error(d.reason or 'Steam session error');T.joining=false;return end
+    if kind=='close' then
+      if T.in_run then T.recovering=true;T.error('Host disconnected. Run paused; keep game open for recovery.')
+      else T.leave() end;return
+    end
+    if kind=='state' then
+      if type(d.members)~='table' or not d.members[T.me] then return end
+      T.members=d.members;T.joining=false;T.recovering=false;T.settings=d.settings or T.settings
+      if type(d.ping_at)=='number' then T.send(T.host,'heartbeat',{echo=d.ping_at}) end
+      if type(d.state)=='table' and d.state.run==T.run_id and (not T.view or d.state.seq>=T.view.seq) then T.view=d.state end
+      T.choice=d.choice;T.shop_go=d.shop_go;return
+    elseif kind=='start' and not T.in_run and type(d.run)=='string' and type(d.seed)=='string' and type(d.ids)=='table' and #d.ids>=2 and #d.ids<=4 then
+      T.run_id=d.run;T.options=d.options or {mode='classic'};T.pending_run=d;return
+    elseif kind=='grant' and T.pending_action and d.action==T.pending_action.id then T.granted=d;return
+    elseif kind=='reject' then
+      if T.pending_action and d.action==T.pending_action.id then T.pending_action=nil end
+      T.waiting_transfer=nil;T.error(d.reason or 'Hand rejected');return
+    elseif kind=='offer_result' then
+      T.waiting_offer=nil;if not d.ok then T.error(d.reason or 'Transfer rejected') end;return
+    elseif kind=='reroll_result' then T.boss_granted=d;return
+    end
+  end
+  if T.is_host() and T.members[from] then return host_action(from,kind,d) end
+end
+function T.session_update()
+  if not SN.available() then return end
+  T.me=T.me or SN.my_id()
+  if not T.registered_join then
+    T.registered_join=SN.on_join_requested(function(_,connect)
+      local host,token=connect:match('trinity_join%s+(%d+)%s+(%x+)');if host then T.join(host,token) end
+    end)
+    local host,token=SN.launch_line():match('trinity_join%s+(%d+)%s+(%x+)');if host then T.join(host,token) end
+  end
+  local t=now()
+  if t-(T.last_scan or -10)>1 then
+    T.last_scan=t
+    for _,f in ipairs(SN.friends_in_game()) do SN.accept(f.id) end
+    if T.host then SN.accept(T.host) end
+  end
+  for _,p in ipairs(SN.receive()) do
+    local ok,err=pcall(T.handle,p.from,p.msg);if not ok then T.error('Rejected session packet: '..tostring(err)) end
+  end
+  if T.joining and t-(T.last_join or -10)>2 then
+    T.last_join=t;T.send(T.host,'join',{fingerprint=T.fingerprint(),checkpoint=T.restored and T.restored.view})
+  end
+  if T.lobby and t-(T.last_beat or -10)>1 then
+    T.last_beat=t
+    if T.is_host() then
+      for id,m in pairs(T.members) do if id~=T.me and t-(m.seen or 0)>12 then m.connected=false end end
+      T.publish()
+    else
+      T.send(T.host,'heartbeat')
+      if T.in_run and t-(T.host_seen or t)>12 then T.recovering=true;T.error('Host connection lost; transitions and input paused') end
+    end
+  end
+end
+if jit then jit.off(T.session_update,true) end

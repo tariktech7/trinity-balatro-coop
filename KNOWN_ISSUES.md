@@ -1,0 +1,36 @@
+# Bekannte Grenzen — 0.3.0-dev
+
+- **Online UNVERIFIED:** Bisher ist nur ein echtes Steam-Konto beteiligt. Einladung,
+  Join, simultane Hände, 2/3/4-Client-Runs und alle Netzwerkrandfälle sind noch nicht
+  abgenommen. Code und lokale Prüfungen sind kein Beweis für funktionierendes Online.
+- **Wiederherstellung:** Implementiert, aber nur lokale atomare Speicherung,
+  Prüfsumme, Unicode-Pfad und Backup-Fallback nativ geprüft. Nach Prozessverlust
+  braucht jeder Teilnehmer einen passenden lokalen Checkpoint und das ursprüngliche
+  Host-Konto. Kein nahtloser Hostwechsel, kein verteiltes Commit-Journal und keine
+  Garantie, jeden unterschiedlichen Autosave-Stand zusammenführen zu können.
+- **Vertrauen:** Fremde native Wertungen werden nicht auf dem Host neu berechnet.
+  Identität, Runde, Aktion, Handbudget und Wiederholungen werden geprüft; kein
+  Anti-Cheat, kein vertrauenswürdiges Ranglistenformat.
+- **Kompatibilität:** Baseline ist nur originales Balatro plus die gepinnten
+  Lovely/Steamodded-Versionen und Trinity auf Windows x64. Andere Multiplayer-,
+  Talisman-, Cryptid- und Big-Number-Mods werden nicht unterstützt. NaN/Unendlich
+  werden abgelehnt; native endliche Doubles sind das Zahlenformat.
+- **Testumfang:** Die 28 Vanilla-Boss-Tests prüfen je einen nativen Wertungsfall,
+  keine vollständigen Boss-Runs. Joker-Fixtures und zehn Randfälle decken nicht
+  sämtliche Kopier-, Pack-, Tag-, Voucher-, Geld- oder Multiplayer-Kombinationen ab.
+- **Solo-Contenttest:** Keine künstlichen Teammitglieder. Teamabhängige Joker und
+  Chains benötigen echte Mitspieler. Der gewählte Joker und Boss sind nativ testbar,
+  nicht automatisch ihre gesamte Koop-Wirkung. Testläufe sind ungewertet/isoliert.
+- **Balance:** 2,8/4,8/7,0 und Hardcore zusätzlich 1,25 sind Ausgangswerte. Noch keine
+  echte Drei-Spieler-Kampagne oder menschliche Balance-Stichprobe. Quick Run nutzt
+  legales Red-/gewähltes Deck, normalen Start und Sieg nach Ante 4, kein eigenes Spiel.
+- **Sprache/UI:** Hauptmenüs, Karten, Blinds und öffentliche Meldungen Deutsch/Englisch; rohe
+  Fehlerdetails und Steam-/Dateisystemdiagnosen können Englisch bleiben. Noch keine vollständige
+  Controller-, kleine-Auflösung- oder Sonderzeichen-Abnahme. Avatare nicht ergänzt.
+- **Optionale Extras:** Flexible Shared Hands, neue Team-Tags/Voucher und eigene
+  Grafiken sind nicht enthalten. Persönliche Hände mit angenommenen Transfers sind
+  implementiert. Die Zusatzkarten referenzieren vorhandene native Atlanten.
+- **Framework:** Gepinntes Steamodded ist eine Entwicklungsversion; dessen unveränderte
+  back.lua-Patchwarnung blieb bestehen. Die protokollierten nativen Tests liefen.
+
+Keine Stable-/Complete-Aussage. Online wird gemäß Nutzeranweisung zuletzt getestet.

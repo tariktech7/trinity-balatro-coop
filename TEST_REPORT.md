@@ -1,0 +1,104 @@
+# Actual test report — native 0.3.0-dev
+
+Executed 15–16 November 2026 on Windows x64. Balatro 1.0.1o-FULL, Steam build
+17459173, LÖVE 11.5.0, Lovely 0.10.0, Steamodded 26.1104.0~dev-c at
+6916f1e5cebcd39c2bf7689c765026ae88753594. Source: Trinity/. No standalone runtime.
+
+## Executed local ledger/content checks
+
+`powershell -NoProfile -ExecutionPolicy Bypass -File tools/Test-Native.ps1`
+
+**46 PASS**, using the actual installed Balatro LuaJIT DLL. Syntax for all shipped
+Lua modules; 2/3/4-seat aggregation and personal budgets; accepted-in-flight barrier;
+replay/collision/stale/unknown sender; finite large doubles/overflow; cancel/exhaust;
+all 16 Chains and distinct contributors, priority, caps, expiry, once-per-Ante;
+owned Joker event queues, safe modifier cancellation and once-only clear payouts;
+consent money/hand/card conservation, source/role/capacity checks and Negative cards;
+Sponsor/Delivery limits; native-target reduction/disabled Silence; genuine Mr. Bones;
+explicit scaling; shared Blind/tag voting, serialized native Boss rerolls, stale
+confirmations and reroll replay. These are deterministic module fixtures, NOT
+Balatro scoring simulations or real network sessions. Source: tests/native/.
+
+## Executed inside actual Steam-launched Balatro
+
+Start command: Steam.exe -silent -applaunch 2379780. Actual process was the genuine
+`C:/Program Files (x86)/Steam/steamapps/common/Balatro/Balatro.exe`. Lovely applied
+the score-observer patch; Steamodded discovered/loaded Trinity. Steam networking
+interfaces initialized. Native title retained, with the new Co-op menu.
+
+| Suite | Observed result | Local evidence |
+|---|---|---|
+| Original baseline scoring | native score/counter delta 15, 337, 182, 345 | local/native-evidence/native-scoring-suite.json |
+| 24 co-op Joker fixtures | 24/24 expected native deltas | local/content-native-evidence/native-scoring-suite.json |
+| Six custom Boss fixtures | 6/6: 25, 25, 35, 32, 32, 26 | local/boss-native-evidence/native-scoring-suite.json |
+| 28 vanilla Boss fixtures | 28/28 expected native first-hand deltas | local/vanilla-boss-evidence/native-scoring-suite.json |
+| Joker edge fixtures | 10/10 hand results across eight cases | local/joker-edge-evidence/native-scoring-suite.json |
+| Actual Solo content callback | selected native Joker/Boss, seeded real run, Pair 32 | local/ui-native-evidence/native-solo-menu.json |
+| Original Solo save dispatcher | valid native version/card areas/hands in isolated profile | native-solo-save.json in native/UI evidence |
+| Start-handoff save guards | Co-op and solo-test guards pass with QA guard disabled | local/ui-native-evidence/save-guards.json |
+| Unicode/checksum/atomic backup | valid backup recovered after deliberately corrupt primary | local/ui-native-evidence/storage.json |
+| Single-account Steam lobby | one real local host, interfaces available | local/ui-native-evidence/native-lobby.json |
+
+Baseline fixtures include Stone/Steel, hand levels, Red Seal, Hack, Blueprint,
+Brainstorm, bonus cards and Polychrome. Captured values equal native counter deltas.
+There is no new poker evaluator. Native tests drive original selection/scoring and
+wait for real event queues; targets are raised in fixtures to isolate first hands.
+
+The 24 Joker cases use real native card registrations and scoring, but synthetic
+teammate HISTORY/native modifier grants as clearly labeled unit stimuli. Support
+cards that do not change their owner's current score correctly keep the baseline
+32; their host reward behavior is checked separately by the ledger suite. This is
+not proof that all 24 effects traveled between clients or every native interaction.
+
+Joker edge results: Mutual Funds + Blueprint + Brainstorm 512; debuffed/sold Funds
+32/32; Brotherhood before/after ordinary Joker 112/144; Negative Funds 192;
+Brotherhood first/second hand 48/32; Low Roller + Blueprint + Brainstorm 1232/32.
+The repeated cases reuse the same cards/Blind to exercise the one-use boundary.
+
+Vanilla Boss checks include Water zero native Discards, Needle one native hand,
+Arm lowering owner's Pair level, Tooth charging five cards to actual wallet −$1,
+and Ox setting responsible wallet to zero. Remaining scope is in VANILLA_BOSSES.md;
+a first-hand fixture is not a full Boss run. Taxman additionally checks native
+shop-card cost base+2 and one-time removal of the surcharge before subsequent buys.
+
+The real Solo content callback was invoked without a lobby/host/peers and checked
+for the selected native Joker and Boss. Shared native Blind/Tag widgets were rebuilt by a local canonical-data fixture without peers (native-plan-ui.json). English/German Chain pages/settings were opened using
+native menus. No simulated partner joined. A one-account lobby does not prove
+invitation acceptance, Steam traffic/relay routing or multiplayer gameplay.
+
+Save checks use an isolated native QA profile, plus a harmless separate save-file
+canary to exercise actual remove_save guards. Unicode filename checksum-ä.jkr and
+intentional corruption test the real storage implementation. The parser's logged
+'corrupt checkpoint' error is expected fault-injection evidence, followed by backup
+recovery; it is not an ignored startup error.
+
+## Failures found and fixed
+
+Earlier startup crash: nonexistent SMODS.nativefs field, fixed with the module API.
+During added QA: Joker edge setup initially ran before hand cards existed; moved to
+the correct native state. Cerulean Bell driver duplicated an already forced-selected
+card; corrected to retain one reference, and added the real input ownership/duplicate
+guard. One test initially expected the wrong all-debuffed Leaf score; corrected from
+32 to native 20. Initial failed logs remain local. No failures are counted as passes.
+Also fixed asynchronous start-handoff Solo-save deletion protection, once-only mail
+acknowledgement growth, ready-shop mutation and stale state when leaving Co-op.
+
+## Not executed / UNVERIFIED
+
+No second Steam account connected. No actual Steam invite acceptance, peer score
+exchange, simultaneous network scoring, coordinated native transfer, shop/skip/tag
+race, complete Ante/campaign, 3/4-client run, network loss/reordering injection,
+remote process rejoin, host crash mid-payout or coordinated restore has passed.
+No comprehensive Joker/mod compatibility percentage or human balance claim.
+The original Solo save dispatcher and guards passed; this is not a complete Solo
+campaign/progress regression or controller/small-screen accessibility acceptance.
+
+The user has no second PC/account yet and explicitly requested online acceptance
+LAST. Implementation continued independently. Gates 2–4/6 remain unverified; content
+Gate 5 has local/native evidence, not a complete shared-run signoff. No COMPLETE or
+stable-release claim. The ZIP is installable development source.
+
+QA requests and local screenshots/logs are excluded from the ZIP. Original user
+profile/settings are restored from the pre-test backup and checked by SHA-256 during
+handoff. Baseline Balatro.exe SHA-256 is retained in DEPENDENCIES.lock. The package
+contains neither game binaries/assets nor a replacement runtime.

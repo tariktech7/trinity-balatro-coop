@@ -1,0 +1,13 @@
+[manifest]
+version = "1.0.0"
+priority = 20
+dump_lua = true
+
+# Observe the value Balatro/Steamodded already computed for its native chips ease.
+# Never evaluate poker hands, Joker effects, chips or Mult in TRINITY.
+[[patches]]
+[patches.regex]
+target = "functions/state_events.lua"
+pattern = '(?<prefix>ease_to\s*=\s*G\.GAME\.chips\s*\+\s*)(?<score>math\.floor\(\s*SMODS\.calculate_round_score\(\)\s*\))'
+position = "at"
+payload = '$prefix(TRINITY and TRINITY.capture_score($score) or $score)'

@@ -1,0 +1,51 @@
+# Native architecture, 0.3
+
+Each real Balatro process owns its native G.GAME, cards, decks, Jokers, shops, RNG
+and event queues. The host never swaps simultaneous global game contexts or runs a
+replacement poker evaluator. A player-specific suffix only on native deck shuffling
+separates personal cards; the common seed still controls the shared Blind sequence.
+
+lovely.toml observes SMODS.calculate_round_score() at the native score-easing site
+and returns the value unchanged. Game:update_hand_played finalizes after native
+queued scoring, then submits the resolved value, remaining native hands, category,
+action ID and consistency fingerprint. HAND_BEGIN reserves only the owner's hand.
+Host receipts deduplicate commits. Reaching target closes new submissions; already
+accepted hands finish before shared outcome. Local counters reconcile outside scoring.
+
+scaling.lua applies 2.8/4.8/7.0 once to the already computed native target, with
+optional per-Ante tuning and Hardcore 1.25. Native disable/target reductions are
+shared without double-applying Wall modifiers. Boss effects on cards remain local;
+shared Mr. Bones requires an actual eligible owned card and at least 25% team score.
+Native Select/Skip is unanimous, with each local original callback invoked once. Shared native Boss/tag plans invalidate stale votes. Native voucher and Boss-Tag rerolls reserve the shared selection before the original callback spends/rolls; commits are replay-safe, and subsequent tag rerolls queue. flow.lua owns these decisions; it never generates a Boss or Tag itself.
+Native shops stay personal; Next Round becomes a reversible Ready toggle and all
+ready clients advance together. Purchases/use/sales lock while ready or disconnected.
+
+SteamNetworkingMessages channel 19 is the sole transport, derived from Dallowin
+under GPL-3.0. Real Steam identity, friendship, random private token, source/mod
+fingerprint and capacity gate entry. Only host state is canonical. JSON packets
+have size/rate limits; no network-provided Lua is evaluated. This is friends-trust
+code: remote scores are not independently recomputed; fingerprints are not anti-cheat.
+
+synergy.lua records only committed categories and real nondebuffed inventory metadata.
+Chains grant bounded separate Co-op Chips, native next-hand modifiers or once-only
+resource mail. Native modifiers reserve/cancel with HAND_BEGIN. content.lua registers
+24 SMODS.Joker cards; numeric effects use actual native scoring contexts and respect
+order/Blueprint behavior. blinds.lua registers six SMODS.Blind objects. All use
+existing atlases at runtime. Classic and other baseline modes exclude this content.
+
+transactions.lua owns consent offers. Accepted hand/money/card transfers produce
+paired once-only native mail. Source inventory locks during consent; recipient is
+revalidated. No team bank, duplicate cards or synthetic hand budget. Negative
+consumables retain editions/slot semantics. Payout mail waits for the native shop
+or Blind-select state to avoid changing money before normal interest evaluation.
+
+storage.lua wraps complete native serializer output with shared ledger/view and
+identity/options. SHA-256 envelope, temp validation, UTF-16 Windows MoveFileExW,
+previous valid backup, exact version/fingerprint checks. Mid-score/offer saves are
+deferred. Recovery requires matching checkpoints and original seats/host; no host
+migration or distributed durable event journal is claimed. See SAVE_FORMAT.md.
+
+ui.lua adds native menus, a compact HUD, Team actions, Chain browser and native
+solo content test. qa.lua is inert without local qa.request. It drives the actual
+Steam game for fixtures and guards the user's save/profile. Ledger fixtures are
+separate from native scoring and real-client acceptance; see TEST_REPORT.md.

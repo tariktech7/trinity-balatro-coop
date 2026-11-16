@@ -1,0 +1,332 @@
+local T=TRINITY
+local json=require('json')
+function T.active() return T.in_run and G.STAGE==G.STAGES.RUN and T.host~=nil end
+local function round() return G.GAME.round end
+local function count() local n=0;for _ in pairs(T.members) do n=n+1 end;return n end
+local function safe()
+  return not T.pending_action and not T.local_scoring and G.STATE==G.STATES.SELECTING_HAND
+    and not G.CONTROLLER.locked
+end
+local refs={}
+refs.shuffle=CardArea.shuffle
+function CardArea:shuffle(seed)
+  if T.active() and self==G.deck then seed=(seed or 'shuffle')..'_trinity_'..T.me end
+  return refs.shuffle(self,seed)
+end
+function T.capture_score(value)
+  if T.active() and T.local_scoring then T.resolved_native_score=value end
+  if T.qa then T.qa.last_native_score=value end
+  return value
+end
+refs.set_blind=Blind.set_blind
+function Blind:set_blind(blind,reset,silent)
+  refs.set_blind(self,blind,reset,silent)
+  if T.active() and blind and not reset and not T.loading_resume and type(self.chips)=='number' and self.chips>0 then
+    local scaling=T.scaling.factor(count(),G.GAME.round_resets.ante,T.options and T.options.mode)
+    self.chips=math.floor(self.chips*scaling);self.chip_text=number_format(self.chips)
+    T.native_target=self.chips;T.entered_round=nil;T.ended_round=nil;T.pending_action=nil;T.local_scoring=false
+    if T.is_host() then T.A.open(T.authority,round(),self.chips,G.GAME.round_resets.ante,blind.key);T.choice=nil;T.publish() end
+  end
+end
+refs.play=G.FUNCS.play_cards_from_highlighted
+G.FUNCS.play_cards_from_highlighted=function(e,...)
+  if not T.active() or T.native_play then return refs.play(e,...) end
+  if not safe() or T.resource_pending() or not T.connected() or not T.view or T.view.phase~='BLIND_ACTIVE' then return end
+  local ids,seen={},{};for _,c in ipairs(G.hand.highlighted) do
+    if seen[c.sort_id] or c.area~=G.hand then T.error('Invalid duplicate or unowned card selection');return end
+    ids[#ids+1]=c.sort_id;seen[c.sort_id]=true
+  end
+  if #ids<1 or #ids>5 or G.GAME.current_round.hands_left<1 then return end
+  T.action_serial=math.max(T.action_serial or 0,G.GAME.trinity_serial or 0)+1
+  G.GAME.trinity_serial=T.action_serial
+  T.pending_action={id=T.me..'-'..round()..'-'..T.action_serial,cards=ids,stage='begin',at=-10}
+end
+refs.can_play=G.FUNCS.can_play
+G.FUNCS.can_play=function(e)
+  refs.can_play(e)
+  if T.active() and (not T.connected() or T.pending_action or T.resource_pending() or not T.view or T.view.phase~='BLIND_ACTIVE') then
+    e.config.button=nil;e.config.colour=G.C.UI.BACKGROUND_INACTIVE
+  end
+end
+refs.discard=G.FUNCS.discard_cards_from_highlighted
+G.FUNCS.discard_cards_from_highlighted=function(e,...)
+  if T.active() and (T.pending_action or T.resource_pending() or not T.connected() or not T.view or T.view.phase~='BLIND_ACTIVE') then return end
+  return refs.discard(e,...)
+end
+refs.update_hand=Game.update_hand_played
+function Game:update_hand_played(dt)
+  if not T.active() then return refs.update_hand(self,dt) end
+  if self.buttons then self.buttons:remove();self.buttons=nil end
+  if self.shop then self.shop:remove();self.shop=nil end
+  if not G.STATE_COMPLETE then
+    G.STATE_COMPLETE=true
+    G.E_MANAGER:add_event(Event({trigger='immediate',func=function()
+      local p=T.pending_action
+      if not p or p.stage~='scoring' then T.error('Missing accepted native hand; paused');return true end
+      local score=T.resolved_native_score
+      if not T.A.finite(score) then T.error('Nonfinite/unsupported native score; paused');return true end
+      p.stage='score';p.score=score;p.hands=G.GAME.current_round.hands_left;p.category=G.GAME.last_hand_played
+      p.fingerprint=T.digest(STR_PACK({round=round(),score=score,hands=p.hands,played=G.GAME.current_round.hands_played,cards=p.cards}))
+      p.at=-10;T.local_scoring=false
+      G.STATE=G.STATES.DRAW_TO_HAND;G.STATE_COMPLETE=false
+      return true
+    end}))
+  end
+end
+refs.end_round=end_round
+function end_round(...)
+  if T.active() then
+    if T.ended_round==round() then return end
+    if not T.view or T.view.round~=round() or (T.view.phase~='BLIND_COMPLETE' and T.view.phase~='DEFEAT') or T.pending_action then
+      if G.GAME.blind.in_blind and not T.pending_action then T.request('exhaust',{run=T.run_id,round=round()}) end
+      return
+    end
+    T.ended_round=round();G.GAME.chips=T.view.total
+  end
+  return refs.end_round(...)
+end
+refs.select=G.FUNCS.select_blind;refs.skip=G.FUNCS.skip_blind
+for key,kind in pairs({select_blind='select',skip_blind='skip'}) do
+  local original=G.FUNCS[key]
+  G.FUNCS[key]=function(e,...)
+    if not T.active() or T.applying_choice then return original(e,...) end
+    local plan=T.view and T.view.plan
+    if not plan or T.boss_pending or T.view.reroll then return end
+    T.request('choice',{key=tostring(round())..':'..G.GAME.blind_on_deck,action=kind,signature=plan.signature})
+    T.status=T.message('Blind choice registered; waiting for unanimous confirmation')
+  end
+end
+refs.reroll_boss=G.FUNCS.reroll_boss
+G.FUNCS.reroll_boss=function(e,...)
+  if not T.active() then return refs.reroll_boss(e,...) end
+  local tag=G.from_boss_tag
+  if not tag and (not T.connected() or T.boss_pending or not T.view or T.view.reroll) then return end
+  if not tag and ((G.GAME.dollars-G.GAME.bankrupt_at)<10 or not (G.GAME.used_vouchers.v_retcon or G.GAME.used_vouchers.v_directors_cut and not G.GAME.round_resets.boss_rerolled)) then return end
+  G.GAME.trinity_reroll_serial=(G.GAME.trinity_reroll_serial or 0)+1
+  local pending={id=T.me..':'..G.GAME.trinity_reroll_serial,key=tostring(round())..':'..G.GAME.blind_on_deck,e=e,
+    tag=tag,stage='begin',at=-10}
+  if T.boss_pending then T.boss_queue=T.boss_queue or {};T.boss_queue[#T.boss_queue+1]=pending else T.boss_pending=pending end
+  G.from_boss_tag=nil
+end
+local function update_blind_plan()
+  local plan=T.view and T.view.plan
+  if not plan or plan.ante~=G.GAME.round_resets.ante or plan.key~=tostring(round())..':'..G.GAME.blind_on_deck
+    or G.STATE~=G.STATES.BLIND_SELECT or T.boss_pending or G.CONTROLLER.locked then return end
+  local refresh=T.rendered_plan~=plan.signature;T.rendered_plan=plan.signature
+  for _,which in ipairs({'Small','Big','Boss'}) do
+    local r=G.GAME.round_resets
+    if refresh or r.blind_choices[which]~=plan.choices[which] or r.blind_tags[which]~=plan.tags[which] then
+      r.blind_choices[which]=plan.choices[which];r.blind_tags[which]=plan.tags[which]
+      local old=G.blind_select_opts and G.blind_select_opts[which:lower()]
+      if old and old.parent then
+        local parent=old.parent;old:remove()
+        local box=UIBox{definition={n=G.UIT.ROOT,config={align='cm',colour=G.C.CLEAR},nodes={
+          UIBox_dyn_container({create_UIBox_blind_choice(which)},false,get_blind_main_colour(which),mix_colours(G.C.BLACK,get_blind_main_colour(which),.8))}},
+          config={align='bmi',offset={x=0,y=0},major=parent,xy_bond='Weak'}}
+        G.blind_select_opts[which:lower()]=box;parent.config.object=box;box.parent=parent;box:recalculate()
+      end
+    end
+  end
+end
+T.update_blind_plan=update_blind_plan
+refs.shop=G.FUNCS.toggle_shop
+G.FUNCS.toggle_shop=function(e,...)
+  if not T.active() or T.leaving_shop then return refs.shop(e,...) end
+  if G.STATE~=G.STATES.SHOP or G.CONTROLLER.locked or T.resource_pending() then return end
+  local p=T.view and T.view.players[T.me]
+  T.request('shop_ready',{run=T.run_id,round=round(),value=not (p and p.ready)})
+end
+for _,key in ipairs({'can_buy','can_buy_and_use','can_open','can_reroll','can_use_consumeable','can_sell_card','can_select_card','can_skip_booster'}) do
+  local original=G.FUNCS[key]
+  if original then G.FUNCS[key]=function(e,...)
+    original(e,...)
+    local p=T.view and T.view.players[T.me]
+    if T.active() and (not T.connected() or T.pending_action or T.resource_pending() or p and p.ready) then
+      e.config.button=nil;e.config.colour=G.C.UI.BACKGROUND_INACTIVE
+    end
+  end end
+end
+for _,key in ipairs({'buy_from_shop','use_card','reroll_shop'}) do
+  local original=G.FUNCS[key]
+  if original then G.FUNCS[key]=function(...)
+    if T.active() and (not T.connected() or T.pending_action or T.resource_pending() or T.view and T.view.players[T.me] and T.view.players[T.me].ready) then return end
+    return original(...)
+  end end
+end
+refs.save=save_run
+function save_run()
+  if T.qa and T.qa.verify_native_save then return refs.save() end
+  if not T.in_run and not T.qa and not T.solo_content and not T.solo_start then return refs.save() end
+  refs.save()
+  -- Reuse the complete native serializer, but never dispatch its Solo save request.
+  local native=G.ARGS.save_run;G.ARGS.save_run=nil;G.FILE_HANDLER.run=nil
+  if native then
+    local unsafe=T.pending_action~=nil or T.local_scoring or T.boss_pending~=nil or T.authority and T.authority.reroll~=nil
+    for _,p in pairs(T.authority and T.authority.players or {}) do if p.pending or p.offering then unsafe=true end end
+    if unsafe then T.save_deferred=true;return end
+    local dir=love.filesystem.getSaveDirectory()..((T.qa or T.solo_content) and '/TrinityQA' or '/Trinity')
+    local fs=T.fs
+    fs.createDirectory(dir)
+    local ok,err=pcall(T.storage.write,dir..'/checkpoint.jkr',{run=T.run_id,me=T.me,host=T.host,
+      lobby=T.lobby,members=T.members,authority=T.authority,view=T.view,native=native,options=T.options})
+    if not ok then T.error('Co-op checkpoint failed: '..tostring(err)) end
+  end
+end
+refs.remove_save=remove_save
+function remove_save(...) if T.in_run or T.qa or T.solo_content or T.solo_start then return end;return refs.remove_save(...) end
+for _,key in ipairs({'save_progress','save_settings'}) do
+  local original=Game[key]
+  if original then Game[key]=function(self,...)
+    if T.in_run or T.qa or T.solo_content or T.solo_start then return end
+    return original(self,...)
+  end end
+end
+refs.delete=Game.delete_run
+function Game:delete_run(...)
+  local active=T.active() or T.solo_content
+  if active then save_run() end
+  local result=refs.delete(self,...)
+  if active then T.leave() end
+  return result
+end
+for _,key in ipairs({'skip_booster','end_consumeable'}) do
+  local original=G.FUNCS[key]
+  if original then G.FUNCS[key]=function(...)
+    if T.active() and (not T.connected() or T.resource_pending()) then return end
+    return original(...)
+  end end
+end
+for _,key in ipairs({'sell_card','use_consumeable'}) do
+  local original=Card[key]
+  if original then Card[key]=function(self,...)
+    if T.active() and (not T.connected() or T.pending_action or T.resource_pending() or T.view and T.view.players[T.me] and T.view.players[T.me].ready) then return end
+    return original(self,...)
+  end end
+end
+local native_start=Game.start_run
+function Game:start_run(args)
+  local solo=T.solo_start;T.solo_start=nil
+  if solo then T.solo_content=true end
+  native_start(self,args)
+  if solo then
+    T.solo_content=true;G.GAME.trinity_solo_test=true
+    local key=T.catalog[T.test_joker or 1][1]
+    local c=create_card('Joker',G.jokers,nil,nil,nil,nil,'j_trinity_'..key,'trinity_solo_test');c:add_to_deck();G.jokers:emplace(c)
+    if T.test_blind then G.GAME.round_resets.blind_choices.Boss='bl_trinity_'..T.blind_catalog[T.test_blind].key end
+  end
+  if T.active() and T.options and T.options.mode=='quick' then G.GAME.win_ante=4 end
+  if T.active() and T.options and T.options.mode=='endless' then G.GAME.win_notified=true end
+end
+function T.gameplay_update()
+  if T.pending_run then
+    local d=T.pending_run;T.pending_run=nil
+    if G.STAGE==G.STAGES.RUN then T.error('Finish or leave the Solo run before starting Co-op');return end
+    T.profile_before=copy_table(G.PROFILES)
+    T.discovery_before={}
+    for key,c in pairs(G.P_CENTERS) do T.discovery_before[key]={discovered=c.discovered,unlocked=c.unlocked,alerted=c.alerted} end
+    T.in_run=true;T.status='';T.choices_applied={};T.native_target=nil;T.entered_round=nil;T.ended_round=nil
+    T.options=d.options or {mode='classic'}
+    G.GAME.viewed_back=Back(G.P_CENTERS[T.options.deck or 'b_red'])
+    G.FUNCS.exit_overlay_menu()
+    if d.resume then
+      if not T.restored or T.restored.run~=d.run then T.error('Matching local checkpoint missing');return end
+      T.loading_resume=true;T.native_target=T.restored.view.target
+      G.FUNCS.start_run(nil,{savetext=T.restored.native})
+    else G.FUNCS.start_run(nil,{stake=d.stake,seed=d.seed}) end
+  end
+  if T.solo_content and G.STAGE==G.STAGES.RUN and G.GAME.blind and G.GAME.blind.config.blind.key=='bl_trinity_croupier'
+    and G.STATE==G.STATES.SELECTING_HAND and not G.CONTROLLER.locked then
+    local suit=T.croupier_suit()
+    if suit~=T.last_croupier then T.last_croupier=suit;for _,c in ipairs(G.playing_cards) do G.GAME.blind:debuff_card(c) end;G.GAME.blind:set_text() end
+  end
+  if not T.active() then return end
+  if T.loading_resume and G.STATE==T.restored.native.STATE then T.loading_resume=false;T.resuming=false end
+  local reroll=T.boss_pending
+  if reroll then
+    local response=T.boss_granted
+    if response and response.id==reroll.id then
+      T.boss_granted=nil
+      if not response.ok then
+        T.error(response.reason)
+        if reroll.tag then reroll.stage='begin';reroll.at=G.TIMERS.REAL else T.boss_pending=nil end
+      elseif response.done then T.boss_pending=nil;T.save_deferred=true
+      elseif reroll.stage=='begin' then
+        reroll.stage='native';reroll.started=G.TIMERS.REAL;G.from_boss_tag=reroll.tag
+        refs.reroll_boss(reroll.e)
+      end
+    end
+    if T.boss_pending then
+      if reroll.stage=='native' and G.TIMERS.REAL-reroll.started>1 and not G.CONTROLLER.locks.boss_reroll and not G.CONTROLLER.locked then reroll.stage='commit';reroll.at=-10 end
+      if reroll.stage~='native' and G.TIMERS.REAL-reroll.at>1 then
+        reroll.at=G.TIMERS.REAL;T.request(reroll.stage=='begin' and 'reroll_begin' or 'reroll_commit',
+          {run=T.run_id,id=reroll.id,key=reroll.key,boss=G.GAME.round_resets.blind_choices.Boss})
+      end
+    end
+  end
+  if not T.boss_pending and T.boss_queue and #T.boss_queue>0 then T.boss_pending=table.remove(T.boss_queue,1) end
+  update_blind_plan()
+  if T.choice and G.STATE==G.STATES.BLIND_SELECT and G.blind_select and not G.CONTROLLER.locked then
+    local c=T.choice;T.choices_applied=T.choices_applied or {}
+    if c.key==tostring(round())..':'..G.GAME.blind_on_deck and not T.choices_applied[c.key] then
+      local opt=G.blind_select_opts and G.blind_select_opts[c.on_deck:lower()]
+      if opt then
+        T.choices_applied[c.key]=true;T.applying_choice=true
+        if c.action=='skip' then refs.skip({UIBox=opt}) else
+          local key=c.blind or G.GAME.round_resets.blind_choices[c.on_deck]
+          refs.select({UIBox=opt,config={ref_table=G.P_BLINDS[key]}})
+        end
+        T.applying_choice=false
+      end
+    end
+  end
+  local s=T.view
+  if G.GAME.blind and G.GAME.blind.in_blind and T.native_target and s and s.round==round() then
+    if not T.local_scoring then
+      local blind=G.GAME.blind
+      if s.disabled and not blind.disabled then blind:disable();blind.chips=s.target;blind.chip_text=number_format(s.target) end
+      if blind.chips<s.target or blind.disabled and not s.disabled then
+        T.request('blind_change',{run=T.run_id,round=round(),target=math.min(blind.chips,s.target),disabled=blind.disabled==true})
+      elseif s.target<blind.chips then blind.chips=s.target;blind.chip_text=number_format(s.target) end
+      T.native_target=blind.chips
+    end
+    if s.players[T.me] and not s.players[T.me].entered and G.STATE==G.STATES.SELECTING_HAND then
+      T.request('enter',{run=T.run_id,round=round(),hands=G.GAME.current_round.hands_left,target=T.native_target,boss=G.GAME.blind.config.blind.key})
+    end
+    local p=T.pending_action
+    if p and p.stage=='begin' and T.granted and T.granted.action==p.id then
+      local ids={};for _,c in ipairs(G.hand.highlighted) do ids[#ids+1]=c.sort_id end
+      if table.concat(ids,',')~=table.concat(p.cards,',') or G.STATE~=G.STATES.SELECTING_HAND then
+        T.request('cancel',{run=T.run_id,round=round(),action=p.id});T.pending_action=nil
+      else
+        T.native_mods=T.granted.mods;T.native_mods_used=false;T.hand_context=copy_table(T.view);T.last_numeric=nil
+        T.granted=nil;p.stage='scoring';T.before_native=G.GAME.chips;T.resolved_native_score=nil;T.local_scoring=true;T.native_play=true
+        refs.play();T.native_play=false
+      end
+    elseif p and (p.stage=='begin' or p.stage=='score') and G.TIMERS.REAL-p.at>1 then
+      p.at=G.TIMERS.REAL
+      T.request(p.stage,{run=T.run_id,round=round(),action=p.id,score=p.score,hands=p.hands,category=p.category,fingerprint=p.fingerprint,metadata=T.metadata(),numeric=T.last_numeric})
+    end
+    if p and p.stage=='score' and s.players[T.me] and s.players[T.me].last==p.id then T.pending_action=nil;T.hand_context=nil;T.native_mods=nil;T.save_deferred=true end
+    if safe() then
+      G.GAME.chips=s.total
+      if T.save_deferred then T.save_deferred=false;save_run() end
+      if (s.phase=='BLIND_COMPLETE' or s.phase=='DEFEAT') and T.connected() then
+        G.STATE=G.STATES.NEW_ROUND;G.STATE_COMPLETE=false
+      end
+    end
+  end
+  if T.view and T.view.boss=='bl_trinity_croupier' and safe() then
+    local suit=T.croupier_suit()
+    if suit~=T.last_croupier then T.last_croupier=suit;for _,c in ipairs(G.playing_cards) do G.GAME.blind:debuff_card(c) end;G.GAME.blind:set_text() end
+  end
+  T.apply_mail()
+  if T.waiting_transfer and not (T.view and T.view.offers and T.view.offers[T.waiting_transfer]) then T.waiting_transfer=nil end
+  if T.save_deferred and (G.STATE==G.STATES.BLIND_SELECT or G.STATE==G.STATES.SHOP) and not G.CONTROLLER.locked
+    and not T.boss_pending and not (T.view and T.view.reroll) and not T.resource_pending() then T.save_deferred=false;save_run() end
+  if not T.pending_action and G.TIMERS.REAL-(T.last_status or -10)>1 then
+    T.last_status=G.TIMERS.REAL;T.request('status',{run=T.run_id,metadata=T.metadata()})
+  end
+  if G.STATE==G.STATES.SHOP and T.shop_go==round() and not T.leaving_shop then
+    T.leaving_shop=true;refs.shop();T.leaving_shop=false
+  end
+end

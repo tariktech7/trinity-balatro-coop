@@ -1,0 +1,35 @@
+# TRINITY native-mod workspace
+
+Read `prompt.md`, `docs/MOD_ONLY_SPEC_V3.md`, `docs/STATUS.md`, `KNOWN_ISSUES.md` and
+`TEST_REPORT.md` before work. The user's latest request supersedes old architecture.
+No new standalone runtime, custom renderer, independent poker evaluator or RPG rules.
+
+The shipping source is **Trinity/**. Retired work under `local/legacy-v2/`, former
+`local/runtime/` and old evidence are not part of this mod or acceptance evidence.
+Never revive or package them. Original game source/binaries must not be shipped.
+
+The user requested actual Steam integration. Installing Lovely beside the genuine
+Steam executable and Steamodded/Trinity into the genuine Mods folder is within this
+scope. Preserve existing files/saves before modifying installation. Never patch the
+original Balatro.exe. Avoid changing unrelated mods or user data. No publication,
+account creation or unsolicited messages to friends. Separate real accounts are
+required for multiplayer acceptance; never substitute simulated peers for that gate.
+
+`tools/Test-Native.ps1` checks actual LuaJIT syntax and score-ledger invariants.
+`tools/Package-Native.ps1` packages the native mod only. In-game QA requires an explicit
+local request, uses native game functions and must protect the user's Solo save.
+
+All derived transport source stays under GPL-3.0 with upstream attribution/source.
+No Git repository or Git binary was available at reset; pre-v3 source and saves
+were backed up in `local/mod-reset-backup/` before changes. Preserve those archives.
+No proactive subagents are requested by this file.
+
+The user now explicitly authorized a private GitHub repository and upload of reviewed
+mod source, project plan and status. This supersedes the earlier no-publication rule
+for that scope only. Follow CONTRIBUTING.md: claim an issue before coding, use a
+branch/PR, and update docs/STATUS.md with code changes. Run the repository hygiene
+guard before upload; never commit local/, dist/, game files, saves or credentials.
+
+Latest explicit user instruction: online acceptance comes LAST. Continue implementing
+content, modes, transfers and recovery without waiting for another Steam client.
+Preserve the distinction between implementation, local/native checks and online proof.

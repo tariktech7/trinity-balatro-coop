@@ -1,0 +1,6 @@
+{
+  "Balatro": {"version":"1.0.1o-FULL","steam_build":"17459173","exe_sha256":"0D75FE164ACCF3312734D4B37AC98788DD15F0B8E4F9BB8B7F90C4E59DE93F47"},
+  "Lovely": {"version":"0.10.0","url":"https://github.com/ethangreen-dev/lovely-injector/releases/download/v0.10.0/lovely-x86_64-pc-windows-msvc.zip","archive_sha256":"7F481F984AB8EE633C90CE18220C88A2DA8F93CA86B6C3E3FF70A725C05807AB","dll_sha256":"6F707D32FF022F155584340BFB19CD93205CB47234E8BEC80CCFC747222DFEA2"},
+  "Steamodded": {"commit":"6916f1e5cebcd39c2bf7689c765026ae88753594","version":"26.1104.0~dev-c","archive_sha256":"90B49ECBD1D2E7C5E2B810012ABC3B7C515E294CB7128AF35EA84C53F99C889D"},
+  "Steam_transport_source": {"repo":"https://github.com/Dallowin/balatro-coop","commit":"167476b1fe7b5f380b1175b16ad88e599d4c201b","file":"BalatroCoop/net/steam.lua","license":"GPL-3.0"}
+}

@@ -1,0 +1,30 @@
+$ErrorActionPreference='Stop'
+$project=Split-Path $PSScriptRoot -Parent
+Set-Location -LiteralPath $project
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+New-Item -ItemType Directory -Force dist | Out-Null
+$files=@('README.md','INSTALL_WINDOWS_STEAM.md','CHANGELOG.md','LICENSES.md','TEST_REPORT.md','KNOWN_ISSUES.md')
+$files+=@('tools/Package-Native.ps1','tools/Test-Native.ps1','tools/Test.ps1','tests/native/run.lua','tests/native/content.lua','tests/native/flow.lua')
+$files+=@('prompt.md','AGENTS.md','docs/STATUS.md','docs/ARCHITECTURE.md','docs/NETWORK_DECISION.md',
+  'docs/MOD_ONLY_SPEC_V3.md','docs/COMPATIBILITY.md','docs/SAVE_FORMAT.md','docs/RELEASE_TEST_MATRIX.md',
+  'docs/CONTENT_GUIDE.md','docs/VANILLA_BOSSES.md')
+$files+=Get-ChildItem -LiteralPath (Join-Path $project 'Trinity') -Recurse -File | ForEach-Object {$_.FullName.Substring($project.Length+1).Replace('\','/')}
+$files=$files | Sort-Object
+$version=(Get-Content -LiteralPath (Join-Path $project 'Trinity/Trinity.json') -Raw | ConvertFrom-Json).version
+$archive=Join-Path $project "dist/TRINITY-$version.zip"
+$stream=[IO.File]::Open($archive,[IO.FileMode]::Create)
+$zip=New-Object IO.Compression.ZipArchive($stream,[IO.Compression.ZipArchiveMode]::Create)
+try {
+  foreach($name in $files) {
+    if($name -match '(?i)qa[.-]request|\.(exe|dll|jkr|png|ogg|wav)$|^local/|^mod/') {throw "Forbidden distribution file $name"}
+    $entry=$zip.CreateEntry($name,[IO.Compression.CompressionLevel]::Optimal)
+    $entry.LastWriteTime=[DateTimeOffset]::new(2026,11,15,0,0,0,[TimeSpan]::Zero)
+    $output=$entry.Open()
+    try {$bytes=[IO.File]::ReadAllBytes((Join-Path $project $name));$output.Write($bytes,0,$bytes.Length)} finally {$output.Dispose()}
+  }
+} finally {$zip.Dispose();$stream.Dispose()}
+$hash=(Get-FileHash -LiteralPath $archive).Hash
+[IO.File]::WriteAllText("$archive.sha256","$hash  TRINITY-$version.zip`n")
+[IO.File]::WriteAllLines((Join-Path $project 'dist/MANIFEST.txt'),[string[]]$files)
+Write-Output "Native mod ZIP: $($files.Count) source/documentation files. SHA256 $hash"

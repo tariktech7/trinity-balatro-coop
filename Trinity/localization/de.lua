@@ -1,0 +1,22 @@
+return {misc={dictionary={
+  trinity_classic='Classic Co-op',trinity_development='ENTWICKLUNG — echte Multiplayer-Abnahme UNGEPRUEFT',
+  trinity_steam_required='Original-Balatro ueber angemeldetes Steam starten.',
+  trinity_create='Private Lobby erstellen',trinity_accept='Einladung annehmen von',trinity_ready='Bereit',
+  trinity_not_ready='Nicht bereit',trinity_recovering='Verbindung wird wiederhergestellt',trinity_rules='Classic: Rotes Deck, weisser Einsatz, eigene Haende und Shops.',
+  trinity_invite='Steam-Freund einladen',trinity_start='Gemeinsamen Run starten',trinity_toggle_ready='Bereit / Nicht bereit',
+  trinity_leave='Co-op verlassen',trinity_invite_sent='Einladung im Spiel gesendet.',
+  trinity_overlay_error='Steam-Einladung konnte nicht oeffnen. Freund im Spiel einladen.',
+  trinity_team_chips='TEAM-CHIPS',trinity_hands='Haende',trinity_mode='Modus',trinity_deck='Deck',trinity_stake='Einsatz',
+  trinity_team_actions='Team-Aktionen',trinity_recipient='Empfaenger',trinity_gift_money='Geld anbieten',trinity_give_hand='Eine ungenutzte Hand anbieten',
+  trinity_consumable='Verbrauchskarte',trinity_send_card='Gewaehlte Verbrauchskarte anbieten',trinity_sponsor='Sponsor: $2 anbieten, bei Annahme $1 erhalten',
+  trinity_delivery='Glueckslieferung: erste geeignete Pack-Karte anbieten',trinity_cancel='Ablehnen / Abbrechen',trinity_accept_trade='Transfer annehmen',
+  trinity_resume='Gespeicherte Coop-Lobby wiederherstellen',trinity_resume_previous='Vorherigen Coop-Spielstand wiederherstellen',trinity_test_joker='Test-Joker',trinity_test_blind='Test-Boss',
+  trinity_solo_content='Solo-Contenttest (nativ, ungewertet; ohne Mitspieler)',trinity_run_settings='Run-Einstellungen',trinity_next_offer='Naechstes Angebot',
+  trinity_transfer_money='Geld',trinity_transfer_hand='Hand',trinity_transfer_consumable='Karte',trinity_transfer_sponsor='Sponsor',trinity_transfer_delivery='Lieferung',
+  trinity_clears='Blinds bestanden',trinity_best_team='beste Team-Blind',trinity_rules_title='Regeln / Team-Chains',trinity_new_transfer='Neuer Transfer',trinity_next_chain='Naechste Chain',
+  trinity_chain_rules='Nur Trinity. Verschiedene Spieler, aufeinanderfolgende Teamhaende; jede Hand nur einmal. Jede Chain einmal/Blind; Full Tide einmal/Ante. Boni verfallen nach 3 Teamwertungen. Prozentboni zusammen maximal +35% Rohwert; Chain-Chips maximal 20% des Restziels.',
+  trinity_trinity_combo='3 verschiedene Handarten; 3 verschiedene Spieler (bei 2 Spielern beide). Zu zweit: +12%.',
+  trinity_chain_money='Jeder Beteiligte erhaelt $1 bei bestandener Blind.',trinity_chain_discard='Zweiter Beteiligter erhaelt +1 persoenlichen Abwurf.',
+  trinity_chain_reroll='Jeder Beteiligte erhaelt einen kostenlosen Shop-Reroll bei Erfolg.',trinity_chain_fixed='Naechster anderer Spieler erhaelt +40 separate Coop-Chips.',trinity_chain_pct='Coop-Chips fuer den naechsten anderen Spieler.',
+  trinity_mode_classic='Classic Co-op',trinity_mode_trinity='Trinity Co-op',trinity_mode_hardcore='Hardcore Co-op',trinity_mode_endless='Endless Co-op',trinity_mode_quick='Schneller Run (4 Antes)'
+}}}

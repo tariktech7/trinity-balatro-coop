@@ -1,0 +1,47 @@
+# Installation — Windows / Steam, 0.3.0-dev
+
+Auf diesem PC sind Lovely, Steamodded und Trinity bereits im echten Steam-Spiel
+installiert. Balatro über Steam starten. Die Online-Gesamtabnahme steht aus.
+Vor Tests `%APPDATA%/Balatro` sichern; alle Teilnehmer brauchen ihre eigene legitime
+Balatro-Kopie und ihr eigenes Steam-Konto. Balatro gibt es im Steam-Shop als App 2379780.
+
+1. Lovely **v0.10.0** von der offiziellen Veröffentlichung laden:
+   https://github.com/ethangreen-dev/lovely-injector/releases/tag/v0.10.0
+   Die Windows-x64-`winmm.dll` neben das echte Steam-`Balatro.exe` legen.
+   Standard: `C:/Program Files (x86)/Steam/steamapps/common/Balatro/`.
+   Balatro.exe nicht ersetzen; keine Sicherheitssoftware deaktivieren.
+2. Gepinntes Steamodded-Quellarchiv:
+   https://github.com/Steamodded/smods/archive/6916f1e5cebcd39c2bf7689c765026ae88753594.zip
+   Nach `%APPDATA%/Balatro/Mods/Steamodded/` entpacken. `lovely/` und `version.lua`
+   müssen direkt darin liegen. Gemeldete Laufzeit: `26.1104.0~dev-c`.
+3. Aus diesem Paket nur den Ordner **Trinity/** nach
+   `%APPDATA%/Balatro/Mods/Trinity/` kopieren. `Trinity.json`, `main.lua` und
+   `lovely.toml` direkt darin, keine doppelte Ordner-Schachtelung.
+4. Getestete Baseline: nur gepinntes Steamodded + Trinity. Andere Multiplayer-
+   und Big-Number-Mods vorher gesichert deaktivieren; siehe COMPATIBILITY.md.
+   Es gibt keinen zusätzlichen Netzwerkserver oder separat zu installierende
+   Steam-Bibliothek: der Transport nutzt die Steam-DLL des gekauften Spiels.
+5. Steam angemeldet lassen, **Balatro in Steam starten → Co-op**. Allein:
+   Test-Joker/Test-Boss wählen → Solo-Contenttest. Keine Mitspieler werden simuliert.
+   Im Originalmenü Spielen läuft weiterhin normales Solo.
+6. Gemeinsam: Private Lobby erstellen → Run-Einstellungen (Modus/Deck/Einsatz/Seed),
+   gewählte Freunde über Steam-Picker oder den Ingame-Freundesknopf einladen.
+   Identischer Source-/Mod-Fingerprint ist Pflicht. Gäste Bereit; Host startet
+   mit 2–4 verbundenen Spielern. Einladung/Join über getrennte Clients UNVERIFIED.
+7. Normale Balatro-Hände spielen, echte Wertungen zum Team-Chipziel beitragen.
+   Select/Skip einstimmig; Shop Next Round toggelt Bereit/Nicht bereit. Team-Menü
+   für angenommene Transfers, Regeln/Chains für Effekte und Grenzen.
+
+Die lokale Datei Balatro.exe im Arbeitsordner und frühere Standalone-Prototypen
+gehören nicht zu dieser Installation. Es gibt keinen Trinity-Launcher/EXE.
+ZIP enthält Quellcode, Anleitungen und GPL-Lizenz, keine Original-Spielassets.
+
+Wiederherstellung: Co-op → gespeicherte Lobby bzw. vorheriger Checkpoint.
+Originalhost und Gäste müssen passende lokale Saves unter den ursprünglichen
+Steam-Konten laden. Details/Limitierungen in docs/SAVE_FORMAT.md; gemeinsamer
+Recovery-Test noch offen. Solo wird nicht mit einem Koop-Checkpoint überschrieben.
+
+Deinstallation bei geschlossenem Balatro: nur den Trinity-Modordner entfernen.
+`Balatro/Trinity`-Checkpoints/Backups bei Bedarf aufbewahren. Lovely/Steamodded können
+für andere Mods bleiben. Bei Lovely-Deinstallation nur die hinzugefügte Proxy-DLL
+entfernen, keine Spiel- oder Steam-DLLs. Solo-Saves gehören nicht zum Modpaket.
