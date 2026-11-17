@@ -1,4 +1,26 @@
-# Actual test report — native 0.3.0-dev
+# Actual test report â€” native 0.3.0-dev
+
+## 17 November: sequential native rebuild / FPS
+
+110 regression assertions pass inside the genuine Balatro Lua state in an isolated
+fixture environment. Existing authority/transfer/vote invariants plus stable serial
+grants, all-viewer acknowledgement, stale/disconnect blocking, event validation,
+original public-card retention and zero native allocations over 10,000 vote probes.
+The old timed-show preference/interpolation tests were removed with that code.
+
+Actual Steam-launched fixtures: native Joker hand score and counter delta 75/75;
+Glass with guaranteed native destruction 90/90, 22 real native presentation events.
+Native display/summary grids cover 2/3/4 seats at 1280x720 and 1024x768, five played
+cards/eight Joker slots per summary seat, native Card draw layers, bounds and
+unchanged gameplay sort IDs. 600 sampled frames per case: bounded Moveables
+(67->67 normal, 67->65 Glass particles settling), ~3.95-3.97 ms mean frame interval.
+These are one-account/native UI fixtures, not network peers or a two-client FPS
+benchmark. Full remote timing and multi-player run acceptance remain UNVERIFIED.
+
+The external .NET LuaJIT host and a ctypes reproducer executed assertions but
+faulted during lua_close/GC; not clean passes. Running the isolated suite within
+the actual game's initialized Lua state completed without a crash. Private native
+JSON/screenshots stay outside the repository; no game pixels/binaries are packaged.
 
 Integration of menu/anime branches with visual PR #15: **104 local checks PASS**,
 77 tracked files pass repository hygiene, 71-file source package builds. The two
@@ -117,8 +139,8 @@ and missing/failing dispatcher. Two real users reported invitation acceptance wi
 no join before this fix; their successful post-fix connection is not yet verified.
 See docs/STEAM_INVITE_FIX.md. Historical native fixture results below are unchanged.
 
-Executed 15–16 November 2026 on Windows x64. Balatro 1.0.1o-FULL, Steam build
-17459173, LÖVE 11.5.0, Lovely 0.10.0, Steamodded 26.1104.0~dev-c at
+Executed 15â€“16 November 2026 on Windows x64. Balatro 1.0.1o-FULL, Steam build
+17459173, LÃ–VE 11.5.0, Lovely 0.10.0, Steamodded 26.1104.0~dev-c at
 6916f1e5cebcd39c2bf7689c765026ae88753594. Source: Trinity/. No standalone runtime.
 
 ## Executed local ledger/content checks
@@ -269,7 +291,7 @@ Brotherhood first/second hand 48/32; Low Roller + Blueprint + Brainstorm 1232/32
 The repeated cases reuse the same cards/Blind to exercise the one-use boundary.
 
 Vanilla Boss checks include Water zero native Discards, Needle one native hand,
-Arm lowering owner's Pair level, Tooth charging five cards to actual wallet −$1,
+Arm lowering owner's Pair level, Tooth charging five cards to actual wallet âˆ’$1,
 and Ox setting responsible wallet to zero. Remaining scope is in VANILLA_BOSSES.md;
 a first-hand fixture is not a full Boss run. Taxman additionally checks native
 shop-card cost base+2 and one-time removal of the surcharge before subsequent buys.
@@ -280,7 +302,7 @@ native menus. No simulated partner joined. A one-account lobby does not prove
 invitation acceptance, Steam traffic/relay routing or multiplayer gameplay.
 
 Save checks use an isolated native QA profile, plus a harmless separate save-file
-canary to exercise actual remove_save guards. Unicode filename checksum-ä.jkr and
+canary to exercise actual remove_save guards. Unicode filename checksum-Ã¤.jkr and
 intentional corruption test the real storage implementation. The parser's logged
 'corrupt checkpoint' error is expected fault-injection evidence, followed by backup
 recovery; it is not an ignored startup error.
@@ -307,7 +329,7 @@ The original Solo save dispatcher and guards passed; this is not a complete Solo
 campaign/progress regression or controller/small-screen accessibility acceptance.
 
 The user has no second PC/account yet and explicitly requested online acceptance
-LAST. Implementation continued independently. Gates 2–4/6 remain unverified; content
+LAST. Implementation continued independently. Gates 2â€“4/6 remain unverified; content
 Gate 5 has local/native evidence, not a complete shared-run signoff. No COMPLETE or
 stable-release claim. The ZIP is installable development source.
 

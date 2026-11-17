@@ -10,10 +10,7 @@ test('held played cards never leak into the next released hand group',function()
   assert(P.accept(cache,'a',f,0));f={seq=2,round=1,volley=2,phase='hand',hand={},play={}}
   assert(P.accept(cache,'a',f,1));assert(#P.presentation(cache.a,1)==0)
 end)
-test('stale visual group metadata is dropped without changing the current total',function()
-  local v=view();v.volley=2;local stage,total=V.update({},v,0,'full');assert(not stage and total==350)
-  v=view();v.round=2;stage,total=V.update({},v,0,'full');assert(not stage and total==350)
-end)
+
 test('transfer projection contains seat numbers and cannot bypass consent or mutate balances',function()
   local A=assert(loadfile('Trinity/authority.lua'))();local X=assert(loadfile('Trinity/transactions.lua'))()
   local s=A.new('run',{'b','a'});A.open(s,1,100);s.phase='SHOPS';s.players.a.money=5;s.players.b.money=0
@@ -61,29 +58,11 @@ test('visual sequence has identical stable seats for 2/3/4 viewers without playe
   for n=2,4 do
     local players={};for i=n,1,-1 do players['player'..i]={}end
     local ids=V.seats(players);for i=1,n do assert(ids[i]=='player'..i)end
-    local v=view();local a,b={},{}
-    for _,at in ipairs({0,.5,1.2,2.4})do
-      local x=V.update(a,v,at,'full');local y=V.update(b,v,at,'full')
-      assert(x.step==y.step and x.seat==y.seat and x.score==y.score)
-    end
+
   end
 end)
-test('visual partials use accepted raw contributions and final authority value exactly once',function()
-  local c={};local v=view();local original=v.total
-  V.update(c,v,0,'full')
-  local first=V.update(c,v,1.099,'full');assert(first.score>=100 and first.score<=180)
-  local second=V.update(c,v,2.199,'full');assert(second.score>=180 and second.score<=300)
-  local all=V.update(c,v,10,'full');assert(all.all and all.score==350 and v.total==original)
-  v.hand_barrier.active=false;local stage,total=V.update(c,v,11,'full');assert(not stage and total==350)
-end)
-test('skip, off, missing results and barrier completion never change input or ledger state',function()
-  local c={};local v=view();v.show.results={}
-  local stage=V.update(c,v,0,'full');assert(stage.score==100)
-  assert(not V.update(c,v,1,'full',true));assert(not V.update(c,v,2,'full'))
-  local off,total=V.update({},v,0,'off');assert(not off and total==350)
-  local short={};V.update(short,v,0,'short');assert(V.update(short,v,1,'short').all)
-  assert(v.show.before==100 and v.total==350 and v.hand_barrier.active)
-end)
+
+
 test('visual snapshots reject invalid seats, payloads and nonfinite score data',function()
   local v=view();v.show.participants={1,1};assert(not V.clean_show(v.show))
   v=view();v.show.results.s1.score=0/0;assert(not V.clean_show(v.show))
@@ -106,4 +85,89 @@ test('authority exports immutable accepted raw scores and native chips/mult with
   local v=A.view(s);assert(v.show.results.s2.score==score and v.total==score and v.show.results.s2.chips==99)
   v.show.results.s2.score=999;assert(s.show.results[2].score==score)
 end)
+local Q=assert(loadfile('Trinity/sequence.lua'))()
+test('native sequence reserves once and grants stable seats only after all display acknowledgements',function()
+  for n=2,4 do
+    local s={players={},round=1,volley=1,seq=0,total=123};local members,grants={},{}
+    for i=1,n do local id='p'..i;s.players[id]={hands=3};members[id]={connected=true};grants[id]={action=id,mods={chips=i}}end
+    local id,g=Q.start(s,grants);assert(id=='p1'and g.action=='p1')
+    assert(not Q.ack(s,'p1',{round=1,volley=1,index=1,phase='player'}))
+    for i=1,n do
+      assert(Q.current(s)=='p'..i);Q.finish(s,'p'..i,2)
+      assert(not Q.ack(s,'outsider',{round=1,volley=1,index=i,phase='player'}))
+      for j=1,n-1 do assert(Q.ack(s,'p'..j,{round=1,volley=1,index=i,phase='player'}))end
+      assert(not Q.advance(s,members));assert(Q.ack(s,'p'..n,{round=1,volley=1,index=i,phase='player'}))
+      local changed,next_id=Q.advance(s,members);assert(changed and next_id==(i<n and 'p'..(i+1)or nil))
+    end
+    assert(s.presentation_state.phase=='summary'and Q.summary_seconds>5)
+    for j=1,n do assert(Q.ack(s,'p'..j,{round=1,volley=1,index=n+1,phase='summary'}))end
+    assert(Q.advance(s,members));assert(not s.presentation and not s.presentation_state and s.total==123)
+    for _,p in pairs(s.players)do assert(p.hands==3)end
+  end
+end)
+test('native sequence freezes on disconnect and rejects stale acknowledgement epochs',function()
+  local s={players={a={},b={}},round=2,volley=3,seq=0};local m={a={connected=true},b={connected=false}}
+  Q.start(s,{a={},b={}});Q.finish(s,'a',0)
+  assert(not Q.ack(s,'a',{round=1,volley=3,index=1,phase='player'}))
+  assert(not Q.ack(s,'a',{round=2,volley=2,index=1,phase='player'}))
+  for id in pairs(m)do assert(Q.ack(s,id,{round=2,volley=3,index=1,phase='player'}))end
+  assert(not Q.advance(s,m));m.b.connected=true;local _,id=Q.advance(s,m);assert(id=='b')
+end)
+test('native presentation events retain display values while rejecting executable and oversized data',function()
+  local e=Q.clean_event{kind='status',at=.3,area='jokers',index=1,eval='extra',extra={message='+10',func=function()end,colour={1,.2,.3,1}}}
+  assert(e.extra.message=='+10'and not e.extra.func and e.extra.colour[2]==.2)
+  assert(not Q.clean_event{kind='score',at=0})
+  assert(not Q.clean_event{kind='juice',at=0/0,area='play',index=1})
+  assert(not Q.clean_event{kind='status',at=0,area='hand',index=1,eval='chips'})
+  local hand=Q.clean_event{kind='hand',at=0,values={chips=10,mult=2,handname='Pair',run='secret'}}
+  assert(hand.values.chips==10 and not hand.values.run)
+end)
+test('unchanged vote probes allocate zero native objects over ten thousand frames',function()
+  local t={visual=V,flow={native_key=function()return 'fixture'end}}
+  local env=setmetatable({TRINITY=t,G={FUNCS={}},Moveable=function()error('native object leaked')end,Sprite=function()error('sprite leaked')end},{__index=_G})
+  env._G=env;local chunk=assert(loadfile('Trinity/preview_ui.lua'));setfenv(chunk,env);chunk()
+  local source={members={a={connected=true},b={connected=true}},view={phase='BLIND_ACTIVE',players={a={entered=true,hands=3},b={entered=true,hands=3}}}}
+  for i=1,10000 do local nodes,signature=t.vote_ui_nodes(source,'hand','fixture',true);assert(#nodes==0 and #signature>0)end
+end)
+
+test('session dispatches one native owner at a time and cannot bypass observer acknowledgements',function()
+  local A=assert(loadfile('Trinity/authority.lua'))();local s=A.new('sequence',{'a','b'});A.open(s,1,1000)
+  assert(A.enter(s,'a',1,4,1000));assert(A.enter(s,'b',1,4,1000))
+  local sent={};local t={A=A,sequence=Q,authority=s,me='a',host='a',lobby='lobby',run_id='sequence',in_run=true,
+    native_receive=function()return 0 end,members={a={connected=true},b={connected=true}},
+    STEAMNET={send=function(id,m)sent[#sent+1]={id=id,msg=m};return true end}}
+  local env=setmetatable({TRINITY=t,G={TIMERS={REAL=0}},require=function(name)if name=='json'then return {}else return require(name)end end},{__index=_G})
+  local chunk=assert(loadfile('Trinity/session.lua'));setfenv(chunk,env);chunk();t.publish=function()t.view=A.view(s)end
+  local function send(id,kind,d)d=d or {};d.run=s.run;d.round=1;t.handle(id,{protocol=1,lobby='lobby',run=s.run,kind=kind,data=d})end
+  send('a','begin',{action='a',volley=0});send('b','begin',{action='b',volley=0})
+  assert(t.granted.action=='a'and #sent==0 and Q.current(s)=='a')
+  send('b','begin',{action='b',volley=0});assert(#sent==0,'Queued seat received early grant')
+  send('b','score',{action='b',score=99,hands=3,category='Pair',fingerprint=string.rep('a',64)})
+  assert(s.total==0 and s.players.b.pending=='b','Queued hand scored early')
+  local function score(id,value)send(id,'score',{action=id,score=value,hands=3,category='Pair',fingerprint=string.rep('a',64)})end
+  local function ack(id,index,phase)send(id,'presentation_ack',{volley=1,index=index,phase=phase or 'player'})end
+  score('a',10);assert(Q.current(s)=='a'and s.total==10);ack('a',1);assert(Q.current(s)=='a');ack('b',1)
+  assert(Q.current(s)=='b'and sent[#sent].msg.kind=='grant'and sent[#sent].msg.data.action=='b')
+  score('b',15);ack('a',2);ack('b',2);assert(s.presentation_state.phase=='summary'and s.total==25)
+  ack('a',3,'summary');ack('b',3,'summary');assert(not s.presentation and s.players.a.hands==3 and s.players.b.hands==3)
+end)
+
+test('public hand frames retain played identities through destruction without exposing hidden cards',function()
+  local old={play={{id=1,front='S_K'},{id=2,front='H_K'}},jokers={{id=3,key='j_joker'}}}
+  local new={play={{id=2,front='H_K',center='m_gold'}},jokers={{id=3,key='j_joker',debuff=true}}}
+  local merged=Q.merge_frame(old,new)
+  assert(#merged.play==2 and merged.play[1].id==1 and merged.play[2].center=='m_gold')
+  assert(#merged.jokers==1 and merged.jokers[1].debuff)
+  local e=Q.clean_event{kind='motion',action='shatter',at=.2,area='play',index=1,id=1}
+  assert(e and e.id==1 and e.action=='shatter')
+  assert(not Q.clean_event{kind='motion',action='calculate_joker',at=.2,area='jokers',index=1,id=3})
+end)
+
+test('cancelled current native stage can finish without a score or public frame',function()
+  local s={players={a={},b={}},round=1,volley=1,seq=0,total=0};local m={a={connected=true},b={connected=true}}
+  Q.start(s,{a={},b={}});assert(Q.cancel(s,'a'));assert(s.presentation_state.canceled)
+  for id in pairs(m)do assert(Q.ack(s,id,{round=1,volley=1,index=1,phase='player'}))end
+  local _,id=Q.advance(s,m);assert(id=='b'and not s.presentation_state.canceled and s.total==0)
+end)
+
 end

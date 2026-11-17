@@ -179,7 +179,7 @@ function T.settings_menu()
   s.stake=math.max(1,math.min(s.stake or 1,limit))
   local p=T.coop_progress();local best=T.progression.highest(p,s.deck)
   local nodes={row({text(T.loc('run_settings'),.5)}),
-    btn('trinity_show_mode',T.loc('show_setting')..': '..T.loc('show_'..(T.show_mode or 'full'))),
+    row({text(T.loc('show_native_pace'),.28,G.C.UI.TEXT_LIGHT)}),
     btn('trinity_mode',T.loc('mode')..': '..T.loc('mode_'..s.mode)),
     btn('trinity_deck',T.loc('deck')..': '..localize{type='name_text',set='Back',key=s.deck}),btn('trinity_stake',T.loc('stake')..': '..stake_name(s.stake)),
     row({text(T.loc('coop_best')..': '..(best>0 and stake_name(best) or '-'),.3)}),
@@ -258,7 +258,7 @@ function T.team_menu(new_transfer)
   if not T.recipient or not T.members[T.recipient] or T.recipient==T.me then T.recipient=others[1] end
   local nodes={row({text(T.loc('team_actions'),.5)})}
   if T.vote_ui_nodes then for _,node in ipairs(T.vote_ui_nodes(T))do nodes[#nodes+1]=node end end
-  nodes[#nodes+1]=btn('trinity_show_mode',T.loc('show_setting')..': '..T.loc('show_'..(T.show_mode or 'full')))
+  nodes[#nodes+1]=row({text(T.loc('show_native_pace'),.28,G.C.UI.TEXT_LIGHT)})
   for _,id in ipairs(ids) do
     local m=T.members[id];local p=T.view and T.view.players[id]
     if p then

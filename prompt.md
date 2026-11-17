@@ -1,10 +1,10 @@
 # TRINITY — laufender Prüfauftrag, Spezifikation v3
 
-Aktueller Zusatz: native Ausspiel-Show und Abstimmungs-Kreise nach
-docs/VISUAL_FEEDBACK.md. Anzeigezustand strikt vom Score-/Freigabe-Ledger trennen.
-Feste identische Sitzreihenfolge, exakter Authority-Teamendwert; native Chips/Mult
-nur beobachten. Keine erfundenen Joker-Einzelwerte und keine verlaengerte Sperre.
-Auf beiden Aufloesungen native Bounds und Scoreidentitaet pruefen, Online separat.
+Aktueller Zusatz vom 17. November: docs/VISUAL_FEEDBACK.md. Alte parallele
+Spotlight-Show ersetzt: native Auswertung Spieler 1, dann Spieler 2/3/4, danach
+Abschlussuebersicht mit Koop-Boni. Zuschauer bestaetigen vollstaendige Anzeige;
+25 % langsameres natives Tempo. Dies ersetzt die alte Vorgabe ohne zusaetzliche
+Freigabesperre. Native Scores einmal, keine fremde Hand erneut auswerten.
 
 Die neueste Nutzeranweisung gilt: Inhalte und lokale Integration fertigstellen;
 Online-Abnahme kommt ZULETZT. Nicht auf einen zweiten Steam-Client warten, um

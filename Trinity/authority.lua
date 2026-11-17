@@ -161,6 +161,7 @@ function A.view(s,viewer)
     v.players[id]={hands=p.hands,total=p.total,played=p.played,entered=p.entered,
       pending=p.pending,hand_ready=p.hand_ready~=nil,last=p.last,category=p.category,ready=p.ready,mail=(not viewer or viewer==id) and p.mail or nil,money=p.money,discards=p.discards,bonus=p.bonus,signals=p.signals,offering=p.offering}
   end
+  if s.presentation_state then v.presentation={};for k,value in pairs(s.presentation_state)do v.presentation[k]=value end end
   if s.show then
     v.show={round=s.show.round,volley=s.show.volley,before=s.show.before,participants={},results={}}
     for i,seat in ipairs(s.show.participants)do v.show.participants[i]=seat end

@@ -9,7 +9,7 @@ function T.fingerprint()
   for _,file in ipairs({'authority.lua','synergy.lua','transactions.lua','storage.lua','scaling.lua','progression.lua','run_progress.lua','flow.lua','preview.lua','preview_ui.lua','lobby_code.lua','joker_text.lua','messages.lua','content.lua','blinds.lua','skins.lua','main.lua','session.lua','gameplay.lua','ui.lua','qa.lua','localization/en-us.lua','localization/de.lua','net/steam.lua','lovely.toml','Trinity.json','DEPENDENCIES.lock'}) do
     mods[#mods+1]=assert(T.fs.read(T.mod.path..file))
   end
-  mods[#mods+1]=assert(T.fs.read(T.mod.path..'visual.lua'))
+  for _,file in ipairs({'visual.lua','sequence.lua','presentation.lua'})do mods[#mods+1]=assert(T.fs.read(T.mod.path..file))end
   table.sort(mods);return T.digest(table.concat(mods,'\n'))
 end
 local function uid() return T.digest(tostring(love.math.random())..tostring(love.timer.getTime())..tostring(os.time())..tostring(SN.my_id())):sub(1,32) end
@@ -147,8 +147,16 @@ local function grant_hand(id,grant)
 end
 local function release_hands()
   if not T.authority or not all_connected() then return end
-  local grants=T.A.release_hands(T.authority)
-  for id,grant in pairs(grants or {}) do grant_hand(id,grant) end
+  local s=T.authority
+  if T.sequence and s.presentation then
+    local changed,id,grant=T.sequence.advance(s,T.members)
+    if id then grant_hand(id,grant)end
+    return changed
+  end
+  local grants=T.A.release_hands(s)
+  if grants and T.sequence then
+    local id,grant=T.sequence.start(s,grants);grant_hand(id,grant)
+  else for id,grant in pairs(grants or {})do grant_hand(id,grant)end end
 end
 function T.connected() return T.host~=nil and next(T.members)~=nil and not T.joining and all_connected() end
 local function host_action(from,kind,d)
@@ -182,13 +190,24 @@ local function host_action(from,kind,d)
       return
     end
     ok,err=T.A.hand_ready(s,from,d)
-    if ok and s.players[from].pending==d.action then grant_hand(from,{action=d.action,round=d.round,mods=s.players[from].mods,volley=s.volley}) end
+    if ok and s.players[from].pending==d.action and (not s.presentation or T.sequence.current(s)==from)then grant_hand(from,{action=d.action,round=d.round,mods=s.players[from].mods,volley=s.volley}) end
   elseif kind=='unready_hand' then
     ok,err=T.A.hand_unready(s,from,d)
     local response={action=d.action,ok=ok==true,reason=err}
     if from==T.me then T.unready_result=response else T.send(from,'unready_result',response) end
     T.publish();return
-  elseif kind=='score' then ok,err=T.A.score(s,from,d)
+  elseif kind=='presentation_ack' and T.sequence then
+    ok=T.sequence.ack(s,from,d)
+  elseif kind=='score' then
+    if s.presentation and T.sequence.current(s)~=from and not s.receipts[from..':'..tostring(d.action)]then
+      err='Wait for your native hand stage'
+    else
+      ok,err=T.A.score(s,from,d)
+      if ok and s.presentation then
+        local events=0;if T.native_receive then events=T.native_receive(from,d.presentation,true)end
+        if events~=nil then T.sequence.finish(s,from,events)end
+      end
+    end
   elseif kind=='status' and type(d.metadata)=='table' then T.sy.status(s,from,d.metadata);s.seq=s.seq+1;ok=true
   elseif kind=='offer' then
     if type(d.metadata)=='table' then T.sy.metadata(s.players[from],d.metadata) end
@@ -198,7 +217,9 @@ local function host_action(from,kind,d)
   elseif kind=='resolve_offer' then
     ok,err=T.X.resolve(s,from,d.id,d.accept==true,T.sy.mail)
     if ok then T.A.transfer_feedback(s,s.offers[d.id],from) end
-  elseif kind=='cancel' then ok,err=T.A.cancel(s,from,d.action)
+  elseif kind=='cancel' then
+    ok,err=T.A.cancel(s,from,d.action)
+    if ok and T.sequence then T.sequence.cancel(s,from)end
   elseif kind=='exhaust' then ok,err=T.A.exhaust(s,from,d.round)
   elseif kind=='shop_ready' then
     if d.round~=s.round or (s.phase~='BLIND_COMPLETE' and s.phase~='SHOPS') or next(T.X.view(s)) then return end
@@ -216,7 +237,8 @@ function T.handle(from,m)
   T.rates=T.rates or {}
   local rate=T.rates[from]
   if not rate or now()-rate.at>1 then rate={at=now(),count=0};T.rates[from]=rate end
-  rate.count=rate.count+1;if rate.count>64 then return end
+  if kind=='presentation'then rate.native=(rate.native or 0)+1;if rate.native>32 then return end
+  else rate.count=rate.count+1;if rate.count>64 then return end end
   if kind=='invite' and not T.in_run and type(d.token)=='string' and #d.token==32 and SN.is_friend(from) then
     T.invites[from]={name=SN.friend_name(from),token=d.token};return
   end
@@ -250,6 +272,14 @@ function T.handle(from,m)
   if T.members[from] then T.members[from].seen=now();T.members[from].connected=true end
   if kind=='heartbeat' then
     if T.is_host() and type(d.echo)=='number' and d.echo<=now() and now()-d.echo<10 then T.members[from].ping=math.floor((now()-d.echo)*1000) end
+    return
+  end
+  if kind=='presentation' then
+    if T.in_run and m.run==T.run_id and T.native_receive then
+      if T.is_host()then
+        if T.members[from] and T.members[from].connected and T.authority and T.sequence.current(T.authority)==from then T.native_receive(from,d,false)end
+      elseif from==T.host and type(d.owner)=='string' and T.members[d.owner]then T.native_receive(d.owner,d,false)end
+    end
     return
   end
   if kind=='preview' then
@@ -351,6 +381,7 @@ function T.session_update()
   if T.active() and not T.recovering and t-(T.preview_sent_at or -10)>=T.preview.interval then
     T.preview_sent_at=t;T.preview_serial=(T.preview_serial or 0)+1
     local frame=T.preview.capture(G,T.preview_serial,T.view and T.view.volley or 0)
+    T.local_preview_frame=frame
     if frame then
       local signature=frame.phase..':'..#frame.hand..':'..#frame.play
       if T.preview_capture_signature~=signature then
@@ -361,6 +392,7 @@ function T.session_update()
       else T.send(T.host,'preview',{frame=frame}) end
     end
   end
+  if T.native_flush then T.native_flush()end
   if T.joining and t-(T.last_join or -10)>2 then
     T.last_join=t;T.send(T.host,'join',{fingerprint=T.fingerprint(),by_code=T.join_by_code,checkpoint=T.restored and T.restored.view})
   end

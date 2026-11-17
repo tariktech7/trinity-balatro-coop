@@ -142,6 +142,19 @@ function T.repair_qa_update(dt)
 end
 function T.qa_update(dt)
   local q=T.qa;if not q then return end
+  if q.request.test=='unit_suite' then
+    if q.step==0 and G.STAGE==G.STAGES.MAIN_MENU and G.MAIN_MENU_UI and G.TIMERS.REAL>3 then
+      q.step=99
+      local cwd=T.fs.getWorkingDirectory();T.fs.setWorkingDirectory(q.request.root)
+      local output={};local environment=setmetatable({jit={off=function()end},TRINITY=false,G={},Game={},Card={},CardArea={}}, {__index=_G})
+      environment._G=environment;environment.print=function(value)output[#output+1]=tostring(value)end
+      environment.loadfile=function(path)local chunk,err=loadfile(path);if chunk then setfenv(chunk,environment)end;return chunk,err end
+      local ok,err=pcall(function()assert(environment.loadfile('tests/native/run.lua'))()end)
+      T.fs.setWorkingDirectory(cwd)
+      write('native-unit-suite.json',{ok=ok,error=not ok and tostring(err)or nil,output=output})
+    end
+    return
+  end
   if q.request.test=='skin_suite' then
     local ok,err=pcall(T.skin_qa_update,dt)
     if not ok then write('skin-failure.json',{reason=tostring(err)});q.step=99 end
@@ -151,7 +164,14 @@ function T.qa_update(dt)
   if q.request.test=='preview_suite' then return T.preview_qa_update(dt) end
   if q.request.test=='menu_suite' then return T.menu_qa_update(dt) end
   if q.request.test=='repair_suite' then return T.repair_qa_update(dt) end
-  if q.request.test=='visual_suite' then return T.visual_qa_update(dt) end
+  if q.request.test=='visual_suite' then
+    local ok,err=pcall(T.visual_qa_update,dt)
+    if not ok then
+      if T.native_speed then G.SETTINGS.GAMESPEED=T.native_speed;T.native_speed=nil end
+      write('sequence-failure.json',{reason=tostring(err),step=q.step});q.step=99
+    end
+    return
+  end
   if q.request.test=='menu_feedback_suite' then
     local ok,err=pcall(T.menu_feedback_qa_update,dt)
     if not ok then

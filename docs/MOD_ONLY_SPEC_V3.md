@@ -1,4 +1,17 @@
-# TRINITY — BALATRO CO-OP MOD: FINAL CODEX IMPLEMENTATION BRIEF
+# TRINITY â€” BALATRO CO-OP MOD: FINAL CODEX IMPLEMENTATION BRIEF
+
+**Latest user amendment, 17 November 2026:** The old timed visual overlay caused
+FPS loss and did not match the request. Reserve the ready group once, then actually
+play each original run seat's native hand in sequence. Observers display native
+public cards/Jokers and captured presentation events, never recompute a hand.
+Later seats retain their cards in hand until their native grant. Finish with all
+public played cards, accepted scores and co-op bonuses, with 25% slower native
+speed. Viewer acknowledgement intentionally gates the next seat and summary exit.
+This supersedes simultaneous group release and no-presentation-delay requirements.
+Also provide a Windows installer/updater under Releases, public/no-auth ready and
+private GitHub browser login after three Settings clicks. Latest authorization:
+review/test all work, then push directly to main; no parallel work is occurring.
+
 **Version 3.0 | 15 November 2026 | Hard reset of previous incorrect game design**
 
 **Latest user amendment, 16 November 2026 (runs/skins):** Support all vanilla decks
@@ -37,12 +50,12 @@ entry is not a private friends-only/password boundary. No external custom server
 
 > **READ THIS FIRST.** This document REPLACES all earlier Trinity specifications wherever they conflict. The previous design drifted into a standalone RPG. That was wrong. **TRINITY MUST BE A MOD THAT RUNS *INSIDE THE ACTUAL PURCHASED BALATRO GAME*, NOT A STANDALONE GAME, CLONE, WEB PAGE, SIMULATOR, REIMPLEMENTATION, SEPARATE EXE, OR NEW ENGINE.** The user starts Balatro through Steam, selects Co-op from Balatro's own menus, invites two or three friends, and all play a single genuine Balatro run. The project is complete only when a real, installable mod is built and functional in the actual game.
 
-## 0. EXECUTION CONTRACT — ACT, DO NOT JUST DESCRIBE
+## 0. EXECUTION CONTRACT â€” ACT, DO NOT JUST DESCRIBE
 
 You are Codex with access to a software project. Your assignment is to **inspect the existing repository, correct its direction, implement the gameplay inside Balatro, and produce a tested distributable mod**. You are not writing another proposal. Existing Trinity work that is implemented as a standalone application must be treated as a technical mistake, not a product requirement. Reuse only genuinely useful logic, data, tests, or art; remove/exclude independent game runtimes from the shipping mod. Preserve unrelated user files and git history; create a safe branch before destructive refactors.
 
 **Absolute prohibitions:**
-- NO separate game, separate renderer, independent LÖVE game, standalone Lua program pretending to be Balatro, browser client, Electron app, Unity/Godot project, mock Balatro UI, HTML game, or independent poker-scoring engine.
+- NO separate game, separate renderer, independent LÃ–VE game, standalone Lua program pretending to be Balatro, browser client, Electron app, Unity/Godot project, mock Balatro UI, HTML game, or independent poker-scoring engine.
 - NO fictional enemies with attack bars, RPG combat, enemy health pools, player health/lives, armor, phases, attacks, special moves, damage numbers, mana, resurrection, class roles, or boss AI. **"Boss" means a Balatro Boss Blind; "health" means only the required *chip threshold* shown by the normal Blind UI.** Do not label it HP.
 - NO replacement of Balatro's actual card scoring with a simplified poker formula. Use the existing game's real scoring functions, triggers, Joker order, card enhancements, editions, seals, and progression.
 - NO full replacement of Balatro's main menu, card UI, shop, music, textures or animation system.
@@ -50,7 +63,7 @@ You are Codex with access to a software project. Your assignment is to **inspect
 - NO redistributing Balatro's proprietary game files, music, sprites, fonts, executable or other original assets. **Reference the player's installed assets at runtime** through the actual game, and use properly licensed/original assets only when adding new content.
 - NO unverified Steamworks SDK methods or fabricated Steam callbacks. Inspect the actual bindings or existing working implementation first.
 
-**Definition of done:** The finished deliverable is a Steamodded/Lovely-compatible Balatro mod folder with actual gameplay code, manifest, installable ZIP, documented dependencies, native in-game Co-op menu, functional real Steam friend invite/join, 2–4 person shared Balatro run, synchronized real scoring/shop/Blind progression, complete core modes and advertised playable content, end-to-end tests, and clear installation instructions. If actual multiplayer testing is impossible in the current environment, mark it UNVERIFIED, do not claim it is finished, and provide the usable code plus precise blockers and test steps.
+**Definition of done:** The finished deliverable is a Steamodded/Lovely-compatible Balatro mod folder with actual gameplay code, manifest, installable ZIP, documented dependencies, native in-game Co-op menu, functional real Steam friend invite/join, 2â€“4 person shared Balatro run, synchronized real scoring/shop/Blind progression, complete core modes and advertised playable content, end-to-end tests, and clear installation instructions. If actual multiplayer testing is impossible in the current environment, mark it UNVERIFIED, do not claim it is finished, and provide the usable code plus precise blockers and test steps.
 
 ## 1. PRIORITY 1: START WITH THE REAL BALATRO SOURCE AND MOD INFRASTRUCTURE
 
@@ -75,7 +88,7 @@ Create an architecture decision record with:
 2. Existing install/game state detection.
 3. Actual native scoring and Blind hooks used.
 4. Source of Steam invite and network transport code.
-5. Real versus missing 3–4 player support.
+5. Real versus missing 3â€“4 player support.
 6. Licensing, dependency and compatibility constraints.
 7. A small **real two-client proof-of-connection** before building extras.
 
@@ -88,7 +101,7 @@ Preserve the original gameplay experience:
 - Normal Balatro title screen and audio, with one unobtrusive **Co-op** entry.
 - Original playing cards, suits, poker hands and poker-hand levels.
 - Original Deck selection, Antes, Small Blind, Big Blind and Boss Blind.
-- Original Chips × Mult scoring; individual Jokers resolve with original order and logic.
+- Original Chips Ã— Mult scoring; individual Jokers resolve with original order and logic.
 - Original money, interest, reward screen, shops, rerolls, Tarot/Planet/Spectral packs, card enhancements, editions, seals, tags, vouchers and stakes.
 - Original end-of-Blind animations, scoring feedback, Blind-select presentation and win/lose flow, adapted only to the collective result.
 - Original 8-Ante win condition for Standard Co-op; optional Endless uses Balatro's continuing Ante structure.
@@ -100,7 +113,7 @@ Do not create a separate top-down arena, RPG health UI or second board. The prim
 
 **Terminology:** The Boss Blind has a **required chip total**, not HP. A scored hand contributes **chips**, not attack damage. Do not call a normal poker hand an "attack."
 
-## 3. THE PLAY EXPERIENCE: ONE RUN, 2–4 INDEPENDENT HANDS, ONE BLIND TARGET
+## 3. THE PLAY EXPERIENCE: ONE RUN, 2â€“4 INDEPENDENT HANDS, ONE BLIND TARGET
 
 Three-player Discord is the default design target; support two and four properly.
 
@@ -117,7 +130,7 @@ Every lobby/run shares:
 - A synchronized Blind-selection/skip outcome and transition to next stage.
 - Optional team bonuses and selected co-op-mode settings.
 
-**Illustrative example:** The Big Blind requires 24,000 chips. Player A's actual Balatro hand scores 4,100, B's scores 8,300, C's scores 12,400. Display `24,800 / 24,000 chips — BLIND CLEARED`. This is exactly the normal score target concept expanded to a team. No enemy life bar is created.
+**Illustrative example:** The Big Blind requires 24,000 chips. Player A's actual Balatro hand scores 4,100, B's scores 8,300, C's scores 12,400. Display `24,800 / 24,000 chips â€” BLIND CLEARED`. This is exactly the normal score target concept expanded to a team. No enemy life bar is created.
 
 ### Shared hand economy: preserve Balatro's identity and fairness
 
@@ -142,7 +155,7 @@ Implementation principle:
 6. Broadcast canonical team score and UI state.
 7. Finish Blind once, at safe event barrier.
 
-**Important Balatro constraint:** Balatro uses global mutable state such as `G.GAME`. Do not assume one host LÖVE process can safely run three independent simultaneous global `G.GAME` contexts. Inspect how the existing real Balatro co-op implementation isolates/synchronizes players. If a host cannot independently recompute remote players' Joker calculations without invasive rewrites, use the proven in-game deterministic action/state-replication strategy and host verification/consistency checks; do not invent a second scoring engine. Be explicit about trust and validation limitations.
+**Important Balatro constraint:** Balatro uses global mutable state such as `G.GAME`. Do not assume one host LÃ–VE process can safely run three independent simultaneous global `G.GAME` contexts. Inspect how the existing real Balatro co-op implementation isolates/synchronizes players. If a host cannot independently recompute remote players' Joker calculations without invasive rewrites, use the proven in-game deterministic action/state-replication strategy and host verification/consistency checks; do not invent a second scoring engine. Be explicit about trust and validation limitations.
 
 Include support for huge scores and the numeric representation provided by the installed game/mod environment. Preserve formatting and serialization of large scores; reject NaN/inf and numeric corruption.
 
@@ -176,16 +189,16 @@ The user wants difficult shared runs, not an automatic easy win because three pl
 
 Start with a transparent, configurable formula for the team-required chips:
 
-`required_team_chips = vanilla_blind_target × party_scaling(N, ante, stake, mode) × boss_modifier`
+`required_team_chips = vanilla_blind_target Ã— party_scaling(N, ante, stake, mode) Ã— boss_modifier`
 
 Use the vanilla target as computed by Balatro, **including its existing Ante, stake and native Boss Blind scaling**; never accidentally apply stake/Wall multipliers twice. The proposed calibration seed for Standard (NOT an untested final truth):
-- 2 players: 2.8× vanilla requirement.
-- 3 players: 4.8× vanilla requirement.
-- 4 players: 7.0× vanilla requirement.
+- 2 players: 2.8Ã— vanilla requirement.
+- 3 players: 4.8Ã— vanilla requirement.
+- 4 players: 7.0Ã— vanilla requirement.
 
 Rationale: the team combines multiple card/joker economies and additional hands. These values need real testing against early/mid/late antes and unusual builds; read actual `blind.chips`/native target correctly rather than hardcoding displayed numbers. Keep per-Ante tunable coefficients in a config table; avoid linear assumptions on late-Ante exponential scores.
 
-Game should feel dangerous for a team of three, but a first-run failure must be attributable to missed chips, bad shop choices, counterable Boss restrictions or genuinely unlucky RNG — not an unbeatable target. Real winning strategies should use a variety of builds: High Card, Pair, Flush, Straight, Full House, Four of a Kind, Stone/Steel cards, retrigger setups, economy and consumables.
+Game should feel dangerous for a team of three, but a first-run failure must be attributable to missed chips, bad shop choices, counterable Boss restrictions or genuinely unlucky RNG â€” not an unbeatable target. Real winning strategies should use a variety of builds: High Card, Pair, Flush, Straight, Full House, Four of a Kind, Stone/Steel cards, retrigger setups, economy and consumables.
 
 Optional team contribution bonus (small enough not to override Balatro): if all active players have scored at least one hand in the current Blind, award `+10%` of the next scored hand as **separately labeled Co-op Chips**, once per Blind. Cap this at 10% of the remaining required chip total at time of trigger. Preserve and separately display raw Balatro scoring. This rewards cooperation without making everyone play a scripted role.
 
@@ -210,28 +223,28 @@ The primary purpose of playing together must be more than adding independent sco
 - Keep extra systems compact and discoverable; never overwhelm normal Balatro card play.
 - This should be the more replayable primary mode after the base is proved stable.
 
-### 7B. Resonance / Team Chains — strictly after vanilla hand scoring
+### 7B. Resonance / Team Chains â€” strictly after vanilla hand scoring
 
 Track only the last three committed poker-hand categories plus their player IDs. A Chain requires at least two distinct players. A given hand-scoring event may complete **at most one** Chain and cannot be consumed by several simultaneous Chain rewards. Make deterministic selection and cap triggering per Blind. A Chain never changes the already-scored hand's raw vanilla value retroactively.
 
 Chains give a small bonus to the next player's normal score, a consumable economy benefit, a discard, or a reroll; only when allowed by the stated cap. Example full initial catalogue (use exact effects, icons, text and tests):
 
-1. Pair + Pair (different players) — **Twin Pair**: next different player's scored hand earns +10% Co-op Chips; once per Blind.
-2. Pair + Three of a Kind — **Build Up**: each contributor gets +$1 after clearing the Blind; once per Blind.
-3. Pair + Four of a Kind — **Big Brother**: next different player's hand earns +15% Co-op Chips, once per Blind.
-4. Two Pair + Two Pair — **Double Up**: restore one eligible personal Discard to the second contributor, once per Blind.
-5. Two Pair + Full House — **House Edge**: next different player's hand gets +40 base Chips before normal scoring only if implemented with a safe native modifier; otherwise grant an equivalent separately labeled fixed +40 Co-op Chips after scoring.
-6. Three of a Kind + Three of a Kind — **Threefold**: +12% Co-op Chips on next different player's hand, once per Blind.
-7. Three of a Kind + Four of a Kind — **Heavy Hit**: +20% Co-op Chips on next different player's hand, once per Blind.
-8. Straight + Straight — **Sequence**: +1 personal Discard to second contributor, once per Blind.
-9. Straight + Full House — **Cross Pattern**: +$2 to team-distributed reward (each contributor $1), once per Blind.
-10. Straight + Flush — **Cross Suit**: next different player's hand gets +15% Co-op Chips, once per Blind.
-11. Flush + Flush — **Double Flush**: next different player's hand gets +15% Co-op Chips, once per Blind.
-12. Flush + Full House — **Full Tide**: grant contributors a free personal shop reroll credit after clearing, once per Ante.
-13. Full House + Full House — **House Party**: grant a one-use +1 personal Discard to the second contributor, once per Blind.
-14. Four of a Kind + Four of a Kind — **Fourfold**: +25% Co-op Chips on next different player's hand, once per Blind.
-15. Straight Flush + Flush — **Royal Link**: next different player's hand earns +25% Co-op Chips, once per Blind.
-16. Three DIFFERENT poker-hand types from three DIFFERENT players across three consecutive accepted hands — **Trinity**: a one-use +20% Co-op Chips bonus for the next different player's hand; once per Blind. In a two-player lobby, use three different types where both players contributed, capped to +12%.
+1. Pair + Pair (different players) â€” **Twin Pair**: next different player's scored hand earns +10% Co-op Chips; once per Blind.
+2. Pair + Three of a Kind â€” **Build Up**: each contributor gets +$1 after clearing the Blind; once per Blind.
+3. Pair + Four of a Kind â€” **Big Brother**: next different player's hand earns +15% Co-op Chips, once per Blind.
+4. Two Pair + Two Pair â€” **Double Up**: restore one eligible personal Discard to the second contributor, once per Blind.
+5. Two Pair + Full House â€” **House Edge**: next different player's hand gets +40 base Chips before normal scoring only if implemented with a safe native modifier; otherwise grant an equivalent separately labeled fixed +40 Co-op Chips after scoring.
+6. Three of a Kind + Three of a Kind â€” **Threefold**: +12% Co-op Chips on next different player's hand, once per Blind.
+7. Three of a Kind + Four of a Kind â€” **Heavy Hit**: +20% Co-op Chips on next different player's hand, once per Blind.
+8. Straight + Straight â€” **Sequence**: +1 personal Discard to second contributor, once per Blind.
+9. Straight + Full House â€” **Cross Pattern**: +$2 to team-distributed reward (each contributor $1), once per Blind.
+10. Straight + Flush â€” **Cross Suit**: next different player's hand gets +15% Co-op Chips, once per Blind.
+11. Flush + Flush â€” **Double Flush**: next different player's hand gets +15% Co-op Chips, once per Blind.
+12. Flush + Full House â€” **Full Tide**: grant contributors a free personal shop reroll credit after clearing, once per Ante.
+13. Full House + Full House â€” **House Party**: grant a one-use +1 personal Discard to the second contributor, once per Blind.
+14. Four of a Kind + Four of a Kind â€” **Fourfold**: +25% Co-op Chips on next different player's hand, once per Blind.
+15. Straight Flush + Flush â€” **Royal Link**: next different player's hand earns +25% Co-op Chips, once per Blind.
+16. Three DIFFERENT poker-hand types from three DIFFERENT players across three consecutive accepted hands â€” **Trinity**: a one-use +20% Co-op Chips bonus for the next different player's hand; once per Blind. In a two-player lobby, use three different types where both players contributed, capped to +12%.
 
 **Important global cap:** No ordinary Chain can add more than 20% of the chip requirement remaining immediately before its triggering bonus is applied. All pending percentage bonuses together cap at +35% of the recipient hand's raw score, and may not stack by repeated Joker cloning into an infinite chain. Each combo has a documented expiry window (default next three committed team hands). Combo-derived earnings must not be duplicable by replay/reconnect.
 
@@ -240,10 +253,10 @@ High Card is intentionally viable: special co-op Jokers allow it to participate 
 ### 7C. Optional simple team actions, NOT a separate economy
 
 Use a tiny team panel within the existing Blind/shop UI:
-- `Give Hand` — transfer one unused hand charge to a teammate who accepts; original charge moves, no new charge created.
-- `Gift $` — transfer $1–$5 of your **actual personal Balatro money** outside scoring animations; sender spends exactly the amount recipient receives, with host-verified confirmation.
-- `Send Consumable` — transfer an owned eligible Tarot/Planet/Spectral card, not duplicate it; recipient must have a legal slot or choose a replacement explicitly.
-- `Ready` — indicate finished with your own shop; advance only when everyone is ready.
+- `Give Hand` â€” transfer one unused hand charge to a teammate who accepts; original charge moves, no new charge created.
+- `Gift $` â€” transfer $1â€“$5 of your **actual personal Balatro money** outside scoring animations; sender spends exactly the amount recipient receives, with host-verified confirmation.
+- `Send Consumable` â€” transfer an owned eligible Tarot/Planet/Spectral card, not duplicate it; recipient must have a legal slot or choose a replacement explicitly.
+- `Ready` â€” indicate finished with your own shop; advance only when everyone is ready.
 
 No parallel 'team bank', lives, health regeneration, tactical spellbar or separate RPG ability menu in this revision.
 
@@ -299,11 +312,11 @@ Do not add boss attacks, armor, phases or HP. Blind descriptions must fit the ex
 
 All modes use original Balatro scoring, shops, Blinds and UI:
 
-1. **Classic Co-op** — Original Balatro game content, 2–4 players, shared chip target; primary stable baseline.
-2. **Trinity Co-op** — Same run plus new co-op Jokers, Chains and optional team transfers/bonus Boss Blinds.
-3. **Hardcore Co-op** — Standard Balatro stakes plus stricter target scaling and no hand gifting by default; retains original boss rules. No arbitrary RPG mechanics.
-4. **Endless Co-op** — Continue normal Ante progression after win, with scaling chip thresholds and team score records.
-5. **Quick Run** — Start from a documented existing Balatro challenge-style setup with fewer target Antes and legal seed/start resources; no alternate game loop.
+1. **Classic Co-op** â€” Original Balatro game content, 2â€“4 players, shared chip target; primary stable baseline.
+2. **Trinity Co-op** â€” Same run plus new co-op Jokers, Chains and optional team transfers/bonus Boss Blinds.
+3. **Hardcore Co-op** â€” Standard Balatro stakes plus stricter target scaling and no hand gifting by default; retains original boss rules. No arbitrary RPG mechanics.
+4. **Endless Co-op** â€” Continue normal Ante progression after win, with scaling chip thresholds and team score records.
+5. **Quick Run** â€” Start from a documented existing Balatro challenge-style setup with fewer target Antes and legal seed/start resources; no alternate game loop.
 
 Additional challenge seeds/mutators may be implemented as normal Balatro challenge modifications, not as separate modes built in a new interface. Don't advertise a mode in UI until its full rules, scoring and end screen work.
 
@@ -331,7 +344,7 @@ The end user should:
 5. Invite Steam friends using the proven library; friends accept from Steam/overlay or the in-game list.
 6. All joined players see the same lobby, run settings and Ready state.
 7. Host chooses Classic/Trinity, stake, player count, seed, and starting deck policy.
-8. Start only when 2–4 compatible clients are ready.
+8. Start only when 2â€“4 compatible clients are ready.
 9. Play the whole eight-Ante run together, including every shop and Blind.
 10. Return to normal Balatro menu at completion.
 
@@ -339,7 +352,7 @@ Require exactly one functioning transport backend. Verify Steam invite to a frie
 
 Lobby must include: native invite, private join, host identity, slot count, player avatars/names if permitted, ping/connection, Ready check, effective version and mod fingerprint, failed join explanations, incompatible mods warning, password/invite-only if supported, and leaving/disbanding cleanly.
 
-If Steam P2P is used, document actual Steamworks binding and relay/NAT support. If MPAPI backend is used, disclose backend/Nakama requirement and availability; Steam auth ≠ guaranteed pure Steam P2P. Do not fake direct Steam features by showing inert buttons.
+If Steam P2P is used, document actual Steamworks binding and relay/NAT support. If MPAPI backend is used, disclose backend/Nakama requirement and availability; Steam auth â‰  guaranteed pure Steam P2P. Do not fake direct Steam features by showing inert buttons.
 
 ### Host authority and reconnect
 
@@ -414,7 +427,7 @@ Visual additions should be compact:
 **During a Blind:**
 - Normal Blind chip requirement, displayed as `TEAM CHIPS 12,450 / 30,000` or integrated native counter.
 - Native played-hand scoring and chip animations.
-- Small status strips for 2–4 players, showing name, personal hands/discards, last hand type and pending bonus.
+- Small status strips for 2â€“4 players, showing name, personal hands/discards, last hand type and pending bonus.
 - Simple pop-up such as `TRINITY CHAIN +1,200 CHIPS` (or a localized native-style badge) when a team bonus fires.
 - Disconnect/reconnect label that does not block scoring animations.
 
@@ -444,7 +457,7 @@ Use the original game assets at runtime for all original content, plus original/
 
 **If not enough time or environment access for the full scope, deliver a truly installable, tested Classic Co-op release first; label Trinity add-ons unfinished and keep them out of the game menu.** Never present incomplete content as production-ready. Continue implementing until requested targets are genuinely achieved when the working environment permits.
 
-## 17. TEST PLAN — REAL GAME INSTANCES ARE MANDATORY
+## 17. TEST PLAN â€” REAL GAME INSTANCES ARE MANDATORY
 
 Static checks are not sufficient. Set up repeatable tests:
 
@@ -527,7 +540,7 @@ This is a development assignment, not an essay. In the project repository:
 2. Verify actual Balatro mod support and select the proven online infrastructure; test two real clients as early as possible.
 3. Create a protected refactor branch and preserve useful code/assets.
 4. Build the actual Balatro-loading mod skeleton with native menu integration.
-5. Build **Classic Co-op** completely: real scoring, shared chip target, 2–4 players, shared result, normal shops and bosses, Steam invites, save/reconnect.
+5. Build **Classic Co-op** completely: real scoring, shared chip target, 2â€“4 players, shared result, normal shops and bosses, Steam invites, save/reconnect.
 6. Play a full real run with three Steam clients and fix defects; do not substitute a mock game.
 7. Add **Trinity Co-op** features inside ordinary Balatro: Chains, Joker cards, new Boss Blinds, gifting and extra modes.
 8. Verify each feature in the actual game, run all regressions, tune score scaling from real evidence.
@@ -562,7 +575,7 @@ At FINAL release, provide concise instructions:
 3. Click Co-op, invite Steam friends, choose a shared run and start.
 4. Play normal Balatro hands and add together the team's scored **CHIPS** to meet the Blind target.
 
-**Final release statement may say COMPLETE only if GATE 1–6 really passed. Do not imply that a prompt or an unfinished folder is itself a complete mod.**
+**Final release statement may say COMPLETE only if GATE 1â€“6 really passed. Do not imply that a prompt or an unfinished folder is itself a complete mod.**
 
 ---
 
@@ -577,6 +590,6 @@ At FINAL release, provide concise instructions:
 - The team's points are **combined chips toward the Blind's required chip total**.
 - A Boss is a **Balatro Boss Blind that changes rules**, not an entity with HP or attacks.
 - Two to four friends can play simultaneously online, using functioning Steam invitations.
-- You ship a complete, working, tested **Balatro mod** — never a separate game.
+- You ship a complete, working, tested **Balatro mod** â€” never a separate game.
 
 Start by opening the actual repository and correcting any standalone-game architecture. Then **write and test the mod code**. Stop producing designs in place of implementation.

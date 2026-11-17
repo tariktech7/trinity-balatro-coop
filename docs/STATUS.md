@@ -1,4 +1,22 @@
-# Implementierungsstand — 0.3.0-dev, 16. November 2026
+# Implementierungsstand â€” 0.3.0-dev, 16. November 2026
+
+## 17. November: Native Reihenfolge und FPS-Reparatur (0.3.1-dev)
+
+Die bisherige Spotlight-Ueberlagerung ist ersetzt. Host reserviert genau einmal,
+gibt aber nur den aktuellen Sitz frei. Eigene Karten/Joker laufen nativ in der
+Mitte, wartende Spieler behalten die Hand. Zuschauer erhalten native Anzeige-
+ereignisse statt einer zweiten Wertung. Danach gemeinsame Popup-Uebersicht mit
+akzeptierten Rohbeitraegen/Koop-Boni und exaktem Teamziel; 75 % natives Tempo,
+5,333 Sekunden Abschlusszeit. Stimmenlogik und Score-Arithmetik bleiben erhalten.
+
+FPS-Ursache: Vote-Dots/Sprites wurden vor dem Signaturvergleich in jedem Frame
+neu erzeugt und nie entfernt. Allokationsfreie Vorpruefung und 10-Hz-Strukturupdate;
+keine lokale Vorschauerfassung pro Renderframe. 110 Checks im echten Spiel-Lua-
+Zustand bestanden; native Joker-Hand 75/75, Glass/shatter 90/90. Je 600 Frames mit
+begrenzten Objektzahlen bei 1280x720/1024x768, ca. 3,95-3,97 ms mittleres Intervall;
+2/3/4-Sitz-Abschlussgrids in Bounds. Keine echten Peers, Online-Nachtest offen.
+Der externe .NET/ctypes-LuaJIT-Testhost faultete beim Aufraeumen; native Suite
+lief sauber. Keine fehlerhaften externen Prozesse als bestandene Tests gewertet.
 
 ## 17. November: Integration der beiden Bugfix-Branches
 
@@ -100,14 +118,14 @@ dieselbe Fix-Version neu starten. Echtclient-Erfolg wird erst nach Rueckmeldung
 bestaetigt; die bisherige Online-Abnahme bleibt offen.
 
 
-Letzte Nutzeranweisung: alle unabhängigen Inhalte/Systeme jetzt implementieren,
+Letzte Nutzeranweisung: alle unabhÃ¤ngigen Inhalte/Systeme jetzt implementieren,
 echte Online-Abnahme zuletzt. Zunaechst fehlte ein zweiter PC; inzwischen testen
 zwei Nutzer mit getrennten Steam-Konten (siehe aktueller Abschnitt oben).
-Online bleibt UNVERIFIED; die geänderte Reihenfolge ist keine bestandene Abnahme.
+Online bleibt UNVERIFIED; die geÃ¤nderte Reihenfolge ist keine bestandene Abnahme.
 
-Quelle ist ausschließlich `Trinity/`, installiert auch im echten Mods-Verzeichnis.
+Quelle ist ausschlieÃŸlich `Trinity/`, installiert auch im echten Mods-Verzeichnis.
 Balatro 1.0.1o-FULL (Steam 17459173), Lovely 0.10.0, Steamodded 26.1104.0~dev-c,
-Quellcommit 6916f1e5. Das ursprüngliche Balatro.exe wurde nicht verändert.
+Quellcommit 6916f1e5. Das ursprÃ¼ngliche Balatro.exe wurde nicht verÃ¤ndert.
 
 Implementiert:
 - neue nachvollziehbare Skalierung: 2/3/4 Sitze x2,1/x3,3/x4,6; native
@@ -120,26 +138,26 @@ Implementiert:
 - vier native waehlbare Anime-Skins (Herz Dragon Ball, Pik One Piece, Karo Naruto,
   Kreuz Blue Lock), zwoelf neue generierte Hofkarten, 1x/2x und Kontrastpaletten.
   Zahlenkarten/Asse bleiben original, keine automatisch ersetzte Skin-Auswahl;
-- native Hauptmenü-Ergänzung, private Steam-Sitzung, Fingerprint, 2–4 Sitze,
-  Einladung/Join, Bereitschaft, Deck/Einsatz/Seed, fünf Regelmodi, RTT-Anzeige;
+- native HauptmenÃ¼-ErgÃ¤nzung, private Steam-Sitzung, Fingerprint, 2â€“4 Sitze,
+  Einladung/Join, Bereitschaft, Deck/Einsatz/Seed, fÃ¼nf Regelmodi, RTT-Anzeige;
 - aufgeraeumter Host-/Join-Einstieg mit zugeordneten Untermenues, kopierbarer
   sechsstelliger Lobby-Code direkt neben der Belegung, Steam-Verzeichnisaufloesung
   und Code-Beitritt auch ohne Freundschaft; provisorische
   Steam-Transportannahme mit Grenzen, lokale/native Callback-Registrierung geprueft;
 - alle 24 Joker-Texte Deutsch/Englisch neu: Ausloeser, Empfaenger/Wirkung und Limit
   in expliziten Tooltip-Zeilen, plus Erklaerung im Contenttest-Menue;
-- unabhängige native Spielerzustände, persönliches Handbudget, gemeinsames Chipziel,
-  idempotente Host-Commits und Barriere für bereits angenommene Wertungen;
+- unabhÃ¤ngige native SpielerzustÃ¤nde, persÃ¶nliches Handbudget, gemeinsames Chipziel,
+  idempotente Host-Commits und Barriere fÃ¼r bereits angenommene Wertungen;
 - gemeinsame Abgabe: Play Hand setzt private Bereitschaft; atomare Host-Reservierung
   aller bereiten Spieler mit verbleibender Hand, kostenlose Ruecknahme vor Freigabe,
   gesperrte Auswahl/Transfers, Bereitschaftszaehler und Reset bei Disconnect;
 - native Blind-/Skip-Abstimmung, eigene Shops, Ready-Barriere, native Boss-Regeln,
   Synchronisierung von Zielsenkungen/Deaktivierungen und Mr.-Bones-Ausnahme;
-- alle 16 Chains, alle 24 zusätzlichen SMODS-Joker, sechs SMODS-Boss-Blinds;
-- angenommene Hände-, Geld- und Verbrauchskarten-Transfers, Sponsor/Lucky Delivery;
-- vollständige native lokale Snapshots, Schema 2, SHA-256, UTF-8-Windows-Pfade,
-  atomare Ersetzung/Backup, Wiederherstellungs-Lobby mit Originalidentitäten;
-- nativer Solo-Contenttest, Regeln-/Chain-Menü, getrennte Test-Saves, Solo-Schutz.
+- alle 16 Chains, alle 24 zusÃ¤tzlichen SMODS-Joker, sechs SMODS-Boss-Blinds;
+- angenommene HÃ¤nde-, Geld- und Verbrauchskarten-Transfers, Sponsor/Lucky Delivery;
+- vollstÃ¤ndige native lokale Snapshots, Schema 2, SHA-256, UTF-8-Windows-Pfade,
+  atomare Ersetzung/Backup, Wiederherstellungs-Lobby mit OriginalidentitÃ¤ten;
+- nativer Solo-Contenttest, Regeln-/Chain-MenÃ¼, getrennte Test-Saves, Solo-Schutz.
 - Mitspieler-Seitenleiste fuer bis zu drei andere Spieler: verbundene Lobbyplaetze,
   verdeckte Handkarten mit Auswahl/Bewegung und aufgedeckte ausgespielte Karten.
   Ephemere, begrenzte 10-Hz-Updates ueber den Host; keine Handwerte im Hand-Payload.
@@ -150,11 +168,11 @@ Implementiert:
   vier Sekunden Ergebnisanzeige und fokussierte Einzelansicht. Native Handflaeche
   wird fuer den Platz angepasst und beim Schliessen wiederhergestellt.
 
-Ausgeführt: 76 Syntax/Ledger/Inhalt-/Vorschau-/Gruppenabgabe-/Lobby-/Fortschrittstests; tatsächliche native Wertungsfälle für
-24 Joker, sechs neue und 28 originale Boss Blinds, zehn zusätzliche Joker-Fälle;
-originaler Solo-Speicherdispatcher in isoliertem Profil; Prüfsummen-/Backup-Test mit
-Unicode-Dateiname und Schutztest gegen Solo-Save-Löschung beim Moduswechsel.
-Siehe TEST_REPORT.md für Umfang und Grenzen. Team-Historien in einzelnen
+AusgefÃ¼hrt: 76 Syntax/Ledger/Inhalt-/Vorschau-/Gruppenabgabe-/Lobby-/Fortschrittstests; tatsÃ¤chliche native WertungsfÃ¤lle fÃ¼r
+24 Joker, sechs neue und 28 originale Boss Blinds, zehn zusÃ¤tzliche Joker-FÃ¤lle;
+originaler Solo-Speicherdispatcher in isoliertem Profil; PrÃ¼fsummen-/Backup-Test mit
+Unicode-Dateiname und Schutztest gegen Solo-Save-LÃ¶schung beim Moduswechsel.
+Siehe TEST_REPORT.md fÃ¼r Umfang und Grenzen. Team-Historien in einzelnen
 Inhaltsfixtures sind Teststimuli, keine verbundenen Clients oder Multiplayer-Beweise.
 Die Liveansicht wurde mit abgetrennten nativen Layout-Fixtures fuer 2/3/4 Plaetze
 geprueft, auch bei 1280x720; dabei wurden keine Session-Mitglieder oder verbundenen Peers angelegt.
@@ -177,10 +195,10 @@ Originaldecks), kumulative Modifier, persoenliche Budgets, Plasma und Abandoned;
 Backup und Kontobindung. Deutsche native Menues/Skins bei 1280x720 geprueft.
 Das sind lokale Setup-/Grafikfixtures, keine gespielten Kampagnen oder Online-Siege.
 
-Noch zwingend: echte Einladungsrunde mit zwei Clients; drei Spieler über acht Antes;
-vier Spieler über mehrere Blinds; Gleichzeitigkeit, Transfers, Shop/Skip/Payout,
-Gast-/Host-Ausfall, koordinierte Wiederherstellung und Langzeitruns. Außerdem
-menschliche Balance-, Controller- und umfassende Solo-/Modkompatibilitäts-Abnahme.
+Noch zwingend: echte Einladungsrunde mit zwei Clients; drei Spieler Ã¼ber acht Antes;
+vier Spieler Ã¼ber mehrere Blinds; Gleichzeitigkeit, Transfers, Shop/Skip/Payout,
+Gast-/Host-Ausfall, koordinierte Wiederherstellung und Langzeitruns. AuÃŸerdem
+menschliche Balance-, Controller- und umfassende Solo-/ModkompatibilitÃ¤ts-Abnahme.
 Die Mod ist installierbarer Entwicklungsstand; COMPLETE/Stable ist nicht erreicht.
 
 Altes Standalone/RPG-Material und alte ZIPs bleiben archiviert in `local/legacy-v2/`.

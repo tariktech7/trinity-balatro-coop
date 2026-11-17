@@ -118,4 +118,17 @@ test('gameplay hook scales preview and native Blind once and leaves Solo unchang
   end
   t.in_run=false;assert(env.get_blind_amount(8)==native(8))
 end)
+test('exhausted native clients resume deferred round exit once after the shared summary',function()
+  local t={in_run=true,host='host',connected=function()return true end,view={round=1,total=50,phase='BLIND_COMPLETE',presentation={phase='summary'}}}
+  local env=setmetatable({TRINITY=t,Game={},Card={},CardArea={},Blind={}}, {__index=_G})
+  env.G={STAGE=1,STAGES={RUN=1},STATE=9,STATE_COMPLETE=true,STATES={NEW_ROUND=9},FUNCS={},GAME={round=1,chips=0},CONTROLLER={locked=false}}
+  env.require=function(name)if name=='json'then return {}else return require(name)end end
+  setfenv(assert(loadfile('Trinity/gameplay.lua')),env)()
+  t.resume_round_exit();assert(env.G.STATE_COMPLETE)
+  t.view.presentation=nil;t.resume_round_exit();assert(not env.G.STATE_COMPLETE and env.G.GAME.chips==50)
+  for i=1,100 do env.G.STATE_COMPLETE=true;t.resume_round_exit();assert(env.G.STATE_COMPLETE)end
+  env.G.GAME.round=2;t.view.round=2;t.view.phase='BLIND_ACTIVE';t.resume_round_exit();assert(env.G.STATE_COMPLETE)
+  t.view.phase='DEFEAT';t.resume_round_exit();assert(not env.G.STATE_COMPLETE)
+end)
+
 end

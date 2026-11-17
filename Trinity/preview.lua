@@ -15,11 +15,11 @@ function P.clean(frame)
   if frame.epoch~=nil and not integer(frame.epoch,0,1000000) then return end
   if frame.volley~=nil and not integer(frame.volley,0,1000000) then return end
   if frame.jokers~=nil and (type(frame.jokers)~='table' or #frame.jokers>32) then return end
-  local out={seq=frame.seq,epoch=frame.epoch or 0,round=frame.round,volley=frame.volley or 0,phase=frame.phase,hand={},play={},jokers={}}
+  local out={joker_limit=integer(frame.joker_limit,0,128)and frame.joker_limit or 5,seq=frame.seq,epoch=frame.epoch or 0,round=frame.round,volley=frame.volley or 0,phase=frame.phase,hand={},play={},jokers={}}
   for i,j in ipairs(frame.jokers or {})do
     if type(j)~='table' or j.key~=nil and (type(j.key)~='string' or #j.key>96 or not j.key:match('^j_[%w_]+$')) then return end
     if j.edition~=nil and j.edition~='foil' and j.edition~='holo' and j.edition~='polychrome' and j.edition~='negative' then return end
-    out.jokers[i]={key=j.key,edition=j.edition,debuff=j.debuff==true}
+    out.jokers[i]={id=integer(j.id,1,2147483647)and j.id or nil,key=j.key,edition=j.edition,debuff=j.debuff==true}
   end
   if type(frame.back)=='string' and #frame.back<=64 then out.back=frame.back end
   local seen={}
@@ -41,20 +41,30 @@ function P.clean(frame)
       if type(c.center)~='string' or #c.center>64 or not (c.center=='c_base' or c.center:match('^m_%w+$')) then return end
       card.center=c.center
     end
+    if c.edition~=nil and not ({foil=true,holo=true,polychrome=true,negative=true})[c.edition]then return end
+    if c.seal~=nil and not ({Red=true,Blue=true,Gold=true,Purple=true})[c.seal]then return end
+    card.edition=c.edition;card.seal=c.seal;card.debuff=c.debuff==true
     out.play[#out.play+1]=card
   end
   return out
+end
+local function public_card(c)
+  local revealed=c.facing=='front'
+  local center=revealed and c.config.center and c.config.center.key or nil
+  local edition;for _,k in ipairs({'negative','polychrome','holo','foil'})do if c.edition and c.edition[k]then edition=k;break end end
+  return {id=c.sort_id,center=center,edition=revealed and edition or nil,seal=revealed and c.seal or nil,debuff=revealed and c.debuff==true,
+    front=revealed and center~='m_stone' and c.config.card_key or nil}
 end
 function P.capture(g,seq,volley)
   local phase=g.STATE==g.STATES.SELECTING_HAND and 'hand'
     or g.STATE==g.STATES.SHOP and 'shop'
     or g.STATE==g.STATES.BLIND_SELECT and 'blind' or 'waiting'
-  local f={seq=seq,round=g.GAME.round or 0,volley=volley or 0,phase=phase,hand={},play={},jokers={}}
+  local f={joker_limit=g.jokers and g.jokers.config and g.jokers.config.card_limit or 5,seq=seq,round=g.GAME.round or 0,volley=volley or 0,phase=phase,hand={},play={},jokers={}}
   for _,j in ipairs(g.jokers and g.jokers.cards or {})do
     if #f.jokers>=32 then break end
     local edition
     for _,key in ipairs({'negative','polychrome','holo','foil'})do if j.edition and j.edition[key] then edition=key;break end end
-    f.jokers[#f.jokers+1]={key=j.facing=='front' and j.config and j.config.center and j.config.center.key or nil,edition=edition,debuff=j.debuff==true}
+    f.jokers[#f.jokers+1]={id=j.sort_id,key=j.facing=='front' and j.config and j.config.center and j.config.center.key or nil,edition=j.facing=='front'and edition or nil,debuff=j.facing=='front'and j.debuff==true}
   end
   local back=g.GAME.selected_back
   f.back=back and back.effect and back.effect.center and back.effect.center.key or 'b_red'
@@ -73,15 +83,21 @@ function P.capture(g,seq,volley)
   if g.play and g.STAGE==g.STAGES.RUN then
     for _,c in ipairs(g.play.cards or {}) do
       if #f.play>=5 then break end
-      -- Boss-hidden cards remain backs until the native game reveals them.
-      local revealed=c.facing=='front'
-      local center=revealed and c.config.center and c.config.center.key or nil
-      f.play[#f.play+1]={id=c.sort_id,center=center,
-        front=revealed and center~='m_stone' and c.config.card_key or nil}
+      f.play[#f.play+1]=public_card(c)
     end
   end
   if #f.play>0 then f.phase='play' end
   return P.clean(f)
+end
+function P.begin_frame(g,seq,volley)
+  local f=P.capture(g,seq,volley);if not f then return end
+  local selected={};f.play={}
+  for _,c in ipairs(g.hand.highlighted or {})do
+    if #f.play>=5 then break end
+    selected[c.sort_id]=true;f.play[#f.play+1]=public_card(c)
+  end
+  local hand={};for _,c in ipairs(f.hand)do if not selected[c.id]then hand[#hand+1]=c end end
+  f.hand=hand;f.phase='play';return P.clean(f)
 end
 function P.accept(cache,id,frame,at)
   local clean=P.clean(frame);if not clean then return false end
@@ -110,7 +126,13 @@ function P.status(view,id,member)
   if not p then return member.ready and 'ready' or 'not_ready' end
   if view.phase=='SHOPS' then return p.ready and 'ready' or 'not_ready' end
   if view.phase=='BLIND_ACTIVE' then
-    if p.pending then return 'hand_resolving' end
+    if p.pending then
+      if view.presentation and view.presentation.phase=='player'then
+        local ids={};for who in pairs(view.players)do ids[#ids+1]=who end;table.sort(ids)
+        if ids[view.presentation.seat]~=id then return 'hand_queued'end
+      end
+      return 'hand_resolving'
+    end
     if not p.entered then return 'preview_blind' end
     if (p.hands or 0)<=0 then return 'preview_no_hands' end
     return p.hand_ready and 'ready' or 'not_ready'

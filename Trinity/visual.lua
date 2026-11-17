@@ -22,38 +22,6 @@ function V.clean_show(show)
   end
   return out
 end
-function V.update(cache,view,now,mode,skip)
-  local show=view and V.clean_show(view.show)
-  if not show or show.round~=view.round or show.volley~=view.volley or not view.hand_barrier or not view.hand_barrier.active or mode=='off' then
-    cache.key=nil;return nil,view and view.total or 0
-  end
-  local key=tostring(view.run)..':'..show.round..':'..show.volley
-  if cache.key~=key then cache.key=key;cache.at=now;cache.skipped=false;cache.reconcile_logged=nil end
-  if skip then cache.skipped=true end
-  if cache.skipped then return nil,view.total end
-  local single=mode=='short' and .25 or 1.1
-  local all=mode=='short' and .4 or 1.5
-  local elapsed=math.max(0,now-cache.at)
-  local step=math.min(#show.participants+1,math.floor(elapsed/single)+1)
-  local start=step<=#show.participants and (step-1)*single or #show.participants*single
-  local ratio=math.min(1,math.max(0,(elapsed-start)/(step<=#show.participants and single or all)))
-  local a,b=show.before,show.before
-  for i,seat in ipairs(show.participants)do
-    local r=V.result(show,seat)
-    if r and finite(r.score) and finite(b+r.score) then
-      a=b;b=b+r.score
-    else a=b end
-    if i==step then break end
-  end
-  if step>#show.participants then
-    a=b;b=view.total -- exact authoritative endpoint, including co-op bonuses
-  end
-  local shown=ratio>=1 and b or a+(b-a)*ratio
-  if not finite(shown) then shown=view.total end
-  return {key=key,step=step,seat=show.participants[step],all=step>#show.participants,
-    participants=show.participants,round=show.round,volley=show.volley,score=shown,
-    final=view.total,reconcile=step>#show.participants and a~=b,result=V.result(show,show.participants[step])},shown
-end
 function V.indicators(view,members,context,key)
   if not view or not ({blind=true,shop=true,hand=true,transfer=true})[context] then return end
   local ids=V.seats(view.players);if #ids<2 or #ids>4 then return end
@@ -72,7 +40,7 @@ function V.indicators(view,members,context,key)
     elseif context=='hand' and view.phase=='BLIND_ACTIVE' then
       local finished=view.hand_barrier and view.hand_barrier.active and view.show and view.show.round==view.round and view.show.volley==view.volley and V.result(view.show,seat)
       required=p.entered and (p.hands or 0)>0 or p.pending~=nil or finished~=nil and finished~=false
-      action=p.pending and 'resolving' or finished and 'scored' or p.hand_ready and 'ready' or nil
+      action=p.pending and (view.presentation and view.presentation.phase=='player'and view.presentation.seat~=seat and 'queued'or 'resolving') or finished and 'scored' or p.hand_ready and 'ready' or nil
     end
     if required then
       out.required=out.required+1

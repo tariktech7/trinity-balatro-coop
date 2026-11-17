@@ -107,6 +107,7 @@ function T.metadata()
 end
 function T.resource_pending()
   if not T.active() then return false end
+  if T.view and T.view.presentation then return true end
   local p=T.view and T.view.players[T.me]
   if T.waiting_offer or T.waiting_transfer or p and p.offering then return true end
   for _,m in ipairs(p and p.mail or {}) do

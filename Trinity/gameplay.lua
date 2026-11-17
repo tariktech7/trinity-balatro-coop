@@ -4,7 +4,7 @@ function T.active() return T.in_run and G.STAGE==G.STAGES.RUN and T.host~=nil en
 local function round() return G.GAME.round end
 local function count() local n=0;for _ in pairs(T.members) do n=n+1 end;return n end
 local function safe()
-  return not T.pending_action and not T.local_scoring and G.STATE==G.STATES.SELECTING_HAND
+  return not (T.view and T.view.presentation) and not T.pending_action and not T.local_scoring and G.STATE==G.STATES.SELECTING_HAND
     and not G.CONTROLLER.locked
 end
 local refs={}
@@ -33,7 +33,7 @@ function Blind:set_blind(blind,reset,silent)
   refs.set_blind(self,blind,reset,silent)
   if T.active() and blind and not reset and not T.loading_resume and type(self.chips)=='number' and self.chips>0 then
     -- get_blind_amount scales both the native selection preview and actual Blind.
-    T.native_target=self.chips;T.entered_round=nil;T.ended_round=nil;T.pending_action=nil;T.local_scoring=false
+    T.native_target=self.chips;T.entered_round=nil;T.ended_round=nil;T.round_exit_latch=nil;T.pending_action=nil;T.local_scoring=false
     if T.is_host() then T.A.open(T.authority,round(),self.chips,G.GAME.round_resets.ante,blind.key);T.choice=nil;T.publish() end
   end
 end
@@ -73,7 +73,7 @@ end
 refs.can_play=G.FUNCS.can_play
 G.FUNCS.can_play=function(e)
   refs.can_play(e)
-  if T.active() and (not T.connected() or T.pending_action or T.resource_pending() or not T.view or T.view.phase~='BLIND_ACTIVE' or T.view.hand_barrier and T.view.hand_barrier.active) then
+  if T.active() and (not T.connected() or T.pending_action or T.resource_pending() or not T.view or T.view.phase~='BLIND_ACTIVE' or T.view.presentation or T.view.hand_barrier and T.view.hand_barrier.active) then
     e.config.button=nil;e.config.colour=G.C.UI.BACKGROUND_INACTIVE
   end
 end
@@ -96,6 +96,7 @@ function Game:update_hand_played(dt)
       if not T.A.finite(score) then T.error('Nonfinite/unsupported native score; paused');return true end
       p.stage='score';p.score=score;p.visual=T.resolved_native_details;p.hands=G.GAME.current_round.hands_left;p.category=G.GAME.last_hand_played
       p.fingerprint=T.digest(STR_PACK({round=round(),score=score,hands=p.hands,played=G.GAME.current_round.hands_played,cards=p.cards}))
+      p.presentation=T.native_finish and T.native_finish()
       p.at=-10;T.local_scoring=false
       G.STATE=G.STATES.DRAW_TO_HAND;G.STATE_COMPLETE=false
       return true
@@ -106,8 +107,8 @@ refs.end_round=end_round
 function end_round(...)
   if T.active() then
     if T.ended_round==round() then return end
-    if not T.view or T.view.round~=round() or (T.view.phase~='BLIND_COMPLETE' and T.view.phase~='DEFEAT' and T.view.cleared_round~=round()) or T.pending_action then
-      if G.GAME.blind.in_blind and not T.pending_action then T.request('exhaust',{run=T.run_id,round=round()}) end
+    if not T.view or T.view.round~=round() or (T.view.phase~='BLIND_COMPLETE' and T.view.phase~='DEFEAT' and T.view.cleared_round~=round()) or T.pending_action or T.view and T.view.presentation then
+      if G.GAME.blind.in_blind and not T.pending_action and not (T.view and T.view.presentation)then T.request('exhaust',{run=T.run_id,round=round()}) end
       return
     end
     if T.record_coop_win then T.record_coop_win() end
@@ -116,6 +117,17 @@ function end_round(...)
   return refs.end_round(...)
 end
 refs.select=G.FUNCS.select_blind;refs.skip=G.FUNCS.skip_blind
+-- A zero-hand native client can already be waiting in NEW_ROUND while another
+-- seat/summary is still active. Re-arm that deferred exit exactly once afterwards.
+function T.resume_round_exit()
+  local s=T.view
+  if not T.active() or not s or s.round~=round() or s.presentation or T.pending_action or T.local_scoring
+    or G.STATE~=G.STATES.NEW_ROUND or G.CONTROLLER.locked or not T.connected()
+    or T.ended_round==round() or T.round_exit_latch==round() then return end
+  if s.phase=='BLIND_COMPLETE' or s.phase=='DEFEAT' or s.cleared_round==round()then
+    T.round_exit_latch=round();G.GAME.chips=s.total;G.STATE_COMPLETE=false
+  end
+end
 for key,kind in pairs({select_blind='select',skip_blind='skip'}) do
   local original=G.FUNCS[key]
   G.FUNCS[key]=function(e,...)
@@ -206,7 +218,7 @@ function save_run()
   -- Reuse the complete native serializer, but never dispatch its Solo save request.
   local native=G.ARGS.save_run;G.ARGS.save_run=nil;G.FILE_HANDLER.run=nil
   if native then
-    local unsafe=T.pending_action~=nil or T.local_scoring or T.boss_pending~=nil or T.authority and T.authority.reroll~=nil
+    local unsafe=(T.view and T.view.presentation)~=nil or T.pending_action~=nil or T.local_scoring or T.boss_pending~=nil or T.authority and T.authority.reroll~=nil
     for _,p in pairs(T.authority and T.authority.players or {}) do if p.pending or p.hand_ready or p.offering then unsafe=true end end
     if unsafe then T.save_deferred=true;return end
     local dir=love.filesystem.getSaveDirectory()..((T.qa or T.solo_content) and '/TrinityQA' or '/Trinity')
@@ -347,7 +359,7 @@ function T.gameplay_update()
       if unready.ok then T.pending_action=nil;T.granted=nil;p=nil
       else p.withdraw=nil end
     end
-    if p and p.stage=='begin' and T.granted and T.granted.action==p.id then
+    if p and p.stage=='begin' and T.granted and T.granted.action==p.id and (not T.sequence or s.presentation and s.presentation.phase=='player' and T.visual.seats(s.players)[s.presentation.seat]==T.me and T.granted.volley==s.volley)then
       local ids={};for _,c in ipairs(G.hand.highlighted) do ids[#ids+1]=c.sort_id end
       if table.concat(ids,',')~=table.concat(p.cards,',') or G.STATE~=G.STATES.SELECTING_HAND then
         T.request('cancel',{run=T.run_id,round=round(),action=p.id});T.pending_action=nil
@@ -355,13 +367,15 @@ function T.gameplay_update()
         T.native_mods=T.granted.mods;T.native_mods_used=false;T.hand_context=copy_table(T.view);T.last_numeric=nil
         T.granted=nil;p.stage='scoring';T.before_native=G.GAME.chips;T.resolved_native_score=nil;T.local_scoring=true;T.native_play=true
         if G.OVERLAY_MENU then G.FUNCS.exit_overlay_menu() end
+        if T.native_begin then T.native_begin()end
         refs.play();T.native_play=false
       end
     elseif p and (p.stage=='begin' or p.stage=='score') and G.TIMERS.REAL-p.at>1 then
       p.at=G.TIMERS.REAL
-      T.request(p.stage=='begin' and p.withdraw and 'unready_hand' or p.stage,{run=T.run_id,round=round(),action=p.id,volley=p.volley,score=p.score,hands=p.hands,category=p.category,fingerprint=p.fingerprint,metadata=T.metadata(),numeric=T.last_numeric,visual=p.visual})
+      if p.stage=='score' and T.native_resend then T.native_resend()end
+      T.request(p.stage=='begin' and p.withdraw and 'unready_hand' or p.stage,{run=T.run_id,round=round(),action=p.id,volley=p.volley,score=p.score,hands=p.hands,category=p.category,fingerprint=p.fingerprint,metadata=T.metadata(),numeric=T.last_numeric,visual=p.visual,presentation=p.presentation})
     end
-    if p and p.stage=='score' and s.players[T.me] and s.players[T.me].last==p.id then T.pending_action=nil;T.hand_context=nil;T.native_mods=nil;T.save_deferred=true end
+    if p and p.stage=='score' and s.players[T.me] and s.players[T.me].last==p.id and (not s.presentation or s.presentation.done or s.presentation.phase=='summary' or s.presentation.index>(p.presentation and p.presentation.index or 0))then T.pending_action=nil;T.hand_context=nil;T.native_mods=nil;T.save_deferred=true end
     if safe() then
       G.GAME.chips=s.total
       if T.save_deferred then T.save_deferred=false;save_run() end
@@ -375,6 +389,7 @@ function T.gameplay_update()
     if suit~=T.last_croupier then T.last_croupier=suit;for _,c in ipairs(G.playing_cards) do G.GAME.blind:debuff_card(c) end;G.GAME.blind:set_text() end
   end
   T.apply_mail()
+  T.resume_round_exit()
   if T.waiting_transfer and not (T.view and T.view.offers and T.view.offers[T.waiting_transfer]) then T.waiting_transfer=nil end
   if T.save_deferred and (G.STATE==G.STATES.BLIND_SELECT or G.STATE==G.STATES.SHOP) and not G.CONTROLLER.locked
     and not T.boss_pending and not (T.view and T.view.reroll) and not T.resource_pending() then T.save_deferred=false;save_run() end

@@ -75,4 +75,13 @@ test('host stamps preview ownership and rejects outsiders, cross-run packets and
   assert(t.previews.c)
   TRINITY=savedT;G=savedG;package.preload.json=preload;package.loaded.json=loaded
 end)
+test('granted fast hands have a public frame before animation while unrevealed data stays concealed',function()
+  local c={sort_id=11,facing='front',highlighted=true,T={x=0,y=0,w=1,h=1},config={center={key='c_base'},card_key='S_K'},edition={foil=true},seal='Gold'}
+  local other={sort_id=12,facing='back',T={x=1,y=0,w=1,h=1},config={center={key='m_gold'},card_key='H_A'}}
+  local g={STATE=1,STAGE=1,STATES={SELECTING_HAND=1},STAGES={RUN=1},GAME={round=1},hand={T={x=0,y=0,w=4,h=1},cards={c,other},highlighted={c}}}
+  local f=assert(P.begin_frame(g,1,2));assert(#f.play==1 and f.play[1].front=='S_K'and #f.hand==1 and f.hand[1].id==12)
+  assert(not f.hand[1].front and #g.hand.cards==2 and c.facing=='front')
+  c.facing='back';f=assert(P.begin_frame(g,2,2));assert(not f.play[1].front and not f.play[1].center and not f.play[1].edition and not f.play[1].seal)
+end)
+
 end

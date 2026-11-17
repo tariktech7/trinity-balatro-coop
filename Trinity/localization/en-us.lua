@@ -1,4 +1,7 @@
 return {misc={dictionary={
+  trinity_vote_queued='Waiting',trinity_hand_queued='Waiting for turn',
+  trinity_show_native_pace='Native scoring: 75% speed',
+  trinity_show_bonus='Co-op bonuses',trinity_show_continue='Continue',
   trinity_vote_select='Select',trinity_vote_skip='Skip',trinity_vote_ready='Ready',trinity_vote_resolving='Scoring',trinity_vote_pending='Open',
   trinity_vote_scored='Scored',trinity_vote_open='Choice open',trinity_vote_disagree='Disagree',trinity_vote_transfer='Transfer',
   trinity_vote_offered='Awaiting reply',trinity_vote_accepted='Accepted',trinity_vote_declined='Declined',trinity_vote_canceled='Canceled',

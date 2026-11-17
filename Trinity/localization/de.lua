@@ -1,4 +1,7 @@
 return {misc={dictionary={
+  trinity_vote_queued='Wartet',trinity_hand_queued='Wartet auf Auswertung',
+  trinity_show_native_pace='Native Auswertung: 75 % Tempo',
+  trinity_show_bonus='Koop-Boni',trinity_show_continue='Weiter',
   trinity_vote_select='Spielen',trinity_vote_skip='Skip',trinity_vote_ready='Bereit',trinity_vote_resolving='Wertung',trinity_vote_pending='Offen',
   trinity_vote_scored='Gewertet',trinity_vote_open='Wahl offen',trinity_vote_disagree='Uneinig',trinity_vote_transfer='Transfer',
   trinity_vote_offered='Annahme offen',trinity_vote_accepted='Angenommen',trinity_vote_declined='Abgelehnt',trinity_vote_canceled='Abgebrochen',
