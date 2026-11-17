@@ -1,5 +1,9 @@
 # TRINITY native-mod workspace
 
+For visual feedback work read docs/VISUAL_FEEDBACK.md. Rendering never writes
+scores, changes F.vote or delays the native host barrier. Native layout fixtures
+are not real peers. Preserve exact authority endpoints and concealed card data.
+
 Read `prompt.md`, `docs/MOD_ONLY_SPEC_V3.md`, `docs/STATUS.md`, `KNOWN_ISSUES.md` and
 `TEST_REPORT.md` before work. The user's latest request supersedes old architecture.
 No new standalone runtime, custom renderer, independent poker evaluator or RPG rules.

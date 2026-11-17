@@ -1,6 +1,38 @@
 # Actual test report — native 0.3.0-dev
 
-17 November, issues #11/#12: 88 local checks passed. Shop regression advances
+17 November, feature A/B (#14): 100 local checks pass. All original 88 checks
+remain included. New coverage includes exact raw/authority endpoints without
+recomputation, immutable visual snapshots, deterministic seats, unknown Joker
+payload validation, stale hand groups, skip/off/short, native Blind unanimity,
+Boss skip rejection, phase reset, transfer consent and completed/scoring peers.
+The native visual_suite observed a real hand: native score 16, actual chip delta
+16, accepted raw receipt 16 and detached authority total 16; Chips 16 / Mult 1.
+Two-/three-/four-seat rendering uses explicitly detached fixtures, not peers.
+Native JSON round trips, endpoint identity, bounds and Card ID checks passed:
+31 cases at 1280x720 and 31 at 1024x768. Both runs include native hand play first,
+2/3/4-seat single/combined stages, real local Sprite reuse, unknown/foil/debuffed
+Jokers, natural show start, scoped skip, short/off and barrier completion, Blind
+open/one/disagreement/unanimity/Boss, shop and hand readiness, scoring, transfer
+pending/accept/decline, phase reset and disconnected-seat presentation. Detached
+fixtures create zero session members. The accepted raw native score is 16, with
+Chips 16 and Mult 1; completed stage display equals its authority-view endpoint.
+Private evidence: visual-feedback-native/1280x720-release and 1024x768-complete.
+New-run/lobby/leave cleanup also resets the local show cache and removes old UI.
+All 26 pre-QA user-data files were restored and SHA-256 verified after the suites;
+no extra QA save files remained. The opt-in QA request was removed for handoff.
+An intermediate fixture omitted ready counts and exposed an unsafe UI concat;
+the fixture was completed and the renderer now safely omits incomplete counts.
+A .NET-hosted fixture process still intermittently hit AccessViolation after JIT
+was disabled. Failed processes are not passes; a complete rerun passed all 100.
+See docs/VISUAL_FEEDBACK.md for scope, compromises and real-client retest.
+
+Historical feature A intermediate commit: 94 local checks pass. Coverage includes stable
+seat order, accepted raw partials and exact authority endpoint, skipped/off/truncated
+shows without ledger mutation, invalid/nonfinite visual payloads, bounded Joker
+keys/editions and immutable accepted native score details. Native show layout and
+real-client presentation are not yet verified at this intermediate commit.
+
+Historical 17 November, issues #11/#12: 88 local checks passed. Shop regression advances
 100 frames and repeated button input before deferred native removal, verifies
 one scheduling, next-round freshness, controller lock and unchanged Solo delegation.
 The .NET-hosted fixture suite now disables JIT tracing in its own Lua state after

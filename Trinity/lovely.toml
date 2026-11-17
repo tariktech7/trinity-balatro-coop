@@ -10,4 +10,4 @@ dump_lua = true
 target = "functions/state_events.lua"
 pattern = '(?<prefix>ease_to\s*=\s*G\.GAME\.chips\s*\+\s*)(?<score>math\.floor\(\s*SMODS\.calculate_round_score\(\)\s*\))'
 position = "at"
-payload = '$prefix(TRINITY and TRINITY.capture_score($score) or $score)'
+payload = '$prefix(TRINITY and TRINITY.capture_score($score, hand_chips, mult) or $score)'

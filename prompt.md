@@ -1,5 +1,11 @@
 # TRINITY — laufender Prüfauftrag, Spezifikation v3
 
+Aktueller Zusatz: native Ausspiel-Show und Abstimmungs-Kreise nach
+docs/VISUAL_FEEDBACK.md. Anzeigezustand strikt vom Score-/Freigabe-Ledger trennen.
+Feste identische Sitzreihenfolge, exakter Authority-Teamendwert; native Chips/Mult
+nur beobachten. Keine erfundenen Joker-Einzelwerte und keine verlaengerte Sperre.
+Auf beiden Aufloesungen native Bounds und Scoreidentitaet pruefen, Online separat.
+
 Die neueste Nutzeranweisung gilt: Inhalte und lokale Integration fertigstellen;
 Online-Abnahme kommt ZULETZT. Nicht auf einen zweiten Steam-Client warten, um
 unabhängige Implementierung zu leisten. Online trotzdem ausdrücklich UNVERIFIED.

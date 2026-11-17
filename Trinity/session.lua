@@ -9,6 +9,7 @@ function T.fingerprint()
   for _,file in ipairs({'authority.lua','synergy.lua','transactions.lua','storage.lua','scaling.lua','progression.lua','run_progress.lua','flow.lua','preview.lua','preview_ui.lua','lobby_code.lua','joker_text.lua','messages.lua','content.lua','blinds.lua','skins.lua','main.lua','session.lua','gameplay.lua','ui.lua','qa.lua','localization/en-us.lua','localization/de.lua','net/steam.lua','lovely.toml','Trinity.json','DEPENDENCIES.lock'}) do
     mods[#mods+1]=assert(T.fs.read(T.mod.path..file))
   end
+  mods[#mods+1]=assert(T.fs.read(T.mod.path..'visual.lua'))
   table.sort(mods);return T.digest(table.concat(mods,'\n'))
 end
 local function uid() return T.digest(tostring(love.math.random())..tostring(love.timer.getTime())..tostring(os.time())..tostring(SN.my_id())):sub(1,32) end
@@ -53,6 +54,7 @@ function T.publish()
   end end
 end
 function T.create()
+  if T.clear_visuals then T.clear_visuals() end
   T.previews={};T.preview_epochs={};T.preview_serial=0;T.preview_sent_at=nil
   if not SN.available() then return T.error('Steam networking unavailable. Launch Balatro through logged-in Steam.') end
   T.me=SN.my_id();T.host=T.me;T.lobby=uid();T.run_id=nil;T.authority=nil;T.view=nil;T.members={};T.votes={};T.choice=nil;T.shop_go=nil
@@ -69,6 +71,7 @@ function T.join(host,token,by_code)
   if T.lobby and (T.host~=host or T.lobby~=token) then return T.error('Leave the current lobby before joining another') end
   if not (type(host)=='string' and host:match('^%d+$') and #host==17 and type(token)=='string' and token:match('^%x+$') and #token==32) then return T.error('Invalid or expired Steam invite') end
   T.me=SN.my_id();if host==T.me then return end
+  if T.clear_visuals then T.clear_visuals() end
   T.previews={};T.preview_epochs={};T.preview_serial=0;T.preview_sent_at=nil
   T.join_by_code=by_code==true;T.join_started=now()
   T.host=host;T.lobby=token;T.members={};T.joining=true;T.last_join=-10;T.status=T.message('Joining Steam host...');SN.accept(host)
@@ -92,6 +95,7 @@ function T.join_code(code)
   end)
 end
 function T.leave()
+  if T.clear_visuals then T.clear_visuals() end
   T.cancel_code_search();if SN.directory_close then SN.directory_close() end
   T.short_code=nil;T.code_creating=false
   if T.host then if T.is_host() then T.broadcast('close') else T.send(T.host,'leave') end end
@@ -189,8 +193,11 @@ local function host_action(from,kind,d)
   elseif kind=='offer' then
     if type(d.metadata)=='table' then T.sy.metadata(s.players[from],d.metadata) end
     local id;id,err=T.X.offer(s,from,d);ok=id~=nil
+    if ok then T.A.transfer_feedback(s,s.offers[id],from) end
     if from==T.me then T.waiting_offer=nil else T.send(from,'offer_result',{ok=ok,reason=err}) end
-  elseif kind=='resolve_offer' then ok,err=T.X.resolve(s,from,d.id,d.accept==true,T.sy.mail)
+  elseif kind=='resolve_offer' then
+    ok,err=T.X.resolve(s,from,d.id,d.accept==true,T.sy.mail)
+    if ok then T.A.transfer_feedback(s,s.offers[d.id],from) end
   elseif kind=='cancel' then ok,err=T.A.cancel(s,from,d.action)
   elseif kind=='exhaust' then ok,err=T.A.exhaust(s,from,d.round)
   elseif kind=='shop_ready' then
@@ -343,7 +350,7 @@ function T.session_update()
   end
   if T.active() and not T.recovering and t-(T.preview_sent_at or -10)>=T.preview.interval then
     T.preview_sent_at=t;T.preview_serial=(T.preview_serial or 0)+1
-    local frame=T.preview.capture(G,T.preview_serial)
+    local frame=T.preview.capture(G,T.preview_serial,T.view and T.view.volley or 0)
     if frame then
       local signature=frame.phase..':'..#frame.hand..':'..#frame.play
       if T.preview_capture_signature~=signature then

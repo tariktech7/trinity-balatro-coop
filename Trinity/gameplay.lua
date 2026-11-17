@@ -19,9 +19,13 @@ function CardArea:shuffle(seed)
   if T.active() and self==G.deck then seed=(seed or 'shuffle')..'_trinity_'..T.me end
   return refs.shuffle(self,seed)
 end
-function T.capture_score(value)
-  if T.active() and T.local_scoring then T.resolved_native_score=value end
-  if T.qa then T.qa.last_native_score=value end
+function T.capture_score(value,chips,mult)
+  if T.active() and T.local_scoring then
+    T.resolved_native_score=value
+    T.resolved_native_details={chips=type(chips)=='number' and chips>=0 and chips<math.huge and chips or nil,
+      mult=type(mult)=='number' and mult>=0 and mult<math.huge and mult or nil}
+  end
+  if T.qa then T.qa.last_native_score=value;T.qa.last_native_details={chips=chips,mult=mult} end
   return value
 end
 refs.set_blind=Blind.set_blind
@@ -90,7 +94,7 @@ function Game:update_hand_played(dt)
       if not p or p.stage~='scoring' then T.error('Missing accepted native hand; paused');return true end
       local score=T.resolved_native_score
       if not T.A.finite(score) then T.error('Nonfinite/unsupported native score; paused');return true end
-      p.stage='score';p.score=score;p.hands=G.GAME.current_round.hands_left;p.category=G.GAME.last_hand_played
+      p.stage='score';p.score=score;p.visual=T.resolved_native_details;p.hands=G.GAME.current_round.hands_left;p.category=G.GAME.last_hand_played
       p.fingerprint=T.digest(STR_PACK({round=round(),score=score,hands=p.hands,played=G.GAME.current_round.hands_played,cards=p.cards}))
       p.at=-10;T.local_scoring=false
       G.STATE=G.STATES.DRAW_TO_HAND;G.STATE_COMPLETE=false
@@ -263,6 +267,7 @@ function T.gameplay_update()
   if T.pending_run then
     local d=T.pending_run;T.pending_run=nil
     if G.STAGE==G.STAGES.RUN then T.error('Finish or leave the Solo run before starting Co-op');return end
+    if T.clear_visuals then T.clear_visuals() end
     T.profile_before=copy_table(G.PROFILES)
     T.discovery_before={}
     for key,c in pairs(G.P_CENTERS) do T.discovery_before[key]={discovered=c.discovered,unlocked=c.unlocked,alerted=c.alerted} end
@@ -354,7 +359,7 @@ function T.gameplay_update()
       end
     elseif p and (p.stage=='begin' or p.stage=='score') and G.TIMERS.REAL-p.at>1 then
       p.at=G.TIMERS.REAL
-      T.request(p.stage=='begin' and p.withdraw and 'unready_hand' or p.stage,{run=T.run_id,round=round(),action=p.id,volley=p.volley,score=p.score,hands=p.hands,category=p.category,fingerprint=p.fingerprint,metadata=T.metadata(),numeric=T.last_numeric})
+      T.request(p.stage=='begin' and p.withdraw and 'unready_hand' or p.stage,{run=T.run_id,round=round(),action=p.id,volley=p.volley,score=p.score,hands=p.hands,category=p.category,fingerprint=p.fingerprint,metadata=T.metadata(),numeric=T.last_numeric,visual=p.visual})
     end
     if p and p.stage=='score' and s.players[T.me] and s.players[T.me].last==p.id then T.pending_action=nil;T.hand_context=nil;T.native_mods=nil;T.save_deferred=true end
     if safe() then
