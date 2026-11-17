@@ -1,5 +1,9 @@
 # Gemeinsam entwickeln
 
+Bei Ausspiel-Show/Abstimmungsanzeigen auch docs/VISUAL_FEEDBACK.md pruefen:
+keine Score-/Freigabeaenderung; native Scoreidentitaet und Bounds bei 1280x720
+und 1024x768 belegen, echte Clients gesondert protokollieren.
+
 Projektplan: [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md). Aktueller technischer Stand:
 [docs/STATUS.md](docs/STATUS.md). Arbeit wird ueber GitHub Issues koordiniert.
 

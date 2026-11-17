@@ -244,6 +244,7 @@ function T.team_menu(new_transfer)
   local ids=T.ids();local others={};for _,id in ipairs(ids) do if id~=T.me then others[#others+1]=id end end
   if not T.recipient or not T.members[T.recipient] or T.recipient==T.me then T.recipient=others[1] end
   local nodes={row({text(T.loc('team_actions'),.5)})}
+  if T.vote_ui_nodes then for _,node in ipairs(T.vote_ui_nodes(T))do nodes[#nodes+1]=node end end
   nodes[#nodes+1]=btn('trinity_show_mode',T.loc('show_setting')..': '..T.loc('show_'..(T.show_mode or 'full')))
   for _,id in ipairs(ids) do
     local m=T.members[id];local p=T.view and T.view.players[id]

@@ -88,7 +88,7 @@ function P.accept(cache,id,frame,at)
   local previous=cache[id]
   if previous and (clean.epoch<previous.frame.epoch or clean.epoch==previous.frame.epoch and clean.seq<=previous.frame.seq
     or clean.round<previous.frame.round) then return false end
-  local last=previous and previous.frame.round==clean.round and previous.last_play or nil
+  local last=previous and previous.frame.round==clean.round and previous.frame.volley==clean.volley and previous.last_play or nil
   if #clean.play>0 then last={cards=clean.play,until_at=at+4} end
   cache[id]={frame=clean,at=at,last_play=last};return true
 end

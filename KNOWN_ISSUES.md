@@ -1,5 +1,8 @@
 # Bekannte Grenzen — 0.3.0-dev
 
+- **Show/Abstimmungen #14:** Beide implementiert; lokale/nativ abgetrennte
+  Fixtures vorhanden. Echte gemeinsame Animationen, Stimmen nach Reconnect und
+  Signalverzoegerungen noch nachtesten. Details: docs/VISUAL_FEEDBACK.md.
 - **Ausspiel-Show #14:** Feste Sitzreihenfolge ersetzt das widerspruechliche
   "Partner zuerst auf jedem Client". Team-Endwert stammt aus Authority, nicht
   aus dem persoenlichen native_score. Wird das native Sperrfenster kuerzer, endet

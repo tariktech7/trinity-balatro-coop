@@ -1,6 +1,16 @@
 # Implementierungsstand — 0.3.0-dev, 16. November 2026
 
-## 17. November: Ausspiel-Show, Feature A (#14)
+## 17. November: Ausspiel-Show und Abstimmungen (#14)
+
+Feature A/B implementiert, in getrennten Commits. 100 lokale Checks bestanden;
+je 31 native UI-Faelle bei 1280x720 und 1024x768, Scoreidentitaet exakt 16/16/16.
+Feste Sitzfarben, sichtbare Blind-/Hand-/Shop-Stimmen und Transferantworten;
+Uneinigkeit zeigt keinen Haken, F.vote bleibt unveraendert. Neue visuelle Daten
+verwenden Sitznummern. Native Layout- und Scoreidentitaetsnachweise sowie das
+Zwei-Client-Protokoll stehen in VISUAL_FEEDBACK.md / TEST_REPORT.md. Echte gemeinsame
+Show-/Reconnect-Abnahme steht aus; keine Aenderung von Score oder Freigabe.
+
+## Historie: Feature A-Zwischencommit
 
 Separate visuelle Ledger-Momentaufnahme pro Handgruppe: feste sortierte Sitze,
 akzeptierte Rohbeitraege, optionale native Chips/Mult und exaktes Authority-Endziel.
@@ -10,7 +20,7 @@ Barriere; vorgegebene Sekunden werden bei kurzem Wertungsfenster abgeschnitten.
 Joker-Frames sind begrenzt/validiert; native Sprites, lokale Sprite-Wiederverwendung,
 neutrale Rueckseite bei unbekanntem Joker. Keine erfundenen Joker-Effektwerte.
 94 lokale Checks bestanden; native Layout-/Online-Nachtests dieser Features offen.
-Feature B (sichtbare Abstimmungen) folgt im separaten Commit.
+Feature B folgt im naechsten separaten Commit dieser Branch-Historie.
 
 ## Historie: Shop-Absturz und Symbolfarben (#11/#12)
 

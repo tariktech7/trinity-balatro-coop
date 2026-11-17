@@ -25,7 +25,7 @@ function T.capture_score(value,chips,mult)
     T.resolved_native_details={chips=type(chips)=='number' and chips>=0 and chips<math.huge and chips or nil,
       mult=type(mult)=='number' and mult>=0 and mult<math.huge and mult or nil}
   end
-  if T.qa then T.qa.last_native_score=value end
+  if T.qa then T.qa.last_native_score=value;T.qa.last_native_details={chips=chips,mult=mult} end
   return value
 end
 refs.set_blind=Blind.set_blind
@@ -267,6 +267,7 @@ function T.gameplay_update()
   if T.pending_run then
     local d=T.pending_run;T.pending_run=nil
     if G.STAGE==G.STAGES.RUN then T.error('Finish or leave the Solo run before starting Co-op');return end
+    if T.clear_visuals then T.clear_visuals() end
     T.profile_before=copy_table(G.PROFILES)
     T.discovery_before={}
     for key,c in pairs(G.P_CENTERS) do T.discovery_before[key]={discovered=c.discovered,unlocked=c.unlocked,alerted=c.alerted} end

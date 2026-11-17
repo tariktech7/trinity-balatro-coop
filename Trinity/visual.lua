@@ -24,11 +24,11 @@ function V.clean_show(show)
 end
 function V.update(cache,view,now,mode,skip)
   local show=view and V.clean_show(view.show)
-  if not show or not view.hand_barrier or not view.hand_barrier.active or mode=='off' then
+  if not show or show.round~=view.round or show.volley~=view.volley or not view.hand_barrier or not view.hand_barrier.active or mode=='off' then
     cache.key=nil;return nil,view and view.total or 0
   end
   local key=tostring(view.run)..':'..show.round..':'..show.volley
-  if cache.key~=key then cache.key=key;cache.at=now;cache.skipped=false end
+  if cache.key~=key then cache.key=key;cache.at=now;cache.skipped=false;cache.reconcile_logged=nil end
   if skip then cache.skipped=true end
   if cache.skipped then return nil,view.total end
   local single=mode=='short' and .25 or 1.1
@@ -52,6 +52,47 @@ function V.update(cache,view,now,mode,skip)
   if not finite(shown) then shown=view.total end
   return {key=key,step=step,seat=show.participants[step],all=step>#show.participants,
     participants=show.participants,round=show.round,volley=show.volley,score=shown,
-    final=view.total,result=V.result(show,show.participants[step])},shown
+    final=view.total,reconcile=step>#show.participants and a~=b,result=V.result(show,show.participants[step])},shown
+end
+function V.indicators(view,members,context,key)
+  if not view or not ({blind=true,shop=true,hand=true,transfer=true})[context] then return end
+  local ids=V.seats(view.players);if #ids<2 or #ids>4 then return end
+  local out={kind=context,dots={},count=0,required=0,unanimous=false,conflict=false}
+  local first
+  for seat,id in ipairs(ids)do
+    local p=view.players[id];local action,required
+    if context=='blind' and view.phase=='BLIND_SELECT' and type(key)=='string' and key==view.ballot_key and view.plan and view.ballot_signature==view.plan.signature then
+      required=true
+      for i,vote in ipairs(type(view.ballots)=='table' and view.ballots or {})do
+        if i>4 then break end
+        if type(vote)=='table' and vote.seat==seat and (vote.action=='select' or vote.action=='skip') and not (key:match(':Boss$') and vote.action=='skip') then action=vote.action end
+      end
+    elseif context=='shop' and (view.phase=='SHOPS' or view.phase=='BLIND_SELECT' or view.phase=='BLIND_COMPLETE') then
+      required=true;action=p.ready and 'ready' or nil
+    elseif context=='hand' and view.phase=='BLIND_ACTIVE' then
+      local finished=view.hand_barrier and view.hand_barrier.active and view.show and view.show.round==view.round and view.show.volley==view.volley and V.result(view.show,seat)
+      required=p.entered and (p.hands or 0)>0 or p.pending~=nil or finished~=nil and finished~=false
+      action=p.pending and 'resolving' or finished and 'scored' or p.hand_ready and 'ready' or nil
+    end
+    if required then
+      out.required=out.required+1
+      if not members[id] or not members[id].connected then action=nil end
+      if action then
+        out.count=out.count+1
+        if context=='blind' and first and first~=action then out.conflict=true end;first=first or action
+      end
+    end
+    out.dots[#out.dots+1]={seat=seat,action=action,required=required==true}
+  end
+  out.unanimous=out.required>0 and out.count==out.required and not out.conflict
+  out.action=context=='hand' and view.hand_barrier and view.hand_barrier.active and 'resolving' or first
+  local transfer=view.transfer_feedback
+  if type(transfer)=='table' and transfer.round==view.round and transfer.phase==view.phase and
+    type(transfer.from)=='number' and type(transfer.to)=='number' and ids[transfer.from] and ids[transfer.to] and transfer.from~=transfer.to and
+    ({offered=true,accepted=true,declined=true,canceled=true})[transfer.state] then
+    out.transfer={from=transfer.from,to=transfer.to,state=transfer.state,seq=transfer.seq,round=transfer.round}
+  end
+  if out.required==0 and not out.transfer then return end
+  return out
 end
 return V

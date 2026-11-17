@@ -1,4 +1,7 @@
 return {misc={dictionary={
+  trinity_vote_select='Spielen',trinity_vote_skip='Skip',trinity_vote_ready='Bereit',trinity_vote_resolving='Wertung',trinity_vote_pending='Offen',
+  trinity_vote_scored='Gewertet',trinity_vote_open='Wahl offen',trinity_vote_disagree='Uneinig',trinity_vote_transfer='Transfer',
+  trinity_vote_offered='Annahme offen',trinity_vote_accepted='Angenommen',trinity_vote_declined='Abgelehnt',trinity_vote_canceled='Abgebrochen',
   trinity_show_player='Spieler',trinity_show_team='Gemeinsame Hand',trinity_show_waiting='Warte auf bestaetigten Beitrag',
   trinity_show_skip='Show ueberspringen',trinity_show_setting='Ausspiel-Show',trinity_show_full='Voll',trinity_show_short='Kurz',trinity_show_off='Aus',
   trinity_preview_you='Du',trinity_preview_no_hands='Keine Haende uebrig',

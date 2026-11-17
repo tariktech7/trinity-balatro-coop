@@ -86,6 +86,7 @@ function T.qa_update(dt)
   if q.request.test=='preview_suite' then return T.preview_qa_update(dt) end
   if q.request.test=='menu_suite' then return T.menu_qa_update(dt) end
   if q.request.test=='repair_suite' then return T.repair_qa_update(dt) end
+  if q.request.test=='visual_suite' then return T.visual_qa_update(dt) end
   q.clock=q.clock+dt
   if q.clock>90 and q.step<99 then write('failure.json',{reason='QA timeout',step=q.step});q.step=99;return end
   if q.step==0 and G.STAGE==G.STAGES.MAIN_MENU and G.MAIN_MENU_UI and G.TIMERS.REAL>3 then

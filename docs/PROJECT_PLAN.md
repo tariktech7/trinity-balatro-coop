@@ -5,6 +5,7 @@ Online-Abnahme kommt zuletzt. Details/Evidenz: STATUS.md und ../TEST_REPORT.md.
 
 | Paket | Implementierung | Abnahme | Naechste Aufgabe |
 |---|---|---|---|
+| Ausspiel-Show / Abstimmungskreise (#14) | implementiert, nur Anzeige | Unit/native Layout + Scoreidentitaet; Online offen | Zwei-Client-Protokoll in VISUAL_FEEDBACK.md |
 | Native Integration / Solo | vorhanden | lokale Fixtures bestanden | umfassende Solo-/Profilregression |
 | 24 Joker / 16 Chains / 6 Blinds | vorhanden | native + Unit-Fixtures | gemeinsame Runs und Randfaelle |
 | Transfers / Shops / Boss-Auswahl | vorhanden | Ledger-/UI-Fixtures | Client-Rennen und echte Inventare |

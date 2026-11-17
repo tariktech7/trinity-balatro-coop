@@ -14,7 +14,7 @@ end
 function A.open(s,round,target,ante,boss)
   assert(int(round) and round>s.round and A.finite(target) and target>0)
   s.round=round;s.target=target;s.total=0;s.phase='BLIND_ACTIVE';s.receipts={}
-  s.volley=0;s.hand_groups=0;s.show=nil
+  s.volley=0;s.hand_groups=0;s.show=nil;s.transfer_feedback=nil
   s.choice=nil;s.votes={};s.reroll=nil
   s.boss=boss;Sy.open(s,ante or 1)
   s.disabled=false;s.bones_saved=false
@@ -168,6 +168,26 @@ function A.view(s,viewer)
       local r={};for k,value in pairs(result)do r[k]=value end;v.show.results['s'..seat]=r
     end
   end
+  v.ballots={}
+  if s.phase=='BLIND_SELECT' and s.plan then
+    local ids={};for id in pairs(s.players)do ids[#ids+1]=id end;table.sort(ids)
+    for seat,id in ipairs(ids)do
+      local action=s.votes and s.votes[id]
+      if action=='select' or action=='skip' then v.ballots[#v.ballots+1]={seat=seat,action=action} end
+    end
+    v.ballot_key=s.plan.key;v.ballot_signature=s.plan.signature
+  end
+  if s.transfer_feedback then
+    v.transfer_feedback={};for k,value in pairs(s.transfer_feedback)do v.transfer_feedback[k]=value end
+  end
   return v
+end
+function A.transfer_feedback(s,offer,actor)
+  if not offer then return end
+  local ids={};for id in pairs(s.players)do ids[#ids+1]=id end;table.sort(ids)
+  local f={round=s.round,seq=s.seq,phase=s.phase,state=offer.state}
+  for seat,id in ipairs(ids)do if id==offer.from then f.from=seat end;if id==offer.to then f.to=seat end end
+  if f.state=='canceled' then f.state=actor==offer.to and 'declined' or 'canceled' end
+  s.transfer_feedback=f
 end
 return A
