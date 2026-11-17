@@ -1,6 +1,20 @@
 # Implementierungsstand — 0.3.0-dev, 16. November 2026
 
-## 17. November: Einladungsfix (Issue #6, echter Nachtest offen)
+## 17. November: Code-Beitritt und Start-Crash (#6/#8, PR #7)
+
+Zwei echte Clients sind laut Nutzerrueckmeldung und Host-Crashlog per Einladung
+beigetreten. Der Run-Start scheiterte an blind_on_deck=nil in T.publish.
+Native Auswahlbereitschaft wird jetzt zentral geprueft, ohne einen Blind zu erfinden.
+Code-Suche wartet auf Steam-Beitritt vor GetLobbyOwner, laedt Metadaten nach und
+beendet temporaere Mitgliedschaften sauber. Host-Verlust meldet einmal und oeffnet
+das native Lobby-Menue zum Verlassen. 86 lokale LuaJIT-Checks bestanden;
+API-Fixtures sind kein Online-Nachweis. Nativer Steam-Menue-QA bestanden:
+Host/Join, echte Lobbyveroeffentlichung und Suche des eigenen Codes, ein Konto,
+kein Gast. Details/Nachtest: COOP_JOIN_FIX.md.
+Zwei PCs sind inzwischen verfuegbar. Echter Code-Join und gemeinsames Spielen nach
+diesem Fix bleiben UNVERIFIED, ebenso Langlaeufe mit 3/4 Clients.
+
+## Historie: Einladungsfix (Issue #6)
 
 Zwei Nutzer melden Einladungen ohne Beitritt bei Annahme. Fehlenden Steam-Callback-
 Pump im Menue ergaenzt und Join-Overlay nach gueltigem Callback geoeffnet. 77 lokale
@@ -11,7 +25,8 @@ bestaetigt; die bisherige Online-Abnahme bleibt offen.
 
 
 Letzte Nutzeranweisung: alle unabhängigen Inhalte/Systeme jetzt implementieren,
-echte Online-Abnahme zuletzt. Kein zweiter PC mit eigenem Steam-Konto verfügbar.
+echte Online-Abnahme zuletzt. Zunaechst fehlte ein zweiter PC; inzwischen testen
+zwei Nutzer mit getrennten Steam-Konten (siehe aktueller Abschnitt oben).
 Online bleibt UNVERIFIED; die geänderte Reihenfolge ist keine bestandene Abnahme.
 
 Quelle ist ausschließlich `Trinity/`, installiert auch im echten Mods-Verzeichnis.

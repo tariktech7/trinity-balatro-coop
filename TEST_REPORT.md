@@ -1,6 +1,19 @@
 # Actual test report — native 0.3.0-dev
 
-17 November, issue #6: 77 local tests pass after adding the missing menu Steam
+17 November, issues #6/#8: 86 local LuaJIT checks pass. New fixtures cover the
+native run-start nil field, delayed Steam owner lookup until LobbyEnter, metadata
+refresh/timeout, invalid credentials, cancellation/late cleanup and one-time
+host-loss recovery/menu. API fixtures are not real multiplayer. Two real users
+confirmed invitation join after 33b7230; the host crash contained both members
+and identified the nil native Blind slot. Successful shared native scoring and
+code join after this patch remain UNVERIFIED. See docs/COOP_JOIN_FIX.md.
+Real Steam-launched menu_suite also passed: native Host/Join, callback registration,
+actual lobby publication and own-code lookup, one account. Private evidence:
+menu-suite.json and screenshots. No guest was simulated. The two QA-mutated
+settings/profile files were restored from the fresh pre-QA backup; all 23 saved
+user-data files then matched that baseline byte for byte. qa.request was removed.
+
+Historical check before this patch: 77 local tests pass after adding the menu Steam
 callback pump and opening the joining lobby from the invitation handler. The new
 fixture checks callback registration before dispatch, menu joining, repeated frames,
 and missing/failing dispatcher. Two real users reported invitation acceptance with

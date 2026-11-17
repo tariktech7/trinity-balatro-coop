@@ -76,6 +76,22 @@ test('Steam invite dispatch runs after registration in menus and opens the joini
   G.STEAM=nil;t.session_update()
   TRINITY=savedT;G=savedG;package.preload.json=preload;package.loaded.json=loaded
 end)
+test('host loss pauses once, exposes leave menu and stops repeated timeout messages',function()
+  local savedT,savedG,loaded=TRINITY,G,package.loaded.json
+  package.loaded.json={}
+  local errors,menus=0,0
+  local t={me='guest',host='host',lobby='secret',members={},in_run=true,host_seen=0,
+    registered_join=true,registered_request=true,pending_connections={},last_scan=30,
+    active=function()return false end,menu=function(page)assert(page=='lobby');menus=menus+1 end,
+    STEAMNET={available=function()return true end,my_id=function()return 'guest'end,
+      accept=function()end,receive=function()return {}end,send=function()return true end,friends_in_game=function()return {}end}}
+  TRINITY=t;G={TIMERS={REAL=30}};assert(loadfile('Trinity/session.lua'))()
+  t.error=function()errors=errors+1 end
+  t.session_update();assert(t.recovering and errors==1 and menus==1)
+  for i=31,50 do G.TIMERS.REAL=i;t.session_update()end
+  assert(errors==1 and menus==1)
+  TRINITY=savedT;G=savedG;package.loaded.json=loaded
+end)
 test('all 24 Joker registrations use explicit readable bilingual tooltip lines',function()
   local savedT,savedSMODS=TRINITY,SMODS
   local registered={};local t={mod={},load=function(file)return assert(loadfile('Trinity/'..file))()end}

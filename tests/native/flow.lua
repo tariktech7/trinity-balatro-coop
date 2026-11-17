@@ -1,5 +1,28 @@
 return function(test)
 local F=assert(loadfile('Trinity/flow.lua'))()
+test('native Blind key waits for initial UI data and preserves the actual recovered slot',function()
+  assert(not F.native_key(nil));assert(not F.native_key({round=0,round_resets={}}))
+  local g={round=0,blind_on_deck='Small',round_resets={blind_choices={Small='bl_small'},blind_tags={}}}
+  assert(not F.native_key(g))
+  g.round_resets.blind_choices.Big='bl_big';g.round_resets.blind_choices.Boss='bl_wall'
+  assert(F.native_key(g)=='0:Small');g.blind_on_deck='Boss';assert(F.native_key(g)=='0:Boss')
+  g.blind_on_deck='invalid';assert(not F.native_key(g))
+end)
+test('host status publish during native start broadcasts without capturing an unfinished Blind',function()
+  local oldT,oldG,preload,loaded=TRINITY,G,package.preload.json,package.loaded.json
+  package.preload.json=function()return {}end;package.loaded.json=nil
+  local sends=0
+  local t={me='host',host='host',lobby='token',members={host={},guest={}},in_run=true,active=function()return true end,
+    flow=F,authority={seq=0,phase='BLIND_SELECT',players={host={},guest={}}},
+    A={view=function(s)return {seq=s.seq}end},STEAMNET={send=function()sends=sends+1 end}}
+  TRINITY=t;G={STATE=1,STATES={BLIND_SELECT=1},TIMERS={REAL=0},GAME={round=0,round_resets={ante=1,
+    blind_choices={Small='bl_small',Big='bl_big',Boss='bl_wall'},blind_tags={Small='tag_double',Big='tag_boss'}}}}
+  assert(loadfile('Trinity/session.lua'))()
+  t.publish();assert(sends==1 and t.authority.plan==nil)
+  G.GAME.blind_on_deck='Small';t.publish();assert(sends==2 and t.authority.plan.key=='0:Small')
+  G.GAME.blind_on_deck=nil;t.publish();assert(sends==3 and t.authority.plan.key=='0:Small')
+  TRINITY=oldT;G=oldG;package.preload.json=preload;package.loaded.json=loaded
+end)
 local function setup()
   local s={players={a={},b={},c={}},seq=0,phase='BLIND_SELECT'}
   assert(F.capture(s,'3:Boss',2,{Small='bl_small',Big='bl_big',Boss='bl_wall'},{Small='tag_double',Big='tag_boss'}))

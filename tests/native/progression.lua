@@ -81,6 +81,8 @@ test('gameplay hook scales preview and native Blind once and leaves Solo unchang
     self.chips=env.get_blind_amount(env.G.GAME.round_resets.ante)*self.mult*env.G.GAME.starting_params.ante_scaling
   end
   setfenv(assert(loadfile('Trinity/gameplay.lua')),env)()
+  t.flow=assert(loadfile('Trinity/flow.lua'))();t.view={plan={ante=1,key='0:Small'}}
+  t.update_blind_plan()
   for n=2,4 do
     t.members={};for i=1,n do t.members[tostring(i)]={connected=i~=n} end
     for _,ante in ipairs({1,4,8}) do for _,boss in ipairs({1,2,4,6}) do for _,deck in ipairs({1,2}) do

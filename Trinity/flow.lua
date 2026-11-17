@@ -1,5 +1,16 @@
 -- Shared native Blind choices/tags. This never generates a Boss or a Tag itself.
 local F={}
+function F.native_key(game)
+  if type(game)~='table' or type(game.round)~='number' then return end
+  local slot=game.blind_on_deck
+  if slot~='Small' and slot~='Big' and slot~='Boss' then return end
+  local r=game.round_resets
+  if type(r)~='table' or type(r.blind_choices)~='table' or type(r.blind_tags)~='table' then return end
+  for _,which in ipairs({'Small','Big','Boss'}) do
+    if type(r.blind_choices[which])~='string' then return end
+  end
+  return tostring(game.round)..':'..slot
+end
 local function signature(p)
   return table.concat({p.key,tostring(p.ante),p.choices.Small,p.choices.Big,p.choices.Boss,p.tags.Small or '',p.tags.Big or ''},'|')
 end

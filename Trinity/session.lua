@@ -40,9 +40,10 @@ function T.cancel_code_search()
 end
 function T.publish()
   if not T.is_host() then return end
-  if T.authority and T.active() and G.STATE==G.STATES.BLIND_SELECT and not T.boss_pending then
+  local native_key=T.authority and T.active() and T.flow.native_key(G.GAME)
+  if native_key and G.STATE==G.STATES.BLIND_SELECT and not T.boss_pending then
     local r=G.GAME.round_resets
-    T.flow.capture(T.authority,tostring(G.GAME.round)..':'..G.GAME.blind_on_deck,r.ante,r.blind_choices,r.blind_tags)
+    T.flow.capture(T.authority,native_key,r.ante,r.blind_choices,r.blind_tags)
     T.choice=T.authority.choice
   end
   T.view=T.authority and T.A.view(T.authority,T.me) or nil
@@ -133,7 +134,7 @@ function T.request(kind,data)
   if T.is_host() then return T.handle(T.me,packet(kind,data)) end
   return T.send(T.host,kind,data)
 end
-local function phase_key() return G.GAME and tostring(G.GAME.round)..':'..tostring(G.GAME.blind_on_deck) end
+local function phase_key() return T.flow.native_key(G.GAME) end
 local function all_connected()
   for _,m in pairs(T.members) do if not m.connected then return false end end;return true
 end
@@ -364,7 +365,10 @@ function T.session_update()
       T.publish()
     else
       T.send(T.host,'heartbeat')
-      if T.in_run and t-(T.host_seen or t)>12 then T.recovering=true;T.error('Host connection lost; transitions and input paused') end
+      if T.in_run and not T.recovering and t-(T.host_seen or t)>12 then
+        T.recovering=true;T.error('Host connection lost; transitions and input paused')
+        if T.menu then T.menu('lobby') end
+      end
     end
   end
 end

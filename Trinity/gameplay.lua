@@ -117,26 +117,30 @@ for key,kind in pairs({select_blind='select',skip_blind='skip'}) do
   G.FUNCS[key]=function(e,...)
     if not T.active() or T.applying_choice then return original(e,...) end
     local plan=T.view and T.view.plan
-    if not plan or T.boss_pending or T.view.reroll then return end
-    T.request('choice',{key=tostring(round())..':'..G.GAME.blind_on_deck,action=kind,signature=plan.signature})
+    local key=T.flow.native_key(G.GAME)
+    if not key or not plan or T.boss_pending or T.view.reroll then return end
+    T.request('choice',{key=key,action=kind,signature=plan.signature})
     T.status=T.message('Blind choice registered; waiting for unanimous confirmation')
   end
 end
 refs.reroll_boss=G.FUNCS.reroll_boss
 G.FUNCS.reroll_boss=function(e,...)
   if not T.active() then return refs.reroll_boss(e,...) end
+  local native_key=T.flow.native_key(G.GAME)
+  if not native_key then return end
   local tag=G.from_boss_tag
   if not tag and (not T.connected() or T.boss_pending or not T.view or T.view.reroll) then return end
   if not tag and ((G.GAME.dollars-G.GAME.bankrupt_at)<10 or not (G.GAME.used_vouchers.v_retcon or G.GAME.used_vouchers.v_directors_cut and not G.GAME.round_resets.boss_rerolled)) then return end
   G.GAME.trinity_reroll_serial=(G.GAME.trinity_reroll_serial or 0)+1
-  local pending={id=T.me..':'..G.GAME.trinity_reroll_serial,key=tostring(round())..':'..G.GAME.blind_on_deck,e=e,
+  local pending={id=T.me..':'..G.GAME.trinity_reroll_serial,key=native_key,e=e,
     tag=tag,stage='begin',at=-10}
   if T.boss_pending then T.boss_queue=T.boss_queue or {};T.boss_queue[#T.boss_queue+1]=pending else T.boss_pending=pending end
   G.from_boss_tag=nil
 end
 local function update_blind_plan()
   local plan=T.view and T.view.plan
-  if not plan or plan.ante~=G.GAME.round_resets.ante or plan.key~=tostring(round())..':'..G.GAME.blind_on_deck
+  local key=T.flow.native_key(G.GAME)
+  if not key or not plan or plan.ante~=G.GAME.round_resets.ante or plan.key~=key
     or G.STATE~=G.STATES.BLIND_SELECT or T.boss_pending or G.CONTROLLER.locked then return end
   local refresh=T.rendered_plan~=plan.signature;T.rendered_plan=plan.signature
   for _,which in ipairs({'Small','Big','Boss'}) do
@@ -292,9 +296,10 @@ function T.gameplay_update()
   end
   if not T.boss_pending and T.boss_queue and #T.boss_queue>0 then T.boss_pending=table.remove(T.boss_queue,1) end
   update_blind_plan()
-  if T.choice and G.STATE==G.STATES.BLIND_SELECT and G.blind_select and not G.CONTROLLER.locked then
+  local native_key=T.flow.native_key(G.GAME)
+  if native_key and T.choice and G.STATE==G.STATES.BLIND_SELECT and G.blind_select and not G.CONTROLLER.locked then
     local c=T.choice;T.choices_applied=T.choices_applied or {}
-    if c.key==tostring(round())..':'..G.GAME.blind_on_deck and not T.choices_applied[c.key] then
+    if c.key==native_key and not T.choices_applied[c.key] then
       local opt=G.blind_select_opts and G.blind_select_opts[c.on_deck:lower()]
       if opt then
         T.choices_applied[c.key]=true;T.applying_choice=true
