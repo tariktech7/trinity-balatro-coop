@@ -1,5 +1,10 @@
 # Bekannte Grenzen — 0.3.0-dev
 
+- **Einladungsfix #6:** Fehlender Steam-Callback-Pump im Menue repariert; lokale
+  Regression bestanden. Echter Nachtest der zwei betroffenen Clients steht aus.
+  Beide muessen den identischen Fix neu starten; unterschiedliche Fingerprints
+  bleiben absichtlich gesperrt. Details in docs/STEAM_INVITE_FIX.md.
+
 - **Online UNVERIFIED:** Bisher ist nur ein echtes Steam-Konto beteiligt. Einladung,
   Join, simultane Hände, 2/3/4-Client-Runs und alle Netzwerkrandfälle sind noch nicht
   abgenommen. Code und lokale Prüfungen sind kein Beweis für funktionierendes Online.

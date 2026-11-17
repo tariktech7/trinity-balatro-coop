@@ -1,5 +1,12 @@
 # Actual test report — native 0.3.0-dev
 
+17 November, issue #6: 77 local tests pass after adding the missing menu Steam
+callback pump and opening the joining lobby from the invitation handler. The new
+fixture checks callback registration before dispatch, menu joining, repeated frames,
+and missing/failing dispatcher. Two real users reported invitation acceptance with
+no join before this fix; their successful post-fix connection is not yet verified.
+See docs/STEAM_INVITE_FIX.md. Historical native fixture results below are unchanged.
+
 Executed 15–16 November 2026 on Windows x64. Balatro 1.0.1o-FULL, Steam build
 17459173, LÖVE 11.5.0, Lovely 0.10.0, Steamodded 26.1104.0~dev-c at
 6916f1e5cebcd39c2bf7689c765026ae88753594. Source: Trinity/. No standalone runtime.

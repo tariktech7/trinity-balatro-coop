@@ -1,5 +1,15 @@
 # Implementierungsstand — 0.3.0-dev, 16. November 2026
 
+## 17. November: Einladungsfix (Issue #6, echter Nachtest offen)
+
+Zwei Nutzer melden Einladungen ohne Beitritt bei Annahme. Fehlenden Steam-Callback-
+Pump im Menue ergaenzt und Join-Overlay nach gueltigem Callback geoeffnet. 77 lokale
+Tests bestanden, einschliesslich Registrierung-vor-Dispatch, Invite-Handler und
+fehlendem/fehlerhaftem Dispatcher. Siehe STEAM_INVITE_FIX.md. Beide Spieler muessen
+dieselbe Fix-Version neu starten. Echtclient-Erfolg wird erst nach Rueckmeldung
+bestaetigt; die bisherige Online-Abnahme bleibt offen.
+
+
 Letzte Nutzeranweisung: alle unabhängigen Inhalte/Systeme jetzt implementieren,
 echte Online-Abnahme zuletzt. Kein zweiter PC mit eigenem Steam-Konto verfügbar.
 Online bleibt UNVERIFIED; die geänderte Reihenfolge ist keine bestandene Abnahme.

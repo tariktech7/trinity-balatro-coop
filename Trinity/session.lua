@@ -297,7 +297,6 @@ function T.handle(from,m)
 end
 function T.session_update()
   if not SN.available() then return end
-  if SN.directory_update then SN.directory_update() end
   T.me=T.me or SN.my_id()
   if not T.registered_session_request and SN.on_session_requested then
     T.registered_session_request=SN.on_session_requested(function(id)
@@ -310,10 +309,24 @@ function T.session_update()
   end
   if not T.registered_join then
     T.registered_join=SN.on_join_requested(function(_,connect)
-      local host,token=connect:match('trinity_join%s+(%d+)%s+(%x+)');if host then T.join(host,token) end
+      local host,token=connect:match('trinity_join%s+(%d+)%s+(%x+)')
+      T.debug('Steam invite callback received; valid=%s',tostring(host~=nil))
+      if host then
+        T.join(host,token)
+        if not T.in_run and T.menu then T.menu(T.lobby and 'lobby' or 'join') end
+      end
     end)
     local host,token=SN.launch_line():match('trinity_join%s+(%d+)%s+(%x+)');if host then T.join(host,token) end
   end
+  -- Balatro does not pump luasteam callbacks in its normal menu update.
+  -- Register first, then dispatch on the game thread even while an overlay is open.
+  if G.STEAM and type(G.STEAM.runCallbacks)=='function' then
+    local ok,err=pcall(G.STEAM.runCallbacks)
+    if not ok and T.callback_error~=tostring(err) then
+      T.callback_error=tostring(err);T.debug('Steam callback dispatch failed: %s',T.callback_error)
+    elseif ok then T.callback_error=nil end
+  end
+  if SN.directory_update then SN.directory_update() end
   local t=now()
   for id,at in pairs(T.pending_connections or {}) do
     if T.members[id] then T.pending_connections[id]=nil
