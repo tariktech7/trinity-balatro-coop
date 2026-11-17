@@ -345,6 +345,11 @@ function T.session_update()
     T.preview_sent_at=t;T.preview_serial=(T.preview_serial or 0)+1
     local frame=T.preview.capture(G,T.preview_serial)
     if frame then
+      local signature=frame.phase..':'..#frame.hand..':'..#frame.play
+      if T.preview_capture_signature~=signature then
+        T.preview_capture_signature=signature
+        T.debug('Preview capture: phase=%s hand=%d play=%d',frame.phase,#frame.hand,#frame.play)
+      end
       if T.is_host() then T.broadcast('preview',{owner=T.me,frame=frame})
       else T.send(T.host,'preview',{frame=frame}) end
     end

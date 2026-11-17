@@ -91,4 +91,18 @@ function P.count(members)
   for _,m in pairs(members) do seats=seats+1;if m.connected then connected=connected+1 end end
   return connected,seats
 end
+function P.status(view,id,member)
+  if not member.connected then return 'recovering' end
+  local p=view and view.players and view.players[id]
+  if not p then return member.ready and 'ready' or 'not_ready' end
+  if view.phase=='SHOPS' then return p.ready and 'ready' or 'not_ready' end
+  if view.phase=='BLIND_ACTIVE' then
+    if p.pending then return 'hand_resolving' end
+    if not p.entered then return 'preview_blind' end
+    if (p.hands or 0)<=0 then return 'preview_no_hands' end
+    return p.hand_ready and 'ready' or 'not_ready'
+  end
+  if view.phase=='BLIND_COMPLETE' then return 'preview_cashout' end
+  return 'preview_blind'
+end
 return P

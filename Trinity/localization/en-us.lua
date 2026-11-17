@@ -1,4 +1,6 @@
 return {misc={dictionary={
+  trinity_preview_you='You',trinity_preview_no_hands='No hands left',
+  trinity_preview_cashout='Cash out',trinity_preview_waiting_cards='Waiting for hand cards',
   trinity_deck_details='View original deck effect',
   trinity_progress_title='Unlocks and co-op progression',
   trinity_stake_rule_next='View another stake rule',trinity_stake_cumulative='All these rules apply together',

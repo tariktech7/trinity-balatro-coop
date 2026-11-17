@@ -1,5 +1,15 @@
 return function(test)
 local P=assert(loadfile('Trinity/preview.lua'))()
+test('preview readiness uses each player and the active hand or shop barrier',function()
+  local m={connected=true,ready=true};local p={entered=true,hands=4,hand_ready=false,ready=false}
+  local v={phase='BLIND_ACTIVE',players={a=p,b={entered=true,hands=4,hand_ready=true}}}
+  assert(P.status(v,'a',m)=='not_ready' and P.status(v,'b',m)=='ready')
+  p.hand_ready=true;assert(P.status(v,'a',m)=='ready')
+  p.pending='action';assert(P.status(v,'a',m)=='hand_resolving');p.pending=nil
+  p.hands=0;assert(P.status(v,'a',m)=='preview_no_hands')
+  v.phase='SHOPS';assert(P.status(v,'a',m)=='not_ready');p.ready=true;assert(P.status(v,'a',m)=='ready')
+  m.connected=false;assert(P.status(v,'a',m)=='recovering')
+end)
 local function frame(seq)
   return {seq=seq or 1,round=1,phase='hand',back='b_red',hand={{id=1,x=.2,y=0,selected=true}},play={}}
 end

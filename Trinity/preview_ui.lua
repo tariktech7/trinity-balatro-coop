@@ -5,6 +5,8 @@ local function passive(obj)
 end
 local function canvas(id,source,focus,others)
   local obj=Moveable(0,0,3.15,focus and 2.45 or others==2 and 1.64 or 1.27)
+  obj.trinity_preview_canvas=true
+  obj.preview_height=obj.T.h;obj.preview_scale=1
   obj.sprites={};passive(obj)
   function obj:draw()
     local entry=source.previews and source.previews[id]
@@ -14,6 +16,10 @@ local function canvas(id,source,focus,others)
     if #f.play>0 and not self.actual_play then self.flip_at=G.TIMERS.REAL end
     self.actual_play=#f.play>0
     local function card(key,x,y,w,h,front,center_key)
+      local scale=self.preview_scale
+      x=(3.15-3.15*scale)/2+x*scale
+      y=math.max(.02,math.min(y,self.preview_height-h-.02))*scale
+      w=w*scale;h=h*scale
       local center=G.P_CENTERS[f.back or 'b_red']
       if not center or center.set~='Back' then center=G.P_CENTERS.b_red end
       local atlas,pos=G.ASSET_ATLAS.centers,center.pos
@@ -91,43 +97,89 @@ function T.preview_ui_remove()
 end
 function T.preview_ui_update(fixture)
   local source=fixture or T
-  if not source.lobby or T.joining or T.solo_content or G.OVERLAY_MENU or T.preview_hidden then T.preview_ui_remove();return end
+  if not source.lobby or T.joining or T.solo_content or G.OVERLAY_MENU then T.preview_ui_remove();return end
   local focus=source.preview_focus
   if focus and not source.members[focus] then focus=nil;source.preview_focus=nil end
   local connected,seats=T.preview.count(source.members)
   if seats==2 and not focus then for id in pairs(source.members) do if id~=source.me then focus=id end end end
   source.preview_labels=source.preview_labels or {}
   local nodes={row({text(T.loc('lobby')..' '..connected..'/4',.28,G.C.GREEN)})}
+  if source.view then
+    source.preview_summary=source.preview_summary or {}
+    source.preview_summary.chips=T.loc('team_chips')..' '..number_format(source.view.total or 0)..' / '..number_format(source.view.target or 0)
+    local chips=text(nil,.23,G.C.CHIPS);chips.config.ref_table=source.preview_summary;chips.config.ref_value='chips'
+    nodes[#nodes+1]=row({chips})
+    local barrier=source.view.hand_barrier
+    source.preview_summary.barrier=barrier and source.view.phase=='BLIND_ACTIVE' and
+      (barrier.active and T.loc('hand_resolving') or T.loc('hand_ready')..' '..barrier.ready..'/'..barrier.required) or ''
+    local ready=text(nil,.21,G.C.GREEN);ready.config.ref_table=source.preview_summary;ready.config.ref_value='barrier'
+    nodes[#nodes+1]=row({ready})
+  end
   if fixture then nodes[#nodes+1]=row({text('UI fixture / no peers',.18,G.C.ORANGE)}) end
-  local signature={tostring(connected),tostring(seats),focus or 'all'}
+  local signature={tostring(connected),tostring(seats),focus or 'all',
+    tostring(G.ROOM_ATTACH.T.w),tostring(G.ROOM_ATTACH.T.h),tostring(G.deck and G.deck.T.y),
+    tostring(T.preview_hidden),tostring(source.pending_action and source.pending_action.stage),tostring(source.view~=nil),source.status or '',
+    source.view and source.view.sy and source.view.sy.last_chain or ''}
   local ids={};for id in pairs(source.members) do ids[#ids+1]=id end;table.sort(ids)
-  for _,id in ipairs(ids) do if id~=source.me then
+  for _,id in ipairs(ids) do
     local m=source.members[id];local e=source.previews and source.previews[id]
     local fresh=m.connected and e and G.TIMERS.REAL-e.at<=T.preview.stale_after
     local f=fresh and e.frame
     local selected=0;if f then for _,c in ipairs(f.hand) do if c.selected then selected=selected+1 end end end
-    local player=source.view and source.view.players[id]
-    local status=not m.connected and T.loc('recovering') or not f and '...'
-      or player and player.hand_ready and 'OK' or selected..'/'..#f.hand
+    local status=T.loc(T.preview.status(source.view,id,m))
+    if f and f.phase=='hand' then status=status..' / '..selected..'/'..#f.hand end
     local name=tostring(m.name or '?'):gsub('[%c]','')
     local utf8=require('utf8');if utf8.len(name)>12 then name=name:sub(1,utf8.offset(name,13)-1)..'...' end
     source.preview_labels[id]=source.preview_labels[id] or {}
-    source.preview_labels[id].status=name..'  '..status
+    source.preview_labels[id].name=name..(id==source.me and ' ('..T.loc('preview_you')..')' or '')
+    source.preview_labels[id].status=status
+    local name_label=text(nil,.26,G.C.UI.TEXT_LIGHT)
+    name_label.config.ref_table=source.preview_labels[id];name_label.config.ref_value='name'
     local label=text(nil,.26,G.C.UI.TEXT_LIGHT)
     label.config.ref_table=source.preview_labels[id];label.config.ref_value='status'
-    nodes[#nodes+1]=row({label})
-    if not focus or focus==id then nodes[#nodes+1]=row({{n=G.UIT.O,config={preview_id=id}}}) end
+    nodes[#nodes+1]=row({name_label});nodes[#nodes+1]=row({label})
+    local show_cards=not T.preview_hidden and id~=source.me and (not focus or focus==id)
+    local has_cards=f and (#f.hand>0 or #T.preview.presentation(e,G.TIMERS.REAL)>0)
+    if show_cards then
+      if has_cards then nodes[#nodes+1]=row({{n=G.UIT.O,config={preview_id=id}}})
+      else nodes[#nodes+1]=row({text(T.loc(f and f.phase=='shop' and 'preview_shop' or 'preview_waiting_cards'),.22,G.C.UI.TEXT_LIGHT)}) end
+    end
     signature[#signature+1]=id..name..tostring(m.connected)
-  end end
+    signature[#signature+1]=tostring(show_cards and has_cards or false)..(f and f.phase or '')
+  end
   if seats==1 then nodes[#nodes+1]=row({text(T.loc('preview_waiting'),.22)}) end
+  if source.status and source.status~='' then
+    local utf8=require('utf8');local message=source.status
+    if utf8.len(message)>32 then message=message:sub(1,utf8.offset(message,33)-1)..'...' end
+    nodes[#nodes+1]=row({text(message,.18,G.C.ORANGE)})
+  end
+  if source.view and source.view.sy and source.view.sy.last_chain then
+    nodes[#nodes+1]=row({text('Chain: '..source.view.sy.last_chain,.2,G.C.PURPLE)})
+  end
+  if source.pending_action and source.pending_action.stage=='begin' then
+    nodes[#nodes+1]=row({UIBox_button({button='trinity_unready_hand',label={T.loc('hand_unready')},minw=2,minh=.35,scale=.23,colour=G.C.ORANGE})})
+  end
+  nodes[#nodes+1]=row({UIBox_button({button='trinity_team',label={T.loc('team_actions')},minw=2,minh=.35,scale=.23,colour=G.C.BLUE})})
   local key=table.concat(signature,'|')
   if key==T.preview_ui_signature then return end
   T.preview_ui_remove();T.preview_ui_signature=key
+  local canvases={};local canvas_height=0
   for _,r in ipairs(nodes) do for _,n in ipairs(r.nodes) do
-    if n.config.preview_id then n.config.object=canvas(n.config.preview_id,source,focus~=nil,seats-1) end
+    if n.config.preview_id then
+      n.config.object=canvas(n.config.preview_id,source,focus~=nil,seats-1)
+      canvases[#canvases+1]=n.config.object;canvas_height=canvas_height+n.config.object.T.h
+    end
   end end
   T.preview_box=UIBox({definition={n=G.UIT.ROOT,config={align='cm',colour=G.C.BLACK,r=.1,padding=.06},nodes=nodes},
     config={align='tri',offset={x=-.08,y=2.95},major=G.ROOM_ATTACH,bond='Weak'}})
+  local bottom=G.ROOM_ATTACH.T.h-.12
+  if G.STAGE==G.STAGES.RUN and G.deck then bottom=math.min(bottom,G.deck.T.y-.12) end
+  local available=bottom-2.95
+  if canvas_height>0 and T.preview_box.T.h>available then
+    local scale=math.max(.2,math.min(1,(available-(T.preview_box.T.h-canvas_height))/canvas_height))
+    for _,obj in ipairs(canvases)do obj.preview_scale=scale;obj.T.h=obj.preview_height*scale end
+    T.preview_box:recalculate()
+  end
 end
 
 function T.preview_reserve_space()
@@ -156,7 +208,7 @@ function T.preview_qa_update(dt)
   elseif q.step==1 and G.STATE==G.STATES.BLIND_SELECT and G.blind_select and not G.CONTROLLER.locked then
     G.FUNCS.select_blind({UIBox=G.blind_select_opts.small,config={ref_table=G.P_BLINDS.bl_small}});q.step=2
   elseif q.step==2 and G.STATE==G.STATES.SELECTING_HAND and #G.hand.cards>=5 and not G.CONTROLLER.locked then
-    q.fixture={me='local',lobby='layout-only',members={['local']={name='Local',connected=true}},previews={},view={players={}}}
+    q.fixture={me='local',lobby='layout-only',members={['local']={name='Local',connected=true}},previews={},view={phase='BLIND_ACTIVE',players={['local']={entered=true,hands=4}}}}
     q.layout_cases={{seats=2,state='hand'},{seats=3,state='hand'},{seats=4,state='hand'},{seats=4,state='play'},{seats=4,state='focus'}}
     q.layout_case=1;q.before_sort_id=G.sort_id;q.before_hand_width=G.hand.T.w;q.clock=0;q.step=3
   elseif q.step==3 then
@@ -176,10 +228,26 @@ function T.preview_qa_update(dt)
         f.phase='play'
         for k,c in ipairs(f.hand) do c.selected=false;c.x=(k-1)/math.max(1,#f.hand-1) end
       end
-      source.view.players[id]={hand_ready=case.state=='hand' and i<case.seats-1}
+      source.view.players[id]={entered=true,hands=4,hand_ready=case.state=='hand' and i<case.seats-1}
       source.previews[id]={frame=f,at=G.TIMERS.REAL}
     end
     if q.clock>2 then
+      q.bounds=q.bounds or {}
+      local b=assert(T.preview_box).VT
+      assert(b.x>=0 and b.y>=0 and b.x+b.w<=G.ROOM_ATTACH.T.w+.02,'Preview outside horizontal viewport')
+      assert(b.y+b.h<=G.deck.T.y-.1,'Preview overlaps original deck')
+      local record={seats=case.seats,state=case.state,deck_top=G.deck.T.y,box={x=b.x,y=b.y,w=b.w,h=b.h},canvases={}}
+      for _,obj in ipairs(G.I.MOVEABLE) do if obj.trinity_preview_canvas and not obj.REMOVED then
+        local v=obj.VT;local entry={x=v.x,y=v.y,w=v.w,h=v.h,sprites={}}
+        for key,sprite in pairs(obj.sprites)do
+          local s=sprite.VT;entry.sprites[key]={x=s.x,y=s.y,w=s.w,h=s.h}
+          assert(s.x>=b.x-.02 and s.x+s.w<=b.x+b.w+.02 and s.y>=b.y-.02 and s.y+s.h<=b.y+b.h+.02,'Preview sprite outside panel')
+        end
+        record.canvases[#record.canvases+1]=entry
+      end end
+      assert(#record.canvases==(case.state=='focus' and 1 or case.seats-1),'Missing native preview canvas')
+      assert(source.preview_labels['local'].name:find(T.loc('preview_you'),1,true),'Local player label missing')
+      q.bounds[#q.bounds+1]=record;write('preview-bounds.json',q.bounds)
       local file='preview-'..case.seats..'-'..case.state..'.png'
       love.graphics.captureScreenshot(function(data) T.fs.write(q.request.output..'/'..file,data:encode('png'):getString()) end)
       if q.layout_case==#q.layout_cases then

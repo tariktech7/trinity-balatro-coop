@@ -1,6 +1,22 @@
 # Implementierungsstand — 0.3.0-dev, 16. November 2026
 
-## 17. November: Code-Beitritt und Start-Crash (#6/#8, PR #7)
+## 17. November: Sichtbare Team-Anzeige (#9)
+
+Code-Join mit zwei echten Clients ist jetzt durch den Nutzer bestaetigt. Beide
+haben bis Auszahlung/Shop gespielt; umfassende Wertungs-/Run-Abnahme bleibt offen.
+Nutzer meldet fehlende Karten auch waehrend einer Blind. Der obere Team-HUD war
+ausserhalb des Spielfelds verankert. Team-Chips, Handbarriere und Team-Aktionen
+sind jetzt in der sichtbaren Seitenleiste integriert, statt die Originalslots zu
+ueberdecken. Sie zeigt eigene und fremde Namen samt hand-/shopbezogenem Bereit/Nicht-bereit.
+Leere Shop-Flaechen werden als Shop/Wartezustand beschriftet. Karten-Canvases
+passen ihre Groesse an den Platz oberhalb des originalen Decks an.
+87 lokale LuaJIT-Checks bestanden. Native Layout-Fixtures bei 1280x720 und
+1024x768 zeigen Karten; Bounds-Pruefungen halten sie im Panel/oberhalb des Decks.
+Das Ausblenden betrifft nur Karten; Namen, Status und Aktionen bleiben sichtbar.
+Native Layout-Fixtures sind keine echten Peers;
+die Kartenuebertragung/-anzeige muss mit beiden Rechnern nachgetestet werden.
+
+## Historie: Code-Beitritt und Start-Crash (#6/#8, PR #7)
 
 Zwei echte Clients sind laut Nutzerrueckmeldung und Host-Crashlog per Einladung
 beigetreten. Der Run-Start scheiterte an blind_on_deck=nil in T.publish.

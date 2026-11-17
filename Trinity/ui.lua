@@ -243,6 +243,16 @@ function T.team_menu(new_transfer)
   local ids=T.ids();local others={};for _,id in ipairs(ids) do if id~=T.me then others[#others+1]=id end end
   if not T.recipient or not T.members[T.recipient] or T.recipient==T.me then T.recipient=others[1] end
   local nodes={row({text(T.loc('team_actions'),.5)})}
+  for _,id in ipairs(ids) do
+    local m=T.members[id];local p=T.view and T.view.players[id]
+    if p then
+      local status=(p.hands or 0)..' '..T.loc('hands')..' / '..(p.discards or 0)..' D / '..number_format(p.total or 0)..' + '..number_format(p.bonus or 0)
+      if p.category then status=status..' / '..localize(p.category,'poker_hands') end
+      if m.ping then status=status..' / '..m.ping..'ms' end
+      nodes[#nodes+1]=row({text(m.name..': '..status,.25)})
+    end
+  end
+  if T.status and T.status~='' then for _,line in ipairs(lines(T.status,60))do nodes[#nodes+1]=row({text(line,.24,G.C.ORANGE)})end end
   nodes[#nodes+1]=btn('trinity_preview_toggle',T.loc(T.preview_hidden and 'preview_show' or 'preview_hide'))
   nodes[#nodes+1]=btn('trinity_preview_focus',T.loc('preview_focus')..': '..(T.preview_focus and T.members[T.preview_focus] and T.members[T.preview_focus].name or T.loc('preview_all')))
   if T.pending_action and T.pending_action.stage=='begin' then nodes[#nodes+1]=btn('trinity_unready_hand',T.loc('hand_unready'),G.C.ORANGE) end
@@ -360,24 +370,8 @@ function T.ui_update()
   end
   if G.TIMERS.REAL-(T.hud_at or -10)<0.5 then return end
   T.hud_at=G.TIMERS.REAL;hud_remove()
-  local connected=T.preview.count(T.members)
-  local rows={row({text('TRINITY '..connected..'/4 / '..T.loc('team_chips')..': '..number_format(T.view and T.view.total or 0)..' / '..number_format(T.view and T.view.target or 0),0.28,G.C.CHIPS)})}
-  local barrier=T.view and T.view.hand_barrier
-  if barrier and T.view.phase=='BLIND_ACTIVE' then
-    rows[#rows+1]=row({text(barrier.active and T.loc('hand_resolving') or T.loc('hand_ready')..' '..barrier.ready..'/'..barrier.required,.28,G.C.GREEN)})
-    if T.pending_action and T.pending_action.stage=='begin' then rows[#rows+1]=row({UIBox_button({button='trinity_unready_hand',label={T.loc('hand_unready')},minw=2,minh=.4,scale=.3,colour=G.C.ORANGE})}) end
-  end
-  for _,id in ipairs(T.ids()) do
-    local m=T.members[id];local p=T.view and T.view.players[id]
-    local status=not m.connected and T.loc('recovering') or p and ((p.hands or 0)..' '..T.loc('hands')..' / '..(p.discards or 0)..' D / '..number_format(p.total or 0)..' + '..number_format(p.bonus or 0)..(p.category and ' / '..localize(p.category,'poker_hands') or '')) or '...'
-    if m.ping then status=status..' / '..m.ping..'ms' end
-    rows[#rows+1]=row({text(m.name..': '..status,0.25)})
-  end
-  if T.status~='' then rows[#rows+1]=row({text(lines(T.status,75)[1] or '',0.22,G.C.ORANGE)}) end
-  if T.view and T.view.sy and T.view.sy.last_chain then rows[#rows+1]=row({text('Chain: '..T.view.sy.last_chain,.25,G.C.PURPLE)}) end
-  rows[#rows+1]=row({UIBox_button({button='trinity_team',label={T.loc('team_actions')},minw=2,minh=.4,scale=.3,colour=G.C.BLUE})})
-  T.hud=UIBox({definition={n=G.UIT.ROOT,config={align='cm',colour=G.C.BLACK,r=0.1,padding=0.05},nodes=rows},
-    config={align='tr',offset={x=-0.1,y=0.1},major=G.ROOM_ATTACH,bond='Weak'}})
+  -- The bounded preview sidebar contains team chips, readiness and team actions.
+  -- A second top-exterior box was offscreen and overlapped native slots if moved in.
 end
 local update=Game.update
 function Game:update(dt)
