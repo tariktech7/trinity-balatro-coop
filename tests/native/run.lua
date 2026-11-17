@@ -1,3 +1,6 @@
+-- These fixtures repeatedly swap global environments in a .NET-hosted Lua state.
+-- Run them interpreted; this does not change JIT settings in the actual game.
+if jit then jit.off() end
 local A=assert(loadfile('Trinity/authority.lua'))()
 local count=0
 local function test(name,fn) local ok,err=pcall(fn);assert(ok,name..': '..tostring(err));count=count+1;print('PASS '..name) end

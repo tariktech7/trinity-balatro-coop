@@ -17,11 +17,75 @@ end
 local function write(name,value)
   T.fs.write(T.qa.request.output..'/'..name,json.encode(value))
 end
+function T.repair_qa_update(dt)
+  local q=T.qa;q.clock=q.clock+dt
+  if q.clock>45 and q.step<99 then error('Repair QA timeout at '..q.step) end
+  if q.step==0 and G.STAGE==G.STAGES.MAIN_MENU and G.MAIN_MENU_UI and G.TIMERS.REAL>3 then
+    local results={}
+    for _,scale in ipairs({1,2})do
+      G.SETTINGS.GRAPHICS.texture_scaling=scale;G:set_render_settings()
+      for _,pal in ipairs({'lc','hc'})do
+        local key=pal=='lc' and 'trinity_anime_faces' or 'trinity_anime_faces_hc'
+        SMODS.Atlases[key]:inject();local atlas=G.ASSET_ATLAS[key]
+        T.match_skin_ink(atlas,pal)
+        local corrected=assert(atlas.trinity_corrected_data)
+        local changed,kept=0,0
+        for row,d in ipairs(T.anime_skins)do
+          local colour=atlas.trinity_ink_colours[d.suit]
+          for col=0,2 do for y=0,95*scale-1 do for x=0,71*scale-1 do
+            local px,py=col*71*scale+x,(row-1)*95*scale+y
+            local r,g,b,a=atlas.image_data:getPixel(px,py)
+            local cr,cg,cb,ca=corrected:getPixel(px,py)
+            if T.skin_corner(math.floor(x/scale),math.floor(y/scale)) and a>.05 and math.min(r,g,b)<.75 then
+              assert(math.abs(cr-colour[1])<.001 and math.abs(cg-colour[2])<.001 and math.abs(cb-colour[3])<.001 and ca==a,'Corner palette mismatch')
+              changed=changed+1
+            else assert(cr==r and cg==g and cb==b and ca==a,'Illustration outside corner changed');kept=kept+1 end
+          end end end
+        end
+        assert(changed>0);results[#results+1]={scale=scale,palette=pal,matched_pixels=changed,preserved_pixels=kept,colours=atlas.trinity_ink_colours}
+      end
+    end
+    write('native-palette-repair.json',results)
+    G.SETTINGS.CUSTOM_DECK.Collabs.Diamonds='trinity_anime_naruto';G.SETTINGS.colour_palettes.Diamonds='lc'
+    G.FUNCS.overlay_menu({definition=create_UIBox_generic_options({back_func='options',contents={{n=G.UIT.R,config={align='cm'},nodes={G.UIDEF.custom_deck_tab('Diamonds')}}}})})
+    q.step=1;q.clock=0
+  elseif q.step==1 and q.clock>1 then
+    love.graphics.captureScreenshot(function(data)T.fs.write(q.request.output..'/native-diamonds-corrected.png',data:encode('png'):getString())end)
+    q.step=11;q.clock=0
+  elseif q.step==11 and q.clock>.3 then
+    G.FUNCS.exit_overlay_menu();G.SETTINGS.tutorial_complete=true
+    G.FUNCS.start_run(nil,{stake=1,seed='SHOPFIXQ'});q.step=2;q.clock=0
+  elseif q.step==2 and G.STATE==G.STATES.BLIND_SELECT and G.blind_select and not G.CONTROLLER.locked then
+    G.blind_select:remove();G.blind_select=nil
+    if G.blind_prompt_box then G.blind_prompt_box:remove();G.blind_prompt_box=nil end
+    G.STATE=G.STATES.SHOP;G.STATE_COMPLETE=false;q.step=3;q.clock=0
+  elseif q.step==3 and G.shop and G.SHOP_SIGN and not G.CONTROLLER.locked and q.clock>2 then
+    local c=create_card('Joker',G.jokers,nil,nil,nil,nil,'j_joker','shop_repair_qa');c:add_to_deck();G.jokers:emplace(c)
+    local native=c.calculate_joker;q.shop_endings=0
+    c.calculate_joker=function(self,context,...)
+      if context.ending_shop then q.shop_endings=q.shop_endings+1 end
+      return native(self,context,...)
+    end
+    q.old_connected=T.connected;q.old_pending=T.resource_pending
+    -- Detached transition condition only; no lobby/member/peer is created.
+    T.connected=function()return true end;T.resource_pending=function()return false end
+    T.shop_go=G.GAME.round;q.frames=0;q.step=4;q.clock=0
+  elseif q.step==4 then
+    q.frames=q.frames+1;T.update_shop_exit()
+    if G.STATE==G.STATES.BLIND_SELECT and not G.shop and not G.SHOP_SIGN then
+      assert(q.shop_endings==1 and q.frames>1,'Native shop exit repeated or transition not exercised')
+      T.connected=q.old_connected;T.resource_pending=q.old_pending;T.shop_go=nil
+      write('native-shop-exit-repair.json',{ending_shop_calls=q.shop_endings,frames=q.frames,shop_removed=true,native_blind_select=true,session_members=0,multiplayer_verified=false})
+      q.step=99
+    end
+  end
+end
 function T.qa_update(dt)
   local q=T.qa;if not q then return end
   if q.request.test=='run_suite' then return T.run_qa_update(dt) end
   if q.request.test=='preview_suite' then return T.preview_qa_update(dt) end
   if q.request.test=='menu_suite' then return T.menu_qa_update(dt) end
+  if q.request.test=='repair_suite' then return T.repair_qa_update(dt) end
   q.clock=q.clock+dt
   if q.clock>90 and q.step<99 then write('failure.json',{reason='QA timeout',step=q.step});q.step=99;return end
   if q.step==0 and G.STAGE==G.STAGES.MAIN_MENU and G.MAIN_MENU_UI and G.TIMERS.REAL>3 then

@@ -69,6 +69,29 @@ test('canonical clear receipt survives shop readiness but not the next Blind',fu
   s.phase='SHOPS';assert(A.view(s).cleared_round==24)
   A.open(s,25,1000,9,'bl_small');assert(A.view(s).cleared_round~=25)
 end)
+test('shop exit schedules native removal once across delayed frames and button reentry',function()
+  local env=setmetatable({},{__index=_G});local queue={};local exits=0
+  local t={in_run=true,host='host',me='self',shop_go=1,view={players={self={ready=true}}},
+    connected=function()return true end,resource_pending=function()return false end,request=function()end}
+  env.TRINITY=t;env.require=function()return {}end
+  env.G={STAGE=1,STAGES={RUN=1},STATE=2,STATES={SHOP=2,BLIND_SELECT=3},GAME={round=1},CONTROLLER={locked=false},
+    shop={},SHOP_SIGN={},FUNCS={toggle_shop=function()
+      exits=exits+1
+      queue[#queue+1]=function()assert(env.G.shop and env.G.SHOP_SIGN);env.G.shop.moving=true end
+      queue[#queue+1]=function()assert(env.G.shop and env.G.SHOP_SIGN);env.G.shop=nil;env.G.SHOP_SIGN=nil;env.G.STATE=3 end
+    end}}
+  env.Game={};env.Card={};env.CardArea={};env.Blind={}
+  setfenv(assert(loadfile('Trinity/gameplay.lua')),env)()
+  for _=1,100 do t.update_shop_exit();env.G.FUNCS.toggle_shop()end
+  assert(exits==1 and #queue==2 and t.leaving_shop)
+  for _,event in ipairs(queue)do event()end
+  t.update_shop_exit();assert(not t.leaving_shop and exits==1)
+  env.G.STATE=2;env.G.GAME.round=2;env.G.shop={};env.G.SHOP_SIGN={}
+  t.update_shop_exit();assert(exits==1)
+  t.shop_go=2;env.G.CONTROLLER.locked=true;t.update_shop_exit();assert(exits==1)
+  env.G.CONTROLLER.locked=false;t.update_shop_exit();assert(exits==2)
+  t.in_run=false;env.G.FUNCS.toggle_shop();assert(exits==3,'Solo still delegates directly')
+end)
 test('gameplay hook scales preview and native Blind once and leaves Solo unchanged',function()
   local env=setmetatable({},{__index=_G});local t={in_run=true,host='host',members={},options={mode='classic'},
     scaling=assert(loadfile('Trinity/scaling.lua'))(),is_host=function()return false end}

@@ -1,6 +1,13 @@
 # Bekannte Grenzen — 0.3.0-dev
 
-- **Aktuelle Team-Anzeige #9:** Code-Beitritt mit zwei Konten jetzt bestaetigt;
+- **Shop-Crash #11:** Mehrfach eingeplantes natives Shop-Schliessen korrigiert.
+  Lokaler echter Shop-Ausgang und verzögerte Callback-Regression bestanden;
+  naechste gemeinsame Shop-Runde mit identischem Fix auf beiden PCs nachtesten.
+- **Symbolfarben #12:** Anime-Eckzeichen werden zur Laufzeit an Original-Inkfarben
+  angepasst, nativ fuer normale/hohe Kontraste und 1x/2x geprueft. Keine Aenderung
+  der Charakterillustrationen oder mitgelieferten PNGs; andere Grafikmods ungeprueft.
+
+- **Team-Anzeige #9:** Code-Beitritt mit zwei Konten jetzt bestaetigt;
   Karten fehlten laut Nutzer auch waehrend der Blind. Aussenanker des Team-HUD
   durch Integration in die sichtbare Seitenleiste ersetzt; beide Namen/Bereitschaft,
   Team-Chips/Aktionen und begrenzte Karten-Layouts ergaenzt.

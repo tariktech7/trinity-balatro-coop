@@ -1,6 +1,22 @@
 # Actual test report — native 0.3.0-dev
 
-17 November, issue #9: 87 local LuaJIT checks pass. Added phase-specific readiness
+17 November, issues #11/#12: 88 local checks passed. Shop regression advances
+100 frames and repeated button input before deferred native removal, verifies
+one scheduling, next-round freshness, controller lock and unchanged Solo delegation.
+The .NET-hosted fixture suite now disables JIT tracing in its own Lua state after
+intermittent AccessViolations; actual game JIT settings are unchanged.
+
+Actual Steam-launched repair_suite passed: a genuine generated native shop and
+native toggle_shop events, 72 update frames, exactly one Joker ending_shop call,
+shop/sign removal and return to original Blind selection. The detached transition
+condition creates no lobby/members/peers. Real-client shop acceptance remains open.
+
+Runtime colour matching passed across 1x/2x and low/high contrast: all 12 court
+cards use corner ink sampled from original numeric cards. 25,060 corner pixels
+match RGB/alpha; 784,340 other pixels stay unchanged. Own PNGs are unchanged;
+no original atlas/image data is included in the package. Native evidence is private.
+
+Historical 17 November, issue #9: 87 local LuaJIT checks pass. Added phase-specific readiness
 coverage: each player, hand readiness, in-flight scoring, exhausted hands, shop
 readiness and disconnection. User confirms actual code join and reports reaching
 payout/shop; teammate hand cards were missing during a Blind. Native Team HUD
