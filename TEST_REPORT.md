@@ -398,3 +398,16 @@ of taking down the game. qa.request removed after QA and original installed QA
 module restored. Two QA-mutated user-data files restored; all 17 baseline files
 matched their pre-QA SHA-256. Game restarted without QA; only skins.lua fix remains
 installed. No run/save loading, peers, scoring or full edition/seal matrix tested.
+
+## Published installer handoff, 17 November
+
+Release `v0.3.1-dev.1` contains Windows Setup 1.0.1 and the same native mod
+0.3.1-dev. The private GitHub updater completed a real installation against the
+published release assets, including pinned Lovely and Steamodded. Installed
+runtime file hashes match the release manifest. All 17 original user-data files
+and the original Balatro.exe retained their baseline SHA-256; no qa.request was
+installed. Normal Steam startup loaded TRINITY 0.3.1-dev with Steamodded
+26.1104.0~dev-c and remained responsive. Installer and repository CI passed on
+commit 0c5f74e. The local installer suite has 17 passing checks; the isolated
+native game-hosted mod suite has 110 passing assertions. These checks do not
+replace the outstanding real multi-client FPS, timing and full-run test.
