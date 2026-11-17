@@ -83,21 +83,28 @@ function Find-GitHubCli {
   Copy-Item -LiteralPath $exe.FullName -Destination $path
   return $path
 }
-function Invoke-GitHubCli([string[]]$Arguments,[string]$OutputFile) {
+function Invoke-GitHubCli([string[]]$Arguments,[string]$OutputFile,[int]$OperationTimeoutMs=120000) {
   $exe=Find-GitHubCli
   # Arguments are controlled API paths/flags, never shell expressions.
   $info=New-Object Diagnostics.ProcessStartInfo
   $info.FileName=$exe;$info.Arguments=($Arguments|ForEach-Object {'"'+$_.Replace('"','\"')+'"'}) -join ' '
   $info.UseShellExecute=$false;$info.CreateNoWindow=$true;$info.RedirectStandardOutput=$true;$info.RedirectStandardError=$true
   $process=[Diagnostics.Process]::Start($info);$errors=$process.StandardError.ReadToEndAsync()
-  if($OutputFile){
-    $stream=[IO.File]::Create($OutputFile)
-    try{$process.StandardOutput.BaseStream.CopyTo($stream)}finally{$stream.Dispose()}
-    $output=''
-  }else{$output=$process.StandardOutput.ReadToEnd()}
-  $process.WaitForExit();$errorText=$errors.Result
-  if($process.ExitCode -ne 0){throw ('GitHub-Anfrage fehlgeschlagen. Anmeldung oder Repository-Zugriff pruefen. '+$errorText)}
-  return $output
+  $stream=$null
+  try{
+    if($OutputFile){$stream=[IO.File]::Create($OutputFile);$reading=$process.StandardOutput.BaseStream.CopyToAsync($stream)}
+    else{$reading=$process.StandardOutput.ReadToEndAsync()}
+    if(-not $process.WaitForExit($OperationTimeoutMs)){
+      $process.Kill();$process.WaitForExit();$reading.Wait()
+      throw 'GitHub-Anfrage hat das Zeitlimit ueberschritten. Verbindung pruefen und erneut versuchen.'
+    }
+    $reading.Wait();$errorText=$errors.Result
+    if($process.ExitCode -ne 0){throw ('GitHub-Anfrage fehlgeschlagen. Anmeldung oder Repository-Zugriff pruefen. '+$errorText)}
+    if(-not $OutputFile){return $reading.Result}
+  }finally{
+    if(-not $process.HasExited){$process.Kill();$process.WaitForExit()}
+    if($stream){$stream.Dispose()};$process.Dispose()
+  }
 }
 function Get-RepositoryJson([string]$Path,[bool]$Private) {
   try{return Invoke-RestMethod -Uri ('https://api.github.com/'+$Path) -Headers @{'User-Agent'='TrinityInstaller/1.0';'Accept'='application/vnd.github+json'} -TimeoutSec 45}

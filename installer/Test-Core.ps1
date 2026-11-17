@@ -39,4 +39,8 @@ try{Assert-Hash (Join-Path $game 'Balatro.exe') ('0'*64);throw 'not rejected'}ca
 $fresh=Join-Path $work 'FreshMods'
 Install-Transaction $game $fresh (Join-Path $new 'Trinity') (Join-Path $new 'Steamodded') (Join-Path $new 'winmm.dll') (Join-Path $work 'fresh-backup')
 Check (Test-Path -LiteralPath (Join-Path $fresh 'Trinity\marker')) 'fresh installation without prior mods'
+$originalCli=(Get-Item Function:Find-GitHubCli).ScriptBlock
+function Find-GitHubCli {return (Join-Path $PSHOME 'powershell.exe')}
+try{Invoke-GitHubCli @('-NoProfile','-Command','Start-Sleep -Seconds 30') '' 1000;throw 'not rejected'}catch{Check ($_.Exception.Message -match 'Zeitlimit') 'stalled CLI worker is terminated at its deadline'}
+Set-Item Function:Find-GitHubCli $originalCli
 Write-Output "ALL OK: $count installer core checks; fixtures only, no game/Steam/account changes."

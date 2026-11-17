@@ -7,11 +7,12 @@ manifest/package, pinned Lovely/Steamodded, backups and unchanged Balatro.exe ha
 The initially slow CDN transfer motivated bounded 45-second connection/read waits,
 three transient retries and optional HTTPS proxy support in setup 1.0.1. The new
 downloader fetched the official Lovely ZIP and matched its pinned SHA-256. No
-certificate checks are bypassed. Installer progress reads tolerate temporary locks.
+certificate checks are bypassed. Installer progress reads tolerate temporary locks. A blocked CLI-process regression
+passes its one-second test deadline; production API transfers have a two-minute cap.
 
 ## Windows installer / updater
 
-16 PowerShell fixture checks PASS: fresh installation, existing mod/framework/loader
+17 PowerShell fixture checks PASS: fresh installation, existing mod/framework/loader
 backup, injected failure after first replacement, rollback of both folders after
 loader failure, unchanged Balatro.exe/other mods/Solo canary, rejected bad SHA-256
 and ZIP traversal. The atomic .NET File.Replace call was corrected to pass a true

@@ -6,7 +6,8 @@ Das veroeffentlichte private Release wurde ueber den Updater erfolgreich auf der
 echten Installation eingespielt; Balatro.exe blieb hashgleich. Ein sehr langsamer
 CDN-Download zeigte fehlende Wartezeitgrenzen. Setup 1.0.1 begrenzt Verbindungs-/
 Lesezeit, wiederholt temporaere Fehler und beachtet HTTPS-Proxy-Konfiguration;
-gepruefter Lovely-Download im Nachtest bestanden. Keine neuen Mod-Lua-Aenderungen.
+gepruefter Lovely-Download im Nachtest bestanden. GitHub-CLI-Transfers sind ebenfalls zeitlich begrenzt; der Deadline-Test beendet
+einen absichtlich blockierten Prozess. Keine neuen Mod-Lua-Aenderungen.
 
 ## Windows-Installer / Updater und Release
 
@@ -22,7 +23,7 @@ oeffnen drei Settings-Klicks in 1,8 Sekunden einen GitHub-Device-Login im Browse
 ueber die offizielle, bei Bedarf geprueft geladene GitHub CLI. Keine eingebauten
 Tokens/Passwoerter; Zugang bleibt von echten Repository-Rechten abhaengig. UI-
 Dreifachklick/Geraetecode und WPF-Start beobachtet. Loginabschluss selbst ist eine
-Nutzeraktion bei GitHub. 16 Installer-Regressionen bestanden, inklusive Neuaufbau,
+Nutzeraktion bei GitHub. 17 Installer-Regressionen bestanden, inklusive Neuaufbau,
 Fehler-Rollback, ZIP-Traversal, Hashfehler und unveraenderten Saves/Spielbinaries.
 Windows-CI baut und prueft den Installer. Das Release bleibt ein Entwicklungsstand.
 
