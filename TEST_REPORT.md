@@ -1,4 +1,26 @@
-# Actual test report â€” native 0.3.0-dev
+# Actual test report - native 0.3.1-dev
+
+## Windows installer / updater
+
+16 PowerShell fixture checks PASS: fresh installation, existing mod/framework/loader
+backup, injected failure after first replacement, rollback of both folders after
+loader failure, unchanged Balatro.exe/other mods/Solo canary, rejected bad SHA-256
+and ZIP traversal. The atomic .NET File.Replace call was corrected to pass a true
+null string; its initial failed test is not counted as passing. PowerShell parsing,
+C# compilation and an embedded WPF ContentRendered smoke test pass. The standalone
+setup is about 19 KB before final source changes; no SDK/Python/Git prerequisite.
+
+The real installer window was visually inspected. Three rapid Settings clicks
+opened the owned GitHub-login window and generated a visible device code via the
+official GitHub CLI. No password or OAuth approval was automated. Public dependency
+downloads match the pinned GitHub hashes; official SteamSetup Authenticode was Valid,
+O=Valve Corp. Steam was already installed, so Steam setup was not executed here.
+No clean second Windows machine or completed new-user OAuth session is claimed.
+
+After native QA, all 17 pre-existing non-mod user files matched their fresh pre-QA
+SHA-256 baseline (three restored). qa.request was removed. Native screenshots/JSON
+are private work artifacts. The release source ZIP includes corresponding installer
+source/build scripts; original game files and credentials are excluded.
 
 ## 17 November: sequential native rebuild / FPS
 

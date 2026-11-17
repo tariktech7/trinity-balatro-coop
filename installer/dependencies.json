@@ -1,0 +1,17 @@
+{
+  "steamodded": {
+    "url": "https://api.github.com/repos/Steamodded/smods/zipball/6916f1e5cebcd39c2bf7689c765026ae88753594",
+    "version": "6916f1e5cebcd39c2bf7689c765026ae88753594",
+    "sha256": "0aa7108e964257ebd74ba0749d293eaa394373416ac349a6a81f0ad26fa941f1"
+  },
+  "lovely": {
+    "url": "https://github.com/ethangreen-dev/lovely-injector/releases/download/v0.10.0/lovely-x86_64-pc-windows-msvc.zip",
+    "version": "v0.10.0",
+    "sha256": "7f481f984ab8ee633c90ce18220c88a2da8f93ca86b6c3e3ff70a725c05807ab"
+  },
+  "githubCli": {
+    "url": "https://github.com/cli/cli/releases/download/v2.104.0/gh_2.104.0_windows_amd64.zip",
+    "version": "v2.104.0",
+    "sha256": "08c06d10482f12c478018cd259f64acbd5f625712cadf331aad19ba973c879e5"
+  }
+}

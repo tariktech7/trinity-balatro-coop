@@ -1,4 +1,22 @@
-# Implementierungsstand â€” 0.3.0-dev, 16. November 2026
+# Implementierungsstand - 0.3.1-dev, 17. November 2026
+
+## Windows-Installer / Updater und Release
+
+Kleine eigenstaendige Windows-x64-EXE (PowerShell/WPF im .NET-Host) mit Installation,
+Update/Reparatur, automatischer Steam-Bibliothekserkennung und Ordnerwahl. Fehlt
+Steam/Balatro, fuehrt sie in die signaturgepruefte offizielle Steam-Einrichtung.
+Lovely 0.10.0 und der getestete Steamodded-Commit bleiben gepinnt; Paket/Dateien
+werden per SHA-256 geprueft. Bestehende Loader/Modordner werden gesichert, Fehler
+nehmen Dateioperationen zurueck; Originalspiel, Solo-Saves und fremde Mods bleiben.
+
+Oeffentliche Releases funktionieren ohne Anmeldung. Fuer das private Repository
+oeffnen drei Settings-Klicks in 1,8 Sekunden einen GitHub-Device-Login im Browser,
+ueber die offizielle, bei Bedarf geprueft geladene GitHub CLI. Keine eingebauten
+Tokens/Passwoerter; Zugang bleibt von echten Repository-Rechten abhaengig. UI-
+Dreifachklick/Geraetecode und WPF-Start beobachtet. Loginabschluss selbst ist eine
+Nutzeraktion bei GitHub. 16 Installer-Regressionen bestanden, inklusive Neuaufbau,
+Fehler-Rollback, ZIP-Traversal, Hashfehler und unveraenderten Saves/Spielbinaries.
+Windows-CI baut und prueft den Installer. Das Release bleibt ein Entwicklungsstand.
 
 ## 17. November: Native Reihenfolge und FPS-Reparatur (0.3.1-dev)
 

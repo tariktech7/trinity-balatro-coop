@@ -39,3 +39,6 @@
 **/*.ogg
 **/*.wav
 **/node_modules/
+
+!/installer/
+!/tools/Build-Installer.ps1

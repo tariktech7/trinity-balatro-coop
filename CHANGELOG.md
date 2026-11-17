@@ -1,5 +1,16 @@
 # Changes
 
+## 0.3.1-dev - 17 November 2026
+
+- Fix native vote-widget allocation leak and stop per-frame preview capture.
+- Replace timed spotlight with serial native hands, observer presentation events,
+  stage acknowledgements and a final co-op summary at 75% native speed.
+- Keep waiting cards in hand; retain exact native/authority score semantics.
+- Include anime enhancement transparency and menu feedback fixes from main.
+- Windows installer/updater: pinned dependency hashes, backups/rollback,
+  Steam setup assistance and optional private-repository GitHub browser login.
+- Development release: real-client timing, FPS and campaign retest still open.
+
 ## 0.3.0-dev — 16 November 2026
 
 - Added native vanilla deck/stake progression for co-op, durable separate account/

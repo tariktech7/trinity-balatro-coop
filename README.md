@@ -1,5 +1,16 @@
 # TRINITY 0.3.0-dev — Mod für Steam-Balatro
 
+Windows: [Installer / Updater in Releases](https://github.com/JoyBoyra/trinity-balatro-coop/releases).
+TRINITY-Setup.exe installiert/aktualisiert Lovely, Steamodded und Trinity mit
+Pruefsummen, Backup und Ruecknahme. Privat: dreimal schnell Einstellungen anklicken
+fuer den offiziellen GitHub-Weblogin. Oeffentliche Releases brauchen kein Konto.
+[Details und Quellcode](installer/README.md). Steam/Balatro bleiben erforderlich.
+Koop-Runs vor Versionswechsel beenden; identischen Build auf beiden PCs verwenden.
+
+0.3.1-dev ersetzt die alte Spotlight-Show: native Hand Spieler 1, dann Spieler 2/3/4,
+danach gemeinsame Karten-/Koop-Boni-Uebersicht. Native Auswertung mit 75 % Tempo;
+Objekt-Leak der Abstimmungsanzeige repariert. Echter gemeinsamer Nachtest bleibt offen.
+
 Installierbare Steamodded/Lovely-Mod im originalen Balatro. Mod nach
 `%APPDATA%/Balatro/Mods/Trinity` installieren und Balatro über Steam starten.
 Die echte Online-Abnahme mit getrennten Steam-Konten steht als letzter Schritt aus;

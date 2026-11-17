@@ -1,4 +1,15 @@
-# Bekannte Grenzen â€” 0.3.0-dev
+# Bekannte Grenzen - 0.3.1-dev
+
+## Installer
+
+Windows x64 mit Windows PowerShell/.NET Framework. Die Setup-EXE ist unsigniert;
+Pruefsummen und Quellcode liegen im Release. Netz-/Proxy-/Schreibrechte koennen
+Installationen verhindern; Fehler werden angezeigt und Backups behalten. GitHub-
+und Steam-Anmeldung erfordern den Nutzer im offiziellen Browser/Client. Private
+Releases bleiben nur fuer berechtigte Konten zugaenglich; oeffentliche brauchen
+keinen Login. Alte Koop-Checkpoints bleiben quellstandgebunden. Neue Framework-
+Pins erfordern ein aktualisiertes Setup. Kein Nachweis auf einem zweiten frischen
+Windows-System oder fuer alle Drittanbieter-Modkombinationen.
 
 ## 0.3.1-dev: aktueller Visual-Fix
 

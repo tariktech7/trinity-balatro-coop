@@ -1,5 +1,22 @@
 # Installation — Windows / Steam, 0.3.0-dev
 
+## Installer / Updater
+
+TRINITY-Setup.exe aus den GitHub-Releases starten, Spielordner pruefen und
+Installieren / Aktualisieren waehlen. Fehlt Steam/Balatro, fuehrt der Installer
+zur offiziellen Steam-Einrichtung; Anmeldung und ein gueltiger Spielkauf erfolgen
+bei Steam. Lovely, Steamodded und Trinity werden danach geprueft installiert.
+Oeffentliche Releases brauchen keinen GitHub-Login. Fuer das derzeit private Repo:
+dreimal innerhalb 1,8 Sekunden Einstellungen anklicken, Code im GitHub-Browserfenster
+bestaetigen. Nur Konten mit Repository-Zugriff koennen private Releases laden.
+
+Balatro muss fuer Updates geschlossen sein. Solo-Saves und fremde Mods bleiben
+unveraendert; alte Modordner/Loader liegen im lokalen Installer-Backup. Koop-
+Checkpoints sind quellstandgebunden: laufende Runs vor Updates beenden, alte
+Zwischenstaende ggf. mit dem gesicherten alten Build fortsetzen. Der Installer
+ist unsigniert; SHA256SUMS und Quellcode liegen im gleichen Release.
+Die folgende manuelle Anleitung bleibt als Alternative bestehen.
+
 Diese Anleitung setzt eine eigene Steam-Installation von Balatro voraus.
 Lovely, Steamodded und Trinity muessen auf jedem Rechner separat eingerichtet
 werden. Eine heruntergeladene Quellcodekopie installiert die Mod nicht automatisch.
