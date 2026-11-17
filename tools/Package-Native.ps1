@@ -11,6 +11,7 @@ $files+=@('prompt.md','AGENTS.md','docs/STATUS.md','docs/ARCHITECTURE.md','docs/
   'docs/CONTENT_GUIDE.md','docs/VANILLA_BOSSES.md','docs/RUNS_AND_SKINS.md','docs/STEAM_INVITE_FIX.md','docs/COOP_JOIN_FIX.md')
 $files+=Get-ChildItem -LiteralPath (Join-Path $project 'Trinity') -Recurse -File | ForEach-Object {$_.FullName.Substring($project.Length+1).Replace('\','/')}
 $files=$files | Sort-Object
+$files+=@('tests/native/visual.lua')
 $version=(Get-Content -LiteralPath (Join-Path $project 'Trinity/Trinity.json') -Raw | ConvertFrom-Json).version
 $archive=Join-Path $project "dist/TRINITY-$version.zip"
 $stream=[IO.File]::Open($archive,[IO.FileMode]::Create)

@@ -3,34 +3,47 @@ local T=TRINITY
 local function passive(obj)
   for _,key in ipairs({'click','drag','hover','collide'}) do obj.states[key].can=false end
 end
-local function canvas(id,source,focus,others)
+local function canvas(id,source,focus,others,show_mode)
   local obj=Moveable(0,0,3.15,focus and 2.45 or others==2 and 1.64 or 1.27)
+  if show_mode then obj.T.h=focus and 4.2 or 2.2;obj.VT.h=obj.T.h;obj.T.w=focus and 5 or 3.15;obj.VT.w=obj.T.w end
   obj.trinity_preview_canvas=true
   obj.preview_height=obj.T.h;obj.preview_scale=1
+  if show_mode and focus then obj.preview_scale=1.35;obj.preview_height=3.1 end
   obj.sprites={};passive(obj)
   function obj:draw()
     local entry=source.previews and source.previews[id]
+    if show_mode and id==source.me then entry=source.visual_self and source.visual_self[id] end
     if not entry or G.TIMERS.REAL-entry.at>T.preview.stale_after or not source.members[id] or not source.members[id].connected then return end
+    if show_mode and source.visual_stage and (entry.frame.round~=source.visual_stage.round or entry.frame.volley~=source.visual_stage.volley) then return end
     local f=entry.frame;local used={}
     local play=T.preview.presentation(entry,G.TIMERS.REAL)
     if #f.play>0 and not self.actual_play then self.flip_at=G.TIMERS.REAL end
     self.actual_play=#f.play>0
-    local function card(key,x,y,w,h,front,center_key)
+    local function card(key,x,y,w,h,front,center_key,joker,native)
       local scale=self.preview_scale
-      x=(3.15-3.15*scale)/2+x*scale
+      x=(self.T.w-3.15*scale)/2+x*scale
       y=math.max(.02,math.min(y,self.preview_height-h-.02))*scale
       w=w*scale;h=h*scale
       local center=G.P_CENTERS[f.back or 'b_red']
       if not center or center.set~='Back' then center=G.P_CENTERS.b_red end
       local atlas,pos=G.ASSET_ATLAS.centers,center.pos
       local face_center=center_key and G.P_CENTERS[center_key]
-      if face_center and face_center.set~='Enhanced' and face_center.key~='c_base' then face_center=nil end
+      if face_center and face_center.set~=(joker and 'Joker' or 'Enhanced') and face_center.key~='c_base' then face_center=nil end
       if face_center then atlas,pos=G.ASSET_ATLAS[face_center.atlas or 'centers'],face_center.pos end
       local base=front and G.P_CARDS[front]
       if base then atlas,pos=get_front_spriteinfo(base) end
+      if native and native.children and native.children.center then
+        local target={VT={x=self.VT.x+x,y=self.VT.y+y,w=w,h=h,r=0,scale=1},T={w=w,h=h},layered_parallax={x=0,y=0}}
+        native.children.center:draw_from(target)
+        if base and native.children.front then native.children.front:draw_from(target) end
+        self.pulsed=self.pulsed or {}
+        if not self.pulsed[key] then if not G.SETTINGS.reduced_motion then native:juice_up(.2,.15) end;self.pulsed[key]=true end
+        return
+      end
       local sprite=self.sprites[key]
       if not sprite then
         sprite=Sprite(self.VT.x+x,self.VT.y+y,w,h,atlas,pos);sprite.parent=self;passive(sprite);self.sprites[key]=sprite
+        if show_mode and not G.SETTINGS.reduced_motion then sprite:juice_up(.2,.15) end
       elseif sprite.atlas~=atlas or sprite.sprite_pos.x~=pos.x or sprite.sprite_pos.y~=pos.y then
         sprite.atlas=atlas;sprite:set_sprite_pos(pos)
       end
@@ -55,7 +68,8 @@ local function canvas(id,source,focus,others)
         for _,transform in ipairs({'T','VT'}) do for _,k in ipairs({'x','y','w','h'}) do backing[transform][k]=sprite[transform][k] end end
         backing:draw()
       end
-      sprite:draw()
+      if joker and joker.edition and G.SHADERS[joker.edition] then sprite:draw_shader(joker.edition,nil,nil,true)
+      else sprite:draw() end
     end
     local playing=#play>0
     -- Give the relevant row most of the space. Selection rises like the native hand.
@@ -63,18 +77,30 @@ local function canvas(id,source,focus,others)
     local hand_h=hand_w*1.36
     local hand_y=playing and 0 or (focus and .42 or others==2 and .34 or .26)
     local lift=playing and .02 or (focus and .40 or others==2 and .33 or .25)
-    for layer=1,2 do for _,c in ipairs(f.hand) do
+    if not show_mode then for layer=1,2 do for _,c in ipairs(f.hand) do
       if (c.drag or c.selected) == (layer==2) then
         card('h'..c.id,c.x*(3.15-hand_w),hand_y+c.y*.12-(c.selected and lift or 0),hand_w,hand_h)
       end
-    end end
+    end end end
+    if show_mode then
+      local width=focus and .62 or .42
+      local step=math.min(width+.05,(3.15-width)/math.max(1,#f.jokers-1))
+      for i,j in ipairs(f.jokers or {})do
+        local native=id==source.me and G.jokers and G.jokers.cards[i]
+        -- Match local objects to transmitted keys; never guess a different Joker.
+        if native and (not native.config.center or native.config.center.key~=j.key) then native=nil end
+        card('j'..i,(3.15-width-step*(#f.jokers-1))/2+(i-1)*step,.03,width,width*1.36,nil,j.key,j,native)
+      end
+    end
     local width=focus and 1.14 or others==2 and .95 or .74;local step=math.min(width+.07,(3.15-width)/math.max(1,#play-1))
     for i,c in ipairs(play) do
       local flip=math.min(1,(G.TIMERS.REAL-(self.flip_at or -10))/.28)
       local scale=(c.front or c.center) and math.max(.04,math.abs(1-2*flip)) or 1
       local front=flip>=.5 and c.front or nil;local center=flip>=.5 and c.center or nil
+      local native
+      if show_mode and id==source.me and (front or center) then for _,candidate in ipairs(G.play and G.play.cards or {})do if candidate.sort_id==c.id then native=candidate end end end
       card('p'..c.id,(3.15-width-step*(#play-1))/2+(i-1)*step+(width-width*scale)/2,
-        (focus and .65 or others==2 and .28 or .24)+(1-flip)*.16,width*scale,width*1.36,front,center)
+        (show_mode and 1.05 or focus and .65 or others==2 and .28 or .24)+(1-flip)*.16,width*scale,width*1.36,front,center,nil,native)
     end
     for key,sprite in pairs(self.sprites) do if not used[key] then sprite:remove();self.sprites[key]=nil end end
   end
@@ -86,6 +112,81 @@ local function canvas(id,source,focus,others)
 end
 local function row(nodes) return {n=G.UIT.R,config={align='cm',padding=.025},nodes=nodes} end
 local function text(value,scale,colour) return {n=G.UIT.T,config={text=value,scale=scale,colour=colour or G.C.WHITE}} end
+local native_area_draw=CardArea.draw
+function CardArea:draw(...)
+  if T.visual_stage and (self==G.play or self==G.jokers or self==G.hand) then return end
+  return native_area_draw(self,...)
+end
+function T.visual_remove()
+  if T.visual_box then T.visual_box:remove();T.visual_box=nil end
+  T.visual_box_key=nil;T.visual_stage=nil
+end
+function T.visual_ui_update(source)
+  source.visual_clock=source.visual_clock or {}
+  if source==T and source.view and source.view.show then
+    local frame=T.preview.capture(G,(T.visual_self_serial or 0)+1,source.view.volley)
+    T.visual_self_serial=frame and frame.seq or T.visual_self_serial
+    source.visual_self=source.visual_self or {}
+    if frame then T.preview.accept(source.visual_self,source.me,frame,G.TIMERS.REAL) end
+  end
+  local show=source.view and T.visual.clean_show(source.view.show)
+  if show and not source.visual_clock.key then
+    local id=T.visual.seats(source.view.players)[show.participants[1]]
+    local entry=id==source.me and source.visual_self and source.visual_self[id] or source.previews and source.previews[id]
+    if not entry or entry.frame.round~=show.round or entry.frame.volley~=show.volley or #T.preview.presentation(entry,G.TIMERS.REAL)==0 then
+      T.visual_remove();return
+    end
+  end
+  local stage,display=T.visual.update(source.visual_clock,source.view,G.TIMERS.REAL,T.show_mode or 'full',T.visual_skip)
+  T.visual_skip=nil;source.visual_stage=stage
+  if not stage then T.visual_remove();return end
+  T.visual_stage=stage
+  local ids=T.visual.seats(source.view.players)
+  T.visual_labels=T.visual_labels or {}
+  T.visual_labels.score=T.loc('team_chips')..' '..number_format(display)..' / '..number_format(stage.final)
+  local result=stage.result
+  T.visual_labels.detail=result and (localize(result.category,'poker_hands')..' / '..number_format(result.score)..
+    (result.chips and result.mult and ' / '..number_format(result.chips)..' Chips x '..number_format(result.mult)..' Mult' or '')) or T.loc('show_waiting')
+  if stage.all then
+    local details={}
+    for _,seat in ipairs(stage.participants)do
+      local r=T.visual.result(source.view.show,seat)
+      if r then details[#details+1]=seat..': '..localize(r.category,'poker_hands')..' '..number_format(r.score) end
+    end
+    T.visual_labels.detail=table.concat(details,' / ')
+  end
+  local utf8=require('utf8')
+  if utf8.len(T.visual_labels.detail)>64 then T.visual_labels.detail=T.visual_labels.detail:sub(1,utf8.offset(T.visual_labels.detail,65)-1)..'...' end
+  local key=stage.key..':'..stage.step
+  if key==T.visual_box_key then return end
+  T.visual_remove();T.visual_stage=stage;T.visual_box_key=key
+  local nodes={row({text(T.loc(stage.all and 'show_team' or 'show_player')..(stage.seat and ' '..stage.seat or ''),.32,G.C.GREEN)})}
+  local participants=stage.all and stage.participants or {stage.seat}
+  local line={}
+  for _,seat in ipairs(participants)do
+    local id=ids[seat]
+    if id then
+      line[#line+1]={n=G.UIT.C,config={align='cm',padding=.03},nodes={row({text(T.loc('show_player')..' '..seat,.24)}),
+        row({{n=G.UIT.O,config={object=canvas(id,source,not stage.all,#participants,true)}}})}}
+      if #line==2 then nodes[#nodes+1]=row(line);line={} end
+    end
+  end
+  if #line>0 then nodes[#nodes+1]=row(line) end
+  for _,field in ipairs({'score','detail'})do
+    local label=text(nil,field=='score' and .32 or .19);label.config.ref_table=T.visual_labels;label.config.ref_value=field
+    nodes[#nodes+1]=row({label})
+  end
+  nodes[#nodes+1]=row({UIBox_button({button='trinity_show_skip',label={T.loc('show_skip')},minw=2,minh=.35,scale=.25,colour=G.C.BLUE})})
+  T.visual_box=UIBox({definition={n=G.UIT.ROOT,config={align='cm',colour=G.C.BLACK,r=.1,padding=.04},nodes=nodes},
+    config={align='tmi',offset={x=.35,y=2.8},major=G.ROOM_ATTACH,bond='Weak'}})
+end
+G.FUNCS.trinity_show_skip=function()T.visual_skip=true end
+G.FUNCS.trinity_show_mode=function()
+  local next_mode={full='short',short='off',off='full'}
+  T.show_mode=next_mode[T.show_mode or 'full']
+  T.mod.config=T.mod.config or {};T.mod.config.show_mode=T.show_mode;SMODS.save_mod_config(T.mod)
+  if T.in_run then T.team_menu() else T.settings_menu() end
+end
 function T.preview_ui_remove()
   if T.preview_box then T.preview_box:remove();T.preview_box=nil end
   T.preview_ui_signature=nil
@@ -97,7 +198,8 @@ function T.preview_ui_remove()
 end
 function T.preview_ui_update(fixture)
   local source=fixture or T
-  if not source.lobby or T.joining or T.solo_content or G.OVERLAY_MENU then T.preview_ui_remove();return end
+  if not source.lobby or T.joining or T.solo_content or G.OVERLAY_MENU then T.visual_remove();T.preview_ui_remove();return end
+  T.visual_ui_update(source)
   local focus=source.preview_focus
   if focus and not source.members[focus] then focus=nil;source.preview_focus=nil end
   local connected,seats=T.preview.count(source.members)

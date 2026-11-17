@@ -13,7 +13,14 @@ function P.clean(frame)
     or type(frame.hand)~='table' or #frame.hand>P.max_cards
     or type(frame.play)~='table' or #frame.play>5 then return end
   if frame.epoch~=nil and not integer(frame.epoch,0,1000000) then return end
-  local out={seq=frame.seq,epoch=frame.epoch or 0,round=frame.round,phase=frame.phase,hand={},play={}}
+  if frame.volley~=nil and not integer(frame.volley,0,1000000) then return end
+  if frame.jokers~=nil and (type(frame.jokers)~='table' or #frame.jokers>32) then return end
+  local out={seq=frame.seq,epoch=frame.epoch or 0,round=frame.round,volley=frame.volley or 0,phase=frame.phase,hand={},play={},jokers={}}
+  for i,j in ipairs(frame.jokers or {})do
+    if type(j)~='table' or j.key~=nil and (type(j.key)~='string' or #j.key>96 or not j.key:match('^j_[%w_]+$')) then return end
+    if j.edition~=nil and j.edition~='foil' and j.edition~='holo' and j.edition~='polychrome' and j.edition~='negative' then return end
+    out.jokers[i]={key=j.key,edition=j.edition,debuff=j.debuff==true}
+  end
   if type(frame.back)=='string' and #frame.back<=64 then out.back=frame.back end
   local seen={}
   for _,c in ipairs(frame.hand) do
@@ -38,11 +45,17 @@ function P.clean(frame)
   end
   return out
 end
-function P.capture(g,seq)
+function P.capture(g,seq,volley)
   local phase=g.STATE==g.STATES.SELECTING_HAND and 'hand'
     or g.STATE==g.STATES.SHOP and 'shop'
     or g.STATE==g.STATES.BLIND_SELECT and 'blind' or 'waiting'
-  local f={seq=seq,round=g.GAME.round or 0,phase=phase,hand={},play={}}
+  local f={seq=seq,round=g.GAME.round or 0,volley=volley or 0,phase=phase,hand={},play={},jokers={}}
+  for _,j in ipairs(g.jokers and g.jokers.cards or {})do
+    if #f.jokers>=32 then break end
+    local edition
+    for _,key in ipairs({'negative','polychrome','holo','foil'})do if j.edition and j.edition[key] then edition=key;break end end
+    f.jokers[#f.jokers+1]={key=j.facing=='front' and j.config and j.config.center and j.config.center.key or nil,edition=edition,debuff=j.debuff==true}
+  end
   local back=g.GAME.selected_back
   f.back=back and back.effect and back.effect.center and back.effect.center.key or 'b_red'
   local area=g.hand

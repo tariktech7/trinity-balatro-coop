@@ -14,7 +14,7 @@ end
 function A.open(s,round,target,ante,boss)
   assert(int(round) and round>s.round and A.finite(target) and target>0)
   s.round=round;s.target=target;s.total=0;s.phase='BLIND_ACTIVE';s.receipts={}
-  s.volley=0;s.hand_groups=0
+  s.volley=0;s.hand_groups=0;s.show=nil
   s.choice=nil;s.votes={};s.reroll=nil
   s.boss=boss;Sy.open(s,ante or 1)
   s.disabled=false;s.bones_saved=false
@@ -98,6 +98,9 @@ function A.release_hands(s)
   if s.phase~='BLIND_ACTIVE' or s.total>=s.target or b.active or not b.entered or b.required==0 or b.ready~=b.required then return end
   for _,p in pairs(s.players) do if p.offering then return end end
   local ids={};for id,p in pairs(s.players) do if p.hand_ready then ids[#ids+1]=id end end;table.sort(ids)
+  local all_ids={};for id in pairs(s.players)do all_ids[#all_ids+1]=id end;table.sort(all_ids)
+  s.show={round=s.round,volley=(s.volley or 0)+1,before=s.total,participants={},results={}}
+  for seat,id in ipairs(all_ids)do if s.players[id].hand_ready then s.show.participants[#s.show.participants+1]=seat end end
   local grants={}
   s.hand_groups=(s.hand_groups or 0)+1
   for _,id in ipairs(ids) do
@@ -129,6 +132,14 @@ function A.score(s,id,m)
   p.reserved_buffs=nil
   p.bonus=(p.bonus or 0)+bonus
   s.total=s.total+m.score+bonus;s.receipts[key]={score=m.score,bonus=bonus};s.seq=s.seq+1
+  if s.show and s.show.round==s.round then
+    local ids={};for who in pairs(s.players)do ids[#ids+1]=who end;table.sort(ids)
+    for seat,who in ipairs(ids)do if who==id then
+      local detail=type(m.visual)=='table' and m.visual or {}
+      s.show.results[seat]={score=m.score,bonus=bonus,category=#m.category<=64 and m.category or '?',
+        chips=A.finite(detail.chips) and detail.chips or nil,mult=A.finite(detail.mult) and detail.mult or nil}
+    end end
+  end
   settle(s);if s.phase=='BLIND_COMPLETE' and s.total>=s.target then Sy.clear(s) end;return true
 end
 function A.cancel(s,id,action)
@@ -149,6 +160,13 @@ function A.view(s,viewer)
   for id,p in pairs(s.players) do
     v.players[id]={hands=p.hands,total=p.total,played=p.played,entered=p.entered,
       pending=p.pending,hand_ready=p.hand_ready~=nil,last=p.last,category=p.category,ready=p.ready,mail=(not viewer or viewer==id) and p.mail or nil,money=p.money,discards=p.discards,bonus=p.bonus,signals=p.signals,offering=p.offering}
+  end
+  if s.show then
+    v.show={round=s.show.round,volley=s.show.volley,before=s.show.before,participants={},results={}}
+    for i,seat in ipairs(s.show.participants)do v.show.participants[i]=seat end
+    for seat,result in pairs(s.show.results)do
+      local r={};for k,value in pairs(result)do r[k]=value end;v.show.results['s'..seat]=r
+    end
   end
   return v
 end

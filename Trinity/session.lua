@@ -9,6 +9,7 @@ function T.fingerprint()
   for _,file in ipairs({'authority.lua','synergy.lua','transactions.lua','storage.lua','scaling.lua','progression.lua','run_progress.lua','flow.lua','preview.lua','preview_ui.lua','lobby_code.lua','joker_text.lua','messages.lua','content.lua','blinds.lua','skins.lua','main.lua','session.lua','gameplay.lua','ui.lua','qa.lua','localization/en-us.lua','localization/de.lua','net/steam.lua','lovely.toml','Trinity.json','DEPENDENCIES.lock'}) do
     mods[#mods+1]=assert(T.fs.read(T.mod.path..file))
   end
+  mods[#mods+1]=assert(T.fs.read(T.mod.path..'visual.lua'))
   table.sort(mods);return T.digest(table.concat(mods,'\n'))
 end
 local function uid() return T.digest(tostring(love.math.random())..tostring(love.timer.getTime())..tostring(os.time())..tostring(SN.my_id())):sub(1,32) end
@@ -343,7 +344,7 @@ function T.session_update()
   end
   if T.active() and not T.recovering and t-(T.preview_sent_at or -10)>=T.preview.interval then
     T.preview_sent_at=t;T.preview_serial=(T.preview_serial or 0)+1
-    local frame=T.preview.capture(G,T.preview_serial)
+    local frame=T.preview.capture(G,T.preview_serial,T.view and T.view.volley or 0)
     if frame then
       local signature=frame.phase..':'..#frame.hand..':'..#frame.play
       if T.preview_capture_signature~=signature then

@@ -221,7 +221,7 @@ function SN.send(id, tbl)
 	if #data > 65536 then return false end
 	local result = lib.SteamAPI_ISteamNetworkingMessages_SendMessageToUser(msgs_iface, identity(id), data, #data, SEND_FLAGS, CHANNEL)
 	if result ~= 1 then
-		TRINITY.debug('steam: send to %s failed: result %d', id, tonumber(result))
+		TRINITY.debug('steam: send failed: result %d', tonumber(result))
 		return false
 	end
 	return true

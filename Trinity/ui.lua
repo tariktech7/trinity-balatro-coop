@@ -166,6 +166,7 @@ function T.settings_menu()
   s.stake=math.max(1,math.min(s.stake or 1,limit))
   local p=T.coop_progress();local best=T.progression.highest(p,s.deck)
   local nodes={row({text(T.loc('run_settings'),.5)}),
+    btn('trinity_show_mode',T.loc('show_setting')..': '..T.loc('show_'..(T.show_mode or 'full'))),
     btn('trinity_mode',T.loc('mode')..': '..T.loc('mode_'..s.mode)),
     btn('trinity_deck',T.loc('deck')..': '..localize{type='name_text',set='Back',key=s.deck}),btn('trinity_stake',T.loc('stake')..': '..stake_name(s.stake)),
     row({text(T.loc('coop_best')..': '..(best>0 and stake_name(best) or '-'),.3)}),
@@ -243,6 +244,7 @@ function T.team_menu(new_transfer)
   local ids=T.ids();local others={};for _,id in ipairs(ids) do if id~=T.me then others[#others+1]=id end end
   if not T.recipient or not T.members[T.recipient] or T.recipient==T.me then T.recipient=others[1] end
   local nodes={row({text(T.loc('team_actions'),.5)})}
+  nodes[#nodes+1]=btn('trinity_show_mode',T.loc('show_setting')..': '..T.loc('show_'..(T.show_mode or 'full')))
   for _,id in ipairs(ids) do
     local m=T.members[id];local p=T.view and T.view.players[id]
     if p then

@@ -1,4 +1,6 @@
 return {misc={dictionary={
+  trinity_show_player='Spieler',trinity_show_team='Gemeinsame Hand',trinity_show_waiting='Warte auf bestaetigten Beitrag',
+  trinity_show_skip='Show ueberspringen',trinity_show_setting='Ausspiel-Show',trinity_show_full='Voll',trinity_show_short='Kurz',trinity_show_off='Aus',
   trinity_preview_you='Du',trinity_preview_no_hands='Keine Haende uebrig',
   trinity_preview_cashout='Auszahlung',trinity_preview_waiting_cards='Warte auf Handkarten',
   trinity_deck_details='Originalen Deckeffekt ansehen',

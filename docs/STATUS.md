@@ -1,6 +1,18 @@
 # Implementierungsstand — 0.3.0-dev, 16. November 2026
 
-## 17. November: Shop-Absturz und Symbolfarben (#11/#12)
+## 17. November: Ausspiel-Show, Feature A (#14)
+
+Separate visuelle Ledger-Momentaufnahme pro Handgruppe: feste sortierte Sitze,
+akzeptierte Rohbeitraege, optionale native Chips/Mult und exaktes Authority-Endziel.
+Voll/Kurz/Aus und Skip; keine Rueckschreibung oder Verzoegerung der Freigabe.
+Die Show startet mit vorhandenen ausgespielten Karten und endet mit der Host-
+Barriere; vorgegebene Sekunden werden bei kurzem Wertungsfenster abgeschnitten.
+Joker-Frames sind begrenzt/validiert; native Sprites, lokale Sprite-Wiederverwendung,
+neutrale Rueckseite bei unbekanntem Joker. Keine erfundenen Joker-Effektwerte.
+94 lokale Checks bestanden; native Layout-/Online-Nachtests dieser Features offen.
+Feature B (sichtbare Abstimmungen) folgt im separaten Commit.
+
+## Historie: Shop-Absturz und Symbolfarben (#11/#12)
 
 Native Shop-Ausgangsfunktion wurde pro Frame erneut eingeplant, obwohl ihre
 Entfernung erst nach 0,5 Sekunden erfolgt. Uebergang bleibt jetzt bis zum nativen

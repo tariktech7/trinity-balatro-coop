@@ -1,5 +1,11 @@
 # Bekannte Grenzen — 0.3.0-dev
 
+- **Ausspiel-Show #14:** Feste Sitzreihenfolge ersetzt das widerspruechliche
+  "Partner zuerst auf jedem Client". Team-Endwert stammt aus Authority, nicht
+  aus dem persoenlichen native_score. Wird das native Sperrfenster kuerzer, endet
+  auch die Show, ohne neue Sperre. Einzelne Joker-Effektbeitraege werden nicht
+  geraten; die native Auswertung bleibt auf dem verantwortlichen Client.
+
 - **Shop-Crash #11:** Mehrfach eingeplantes natives Shop-Schliessen korrigiert.
   Lokaler echter Shop-Ausgang und verzögerte Callback-Regression bestanden;
   naechste gemeinsame Shop-Runde mit identischem Fix auf beiden PCs nachtesten.

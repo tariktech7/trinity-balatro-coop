@@ -1,6 +1,12 @@
 # Actual test report — native 0.3.0-dev
 
-17 November, issues #11/#12: 88 local checks passed. Shop regression advances
+17 November, feature A (#14): 94 local checks pass. New checks cover stable
+seat order, accepted raw partials and exact authority endpoint, skipped/off/truncated
+shows without ledger mutation, invalid/nonfinite visual payloads, bounded Joker
+keys/editions and immutable accepted native score details. Native show layout and
+real-client presentation are not yet verified at this intermediate commit.
+
+Historical 17 November, issues #11/#12: 88 local checks passed. Shop regression advances
 100 frames and repeated button input before deferred native removal, verifies
 one scheduling, next-round freshness, controller lock and unchanged Solo delegation.
 The .NET-hosted fixture suite now disables JIT tracing in its own Lua state after
