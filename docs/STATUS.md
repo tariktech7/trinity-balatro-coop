@@ -184,3 +184,22 @@ gemeinsamer Projektplan in PROJECT_PLAN.md und Arbeitsablauf in CONTRIBUTING.md.
 Aktuelle Nutzeranweisung erlaubt gepruefte direkte Commits auf main. Jede
 Mod-Codeaenderung aktualisiert diesen Stand; Push-/PR-CI pruefen Repository-Hygiene
 und Statuspflicht. Aufgaben ueber Issues koordinieren.
+
+## 17. November: Native Verstaerkungen auf Anime-Karten
+
+Branch `fix/anime-native-enhancements`, Basis main ea49170. Offene Arbeit in
+`feat/native-visual-feedback` / #14 (6a1a628) geprueft; keine Aenderung an Handanimation,
+Konsens, Netzwerk, Wertung oder Team-Vorschau. Aeltere Fix-Branches #6/#9/#11
+sind bereits in main enthalten. Gemeinsame Status-/Testdateien beim Merge erhalten.
+
+Ursache: Der generierte Frontatlas enthielt deckendes helles Papier und verdeckte
+so den originalen Enhancement-Center. Randverbundenes Papier wird jetzt je Kachel
+auf der eigenen Laufzeitkopie transparent. Eingeschlossene weisse Art-Details und
+farbige Zeichen bleiben erhalten; Original-PNGs/Hashes und fremde Skins unveraendert.
+89 lokale LuaJIT-Checks bestanden. Im echten Steam-Balatro 180 native Menue-Karten
+(4 Anime-Koenige + Witcher-Vergleich, normal + 8 Verstaerkungen, beide Paletten,
+1x/2x) geprueft und Screenshots gesichtet: Glas/Stahl/Gold sichtbar, Stein ohne Front.
+Kein Run gestartet, kein Scoring-/Multiplayernachweis. QA-Request entfernt;
+17 bestehende Nutzerdaten-Dateien wieder auf Backup-Hash, normaler Neustart erfolgt.
+Der erste QA-Versuch scheiterte an einem falsch gewaehlten Pruefpixel in der Art;
+korrigiert und erneut bestanden. Details in TEST_REPORT.md.

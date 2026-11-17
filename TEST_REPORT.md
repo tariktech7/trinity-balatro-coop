@@ -310,3 +310,32 @@ QA requests and local screenshots/logs are excluded from the ZIP. Original user
 profile/settings are restored from the pre-test backup and checked by SHA-256 during
 handoff. Baseline Balatro.exe SHA-256 is retained in DEPENDENCIES.lock. The package
 contains neither game binaries/assets nor a replacement runtime.
+
+## Anime enhancement fix, 17 November
+
+17 November, anime enhancement fix (`fix/anime-native-enhancements`): **89 PASS**
+with `tools/Test-Native.ps1` on the installed Balatro LuaJIT DLL. New ImageData
+fixture covers transparent outer paper, enclosed opaque white art, preserved suit
+ink, idempotence and last-cell handling at 1x/2x. All shipping Lua parses.
+
+Reproduction: select an anime court skin, then apply Gold/Glass/Steel. The opaque
+paper in its front atlas previously covered the native enhancement center. Runtime
+edge-connected paper removal now exposes that center; no Card draw/scoring hooks,
+original PNG changes or replacement enhancement textures were added.
+
+Actual Steam-launched `skin_suite`: 180 detached native Card objects in menu grids,
+four anime Kings and the installed Witcher King, each as base/Bonus/Mult/Wild/Glass/
+Steel/Stone/Gold/Lucky, across 1x/2x and lc/hc. `set_ability` retains the original
+front atlas and native center atlas. Four screenshots inspected: native enhancement
+backgrounds visible, Stone hides the front, Witcher reference uses collab_TW.
+Runtime paper pixels cleared: 31,512 per 1x atlas, 126,048 per 2x atlas, both palettes.
+Source PNG hashes unchanged. Evidence stays private outside tracked source.
+
+The first native attempt failed because QA asserted transparency at (35,2), an
+actual brown illustration pixel, not paper. This caused the reported QA crash;
+it is not counted as a pass. Corrected to known paper (5,30); complete rerun passed.
+The new opt-in skin dispatcher catches fixture failures and records them instead
+of taking down the game. qa.request removed after QA and original installed QA
+module restored. Two QA-mutated user-data files restored; all 17 baseline files
+matched their pre-QA SHA-256. Game restarted without QA; only skins.lua fix remains
+installed. No run/save loading, peers, scoring or full edition/seal matrix tested.
