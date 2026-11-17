@@ -76,3 +76,11 @@ zurueck: keine zusaetzlichen Logos, unveraenderte Symbole und Kartenwerte.
 Skins sind lokal kosmetisch, auch im Solo nutzbar und unabhaengig von Koop-Jokern.
 Bestehende Skin-Auswahlen werden beim Installieren nicht automatisch ersetzt.
 Der Quellatlas enthaelt keine kopierten Balatro-Pixel; siehe assets/ARTWORK.json.
+
+Die Anime-Front enthaelt zur Laufzeit nur Illustration und Zeichen auf transparentem
+Grund. Der native Karten-Center darunter liefert die normale Kartenflaeche sowie
+Bonus-, Mult-, Wild-, Glas-, Stahl-, Stein-, Gold- und Gluecks-Verstaerkungen.
+Randverbundenes helles Papier der generierten PNGs wird auf einer Laufzeitkopie
+transparent; eingeschlossene weisse Illustrationsdetails bleiben erhalten.
+Die Quell-PNGs bleiben unveraendert. Kartenwerte, Editionen, Siegel, Debuffs und
+das Ausblenden der Front bei Stein verwenden weiterhin die native Card-Pipeline.

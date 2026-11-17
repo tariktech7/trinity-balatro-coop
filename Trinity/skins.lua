@@ -22,6 +22,40 @@ end
 function T.skin_corner(x,y)
   return x<11 and y<26 or x>=62 and y>=69
 end
+-- The generated sheet includes opaque paper. Native collab fronts contain only
+-- ink/art: the Card's center supplies the paper AND its enhancement underneath.
+-- Clear edge-connected paper per cell, retaining enclosed white art highlights.
+-- Work on our runtime clone only; never alter another skin or the source PNGs.
+function T.clear_skin_paper(data)
+  local scale=data:getWidth()/(71*3)
+  local w,h=71*scale,95*scale
+  local cleared=0
+  for row=0,3 do for col=0,2 do
+    local seen,queue={},{}
+    local function visit(x,y)
+      if x<0 or x>=w or y<0 or y>=h then return end
+      local index=y*w+x
+      if seen[index] then return end
+      seen[index]=true
+      local r,g,b,a=data:getPixel(col*w+x,row*h+y)
+      if a>0 and math.min(r,g,b)>=.9 and math.max(r,g,b)-math.min(r,g,b)<=.08 then
+        data:setPixel(col*w+x,row*h+y,r,g,b,0)
+        cleared=cleared+1;queue[#queue+1]={x,y}
+      end
+    end
+    -- Include the margins inside the generated outline, not just the outermost
+    -- row. Portrait frames/coloured ink bound the flood and protect white detail.
+    for y=0,h-1 do for x=0,w-1 do
+      if x<11*scale or x>=62*scale or y<8*scale or y>=87*scale then visit(x,y) end
+    end end
+    local i=1
+    while i<=#queue do
+      local p=queue[i];i=i+1
+      visit(p[1]-1,p[2]);visit(p[1]+1,p[2]);visit(p[1],p[2]-1);visit(p[1],p[2]+1)
+    end
+  end end
+  return cleared
+end
 function T.skin_ink(data,front,scale)
   local counts,best,colour={},0
   for y=0,30*scale-1 do for x=0,11*scale-1 do
@@ -44,6 +78,7 @@ function T.match_skin_ink(atlas,palette)
   local native=love.image.newImageData(path)
   local scale=native:getWidth()/original.image:getWidth()
   local data=atlas.image_data:clone();local own_scale=data:getWidth()/(71*3)
+  atlas.trinity_paper_pixels=T.clear_skin_paper(data)
   atlas.trinity_ink_colours={};atlas.trinity_ink_pixels=0
   for row,d in ipairs(T.anime_skins)do
     local front=G.P_CARDS[({Hearts='H',Spades='S',Diamonds='D',Clubs='C'})[d.suit]..'_2']
@@ -59,6 +94,7 @@ function T.match_skin_ink(atlas,palette)
       end
     end end end
   end
+  if atlas.trinity_corrected_data then atlas.trinity_corrected_data:release() end
   atlas.image:replacePixels(data)
   atlas.trinity_corrected_data=data;atlas.trinity_ink_source=original.image
   native:release()

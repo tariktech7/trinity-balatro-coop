@@ -68,6 +68,7 @@ test('native large doubles are retained; overflow rejected without a mutation',f
   assert(begin(s,ids[2],'more'));s.total=1.7e308
   assert(not score(s,ids[2],'more',1.7e308));assert(s.total==1.7e308)
 end)
+assert(loadfile('tests/native/skins.lua'))()(test)
 assert(loadfile('tests/native/content.lua'))()(test)
 assert(loadfile('tests/native/flow.lua'))()(test)
 assert(loadfile('tests/native/preview.lua'))()(test)

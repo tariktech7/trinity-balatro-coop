@@ -17,6 +17,63 @@ end
 local function write(name,value)
   T.fs.write(T.qa.request.output..'/'..name,json.encode(value))
 end
+-- Detached native Card objects in a menu; no run, scoring, peers or save loading.
+function T.skin_qa_update(dt)
+  local q=T.qa;q.clock=q.clock+dt
+  if q.step==99 then return end
+  if q.clock>45 then error('Skin QA timeout') end
+  if q.step==0 and G.STAGE==G.STAGES.MAIN_MENU and G.MAIN_MENU_UI and G.TIMERS.REAL>3 then
+    q.skin_case=(q.skin_case or 0)+1
+    local scale=q.skin_case<=2 and 1 or 2
+    local pal=q.skin_case%2==1 and 'lc' or 'hc'
+    G.SETTINGS.GRAPHICS.texture_scaling=scale;G:set_render_settings()
+    local key=pal=='lc' and 'trinity_anime_faces' or 'trinity_anime_faces_hc'
+    SMODS.Atlases[key]:inject();local atlas=G.ASSET_ATLAS[key];T.match_skin_ink(atlas,pal)
+    assert(atlas.trinity_paper_pixels>0,'Paper not cleared')
+    local r,g,b,a=atlas.trinity_corrected_data:getPixel(5*scale,30*scale)
+    assert(a==0,'Paper still covers native enhancement')
+    q.skin_record={scale=scale,palette=pal,paper_pixels=atlas.trinity_paper_pixels,cards=0}
+    local rows={}
+    local enhancements={'c_base','m_bonus','m_mult','m_wild','m_glass','m_steel','m_stone','m_gold','m_lucky'}
+    local suits={'Hearts','Spades','Diamonds','Clubs','Spades'}
+    for row,suit in ipairs(suits)do
+      local skin=row==5 and 'collab_TW' or 'trinity_'..T.anime_skins[row].key
+      -- Locate the installed native Witcher registration rather than assuming its key.
+      if row==5 then
+        for k,d in pairs(SMODS.DeckSkins)do
+          if d.suit==suit and d.palettes and d.palettes[1].atlas and d.palettes[1].atlas:find('collab_TW')then skin=k;break end
+        end
+      end
+      G.SETTINGS.CUSTOM_DECK.Collabs[suit]=skin;G.SETTINGS.colour_palettes[suit]=pal
+      local area=CardArea(0,0,9.5,1.25,{card_limit=9,type='title_2',highlight_limit=0})
+      for i,center in ipairs(enhancements)do
+        local front=G.P_CARDS[({Hearts='H',Spades='S',Diamonds='D',Clubs='C'})[suit]..'_K']
+        local c=Card(0,0,G.CARD_W*.6,G.CARD_H*.6,front,G.P_CENTERS.c_base,{bypass_discovery_center=true})
+        local old_front=c.children.front.atlas
+        c:set_ability(G.P_CENTERS[center]);assert(c.config.center.key==center)
+        assert(c.children.front.atlas==old_front,'Enhancement changed skin front')
+        if row<5 then assert(old_front==atlas,'Anime skin lost')
+        else assert(old_front.name:find('collab_TW'),'Witcher reference not selected')end
+        assert(c.children.center.atlas==G.ASSET_ATLAS.centers,'Native center replaced')
+        area:emplace(c);q.skin_record.cards=q.skin_record.cards+1
+      end
+      rows[#rows+1]={n=G.UIT.R,config={align='cm'},nodes={{n=G.UIT.O,config={object=area}}}}
+    end
+    -- Restore the anime spade choice after constructing the reference row.
+    G.SETTINGS.CUSTOM_DECK.Collabs.Spades='trinity_anime_onepiece'
+    G.FUNCS.overlay_menu({definition=create_UIBox_generic_options({back_func='options',contents=rows})})
+    q.step=1;q.clock=0
+  elseif q.step==1 and q.clock>1 then
+    local stem='native-skins-'..q.skin_record.scale..'x-'..q.skin_record.palette
+    love.graphics.captureScreenshot(function(data)T.fs.write(q.request.output..'/'..stem..'.png',data:encode('png'):getString())end)
+    q.results[#q.results+1]=q.skin_record;write('native-skins.json',q.results)
+    q.step=2;q.clock=0
+  elseif q.step==2 and q.clock>.3 then
+    G.FUNCS.exit_overlay_menu()
+    if q.skin_case==4 then q.step=99 else q.step=0 end
+    q.clock=0
+  end
+end
 function T.repair_qa_update(dt)
   local q=T.qa;q.clock=q.clock+dt
   if q.clock>45 and q.step<99 then error('Repair QA timeout at '..q.step) end
@@ -39,7 +96,10 @@ function T.repair_qa_update(dt)
             if T.skin_corner(math.floor(x/scale),math.floor(y/scale)) and a>.05 and math.min(r,g,b)<.75 then
               assert(math.abs(cr-colour[1])<.001 and math.abs(cg-colour[2])<.001 and math.abs(cb-colour[3])<.001 and ca==a,'Corner palette mismatch')
               changed=changed+1
-            else assert(cr==r and cg==g and cb==b and ca==a,'Illustration outside corner changed');kept=kept+1 end
+            else
+              assert(cr==r and cg==g and cb==b and (ca==a or ca==0 and math.min(r,g,b)>=.9 and math.max(r,g,b)-math.min(r,g,b)<=.08),'Non-paper illustration changed')
+              kept=kept+1
+            end
           end end end
         end
         assert(changed>0);results[#results+1]={scale=scale,palette=pal,matched_pixels=changed,preserved_pixels=kept,colours=atlas.trinity_ink_colours}
@@ -82,6 +142,11 @@ function T.repair_qa_update(dt)
 end
 function T.qa_update(dt)
   local q=T.qa;if not q then return end
+  if q.request.test=='skin_suite' then
+    local ok,err=pcall(T.skin_qa_update,dt)
+    if not ok then write('skin-failure.json',{reason=tostring(err)});q.step=99 end
+    return
+  end
   if q.request.test=='run_suite' then return T.run_qa_update(dt) end
   if q.request.test=='preview_suite' then return T.preview_qa_update(dt) end
   if q.request.test=='menu_suite' then return T.menu_qa_update(dt) end

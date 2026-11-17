@@ -80,3 +80,12 @@
   back.lua-Patchwarnung blieb bestehen. Die protokollierten nativen Tests liefen.
 
 Keine Stable-/Complete-Aussage. Online wird gemäß Nutzeranweisung zuletzt getestet.
+
+## Anime enhancement fix, 17 November
+
+- **Anime-Verstaerkungen:** Deckendes Papier der eigenen Frontgrafik zur Laufzeit
+  transparent gemacht. 89 lokale Checks und 180 echte native Menue-Karten mit
+  Witcher-Vergleich bestanden (normal + acht Enhancements, 1x/2x, lc/hc).
+  White-Art-Details bleiben eingeschlossen erhalten. Keine neue Scoring-Pipeline;
+  Edition-/Siegel-Kombinationen und ein gemeinsamer Run nach dem Fix sind nicht
+  gesondert abgenommen. Opt-in Grafiktest wird nicht automatisch ausgeliefert.
