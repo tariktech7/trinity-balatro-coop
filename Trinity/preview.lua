@@ -7,14 +7,14 @@ end
 local function integer(n,lo,hi) return number(n,lo,hi) and n==math.floor(n) end
 local function clamp(n,lo,hi) return math.max(lo,math.min(hi,n)) end
 local function quantize(n) return math.floor(n*100+.5)/100 end
-function P.clean(frame)
+function P.clean(frame,reveal)
   if type(frame)~='table' or not integer(frame.seq,1,2147483647)
     or not integer(frame.round,0,1000000) or not phases[frame.phase]
     or type(frame.hand)~='table' or #frame.hand>P.max_cards
     or type(frame.play)~='table' or #frame.play>5 then return end
   if frame.epoch~=nil and not integer(frame.epoch,0,1000000) then return end
   if frame.volley~=nil and not integer(frame.volley,0,1000000) then return end
-  if frame.jokers~=nil and (type(frame.jokers)~='table' or #frame.jokers>32) then return end
+  if frame.jokers~=nil and (type(frame.jokers)~='table' or #frame.jokers>64) then return end
   local out={joker_limit=integer(frame.joker_limit,0,128)and frame.joker_limit or 5,seq=frame.seq,epoch=frame.epoch or 0,round=frame.round,volley=frame.volley or 0,phase=frame.phase,hand={},play={},jokers={}}
   for i,j in ipairs(frame.jokers or {})do
     if type(j)~='table' or j.key~=nil and (type(j.key)~='string' or #j.key>96 or not j.key:match('^j_[%w_]+$')) then return end
@@ -27,7 +27,15 @@ function P.clean(frame)
     if type(c)~='table' or not integer(c.id,1,2147483647) or seen[c.id]
       or not number(c.x,0,1) or not number(c.y,-.5,.5) then return end
     seen[c.id]=true
-    out.hand[#out.hand+1]={id=c.id,x=c.x,y=c.y,selected=c.selected==true,drag=c.drag==true}
+    local item={id=c.id,x=c.x,y=c.y,selected=c.selected==true,drag=c.drag==true}
+    if reveal then
+      if type(c.uid)=='string'and #c.uid<=128 then item.uid=c.uid end
+      if type(c.front)=='string'and c.front:match('^[SHDC]_[2-9TJQKA]$')then item.front=c.front end
+      if type(c.center)=='string'and #c.center<64 and(c.center=='c_base'or c.center:match('^m_%w+$'))then item.center=c.center end
+      if ({foil=true,holo=true,polychrome=true,negative=true})[c.edition]then item.edition=c.edition end
+      if ({Red=true,Blue=true,Gold=true,Purple=true})[c.seal]then item.seal=c.seal end;item.debuff=c.debuff==true
+    end
+    out.hand[#out.hand+1]=item
   end
   for _,c in ipairs(frame.play) do
     if type(c)~='table' or not integer(c.id,1,2147483647) or seen[c.id] then return end
@@ -56,12 +64,13 @@ local function public_card(c)
     front=revealed and center~='m_stone' and c.config.card_key or nil}
 end
 function P.capture(g,seq,volley)
+  local trinity=rawget(_G,'TRINITY');local reveal=trinity and trinity.coop_reveal and g==G and trinity.coop_reveal()
   local phase=g.STATE==g.STATES.SELECTING_HAND and 'hand'
     or g.STATE==g.STATES.SHOP and 'shop'
     or g.STATE==g.STATES.BLIND_SELECT and 'blind' or 'waiting'
   local f={joker_limit=g.jokers and g.jokers.config and g.jokers.config.card_limit or 5,seq=seq,round=g.GAME.round or 0,volley=volley or 0,phase=phase,hand={},play={},jokers={}}
   for _,j in ipairs(g.jokers and g.jokers.cards or {})do
-    if #f.jokers>=32 then break end
+    if #f.jokers>=64 then break end
     local edition
     for _,key in ipairs({'negative','polychrome','holo','foil'})do if j.edition and j.edition[key] then edition=key;break end end
     f.jokers[#f.jokers+1]={id=j.sort_id,key=j.facing=='front' and j.config and j.config.center and j.config.center.key or nil,edition=j.facing=='front'and edition or nil,debuff=j.facing=='front'and j.debuff==true}
@@ -74,10 +83,12 @@ function P.capture(g,seq,volley)
     for _,c in ipairs(area.cards or {}) do
       if #f.hand>=P.max_cards then break end
       local t=c.VT or c.T
-      f.hand[#f.hand+1]={id=c.sort_id,
+      local item={id=c.sort_id,
         x=quantize(clamp((t.x-area.T.x)/math.max(.01,area.T.w-c.T.w),0,1)),
         y=quantize(clamp((t.y-area.T.y)/math.max(.01,area.T.h),-.5,.5)),
         selected=c.highlighted==true,drag=c.states and c.states.drag and c.states.drag.is==true}
+      if reveal then for key,value in pairs(public_card(c))do item[key]=value end;item.uid=trinity.coop_uid and trinity.coop_uid(c)end
+      f.hand[#f.hand+1]=item
     end
   end
   if g.play and g.STAGE==g.STAGES.RUN then
@@ -87,7 +98,7 @@ function P.capture(g,seq,volley)
     end
   end
   if #f.play>0 then f.phase='play' end
-  return P.clean(f)
+  return P.clean(f,reveal)
 end
 function P.begin_frame(g,seq,volley)
   local f=P.capture(g,seq,volley);if not f then return end
@@ -99,8 +110,8 @@ function P.begin_frame(g,seq,volley)
   local hand={};for _,c in ipairs(f.hand)do if not selected[c.id]then hand[#hand+1]=c end end
   f.hand=hand;f.phase='play';return P.clean(f)
 end
-function P.accept(cache,id,frame,at)
-  local clean=P.clean(frame);if not clean then return false end
+function P.accept(cache,id,frame,at,reveal)
+  local clean=P.clean(frame,reveal);if not clean then return false end
   local previous=cache[id]
   if previous and (clean.epoch<previous.frame.epoch or clean.epoch==previous.frame.epoch and clean.seq<=previous.frame.seq
     or clean.round<previous.frame.round) then return false end

@@ -1,4 +1,76 @@
-# Actual test report - native 0.3.1-dev
+# Actual test report - native 0.4.0-dev
+
+## Shared co-op Jokers: local native evidence
+
+All observations below use genuine installed Steam Balatro 1.0.1o, Steamodded
+26.1104.0~dev-c and Lovely 0.10.0. Zero remote Steam peers were present. Explicit
+ledger fixtures do not prove online synchronization or campaign balance.
+
+Final candidate:134 isolated ledger/content assertions,80 reference/RNG assertions,
+and129 full native assertions each at1280x720/2x and1024x768/1x PASS. The final
+style/row/edition fixture stays at78 native objects over600 frames. The actual
+shared Card's summary visibility and2/3/4-seat viewport bounds also PASS. Earlier
+iteration counts below document the checks added while developing this candidate.
+
+- 134 syntax/content/ledger assertions PASS inside the real Balatro Lua state,
+  isolated from the active game globals. Equal 2/3/4-seat costs, unanimous decisions,
+  irreversible purchase, duplicate mail, disconnect, consent revision invalidation,
+  exact trade pairs, private snapshots, native resource locks and random distributions.
+  Partner Joker order is preserved, including random subsets (Blueprint/Brainstorm).
+- 80 assertions across 15 native optimized-versus-exhaustive shared-hand cases and
+  an additional 500 native Lucky rolls PASS (101 mult triggers; expected20%):
+  royal/wheel, category before numeric value, 20-card flush/flush house/four-kind,
+  Stone, Wild, enhanced/debuffed/red-seal/edition cards and smaller pools. Native
+  inventory, RNG, probability and sort state remain unchanged; Four Fingers excluded.
+  Global math.random/math.randomseed are replaced with failure sentinels during
+  construction/stepping: no calls escape the worker's private generator. Fractional
+  pseudoseeds retain their entropy; no truncation to identical zero seeds.
+- Full real-game suite at 1280x720 / 2x: 84 assertions PASS. Native scores base60,
+  foil310, holo180, polychrome90; borrowed Jokers156/348, Stuntman1310 and foil1560.
+  Handshake Straight Flush960, Glass+red4032, Flush Five3120, 20-card3120. Optimized
+  last case 252 candidates / about0.087s versus the full15,504 candidate search.
+- Native 1:1 transfer preserves Glass, polychrome, Red Seal and permanent+12 chips;
+  native Hologram receives exactly one callback. Wallet100->50->75, duplicate
+  deliveries safe; native Campfire receives exactly one shared sale callback.
+- Native shop reached through normal cash-out; offer modal/artwork/slot inspected.
+  600 unchanged-slot frames:80 objects before and80 after. Ordinary Joker/hand
+  capacity unchanged. These fixtures explicitly label their artificial wallet seats.
+- Subsequent UI correction uses the normal full-width native Joker placement and
+  full-size cards, logical extra capacity, no separate background/counter, COOP
+  anchored directly above. Native layout fixtures with1/5/8/12 ordinary Jokers PASS;
+  a separate observer row reserves the same space without changing real inventory.
+  107 assertions at1280x720/2x and109 at1024x768/1x PASS (observer assertions added
+  in the latter). Stable89 objects over600 frames in the twelve-Joker layout.
+- Genuine native Glass hand plus detached observer/summary fixture at1024x768 PASS:
+  native score/delta90,19 replay events,600 frames,67->65 objects, mean3.96ms/frame.
+  All2/3/4-seat summaries including a five-card Handshake fit the viewport; the
+  four-seat box height9.4745 native units. No real session members or peers.
+- Standalone C# installer remains2.0.0;41 transaction/archive/rollback checks PASS
+  after building the0.4.0-dev package. Balatro must be closed for installer tests.
+- Original Joker style audit: all150 native entries plus2 placeholders examined
+  locally. Three original custom motifs regenerated with plain white stock, thinner
+  slate outlines, native coral/blue/gold colours and matching central motif scale.
+  Native frame/opaque-paper checks PASS at1x/2x; no original atlas ships. The first
+  alpha-removal drafts had invalid paper holes and were rejected. Source figures
+  were enlarged once more after the direct game comparison, not scaled at draw time.
+  Native standard/standard and polychrome/polychrome comparisons are captured.
+- Final expanded native suite at1280x720/2x PASS:129 assertions, now also Blueprint
+  order156 and Brainstorm's first-local-Joker108. Original source abilities remain
+  unchanged after native update baselining (compatibility UI initializes separately).
+  Native paper is pure white and outer corner alpha matches the installed frame.
+- Final summary fixture with an actual extra shared Card present PASS at1024x768:
+  all2/3/4-seat Handshake summaries remain inside the viewport, COOP label and main
+  shared card are hidden behind the summary, native sort IDs remain unchanged,
+  600 frames/67->65 objects, about3.97ms mean frame time. Zero remote peers.
+
+Failed QA-driver iterations were corrected and rerun; they are not passing runs.
+In particular asynchronous cash-out/screenshot timing and ambiguous fixture editions
+were fixed. A .NET/LuaJIT external test host occasionally faults during cleanup;
+the clean in-game isolated suite above is the authoritative local ledger result.
+
+Still required: genuine separate-account online acceptance, interrupted network
+transactions, all-seat campaign balance, other machines/mod combinations. User saves
+and original executable are preserved separately from the opt-in QA run.
 
 ## Setup 2.0 native C# replacement (current)
 

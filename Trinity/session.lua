@@ -9,7 +9,7 @@ function T.fingerprint()
   for _,file in ipairs({'authority.lua','synergy.lua','transactions.lua','storage.lua','scaling.lua','progression.lua','run_progress.lua','flow.lua','preview.lua','preview_ui.lua','lobby_code.lua','joker_text.lua','messages.lua','content.lua','blinds.lua','skins.lua','main.lua','session.lua','gameplay.lua','ui.lua','qa.lua','localization/en-us.lua','localization/de.lua','net/steam.lua','lovely.toml','Trinity.json','DEPENDENCIES.lock'}) do
     mods[#mods+1]=assert(T.fs.read(T.mod.path..file))
   end
-  for _,file in ipairs({'visual.lua','sequence.lua','presentation.lua'})do mods[#mods+1]=assert(T.fs.read(T.mod.path..file))end
+  for _,file in ipairs({'visual.lua','sequence.lua','presentation.lua','coop.lua','coop_runtime.lua','coop_ui.lua'})do mods[#mods+1]=assert(T.fs.read(T.mod.path..file))end
   table.sort(mods);return T.digest(table.concat(mods,'\n'))
 end
 local function uid() return T.digest(tostring(love.math.random())..tostring(love.timer.getTime())..tostring(os.time())..tostring(SN.my_id())):sub(1,32) end
@@ -184,13 +184,18 @@ local function host_action(from,kind,d)
     if d.boss~=s.boss then err='Native Boss differs from shared selection' else ok,err=T.A.enter(s,from,d.round,d.hands,d.target) end
   elseif kind=='blind_change' and d.round==s.round then ok,err=T.A.retarget(s,d.target,d.disabled)
   elseif kind=='begin' then
+    if type(d.metadata)=='table'then T.sy.metadata(s.players[from],d.metadata);if T.coop then T.coop.metadata(s,from,d.metadata)end end
     if not all_connected() then
       if from==T.me then T.pending_action=nil;T.granted=nil;T.error('A player is recovering')
       else T.send(from,'reject',{action=d.action,reason='A player is recovering'}) end
       return
     end
     ok,err=T.A.hand_ready(s,from,d)
-    if ok and s.players[from].pending==d.action and (not s.presentation or T.sequence.current(s)==from)then grant_hand(from,{action=d.action,round=d.round,mods=s.players[from].mods,volley=s.volley}) end
+    if ok and T.coop and s.players[from].hand_ready then T.coop.ready_selection(s,from,d)end
+    if ok and s.players[from].pending==d.action and (not s.presentation or T.sequence.current(s)==from)then
+      local cached=s.presentation and s.presentation.grants[from]
+      grant_hand(from,cached or {action=d.action,round=d.round,mods=s.players[from].mods,volley=s.volley})
+    end
   elseif kind=='unready_hand' then
     ok,err=T.A.hand_unready(s,from,d)
     local response={action=d.action,ok=ok==true,reason=err}
@@ -208,7 +213,13 @@ local function host_action(from,kind,d)
         if events~=nil then T.sequence.finish(s,from,events)end
       end
     end
-  elseif kind=='status' and type(d.metadata)=='table' then T.sy.status(s,from,d.metadata);s.seq=s.seq+1;ok=true
+  elseif kind=='coop_vote'or kind=='coop_activate'or kind=='coop_pick'then
+    if not T.coop then return end
+    if type(d.metadata)=='table'then T.sy.metadata(s.players[from],d.metadata);T.coop.metadata(s,from,d.metadata)end
+    if kind=='coop_vote'then ok,err=T.coop.vote(s,from,d,all_connected(),T.sy.mail)
+    elseif kind=='coop_activate'then ok,err=T.coop.activate(s,from,d,all_connected())
+    else ok,err=T.coop.pick(s,from,d,all_connected(),T.sy.mail)end
+  elseif kind=='status' and type(d.metadata)=='table' then T.sy.status(s,from,d.metadata);if T.coop then T.coop.metadata(s,from,d.metadata)end;s.seq=s.seq+1;ok=true
   elseif kind=='offer' then
     if type(d.metadata)=='table' then T.sy.metadata(s.players[from],d.metadata) end
     local id;id,err=T.X.offer(s,from,d);ok=id~=nil
@@ -222,6 +233,7 @@ local function host_action(from,kind,d)
     if ok and T.sequence then T.sequence.cancel(s,from)end
   elseif kind=='exhaust' then ok,err=T.A.exhaust(s,from,d.round)
   elseif kind=='shop_ready' then
+    if T.coop and T.coop.pending(s)then return end
     if d.round~=s.round or (s.phase~='BLIND_COMPLETE' and s.phase~='SHOPS') or next(T.X.view(s)) then return end
     s.phase='SHOPS';s.players[from].ready=d.value==true;s.seq=s.seq+1
     local all=all_connected();for _,p in pairs(s.players) do if not p.ready then all=false end end
@@ -289,13 +301,14 @@ function T.handle(from,m)
       if not T.members[from] or not T.members[from].connected then return end
       local previous=T.previews[from]
       if previous and now()-previous.at<T.preview.interval*.8 then return end
-      local frame=T.preview.clean(d.frame);if not frame then return end
+      local reveal=T.coop and T.authority and T.coop.owns(T.authority,'trader')and T.authority.coop.revealed==T.authority.round
+      local frame=T.preview.clean(d.frame,reveal);if not frame then return end
       frame.epoch=T.preview_epochs and T.preview_epochs[from] or 0
-      if T.preview.accept(T.previews,from,frame,now()) then
+      if T.preview.accept(T.previews,from,frame,now(),reveal) then
         for id in pairs(T.members) do if id~=T.me and id~=from then T.send(id,'preview',{owner=from,frame=T.previews[from].frame}) end end
       end
     elseif from==T.host and type(d.owner)=='string' and d.owner~=T.me and T.members[d.owner] then
-      T.preview.accept(T.previews,d.owner,d.frame,now())
+      T.preview.accept(T.previews,d.owner,d.frame,now(),T.coop_reveal and T.coop_reveal())
     end
     return
   end

@@ -1,0 +1,178 @@
+return function(test)
+test('new shared Joker modules parse',function()
+  for _,file in ipairs({'coop.lua','coop_runtime.lua','coop_ui.lua'})do assert(loadfile('Trinity/'..file))end
+end)
+local C=assert(loadfile('Trinity/coop.lua'))()
+local A=assert(loadfile('Trinity/authority.lua'))()
+local Sy=assert(loadfile('Trinity/synergy.lua'))()
+local function setup(n,key)
+  local ids={};for i=1,n do ids[i]='seat'..i end
+  local s=A.new('coop-fixture',ids);A.open(s,1,1e6);s.phase='SHOPS'
+  for _,p in pairs(s.players)do p.in_shop=true;p.coop_safe=true;p.money=1000 end
+  s.coop.offer={key=key or 'handshake',share=50};return s,ids
+end
+local function vote(s,id,action)return C.vote(s,id,{round=s.round,revision=s.coop.revision,action=action},true,Sy.mail)end
+local function ack(s)
+  local p=s.coop.pending;if not p then return end
+  local waiting={};for id,key in pairs(p.waiting)do waiting[id]=key end
+  for id,key in pairs(waiting)do C.metadata(s,id,{coop_shop=true,ack_mail={key}})end
+end
+local function card(uid,key)return {uid=uid,save={save_fields={center='c_base',card=key or 'H_7'},ability={extra=0},base={nominal=7}}}end
+local function pick(s,id,to,own)
+  return C.pick(s,id,{round=s.round,revision=s.coop.revision,to=to,uid=own,expected=s.players[to].coop_hand[1].uid},true,Sy.mail)
+end
+test('shared purchase requires every seat and debits equal shares for 2/3/4',function()
+  for n=2,4 do local s,ids=setup(n)
+    for i,id in ipairs(ids)do assert(vote(s,id,'buy'));if i<n then assert(not s.coop.spent and s.players[id].money==1000)end end
+    assert(s.coop.spent and s.coop.owned.key=='handshake')
+    for _,p in pairs(s.players)do assert(p.money==950 and #p.mail==1 and p.mail[1].amount==-50)end
+    assert(C.pending(s));ack(s);assert(not C.pending(s))
+  end
+end)
+test('rich teammate cannot cover a missing or indebted share',function()
+  local s,ids=setup(2);s.players[ids[2]].money=49;assert(vote(s,ids[1],'buy'));assert(not vote(s,ids[2],'buy'))
+  assert(not s.coop.spent and s.players[ids[1]].money==1000)
+  s.players[ids[2]].money=-5;assert(not vote(s,ids[2],'buy'))
+end)
+test('sell once refunds equally and never restores the run purchase',function()
+  local s,ids=setup(3);for _,id in ipairs(ids)do assert(vote(s,id,'buy'))end;ack(s)
+  for _,id in ipairs(ids)do assert(vote(s,id,'sell'))end;ack(s)
+  assert(s.coop.spent and not s.coop.owned and not s.coop.offer)
+  for _,id in ipairs(ids)do assert(s.players[id].money==975);assert(not vote(s,id,'buy'))end
+end)
+test('reroll is more expensive than every edition and never repeats the same Joker',function()
+  local s,ids=setup(2);local before=s.coop.offer.key
+  for _,id in ipairs(ids)do assert(vote(s,id,'reroll'))end
+  assert(s.coop.offer.key~=before and not s.coop.spent and s.players[ids[1]].money==900)
+  assert(C.view(s,ids[1]).reroll==150 and C.view(s,ids[1]).reroll>s.coop.offer.share)
+end)
+test('stale purchase packets and duplicate acknowledgements cannot double debit',function()
+  local s,ids=setup(2);local rev=s.coop.revision;for _,id in ipairs(ids)do assert(vote(s,id,'buy'))end
+  assert(not C.vote(s,ids[1],{round=1,revision=rev,action='buy'},true,Sy.mail));assert(s.players[ids[1]].money==950)
+  local a=s.coop.pending.waiting[ids[1]];C.metadata(s,ids[1],{ack_mail={a}});C.metadata(s,ids[1],{ack_mail={a}})
+  assert(s.coop.pending and s.coop.pending.waiting[ids[2]])
+end)
+test('disconnect cancels only uncommitted consent and retains committed delivery',function()
+  local s,ids=setup(2);assert(vote(s,ids[1],'buy'));C.cancel_votes(s);assert(not s.coop.spent and not C.pending(s))
+  for _,id in ipairs(ids)do assert(vote(s,id,'buy'))end;C.cancel_votes(s);assert(s.coop.pending and s.coop.spent)
+end)
+test('wrong phase and disconnected clients cannot purchase or reroll',function()
+  local s,ids=setup(2);s.phase='BLIND_ACTIVE';assert(not vote(s,ids[1],'buy'))
+  s.phase='SHOPS';assert(not C.vote(s,ids[1],{round=1,revision=1,action='buy'},false,Sy.mail))
+end)
+test('malformed snapshots and executable values are rejected',function()
+  local c=card('a');c.save.fn=function()end;assert(not C.clean_card(c,false))
+  c=card('a','Q_INVALID');assert(not C.clean_card(c,false))
+  c=card('a');c.save.save_fields.center='j_trinity_coop_mania';assert(not C.clean_card(c,true))
+end)
+test('Trader activation and three mutually agreed swaps use one team budget',function()
+  local s,ids=setup(2,'trader');s.phase='BLIND_ACTIVE';s.coop.owned={key='trader',share=50};s.coop.spent=true
+  assert(C.activate(s,ids[1],{round=1},true))
+  for i=1,3 do
+    for j,id in ipairs(ids)do C.metadata(s,id,{coop_hand={card(id..i,j==1 and 'H_7'or 'S_9')}})end
+    assert(pick(s,ids[1],ids[2],ids[1]..i));assert(s.coop.swaps==i-1)
+    assert(pick(s,ids[2],ids[1],ids[2]..i));assert(s.coop.swaps==i);ack(s)
+  end
+  assert(not C.pick(s,ids[1],{round=1,to=ids[2],uid='missing'},true,Sy.mail))
+end)
+test('swaps are blocked during native scoring or confirmed Play',function()
+  local s,ids=setup(2);s.phase='BLIND_ACTIVE';s.coop.owned={key='trader'};s.coop.revealed=1
+  s.players[ids[1]].coop_hand={card('mine')};s.players[ids[2]].hand_ready='ready'
+  assert(not C.pick(s,ids[1],{round=1,to=ids[2],uid='mine'},true,Sy.mail))
+end)
+test('native mania schedule is deterministic, later weighted, and may never activate',function()
+  local counts={0,0,0,0,0}
+  for i=1,10000 do local s={run='random-'..i,round=1,coop={owned={key='mania'},mania={targets={},used={}}}}
+    C.enter(s,'a',4);local target=s.coop.mania.targets.a;counts[target+1]=counts[target+1]+1
+    C.enter(s,'a',99);assert(s.coop.mania.targets.a==target)
+  end
+  assert(counts[1]>2000 and counts[1]<3000 and counts[5]>counts[4]and counts[4]>counts[3]and counts[3]>counts[2])
+end)
+test('mania borrows all from one partner, three each at 3 seats, two each at 4',function()
+  for n=2,4 do local s,ids=setup(n);s.phase='BLIND_ACTIVE';s.coop.owned={key='mania'};s.coop.mania.targets[ids[1]]=1
+    for _,p in pairs(s.players)do p.played=0;p.coop_jokers={}
+      for i=1,5 do p.coop_jokers[i]={uid='joker-'..i,save={save_fields={center='j_joker'},ability={extra=4}}}end
+    end
+    local g={[ids[1]]={}};C.prepare(s,g);assert(#g[ids[1]].coop_borrowed==(n==2 and 5 or 6))
+    g[ids[1]].coop_borrowed[1].save.ability.extra=99;assert(s.players[ids[2]].coop_jokers[1].save.ability.extra==4)
+  end
+end)
+test('mania preserves partner Joker order even when selecting a random subset',function()
+  for n=2,4 do local s,ids=setup(n);s.coop.owned={key='mania'};s.coop.mania.targets[ids[1]]=1
+    for _,id in ipairs(ids)do s.players[id].coop_jokers={};for i=1,5 do s.players[id].coop_jokers[i]={uid=id..':'..i,save={save_fields={center='j_joker'},ability={extra=4}}}end end
+    local grants={[ids[1]]={}};C.prepare(s,grants);local previous={}
+    for _,item in ipairs(grants[ids[1]].coop_borrowed)do local owner,index=item.uid:match('^(seat%d+):(%d+)$');index=tonumber(index);assert(index>(previous[owner]or 0));previous[owner]=index end
+    if n==2 then for i,item in ipairs(grants[ids[1]].coop_borrowed)do assert(item.uid==ids[2]..':'..i)end end
+  end
+end)
+
+test('mania targets stay private and activation cannot repeat in the Blind',function()
+  local s,ids=setup(2);s.coop.owned={key='mania'};s.coop.mania.targets[ids[1]]=1
+  assert(not C.view(s,ids[1]).targets and not C.view(s,ids[2]).mania)
+  s.players[ids[1]].played=1;C.result(s,ids[1],{});assert(s.coop.mania.used[ids[1]])
+  local g={[ids[1]]={}};C.prepare(s,g);assert(not g[ids[1]].coop_mania)
+end)
+test('shared hand settles before defeat and its bonus commits exactly once',function()
+  local s,ids=setup(2);s.phase='BLIND_ACTIVE';s.target=100;s.coop.owned={key='handshake'}
+  for _,id in ipairs(ids)do s.players[id].hands=1;s.players[id].entered=true;assert(A.hand_ready(s,id,{run=s.run,round=1,volley=0,action=id}))end
+  assert(A.release_hands(s));assert(s.coop.handshake)
+  for _,id in ipairs(ids)do assert(A.score(s,id,{run=s.run,round=1,action=id,score=1,hands=0,fingerprint=string.rep('a',64),category='High Card',coop_cards={card(id)},coop_levels={Pair={chips=10,mult=2}}}))end
+  assert(s.phase=='BLIND_ACTIVE'and not next(s.coop.handshake.waiting))
+  assert(A.finish_team_hand(s,{score=200,category='Pair'}));assert(s.total>=202 and s.phase=='BLIND_COMPLETE')
+  local total=s.total;assert(not A.finish_team_hand(s,{score=200}));assert(s.total==total)
+end)
+test('new Blind resets trade/mania budgets but never the run purchase',function()
+  local s,ids=setup(2);s.coop.spent=true;s.coop.owned={key='trader'};s.coop.swaps=3;s.coop.revealed=1
+  A.open(s,2,2000);assert(s.coop.spent and s.coop.owned.key=='trader'and s.coop.swaps==0 and not s.coop.revealed)
+end)
+test('withdrawal invalidates stale consent instead of replaying an old purchase',function()
+  local s,ids=setup(2);local revision=s.coop.revision;assert(vote(s,ids[1],'buy'));assert(vote(s,ids[1],'cancel'))
+  assert(s.coop.revision>revision and not next(s.coop.votes))
+  assert(not C.vote(s,ids[1],{round=1,revision=revision,action='buy'},true,Sy.mail));assert(not s.coop.spent)
+end)
+test('exchange binds both exact cards and hides private snapshots from public views',function()
+  local s,ids=setup(2);s.phase='BLIND_ACTIVE';s.coop.owned={key='trader'};assert(C.activate(s,ids[1],{round=1},true))
+  C.metadata(s,ids[1],{coop_hand={{uid='mine'}}});C.metadata(s,ids[2],{coop_hand={{uid='nine'},{uid='two'}}})
+  local rev=s.coop.revision
+  assert(C.pick(s,ids[1],{round=1,revision=rev,to=ids[2],uid='mine',expected='nine',card=card('mine')},true,Sy.mail))
+  assert(C.view(s,ids[2]).picks[ids[1]].card==nil)
+  assert(not C.pick(s,ids[2],{round=1,revision=rev,to=ids[1],uid='two',expected='mine',card=card('two')},true,Sy.mail))
+  assert(s.coop.swaps==0 and not next(s.coop.picks)and s.coop.revision>rev)
+end)
+test('readiness prepares a private shared job without awarding unplayed cards',function()
+  local s,ids=setup(2);s.phase='BLIND_ACTIVE';s.coop.owned={key='handshake'}
+  for _,id in ipairs(ids)do
+    s.players[id].hands=4;s.players[id].entered=true
+    local m={run=s.run,round=1,volley=0,action=id,coop_cards={card(id)},coop_levels={Pair={chips=10,mult=2}}}
+    assert(A.hand_ready(s,id,m));C.ready_selection(s,id,m)
+  end
+  assert(A.release_hands(s));local h=s.coop.handshake
+  assert(h.prepared and next(h.waiting)and s.total==0 and not C.view(s,ids[1]).hands)
+  local rev=h.revision;C.result(s,ids[1],{coop_cards={card(ids[1])},coop_levels={Pair={chips=10,mult=2}}})
+  assert(h.revision==rev and s.total==0)
+  C.cancel_hand(s,ids[2]);assert(h.revision>rev and #h.hands[ids[2]]==0)
+end)
+test('edition frequency stays rare and the three offers remain represented',function()
+  local special=0;local types={handshake=0,trader=0,mania=0}
+  for i=1,10000 do local s={run='offer-statistic-'..i};C.new(s);types[s.coop.offer.key]=types[s.coop.offer.key]+1;if s.coop.offer.edition then special=special+1 end end
+  assert(special>100 and special<280,'Unexpected edition count: '..special)
+  for _,n in pairs(types)do assert(n>2500 and n<4200)end
+end)
+
+test('native resource animations block unanimous purchase and exchange commits',function()
+  local s,ids=setup(2);s.players[ids[1]].coop_safe=false
+  assert(not vote(s,ids[1],'buy')and not s.coop.spent)
+  s.phase='BLIND_ACTIVE';s.coop.owned={key='trader'};s.coop.revealed=1
+  for _,id in ipairs(ids)do s.players[id].coop_hand={card(id)}end
+  assert(not pick(s,ids[1],ids[2],ids[1])and s.coop.swaps==0)
+end)
+
+test('status refresh cannot replace an already confirmed private exchange snapshot',function()
+  local s,ids=setup(2);s.phase='BLIND_ACTIVE';s.coop.owned={key='trader'};s.coop.revealed=1
+  for _,id in ipairs(ids)do C.metadata(s,id,{coop_hand={card(id)}})end
+  assert(pick(s,ids[1],ids[2],ids[1]))
+  C.metadata(s,ids[1],{coop_hand={{uid=ids[1]}}})
+  assert(pick(s,ids[2],ids[1],ids[2])and s.coop.swaps==1)
+  assert(s.players[ids[2]].mail[1].swap.incoming.save.save_fields.card=='H_7')
+end)
+end

@@ -1,5 +1,25 @@
 # Changes
 
+## 0.4.0-dev - Shared co-op Jokers
+
+- Add one shared extra Joker slot, persistent shop offer and exactly one purchase
+  per run. Every original seat pays its own equal share; unanimous buy/reroll/sell.
+- Add The Handshake: one highest shared native hand, card bonuses without a
+  second ordinary Joker chain; bounded evaluation before final Blind settlement.
+- Add The Trader: authorized revealed partner previews and three mutually
+  confirmed permanent 1:1 card exchanges per Blind for the whole team.
+- Add Jokermania: at most one randomly scheduled borrowed scoring-Joker hand per
+  player/Blind, later weighted, 25% no activation. Scale borrowed counts by seats.
+- Add original pixel artwork, native rare positive editions, bilingual descriptions,
+  replay-safe receipts and explicit purchase/transfer resource locks.
+- Align the full-size shared card with the normal native Joker row, including
+  overflow and observer rows, without shrinking its width or adding a second counter.
+  Anchor COOP above the card. Isolate fractional native RNG seeds during extra scoring.
+- Match the original white-paper Joker family after auditing all150 native cards.
+  Preserve native copy-Joker order and hide the shared row/label during final summary.
+- See docs/COOP_JOKERS.md and TEST_REPORT.md for balance and local/native evidence.
+  This development release still needs genuine separate-client online acceptance.
+
 ## Windows Setup 2.0.0 - 17 November 2026
 
 - Replace the PowerShell/WPF host with a compiled C# Windows application.

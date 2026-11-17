@@ -1,4 +1,33 @@
-# Implementierungsstand - 0.3.1-dev, 17. November 2026
+# Implementierungsstand - 0.4.0-dev, 17. November 2026
+
+## Gemeinsame Teamjoker (aktuell)
+
+Handschlag, Tauscher und Jokermania sind als native Steamodded-Karten mit eigenem
+gemeinsamen Platz implementiert. Ein Kaufrecht je Run, verpflichtende gleiche
+Anteile, einstimmige Entscheidungen und teurere Team-Rerolls. Drei neue generierte
+Motive in nativen 1x-/2x-Atlanten. Vollstaendige Regeln: [COOP_JOKERS.md](COOP_JOKERS.md).
+Setup 2.0 bleibt die normale C#-EXE; diese Modversion ist 0.4.0-dev.
+
+Die lokale Pruefung benutzt das echte installierte Balatro und seine nativen
+Wertungsfunktionen. Ledger-Fixtures sind ausdruecklich keine Steam-Mitspieler.
+Neueste UI-Korrektur: volle native Kartengroesse in der normalen Joker-Anordnung,
+kein schmaler Nebenbereich, kein eigener Zaehler. COOP ist an die Karte gebunden.
+Native Layoutproben mit 1/5/8/12 normalen Jokern und Zuschauerreihe sind bestanden.
+Alle 150 Originaljoker wurden lokal optisch verglichen; die drei neuen Motive
+sind anschliessend mit weissem Papier und nativer Form-/Farbsprache neu gestaltet.
+Normaler Standard- und gleichartiger Polychrom-Seitenvergleich sowie Papier-/
+Eckpruefungen in beiden Texturskalen sind bestanden. 134 isolierte Logikpruefungen
+laufen in Balatro; Jokermania behaelt die fuer Blueprint wichtige Partnerreihenfolge.
+15 gemeinsame Handfaelle stimmen mit der vollstaendigen Referenzsuche ueberein;
+500 isolierte Lucky-Wuerfe ergeben 101 Treffer bei erwarteten 20 Prozent.
+Die 2/3/4-Spieler-Abschlussanzeige mit zusaetzlichem Handschlag passt ins Fenster.
+Finaler nativer Gesamtcheck: je129 Pruefungen bei1280x720/2x und1024x768/1x
+bestanden. Stabile78 Objekte ueber600 Frames im letzten Editionsvergleich.
+Zusaetzlich80 Referenz-/RNG-Pruefungen und134 isolierte Logik-/Inhaltspruefungen.
+Abschlussanzeige auch mit tatsaechlich vorhandenem Teamkartenobjekt bestanden;
+COOP-Label/Hauptreihe ueberdecken sie nicht. Kein zweiter Steam-Client simuliert.
+Echte Zwei-PC-Kampagnen, Netzunterbrechung und Kampagnenbalance bleiben die letzte
+Online-Abnahme. Die nachfolgenden Versionsstaende dokumentieren die Historie.
 
 ## Setup 2.0: echte C#-Windows-App (aktuell)
 

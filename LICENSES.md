@@ -1,5 +1,13 @@
 # Licenses
 
+The two coop_jokers.png atlases contain newly AI-generated generic jester artwork,
+not copied Balatro pixels. Provenance and hashes: Trinity/assets/COOP_ARTWORK.json.
+The user's pose/meme references guided the three original illustrations. No claim
+of affiliation with Balatro or ownership of the referenced third-party images.
+The full original Joker collection was analyzed locally as a style reference.
+At runtime, the installed game's thin card-edge colours/corner coverage align the
+generated opaque white stock; no original atlas or extracted cell ships in the ZIP.
+
 Current native mod source: GNU GPL version 3. Full text in Trinity/LICENSE.txt.
 Transport attribution and derivation: Trinity/CREDITS.md. All Lua source ships.
 No game executable, original cards/music/fonts/atlases, Steam SDK binary or framework

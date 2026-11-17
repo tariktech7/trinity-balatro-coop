@@ -44,3 +44,15 @@ Abnahme:
 Keine dieser offenen Gesamt-Abnahmen durch Unit-Tests oder einen lokalen Host
 ersetzen. Erst COMPLETE nennen, wenn wirklich alles nachgewiesen ist. Bis dahin
 nutzbaren installierten Code/Paket und präzise verbleibende Grenzen liefern.
+
+## 17 November 2026: authorized shared-Joker amendment
+
+The latest user request adds one shared native Joker slot and one unanimous
+purchase per run, mandatory equal personal shares, expensive rerolls, permanent
+mutually confirmed card swaps and borrowing native scoring Jokers. Handshake
+explicitly adds one highest shared native poker hand with played-card bonuses
+but WITHOUT another ordinary Joker chain. Use native game classification and
+card methods; no independent poker evaluator. Current rules and balance are in
+[COOP_JOKERS.md](docs/COOP_JOKERS.md). Original player score ledgers remain native observations.
+The user authorizes autonomous balancing, repeated in-game QC and direct main
+push after review. Real separate-client acceptance remains a distinct final gate.

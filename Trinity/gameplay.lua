@@ -50,6 +50,7 @@ G.FUNCS.play_cards_from_highlighted=function(e,...)
   G.GAME.trinity_serial=T.action_serial
   if T.view.hand_barrier and T.view.hand_barrier.active then return end
   T.pending_action={id=T.me..'-'..round()..'-'..T.action_serial,cards=ids,stage='begin',at=-10,volley=T.view.volley or 0}
+  if T.coop_capture_selection then T.coop_capture_selection(T.pending_action)end
 end
 G.FUNCS.trinity_unready_hand=function()
   local p=T.pending_action
@@ -97,6 +98,7 @@ function Game:update_hand_played(dt)
       p.stage='score';p.score=score;p.visual=T.resolved_native_details;p.hands=G.GAME.current_round.hands_left;p.category=G.GAME.last_hand_played
       p.fingerprint=T.digest(STR_PACK({round=round(),score=score,hands=p.hands,played=G.GAME.current_round.hands_played,cards=p.cards}))
       p.presentation=T.native_finish and T.native_finish()
+      if T.coop_finish_native then T.coop_finish_native()end
       p.at=-10;T.local_scoring=false
       G.STATE=G.STATES.DRAW_TO_HAND;G.STATE_COMPLETE=false
       return true
@@ -219,6 +221,7 @@ function save_run()
   local native=G.ARGS.save_run;G.ARGS.save_run=nil;G.FILE_HANDLER.run=nil
   if native then
     local unsafe=(T.view and T.view.presentation)~=nil or T.pending_action~=nil or T.local_scoring or T.boss_pending~=nil or T.authority and T.authority.reroll~=nil
+    if T.view and T.view.coop and(T.view.coop.pending or T.view.coop.action or next(T.view.coop.picks or {}))then unsafe=true end
     for _,p in pairs(T.authority and T.authority.players or {}) do if p.pending or p.hand_ready or p.offering then unsafe=true end end
     if unsafe then T.save_deferred=true;return end
     local dir=love.filesystem.getSaveDirectory()..((T.qa or T.solo_content) and '/TrinityQA' or '/Trinity')
@@ -365,6 +368,7 @@ function T.gameplay_update()
         T.request('cancel',{run=T.run_id,round=round(),action=p.id});T.pending_action=nil
       else
         T.native_mods=T.granted.mods;T.native_mods_used=false;T.hand_context=copy_table(T.view);T.last_numeric=nil
+        if T.coop_begin_native then T.coop_begin_native(T.granted)end
         T.granted=nil;p.stage='scoring';T.before_native=G.GAME.chips;T.resolved_native_score=nil;T.local_scoring=true;T.native_play=true
         if G.OVERLAY_MENU then G.FUNCS.exit_overlay_menu() end
         if T.native_begin then T.native_begin()end
@@ -373,7 +377,7 @@ function T.gameplay_update()
     elseif p and (p.stage=='begin' or p.stage=='score') and G.TIMERS.REAL-p.at>1 then
       p.at=G.TIMERS.REAL
       if p.stage=='score' and T.native_resend then T.native_resend()end
-      T.request(p.stage=='begin' and p.withdraw and 'unready_hand' or p.stage,{run=T.run_id,round=round(),action=p.id,volley=p.volley,score=p.score,hands=p.hands,category=p.category,fingerprint=p.fingerprint,metadata=T.metadata(),numeric=T.last_numeric,visual=p.visual,presentation=p.presentation})
+      T.request(p.stage=='begin' and p.withdraw and 'unready_hand' or p.stage,{run=T.run_id,round=round(),action=p.id,volley=p.volley,score=p.score,hands=p.hands,category=p.category,fingerprint=p.fingerprint,metadata=T.metadata(),numeric=T.last_numeric,visual=p.visual,presentation=p.presentation,coop_cards=p.coop_cards,coop_levels=p.coop_levels})
     end
     if p and p.stage=='score' and s.players[T.me] and s.players[T.me].last==p.id and (not s.presentation or s.presentation.done or s.presentation.phase=='summary' or s.presentation.index>(p.presentation and p.presentation.index or 0))then T.pending_action=nil;T.hand_context=nil;T.native_mods=nil;T.save_deferred=true end
     if safe() then

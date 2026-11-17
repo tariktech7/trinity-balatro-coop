@@ -15,6 +15,7 @@ local function record(e)
   if e then tape.events[#tape.events+1]=e end
 end
 local function target(c)
+  if T.coop_slot and T.coop_slot.cards[1]==c then return 'coop',1 end
   for _,area in ipairs({'play','jokers'})do
     for i,card in ipairs(G[area] and G[area].cards or {})do if card==c then return area,i,c.sort_id end end
   end
@@ -129,6 +130,7 @@ function T.native_receive(owner,message,final)
 end
 local function make_area(frame,which,rect,scale)
   local area=CardArea(rect.x,rect.y,rect.w,rect.h,{card_limit=which=='play'and 5 or(frame.joker_limit or G.jokers.config.card_limit or 5),type=scale<1 and 'title_2'or(which=='play'and 'play'or 'joker'),highlight_limit=0})
+  area.trinity_row_proxy=which=='jokers'and scale==1
   if scale==1 then area.parent=G[which]end
   local descriptors=which=='play'and frame.play or frame.jokers
   for i,d in ipairs(descriptors or {})do
@@ -162,7 +164,7 @@ end
 local native_area_draw=CardArea.draw
 function CardArea:draw(...)
   local display=T.native_display
-  if display and display.box and (self==G.play or self==G.jokers or self==G.hand)then return end
+  if display and display.box and (self==G.play or self==G.jokers or self==G.hand or self==T.coop_slot)then return end
   if display and display.remote then
     if self==G.play then return native_area_draw(display.play,...)end
     if self==G.jokers then return native_area_draw(display.jokers,...)end
@@ -177,14 +179,17 @@ local function replay(display,stream)
     if e.kind=='hand'then native_hand({immediate=true},e.values)
     else
       local c
-      if e.id then for _,candidate in ipairs(display[e.area].cards)do if candidate.native_id==e.id then c=candidate;break end end
-      else c=display[e.area].cards[e.index]end
+      local area=e.area=='coop'and T.coop_slot or display[e.area]
+      if area then
+        if e.id and e.area~='coop'then for _,candidate in ipairs(area.cards)do if candidate.native_id==e.id then c=candidate;break end end
+        else c=area.cards[e.index]end
+      end
       if c then
         if e.kind=='juice'then native_juice(c,e.a,e.b)
         elseif e.kind=='motion'then native_motion[e.action](c)
         else
-          local area=c.area;c.area=G[e.area]
-          native_status(c,e.eval,e.amt,e.percent,e.dir,e.extra);c.area=area
+          local original_area=c.area;c.area=area
+          native_status(c,e.eval,e.amt,e.percent,e.dir,e.extra);c.area=original_area
         end
       end
     end
@@ -214,6 +219,12 @@ local function summary(p,k)
       nodes[#nodes+1]=row(cells)
       nodes[#nodes+1]=row({label(localize(result.category,'poker_hands')..': '..number_format(result.score)..'   '..T.loc('show_bonus')..': +'..number_format(result.bonus or 0),.25,G.C.CHIPS)})
     end
+  end
+  local hand=T.view.coop and T.view.coop.last_hand
+  if hand and hand.round==p.round and hand.volley==p.volley then
+    nodes[#nodes+1]=row({label('Handschlag: '..localize(hand.category,'poker_hands')..'  +'..number_format(hand.score),.3,G.C.GREEN)})
+    local area=make_area(hand.frame,'play',{x=0,y=0,w=5,h=.75},.42);display.areas[#display.areas+1]=area
+    nodes[#nodes+1]=row({{n=G.UIT.O,config={object=area}}})
   end
   nodes[#nodes+1]=row({label(T.loc('team_chips')..' '..number_format(T.view.total)..' / '..number_format(T.view.target),.4,G.C.MONEY)})
   if T.view.sy and T.view.sy.last_chain then nodes[#nodes+1]=row({label(tostring(T.view.sy.last_chain),.25,G.C.PURPLE)})end
@@ -342,10 +353,16 @@ function T.sequence_qa_update(dt)
       T.native_snapshots[names[i]]={key=key(G.GAME.round,1),frame=layout}
     end
     T.view.total=q.raw*q.summary_players+10
+    if q.request.handshake then
+      T.view.coop={last_hand={round=G.GAME.round,volley=1,category='Straight Flush',score=960,frame=layout},votes={},picks={}}
+      if q.request.team_card then T.coop_native_fixture=true;T.view.coop.owned={key='handshake',share=50};T.coop_slot_update()end
+      T.view.total=T.view.total+960
+    end
     T.view.presentation={round=G.GAME.round,volley=1,index=q.summary_players+1,phase='summary',summary_seconds=Q.summary_seconds}
     q.step=6;q.clock=0
   elseif q.step==6 and q.clock>.6 then
     local display=assert(T.native_display);assert(display.box,'Summary missing')
+    if q.request.team_card then assert(T.coop_label and not T.coop_label.states.visible,'COOP label overlaps summary')end
     local b=display.box.T
     assert(b.x>=0 and b.y>=0 and b.x+b.w<=G.ROOM_ATTACH.T.w+.05 and b.y+b.h<=G.ROOM_ATTACH.T.h+.05,'Summary outside viewport')
     q.summary_bounds[#q.summary_bounds+1]={players=q.summary_players,x=b.x,y=b.y,w=b.w,h=b.h}
@@ -356,10 +373,11 @@ function T.sequence_qa_update(dt)
       trace_events=#q.events,frames=q.frames,mean_frame_ms=1000*q.seconds/q.frames,
       objects_before=q.object_baseline,objects_after=q.object_end,sort_ids_unchanged=G.sort_id==q.native_sort,
       summary_seconds=Q.summary_seconds,summary_bounds=q.summary_bounds,width=love.graphics.getWidth(),height=love.graphics.getHeight(),
-      session_members=0,real_peers=0,fixture_only=true})
+      session_members=0,real_peers=0,fixture_only=true,handshake=q.request.handshake==true,team_card=q.request.team_card==true})
     q.step=7;q.clock=0
   elseif q.step==7 and q.clock>.2 then
     T.presentation_remove();T.presentation_fixture=nil;T.view=q.saved_view;T.me=q.saved_me;T.run_id=q.saved_run
+    if q.request.team_card then T.coop_native_fixture=nil;T.coop_remove()end
     q.step=99
   end
 end

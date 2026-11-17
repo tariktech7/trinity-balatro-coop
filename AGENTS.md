@@ -29,6 +29,12 @@ No Git repository or Git binary was available at reset; pre-v3 source and saves
 were backed up in `local/mod-reset-backup/` before changes. Preserve those archives.
 No proactive subagents are requested by this file.
 
+The 17-November shared-Joker amendment authorizes one extra shared native poker
+hand (Handshake), card transfers and borrowing native scoring Jokers. Use the
+game's evaluator and card methods, not an independent poker implementation.
+Handshake includes played-card bonuses but explicitly excludes a second ordinary
+Joker chain. docs/COOP_JOKERS.md is the current feature/balance specification.
+
 The user now explicitly authorized a private GitHub repository and upload of reviewed
 mod source, project plan and status. This supersedes the earlier no-publication rule
 for that scope only. Latest explicit user instruction (2026-11-16): reviewed changes

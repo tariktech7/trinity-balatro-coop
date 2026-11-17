@@ -142,6 +142,12 @@ function T.repair_qa_update(dt)
 end
 function T.qa_update(dt)
   local q=T.qa;if not q then return end
+  if q.request.test=='coop_suite'or q.request.test=='coop_compare_suite'then
+    if not T.coop_qa_update then T.load('coop_qa.lua')end
+    local ok,err=xpcall(function()if q.request.test=='coop_compare_suite'then T.coop_compare_update(dt)else T.coop_qa_update(dt)end end,debug.traceback)
+    if not ok then T.coop_remove();write('coop-failure.json',{reason=tostring(err),step=q.step,case=q.coop_case});q.step=99 end
+    return
+  end
   if q.request.test=='unit_suite' then
     if q.step==0 and G.STAGE==G.STAGES.MAIN_MENU and G.MAIN_MENU_UI and G.TIMERS.REAL>3 then
       q.step=99

@@ -1,4 +1,20 @@
-# Bekannte Grenzen - 0.3.1-dev
+# Bekannte Grenzen - 0.4.0-dev
+
+## Gemeinsame Joker
+
+Lokale native Wertungen und Protokoll-Fixtures sind geprueft; echte 2/3/4-PC-Runs,
+Reconnect waehrend einer Teamtransaktion und vollstaendige Balance-Kampagnen stehen
+noch aus. Keine Behauptung einer hundertprozentigen Crashfreiheit. Versionswechsel
+braucht neue Koop-Runs und identische Builds auf allen PCs.
+
+Handschlag wertet ausgespielte Kartenboni, keine weiteren Jokerketten, Geld- oder
+Zerstoerungseffekte und keine Resthand. Normale Joker wie Four Fingers/Oops wirken
+nicht auf diese Zusatzwertung. Jokermania leiht Wertungsverhalten; permanente
+Inventar-/Shop-/Blindstart-Effekte werden nicht nachtraeglich ausgeliehen. Originale
+Partnerjoker behalten ihre Werte. Finale Balance braucht echte gemeinsame Runs.
+Bei unerwarteten nativen Fehlern pausiert die Teamwertung mit einer Fehlermeldung;
+es wird kein Ersatzscore erfunden. Neuartige Handtypen anderer Mods fallen auf die
+vollstaendige native Suche zurueck (bis 15.504 Kandidaten, verteilt ueber Frames).
 
 ## Installer
 

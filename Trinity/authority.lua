@@ -5,18 +5,19 @@ function A.finite(n) return type(n)=='number' and n==n and n>=0 and n<math.huge 
 local function int(n) return A.finite(n) and n%1==0 end
 local function check(ok,msg) if not ok then return nil,msg end return true end
 local settle
+local Coop=TRINITY and TRINITY.coop or assert(loadfile('Trinity/coop.lua'))()
 function A.new(run,ids,options)
   assert(type(run)=='string' and #run<=96 and #ids>=2 and #ids<=4)
   local s={run=run,seq=0,phase='BLIND_SELECT',round=0,target=0,total=0,players={},receipts={},options=options or {mode='classic'}}
   for _,id in ipairs(ids) do assert(type(id)=='string' and not s.players[id]);s.players[id]={hands=0,total=0,ready=false,played=0} end
-  return s
+  Coop.new(s);return s
 end
 function A.open(s,round,target,ante,boss)
   assert(int(round) and round>s.round and A.finite(target) and target>0)
   s.round=round;s.target=target;s.total=0;s.phase='BLIND_ACTIVE';s.receipts={}
   s.volley=0;s.hand_groups=0;s.show=nil;s.transfer_feedback=nil
   s.choice=nil;s.votes={};s.reroll=nil
-  s.boss=boss;Sy.open(s,ante or 1)
+  s.boss=boss;Sy.open(s,ante or 1);Coop.open(s)
   s.disabled=false;s.bones_saved=false
   for _,p in pairs(s.players) do p.hands=0;p.entered=false;p.pending=nil;p.hand_ready=nil;p.total=0;p.bonus=0;p.played=0;p.ready=false;p.last=nil;p.signals={} end
   s.seq=s.seq+1
@@ -31,9 +32,10 @@ function A.enter(s,id,round,hands,target)
   if not p or round~=s.round or s.phase~='BLIND_ACTIVE' then return nil,'wrong Blind/member' end
   if not int(hands) or hands>100 or not A.finite(target) or target~=s.target then return nil,'incompatible native Blind' end
   if p.entered then return true end
-  p.entered=true;p.hands=hands;s.seq=s.seq+1;settle(s);return true
+  p.entered=true;p.hands=hands;Coop.enter(s,id,hands);s.seq=s.seq+1;settle(s);return true
 end
 settle=function(s)
+  if Coop.hand_pending(s)then return end
   local pending,all,remaining=false,true,0
   for _,p in pairs(s.players) do
     if p.pending then pending=true end
@@ -71,6 +73,7 @@ end
 function A.hand_ready(s,id,m)
   local p=s.players[id]
   if not p or m.run~=s.run or m.round~=s.round or type(m.action)~='string' or #m.action<1 or #m.action>96 then return nil,'stale/invalid hand' end
+  if Coop.pending(s)then return nil,'Finish the team transaction first' end
   if p.pending==m.action then return true end
   if m.volley~=(s.volley or 0) or s.receipts[id..':'..m.action] then return nil,'Hand group changed; select and ready again' end
   if s.phase~='BLIND_ACTIVE' or s.total>=s.target or not p.entered or p.pending or p.hands<1 or p.offering then return nil,'No available hand or transfer unresolved' end
@@ -108,9 +111,10 @@ function A.release_hands(s)
     assert(A.begin(s,id,{run=s.run,round=s.round,action=action}))
     p.hand_ready=nil;grants[id]={action=action,round=s.round,mods=p.mods,volley=(s.volley or 0)+1}
   end
-  s.volley=(s.volley or 0)+1;s.seq=s.seq+1;return grants
+  s.volley=(s.volley or 0)+1;Coop.prepare(s,grants);s.seq=s.seq+1;return grants
 end
 function A.reset_hand_ready(s)
+  if s.coop and(next(s.coop.votes)or next(s.coop.picks))then Coop.cancel_votes(s)end
   local changed=false
   for _,p in pairs(s.players) do if p.hand_ready then p.hand_ready=nil;changed=true end end
   if changed then s.volley=(s.volley or 0)+1;s.seq=s.seq+1 end
@@ -127,6 +131,7 @@ function A.score(s,id,m)
   -- Remote scoring is trusted among friends, not recomputed/anti-cheat verified here.
   Sy.metadata(p,m.metadata)
   p.hands=m.hands;p.total=p.total+m.score;p.played=p.played+1;p.pending=nil;p.last=m.action;p.category=m.category
+  Coop.result(s,id,m)
   local bonus=Sy.after_score(s,id,m)
   bonus=math.min(bonus,math.max(0,1.7976931348623157e308-(s.total+m.score)))
   p.reserved_buffs=nil
@@ -147,7 +152,7 @@ function A.cancel(s,id,action)
   if not p or p.pending~=action then return nil,'no reservation' end
   for _,b in ipairs(p.reserved_buffs or {}) do s.sy.pending[#s.sy.pending+1]=b end
   p.reserved_buffs=nil;p.mods=nil
-  p.pending=nil;p.hands=p.hands+1;s.seq=s.seq+1;settle(s);return true
+  p.pending=nil;p.hands=p.hands+1;Coop.cancel_hand(s,id);s.seq=s.seq+1;settle(s);return true
 end
 function A.exhaust(s,id,round)
   local p=s.players[id]
@@ -162,6 +167,7 @@ function A.view(s,viewer)
       pending=p.pending,hand_ready=p.hand_ready~=nil,last=p.last,category=p.category,ready=p.ready,mail=(not viewer or viewer==id) and p.mail or nil,money=p.money,discards=p.discards,bonus=p.bonus,signals=p.signals,offering=p.offering}
   end
   if s.presentation_state then v.presentation={};for k,value in pairs(s.presentation_state)do v.presentation[k]=value end end
+  v.coop=Coop.view(s,viewer)
   if s.show then
     v.show={round=s.show.round,volley=s.show.volley,before=s.show.before,participants={},results={}}
     for i,seat in ipairs(s.show.participants)do v.show.participants[i]=seat end
@@ -182,6 +188,10 @@ function A.view(s,viewer)
     v.transfer_feedback={};for k,value in pairs(s.transfer_feedback)do v.transfer_feedback[k]=value end
   end
   return v
+end
+function A.finish_team_hand(s,result)
+  local ok,err=Coop.finish_hand(s,result);if not ok then return nil,err end
+  settle(s);if s.phase=='BLIND_COMPLETE'and s.total>=s.target then Sy.clear(s)end;return true
 end
 function A.transfer_feedback(s,offer,actor)
   if not offer then return end

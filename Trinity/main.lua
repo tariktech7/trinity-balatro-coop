@@ -1,4 +1,4 @@
-TRINITY={mod=SMODS.current_mod,version='0.3.1-dev',status='',members={},invites={},in_run=false}
+TRINITY={mod=SMODS.current_mod,version='0.4.0-dev',status='',members={},invites={},in_run=false}
 TRINITY.id=TRINITY.mod.id
 local T=TRINITY
 T.fs=require('SMODS.nativefs')
@@ -9,6 +9,7 @@ end
 function T.debug(fmt,...) sendInfoMessage(string.format(fmt,...),'TRINITY') end
 T.sy=T.load('synergy.lua')
 T.X=T.load('transactions.lua')
+T.coop=T.load('coop.lua')
 T.A=T.load('authority.lua')
 T.scaling=T.load('scaling.lua')
 T.progression=T.load('progression.lua')
@@ -31,4 +32,6 @@ T.load('ui.lua')
 T.load('preview_ui.lua')
 T.load('presentation.lua')
 T.load('qa.lua')
+T.load('coop_runtime.lua')
+T.load('coop_ui.lua')
 T.debug('Loaded native mod %s; Steamodded %s',T.version,SMODS.version)

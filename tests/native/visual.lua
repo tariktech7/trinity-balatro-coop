@@ -73,7 +73,8 @@ test('Joker previews validate keys, editions and bounds while concealing hidden 
   local clean=assert(P.clean(f));assert(clean.jokers[1].key=='j_joker' and clean.jokers[1].debuff and not clean.jokers[1].private)
   f.jokers[1].edition='fake';assert(not P.clean(f));f.jokers[1].edition=nil;f.jokers[1].key='../../bad';assert(not P.clean(f))
   f.jokers={{}};assert(P.clean(f).jokers[1].key==nil)
-  for i=1,33 do f.jokers[i]={key='j_joker'}end;assert(not P.clean(f))
+  for i=1,64 do f.jokers[i]={key='j_joker'}end;assert(P.clean(f))
+  f.jokers[65]={key='j_joker'};assert(not P.clean(f))
 end)
 test('authority exports immutable accepted raw scores and native chips/mult without score recomputation',function()
   local A=assert(loadfile('Trinity/authority.lua'))();local s=A.new('run',{'b','a'})
@@ -161,6 +162,11 @@ test('public hand frames retain played identities through destruction without ex
   local e=Q.clean_event{kind='motion',action='shatter',at=.2,area='play',index=1,id=1}
   assert(e and e.id==1 and e.action=='shatter')
   assert(not Q.clean_event{kind='motion',action='calculate_joker',at=.2,area='jokers',index=1,id=3})
+end)
+
+test('shared Joker edition presentation is bounded to its dedicated slot',function()
+  assert(Q.clean_event{kind='status',at=.2,area='coop',index=1,eval='jokers',extra={message='X1.5'}})
+  assert(not Q.clean_event{kind='juice',at=.2,area='coop',index=2})
 end)
 
 test('cancelled current native stage can finish without a score or public frame',function()

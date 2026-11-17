@@ -1,4 +1,10 @@
-# TRINITY 0.3.0-dev — Mod für Steam-Balatro
+# TRINITY 0.4.0-dev - Mod fuer Steam-Balatro
+
+Neu: **gemeinsame Koop-Joker** mit eigenem Zusatzplatz: Handschlag, Tauscher und
+Jokermania. Ein Kauf pro Run, gleiche Pflichtanteile aller Spieler und teure
+Team-Rerolls. [Regeln, Preise und Chancen](docs/COOP_JOKERS.md).
+Nur im Koop; normale Solo-Pools bleiben unveraendert. Lokale native QC bestanden,
+echte gemeinsame Kampagnen und finale Balance-Abnahme noch offen.
 
 Windows: [Installer / Updater in Releases](https://github.com/JoyBoyra/trinity-balatro-coop/releases).
 TRINITY-Setup.exe installiert/aktualisiert Lovely, Steamodded und Trinity mit

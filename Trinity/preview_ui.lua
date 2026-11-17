@@ -92,7 +92,8 @@ local function canvas(id,source,focus,others,show_mode)
     local lift=playing and .02 or (focus and .40 or others==2 and .33 or .25)
     if not show_mode then for layer=1,2 do for _,c in ipairs(f.hand) do
       if (c.drag or c.selected) == (layer==2) then
-        card('h'..c.id,c.x*(3.15-hand_w),hand_y+c.y*.12-(c.selected and lift or 0),hand_w,hand_h)
+        local reveal=source==T and T.coop_reveal and T.coop_reveal()and source.view.round==f.round
+        card('h'..c.id,c.x*(3.15-hand_w),hand_y+c.y*.12-(c.selected and lift or 0),hand_w,hand_h,reveal and c.front or nil,reveal and c.center or nil)
       end
     end end end
     if show_mode then
@@ -272,6 +273,7 @@ function T.preview_ui_update(fixture)
   if source.pending_action and source.pending_action.stage=='begin' then
     nodes[#nodes+1]=row({UIBox_button({button='trinity_unready_hand',label={T.loc('hand_unready')},minw=2,minh=.35,scale=.23,colour=G.C.ORANGE})})
   end
+  if source==T and source.view and source.view.coop then nodes[#nodes+1]=row({UIBox_button({button='trinity_coop_menu',label={'CO-OP Joker'},minw=2,minh=.35,scale=.23,colour=G.C.GREEN})})end
   nodes[#nodes+1]=row({UIBox_button({button='trinity_team',label={T.loc('team_actions')},minw=2,minh=.35,scale=.23,colour=G.C.BLUE})})
   local key=table.concat(signature,'|')
   if key==T.preview_ui_signature then return end

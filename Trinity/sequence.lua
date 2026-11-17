@@ -34,6 +34,7 @@ end
 function Q.advance(s,members)
   local q=s.presentation;if not q then return end
   for id in pairs(s.players)do if not members[id] or not members[id].connected or not q.acks[id]then return end end
+  if q.phase=='player'and q.index==#q.order and s.coop and s.coop.handshake then return end
   if q.phase=='summary'then s.presentation=nil;project(s);return true end
   q.index=q.index+1;q.acks={};q.done=false;q.canceled=nil;q.events=0
   if q.index>#q.order then q.phase='summary';project(s);return true end
@@ -47,8 +48,8 @@ function Q.clean_event(e)
   if e.kind~='status' and e.kind~='juice' and e.kind~='hand' and e.kind~='motion' then return end
   local out={kind=e.kind,at=e.at}
   if e.kind~='hand'then
-    if e.area~='play' and e.area~='jokers'then return end
-    if type(e.index)~='number' or e.index%1~=0 or e.index<1 or e.index>(e.area=='play' and 5 or 32)then return end
+    if e.area~='play' and e.area~='jokers' and e.area~='coop'then return end
+    if type(e.index)~='number' or e.index%1~=0 or e.index<1 or e.index>(e.area=='play' and 5 or e.area=='coop'and 1 or 64)then return end
     out.area=e.area;out.index=e.index
     if type(e.id)=='number' and e.id%1==0 and e.id>0 and e.id<2147483648 then out.id=e.id end
   end
@@ -88,7 +89,7 @@ function Q.merge_frame(old,new)
     for i,d in ipairs(new[area])do
       local id=d.id or ('index'..i);local index=seen[id]
       if index then list[index]=d
-      elseif #list<(area=='play'and 5 or 32)then list[#list+1]=d;seen[id]=#list end
+      elseif #list<(area=='play'and 5 or 64)then list[#list+1]=d;seen[id]=#list end
     end
     new[area]=list
   end
