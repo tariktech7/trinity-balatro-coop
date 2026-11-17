@@ -1,4 +1,6 @@
 return {misc={dictionary={
+  trinity_preview_you='Du',trinity_preview_no_hands='Keine Haende uebrig',
+  trinity_preview_cashout='Auszahlung',trinity_preview_waiting_cards='Warte auf Handkarten',
   trinity_deck_details='Originalen Deckeffekt ansehen',
   trinity_progress_title='Freischaltungen und Koop-Fortschritt',
   trinity_stake_rule_next='Weitere Einsatzregel ansehen',trinity_stake_cumulative='Alle diese Regeln gelten zusammen',

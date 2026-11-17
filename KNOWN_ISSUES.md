@@ -1,6 +1,12 @@
 # Bekannte Grenzen — 0.3.0-dev
 
-- **Aktueller Nachtest #6/#8:** Zwei echte Clients haben per Steam-Einladung
+- **Aktuelle Team-Anzeige #9:** Code-Beitritt mit zwei Konten jetzt bestaetigt;
+  Karten fehlten laut Nutzer auch waehrend der Blind. Aussenanker des Team-HUD
+  durch Integration in die sichtbare Seitenleiste ersetzt; beide Namen/Bereitschaft,
+  Team-Chips/Aktionen und begrenzte Karten-Layouts ergaenzt.
+  Nachtest auf beiden Rechnern bleibt offen; lokale UI-Fixtures ersetzen ihn nicht.
+
+- **Historischer Nachtest #6/#8:** Zwei echte Clients haben per Steam-Einladung
   verbunden. Nil-Blind-Startcrash, Owner-Abfrage vor Steam-Mitgliedschaft und
   wiederholte Hostverlustmeldung sind im Code korrigiert (86 lokale Checks).
   Code-Join, gemeinsames Spielen und Hostverlust-Ausstieg nach dem Fix weiterhin

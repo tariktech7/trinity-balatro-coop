@@ -1,6 +1,27 @@
 # Actual test report — native 0.3.0-dev
 
-17 November, issues #6/#8: 86 local LuaJIT checks pass. New fixtures cover the
+17 November, issue #9: 87 local LuaJIT checks pass. Added phase-specific readiness
+coverage: each player, hand readiness, in-flight scoring, exhausted hands, shop
+readiness and disconnection. User confirms actual code join and reports reaching
+payout/shop; teammate hand cards were missing during a Blind. Native Team HUD
+used an exterior top-right anchor. Consolidated team chips, hand barrier and team
+actions into the bounded native sidebar, with own/remote names, readiness labels,
+phase placeholders and canvas scaling above the original deck. Detailed player
+statistics and the full status message remain available through Team actions.
+Real-client card visibility after this patch still needs retesting. Capture logs
+contain only phase and card counts, never hand identities or account IDs.
+Detached native layouts passed at 1280x720 and 1024x768: 2/3/4 seats, hand/play/focus,
+own name marker, canvas count, sprite bounds inside the panel, panel above the
+original deck, unchanged native Card sort IDs and restored hand width. Screenshots
+and JSON bounds stay private under local/. No network peers were simulated.
+The final combined sidebar was rerun at 1280x720 with all bounds assertions.
+1024x768 coverage was on the preceding scaling iteration. User data was restored
+from the fresh backup after QA; QA-created extra files were preserved separately.
+One PowerShell-hosted LuaJIT test process terminated with an AccessViolation;
+the complete immediate rerun passed all 87 checks. This harness failure is not
+counted as a pass or attributed to an actual Balatro game crash.
+
+Historical 17 November, issues #6/#8: 86 local LuaJIT checks pass. Fixtures cover the
 native run-start nil field, delayed Steam owner lookup until LobbyEnter, metadata
 refresh/timeout, invalid credentials, cancellation/late cleanup and one-time
 host-loss recovery/menu. API fixtures are not real multiplayer. Two real users
