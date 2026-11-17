@@ -37,8 +37,8 @@ try{
     if($steam -or $registry){Start-Process 'steam://install/2379780' -WindowStyle Normal;Write-InstallLog 'Balatro in Steam installieren. Ein gueltiger Spielkauf und Steam-Login sind erforderlich.'}
     else{
       $folder=Join-Path $script:HomePath 'cache';New-Item -ItemType Directory -Force -Path $folder|Out-Null
-      $setup=Join-Path $folder 'SteamSetup.exe';$client=New-Object Net.WebClient
-      try{$client.DownloadFile('https://cdn.fastly.steamstatic.com/client/installer/SteamSetup.exe',$setup)}finally{$client.Dispose()}
+      $setup=Join-Path $folder 'SteamSetup.exe'
+      Save-HttpsFile 'https://cdn.fastly.steamstatic.com/client/installer/SteamSetup.exe' $setup
       $signature=Get-AuthenticodeSignature -LiteralPath $setup
       if($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '(?i)O=Valve (Corp\.?|Corporation)(,|$)'){throw 'Steam-Installer hat keine gueltige Valve-Signatur.'}
       Write-InstallLog 'Offizieller Steam-Installer wird geoeffnet. Einrichtung und Anmeldung in Steam abschliessen.'

@@ -1,5 +1,13 @@
 # Implementierungsstand - 0.3.1-dev, 17. November 2026
 
+## Installer 1.0.1 / Release-Nachtest
+
+Das veroeffentlichte private Release wurde ueber den Updater erfolgreich auf der
+echten Installation eingespielt; Balatro.exe blieb hashgleich. Ein sehr langsamer
+CDN-Download zeigte fehlende Wartezeitgrenzen. Setup 1.0.1 begrenzt Verbindungs-/
+Lesezeit, wiederholt temporaere Fehler und beachtet HTTPS-Proxy-Konfiguration;
+gepruefter Lovely-Download im Nachtest bestanden. Keine neuen Mod-Lua-Aenderungen.
+
 ## Windows-Installer / Updater und Release
 
 Kleine eigenstaendige Windows-x64-EXE (PowerShell/WPF im .NET-Host) mit Installation,

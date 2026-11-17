@@ -19,7 +19,7 @@ try{
   <WrapPanel Grid.Row="2"><Button x:Name="Install" Content="Installieren / Aktualisieren" FontWeight="SemiBold"/><Button x:Name="Check" Content="Nach Updates suchen" Background="#304C60"/></WrapPanel>
   <TextBox Grid.Row="3" x:Name="Log" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" MinHeight="110" Margin="0,6,0,14" Text="Alle Pakete werden vor der Installation geprueft. Vorhandene Moddateien werden gesichert."/>
   <StackPanel Grid.Row="4" x:Name="SettingsPanel" Visibility="Collapsed" Margin="0,0,0,10"><TextBlock Text="Sicherungen und Installationsdaten liegen lokal unter TrinityInstaller." TextWrapping="Wrap" Foreground="#A8BCB9"/><WrapPanel Margin="0,8,0,0"><Button x:Name="Backups" Content="Backups oeffnen" Background="#304C60"/><Button x:Name="Steam" Content="Steam / Balatro installieren" Background="#304C60"/></WrapPanel></StackPanel>
-  <DockPanel Grid.Row="5"><Button x:Name="Settings" Content="Einstellungen" Background="#253C42" DockPanel.Dock="Left"/><TextBlock Text="Windows x64  |  1.0.0" Foreground="#8DA5A2" HorizontalAlignment="Right" VerticalAlignment="Center"/></DockPanel>
+  <DockPanel Grid.Row="5"><Button x:Name="Settings" Content="Einstellungen" Background="#253C42" DockPanel.Dock="Left"/><TextBlock Text="Windows x64  |  1.0.1" Foreground="#8DA5A2" HorizontalAlignment="Right" VerticalAlignment="Center"/></DockPanel>
  </Grid>
 </Window>
 '@
@@ -88,7 +88,8 @@ try{
     if(-not $script:job){return}
     $progress=Join-Path $script:job.directory 'progress.txt'
     if(Test-Path -LiteralPath $progress){
-      $contents=[IO.File]::ReadAllText($progress);$controls.Log.Text=$contents;$controls.Log.ScrollToEnd()
+      try{$contents=[IO.File]::ReadAllText($progress)}catch{return}
+      $controls.Log.Text=$contents;$controls.Log.ScrollToEnd()
       if($script:loginWindow -and $contents -match '\b([A-Z0-9]{4}-[A-Z0-9]{4})\b'){$script:deviceCode.Text=$Matches[1]}
     }
     if($script:job.process.HasExited){

@@ -51,3 +51,6 @@ workers run with the current user's permissions, without a console window.
 No automatic elevation or forced game termination is performed. Steam setup may
 ask for its own normal Windows permissions. Both clients need the same mod build;
 checkpoints from older source fingerprints cannot be resumed as matching builds.
+
+Setup 1.0.1 bounds download connection/read waits and retries transient failures
+three times. Configured HTTPS proxies are supported without logging credentials.

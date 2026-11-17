@@ -15,11 +15,41 @@ function Write-InstallLog([string]$Message) {
 function Assert-Hash([string]$Path,[string]$Expected) {
   if($Expected -notmatch '^[a-fA-F0-9]{64}$' -or (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -ine $Expected){throw 'SHA-256-Pruefung fehlgeschlagen. Keine Installation vorgenommen.'}
 }
-function Get-PublicFile([string]$Url,[string]$Path,[string]$Hash) {
+function Save-HttpsFile([string]$Url,[string]$Path) {
   if(([uri]$Url).Scheme -ne 'https'){throw 'Nur HTTPS-Downloads sind erlaubt.'}
-  Write-InstallLog 'Lade und pruefe Paket ...'
-  $client=New-Object Net.WebClient
-  try{$client.Headers['User-Agent']='TrinityInstaller/1.0';$client.DownloadFile($Url,$Path)}finally{$client.Dispose()}
+  if(-not ('TrinityTimedWebClient' -as [type])){Add-Type -TypeDefinition @'
+using System;
+using System.Net;
+public sealed class TrinityTimedWebClient : WebClient {
+  protected override WebRequest GetWebRequest(Uri address) {
+    var request=base.GetWebRequest(address); request.Timeout=45000;
+    var http=request as HttpWebRequest;
+    if(http!=null) http.ReadWriteTimeout=45000;
+    return request;
+  }
+}
+'@}
+  for($attempt=1;$attempt -le 3;$attempt++){
+    $client=New-Object TrinityTimedWebClient
+    try{
+      $client.Headers['User-Agent']='TrinityInstaller/1.0.1'
+      if($env:HTTPS_PROXY){
+        $address=[uri]$env:HTTPS_PROXY;$proxy=New-Object Net.WebProxy($address)
+        if($address.UserInfo){$parts=$address.UserInfo.Split(@(':'),2);$password=if($parts.Count -gt 1){[uri]::UnescapeDataString($parts[1])}else{''};$proxy.Credentials=New-Object Net.NetworkCredential([uri]::UnescapeDataString($parts[0]),$password)}
+        $client.Proxy=$proxy
+      }
+      Write-InstallLog "Lade Paket (Versuch $attempt/3) ..."
+      $client.DownloadFile($Url,$Path);return
+    }catch{
+      $status=0;if($_.Exception.InnerException.Response){$status=[int]$_.Exception.InnerException.Response.StatusCode}
+      if($attempt -eq 3 -or $status -in @(400,401,403,404)){throw}
+      Write-InstallLog 'Netzwerkfehler / Zeitlimit. Download wird wiederholt.'
+      Start-Sleep -Seconds $attempt
+    }finally{$client.Dispose()}
+  }
+}
+function Get-PublicFile([string]$Url,[string]$Path,[string]$Hash) {
+  Save-HttpsFile $Url $Path
   Assert-Hash $Path $Hash
 }
 function Expand-SafeZip([string]$Zip,[string]$Destination) {

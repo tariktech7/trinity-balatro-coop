@@ -1,5 +1,14 @@
 # Actual test report - native 0.3.1-dev
 
+## Installer 1.0.1 transport follow-up
+
+Actual private release installation completed through Worker.ps1 with the released
+manifest/package, pinned Lovely/Steamodded, backups and unchanged Balatro.exe hash.
+The initially slow CDN transfer motivated bounded 45-second connection/read waits,
+three transient retries and optional HTTPS proxy support in setup 1.0.1. The new
+downloader fetched the official Lovely ZIP and matched its pinned SHA-256. No
+certificate checks are bypassed. Installer progress reads tolerate temporary locks.
+
 ## Windows installer / updater
 
 16 PowerShell fixture checks PASS: fresh installation, existing mod/framework/loader
