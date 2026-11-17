@@ -161,10 +161,21 @@ end
 T.update_blind_plan=update_blind_plan
 refs.shop=G.FUNCS.toggle_shop
 G.FUNCS.toggle_shop=function(e,...)
-  if not T.active() or T.leaving_shop then return refs.shop(e,...) end
+  if not T.active() then return refs.shop(e,...) end
+  if T.leaving_shop then return end
   if G.STATE~=G.STATES.SHOP or G.CONTROLLER.locked or T.resource_pending() then return end
   local p=T.view and T.view.players[T.me]
   T.request('shop_ready',{run=T.run_id,round=round(),value=not (p and p.ready)})
+end
+function T.update_shop_exit()
+  if T.leaving_shop and G.STATE~=G.STATES.SHOP then T.leaving_shop=nil end
+  if G.STATE~=G.STATES.SHOP or T.shop_go~=round() or T.leaving_shop then return end
+  -- Vanilla queues movement/removal events; STATE remains SHOP for 0.5 seconds.
+  -- Keep the latch throughout that interval, including native button reentry.
+  if not G.shop or not G.SHOP_SIGN or G.CONTROLLER.locked or
+    not T.connected() or T.resource_pending() then return end
+  T.leaving_shop=true
+  refs.shop()
 end
 for _,key in ipairs({'can_buy','can_buy_and_use','can_open','can_reroll','can_use_consumeable','can_sell_card','can_select_card','can_skip_booster'}) do
   local original=G.FUNCS[key]
@@ -365,7 +376,5 @@ function T.gameplay_update()
   if not T.pending_action and G.TIMERS.REAL-(T.last_status or -10)>1 then
     T.last_status=G.TIMERS.REAL;T.request('status',{run=T.run_id,metadata=T.metadata()})
   end
-  if G.STATE==G.STATES.SHOP and T.shop_go==round() and not T.leaving_shop then
-    T.leaving_shop=true;refs.shop();T.leaving_shop=false
-  end
+  T.update_shop_exit()
 end

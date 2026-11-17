@@ -98,7 +98,7 @@ function T.leave()
   for id in pairs(T.members) do if id~=T.me then SN.close(id) end end
   SN.set_connect(nil)
   T.host=nil;T.lobby=nil;T.members={};T.authority=nil;T.view=nil;T.joining=false;T.run_id=nil
-  T.in_run=false;T.status='';T.choice=nil;T.shop_go=nil;T.pending_action=nil
+  T.in_run=false;T.status='';T.choice=nil;T.shop_go=nil;T.leaving_shop=nil;T.pending_action=nil
   T.unready_result=nil;T.preview_focus=nil
   for id in pairs(T.pending_connections or {}) do SN.close(id) end
   T.pending_connections={};T.code_join_enabled=false;T.join_by_code=false;T.join_started=nil;T.menu_page='root'

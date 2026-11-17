@@ -1,6 +1,23 @@
 # Implementierungsstand — 0.3.0-dev, 16. November 2026
 
-## 17. November: Sichtbare Team-Anzeige (#9)
+## 17. November: Shop-Absturz und Symbolfarben (#11/#12)
+
+Native Shop-Ausgangsfunktion wurde pro Frame erneut eingeplant, obwohl ihre
+Entfernung erst nach 0,5 Sekunden erfolgt. Uebergang bleibt jetzt bis zum nativen
+Abschluss gesperrt; erneute Ready-/Button-Eingaben starten keine zweite Entfernung.
+88 lokale Checks bestanden, inklusive 100 Frames/Buttonversuchen und neuer Runde.
+Im echten Steam-Balatro: 72 Update-Frames, genau ein ending_shop und erfolgreicher
+Wechsel zur originalen Blind-Auswahl ohne Shop-Crash. Das ist ein lokaler nativer
+Uebergangstest ohne verbundene Peers; echter gemeinsamer Nachtest bleibt offen.
+
+Anime-Eckzeichen fuer Rang/Suit erhalten jetzt exakt den aus den originalen
+Zahlenkarten ausgelesenen Ink-Farbwert, fuer alle vier Suits, beide Paletten und
+1x/2x. Nur Laufzeit-Texturen der eigenen Grafik werden angepasst; keine originalen
+Spielpixel werden verteilt. 21730 native Eckpixel-Pruefungen bestanden;
+787670 Pixel ausserhalb der Maske unveraendert. Die Maske spart auch die
+Illustrationsrahmen aus. PNG-Quellen/Hashes bleiben gleich.
+
+## Historie: Sichtbare Team-Anzeige (#9)
 
 Code-Join mit zwei echten Clients ist jetzt durch den Nutzer bestaetigt. Beide
 haben bis Auszahlung/Shop gespielt; umfassende Wertungs-/Run-Abnahme bleibt offen.
