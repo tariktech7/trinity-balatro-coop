@@ -12,8 +12,9 @@ shop/sign removal and return to original Blind selection. The detached transitio
 condition creates no lobby/members/peers. Real-client shop acceptance remains open.
 
 Runtime colour matching passed across 1x/2x and low/high contrast: all 12 court
-cards use corner ink sampled from original numeric cards. 25,060 corner pixels
-match RGB/alpha; 784,340 other pixels stay unchanged. Own PNGs are unchanged;
+cards use corner ink sampled from original numeric cards. 21,730 corner pixels
+match RGB/alpha; 787,670 other pixels stay unchanged. The corner mask excludes
+the illustration frame too. Own PNGs are unchanged;
 no original atlas/image data is included in the package. Native evidence is private.
 
 Historical 17 November, issue #9: 87 local LuaJIT checks pass. Added phase-specific readiness

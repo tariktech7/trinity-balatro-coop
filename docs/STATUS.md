@@ -13,8 +13,9 @@ Uebergangstest ohne verbundene Peers; echter gemeinsamer Nachtest bleibt offen.
 Anime-Eckzeichen fuer Rang/Suit erhalten jetzt exakt den aus den originalen
 Zahlenkarten ausgelesenen Ink-Farbwert, fuer alle vier Suits, beide Paletten und
 1x/2x. Nur Laufzeit-Texturen der eigenen Grafik werden angepasst; keine originalen
-Spielpixel werden verteilt. 25060 native Eckpixel-Pruefungen bestanden;
-784340 Pixel ausserhalb der Maske unveraendert. PNG-Quellen/Hashes bleiben gleich.
+Spielpixel werden verteilt. 21730 native Eckpixel-Pruefungen bestanden;
+787670 Pixel ausserhalb der Maske unveraendert. Die Maske spart auch die
+Illustrationsrahmen aus. PNG-Quellen/Hashes bleiben gleich.
 
 ## Historie: Sichtbare Team-Anzeige (#9)
 

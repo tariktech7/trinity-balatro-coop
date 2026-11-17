@@ -20,7 +20,7 @@ end
 -- Match the generated corner indices to the installed game's ink. Only colours
 -- are sampled; no original texture pixels are copied into distributable files.
 function T.skin_corner(x,y)
-  return x<11 and y<26 or x>=60 and y>=69
+  return x<11 and y<26 or x>=62 and y>=69
 end
 function T.skin_ink(data,front,scale)
   local counts,best,colour={},0
