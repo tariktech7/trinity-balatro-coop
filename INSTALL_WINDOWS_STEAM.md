@@ -2,13 +2,16 @@
 
 ## Installer / Updater
 
-TRINITY-Setup.exe aus den GitHub-Releases starten, Spielordner pruefen und
+TRINITY-Setup.exe aus den GitHub-Releases per Doppelklick starten: normale
+Windows-App, keine PowerShell-Skripte oder PowerShell-Laufzeit. Spielordner pruefen und
 Installieren / Aktualisieren waehlen. Fehlt Steam/Balatro, fuehrt der Installer
 zur offiziellen Steam-Einrichtung; Anmeldung und ein gueltiger Spielkauf erfolgen
 bei Steam. Lovely, Steamodded und Trinity werden danach geprueft installiert.
 Oeffentliche Releases brauchen keinen GitHub-Login. Fuer das derzeit private Repo:
-dreimal innerhalb 1,8 Sekunden Einstellungen anklicken, Code im GitHub-Browserfenster
-bestaetigen. Nur Konten mit Repository-Zugriff koennen private Releases laden.
+**Mit GitHub anmelden** anklicken. Die App oeffnet den Browser und kopiert den
+angezeigten Einmalcode. Auf GitHub bestaetigen; die App erkennt den Abschluss und
+kehrt zur Installation zurueck. Anmeldung bleibt fuer Updates gespeichert.
+Nur Konten mit Repository-Zugriff koennen private Releases laden.
 
 Balatro muss fuer Updates geschlossen sein. Solo-Saves und fremde Mods bleiben
 unveraendert; alte Modordner/Loader liegen im lokalen Installer-Backup. Koop-

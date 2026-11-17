@@ -1,5 +1,21 @@
 # Implementierungsstand - 0.3.1-dev, 17. November 2026
 
+## Setup 2.0: echte C#-Windows-App (aktuell)
+
+Die neue Nutzerkorrektur ersetzt den PowerShell-Host vollstaendig. Setup besteht
+aus kompiliertem C# mit Windows Forms und eingebautem .NET Framework. Keine
+PowerShell-Assembly, eingebetteten Skripte oder Shellprozesse im normalen Betrieb.
+Sichtbarer GitHub-Loginbutton statt Dreifachklick: Browser oeffnet die offizielle
+Device-Seite, Einmalcode wird kopiert, die App erkennt den Loginabschluss und
+kehrt zur Installation zurueck. Keine eigene OAuth-Registrierung erforderlich;
+offizielle GitHub CLI uebernimmt Anmeldung und Zugangsspeicherung. Browseroeffnung
+und sauberer Abbruch wurden beobachtet; neue OAuth-Freigabe bleibt Nutzeraktion.
+Gepruefter Paketcache spart erneute Framework-Downloads, Hashpruefung bleibt aktiv.
+Installertransaktionen und ZIP-Schutz sind in C# neu implementiert. Alte Angaben
+zu PowerShell/WPF und Dreifachklick in den folgenden Abschnitten sind Historie.
+41 C#-Checks bestanden, echte private Release-Installation ueber die C#-EXE
+erfolgreich. Mod-Lua bleibt unveraendert bei 0.3.1-dev.
+
 ## Installer 1.0.1 / Release-Nachtest
 
 Das veroeffentlichte private Release wurde ueber den Updater erfolgreich auf der

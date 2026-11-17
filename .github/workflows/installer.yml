@@ -10,19 +10,23 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Installer transaction and archive regressions
-        shell: powershell
-        run: ./installer/Test-Core.ps1 -WorkDirectory "$env:RUNNER_TEMP/trinity-tests"
       - name: Build source package and standalone installer
         shell: powershell
         run: ./tools/Build-Installer.ps1
-      - name: Verify WPF launcher
+      - name: Verify native installer transactions and archives
         shell: powershell
         run: |
-          $result=Join-Path $env:RUNNER_TEMP 'trinity-wpf.txt'
+          $result=Join-Path $env:RUNNER_TEMP 'trinity-tests.txt'
+          $process=Start-Process ./dist/TRINITY-Setup.exe -ArgumentList '--self-test',('"'+$result+'"') -PassThru
+          if(-not $process.WaitForExit(30000) -or $process.ExitCode -ne 0){Get-Content $result;throw 'Native installer tests failed'}
+          Get-Content $result
+      - name: Verify native Windows window
+        shell: powershell
+        run: |
+          $result=Join-Path $env:RUNNER_TEMP 'trinity-ui.txt'
           $process=Start-Process ./dist/TRINITY-Setup.exe -ArgumentList '--smoke-test',('"'+$result+'"') -PassThru
-          if(-not $process.WaitForExit(30000) -or $process.ExitCode -ne 0){throw 'WPF launcher failed'}
-          if((Get-Content -LiteralPath $result -Raw) -ne 'WPF window rendered'){throw 'WPF render failed'}
+          if(-not $process.WaitForExit(30000) -or $process.ExitCode -ne 0){throw 'Native window failed'}
+          if((Get-Content -LiteralPath $result -Raw) -ne 'Native C# window rendered'){throw 'Native render failed'}
       - uses: actions/upload-artifact@v4
         with:
           name: TRINITY-Windows

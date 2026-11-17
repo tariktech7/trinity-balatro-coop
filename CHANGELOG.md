@@ -1,5 +1,14 @@
 # Changes
 
+## Windows Setup 2.0.0 - 17 November 2026
+
+- Replace the PowerShell/WPF host with a compiled C# Windows application.
+- No runtime scripts, shell, PowerShell assembly, Git or SDK prerequisite.
+- Visible GitHub login button opens the default browser, copies the device code,
+  detects completion and returns to the app; remember login for future updates.
+- Keep pinned downloads, safe archives, persistent backups and rollback in C#.
+- Native mod remains 0.3.1-dev; no gameplay files changed in this installer release.
+
 ## 0.3.1-dev - 17 November 2026
 
 - Fix native vote-widget allocation leak and stop per-frame preview capture.

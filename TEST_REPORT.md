@@ -1,5 +1,28 @@
 # Actual test report - native 0.3.1-dev
 
+## Setup 2.0 native C# replacement (current)
+
+Compiled Windows Forms application replaces the old PowerShell host entirely.
+Assembly/resource inspection confirms no Automation reference and only the
+dependency-pin JSON as an embedded resource; no runtime scripts. The native
+window was visually inspected, including the visible GitHub login button.
+Clicking it opened the actual GitHub Device Activation page in the default
+browser, displayed/copied the device code and waited in the app. Cancelling
+restored usable controls and cleared the stale pending-login hint. No new OAuth
+authorization/password was entered or automated. Authenticated private-release
+lookup succeeded using existing GitHub CLI credentials. The C# WinVerifyTrust
+implementation accepted the downloaded official Valve-signed SteamSetup.exe.
+Older PowerShell/WPF test results below describe superseded builds.
+
+41 C# installer checks PASS: fresh install, updates, retained backups, failures
+after either mod folder and after loader replacement, rollback of all components,
+unchanged game/other-mod/save canaries, safe archives, traversal/symlink rejection,
+full runtime manifest validation, cache reuse/tamper rejection and process deadlines.
+A real private-release install completed through the compiled C# executable,
+using released manifest/package and pinned frameworks. An additional rerun passed
+with the final bounded HttpWebRequest transport and verified package cache. No new
+mod Lua changes or real multi-client gameplay acceptance are claimed.
+
 ## Installer 1.0.1 transport follow-up
 
 Actual private release installation completed through Worker.ps1 with the released

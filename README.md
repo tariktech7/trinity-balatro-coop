@@ -2,8 +2,9 @@
 
 Windows: [Installer / Updater in Releases](https://github.com/JoyBoyra/trinity-balatro-coop/releases).
 TRINITY-Setup.exe installiert/aktualisiert Lovely, Steamodded und Trinity mit
-Pruefsummen, Backup und Ruecknahme. Privat: dreimal schnell Einstellungen anklicken
-fuer den offiziellen GitHub-Weblogin. Oeffentliche Releases brauchen kein Konto.
+Pruefsummen, Backup und Ruecknahme. Normale C#-Windows-App ohne PowerShell-Laufzeit.
+Privat: **Mit GitHub anmelden** anklicken, im Browser bestaetigen, zur App zurueck.
+Oeffentliche Releases brauchen kein Konto.
 [Details und Quellcode](installer/README.md). Steam/Balatro bleiben erforderlich.
 Koop-Runs vor Versionswechsel beenden; identischen Build auf beiden PCs verwenden.
 

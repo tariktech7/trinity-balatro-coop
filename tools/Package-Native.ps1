@@ -10,8 +10,8 @@ $files+=@('prompt.md','AGENTS.md','docs/STATUS.md','docs/ARCHITECTURE.md','docs/
   'docs/MOD_ONLY_SPEC_V3.md','docs/COMPATIBILITY.md','docs/SAVE_FORMAT.md','docs/RELEASE_TEST_MATRIX.md',
   'docs/CONTENT_GUIDE.md','docs/VANILLA_BOSSES.md','docs/RUNS_AND_SKINS.md','docs/STEAM_INVITE_FIX.md','docs/COOP_JOIN_FIX.md')
 $files+='tests/native/skins.lua'
-$files+=@('tools/Build-Installer.ps1','installer/App.ps1','installer/Core.ps1','installer/Worker.ps1',
-  'installer/Launcher.cs','installer/dependencies.json','installer/Test-Core.ps1','installer/README.md')
+$files+=@('tools/Build-Installer.ps1','installer/dependencies.json','installer/README.md')
+$files+=Get-ChildItem -LiteralPath (Join-Path $project 'installer') -Filter '*.cs' | ForEach-Object {$_.FullName.Substring($project.Length+1).Replace('\','/')}
 $files+=Get-ChildItem -LiteralPath (Join-Path $project 'Trinity') -Recurse -File | ForEach-Object {$_.FullName.Substring($project.Length+1).Replace('\','/')}
 $files=$files | Sort-Object
 $files+=@('tests/native/visual.lua','docs/VISUAL_FEEDBACK.md')

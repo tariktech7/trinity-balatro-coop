@@ -9,7 +9,10 @@ public played cards, accepted scores and co-op bonuses, with 25% slower native
 speed. Viewer acknowledgement intentionally gates the next seat and summary exit.
 This supersedes simultaneous group release and no-presentation-delay requirements.
 Also provide a Windows installer/updater under Releases, public/no-auth ready and
-private GitHub browser login after three Settings clicks. Latest authorization:
+private GitHub browser login from a visible login button. Latest user correction:
+use a genuinely compiled Windows app with no PowerShell host/scripts at runtime;
+open the default browser, detect login completion and return to the app. This
+supersedes the earlier triple-Settings-click requirement. Latest authorization:
 review/test all work, then push directly to main; no parallel work is occurring.
 
 **Version 3.0 | 15 November 2026 | Hard reset of previous incorrect game design**

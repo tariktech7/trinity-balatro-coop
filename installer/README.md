@@ -1,56 +1,58 @@
-# TRINITY Installer / Updater for Windows x64
+# TRINITY Setup 2.0 / Windows x64
 
-Download **TRINITY-Setup.exe** from this repository's Releases and open it.
-Choose the Steam Balatro folder if detection does not find it. Close Balatro and
-press **Installieren / Aktualisieren**. The same executable installs or repairs
-Lovely, Steamodded and Trinity and fetches the newest published supported release.
-Development releases are explicitly labelled. There is no bundled game or purchase.
+Download **TRINITY-Setup.exe** from Releases and double-click it. This is a compiled
+C# Windows application. It does not host PowerShell, extract scripts, run a shell
+or require Git, Python, an SDK or a separate runtime installation on Windows 10/11.
+The Windows .NET Framework is used directly. No command line is needed.
 
-Under Settings, **Steam / Balatro installieren** starts an existing Steam client
-or downloads the official, Authenticode-verified Valve Steam installer. Complete
-Steam's setup/login and install your legitimately owned Balatro, then return to
-the mod installer. Steam account credentials and purchases remain with Steam.
+1. Check the detected Balatro folder or choose the folder containing Balatro.exe.
+2. For the current private repository, click **Mit GitHub anmelden**. The app opens
+   GitHub in your default browser and copies the displayed one-time device code.
+   Confirm that code and authorize the official GitHub CLI on GitHub yourself.
+   The app waits, detects completion and returns to the installer automatically.
+   Then click **Installieren / Updaten**. Later launches remember the login choice.
+   Public releases work without signing in.
+3. Close Balatro and click **Installieren / Updaten**. Lovely, Steamodded and
+   TRINITY are downloaded, verified and installed. Use the same button for updates.
 
-Public repositories/releases work without an account. While the repository is
-private, click **Einstellungen three times within 1.8 seconds**. The GitHub login
-window shows a device code and opens GitHub's official browser login via GitHub
-CLI. Confirm it yourself in the browser. The installer never asks for a password
-or token, embeds no credentials, and delegates credential storage to GitHub CLI.
-Repository access is still required; logging in does not grant collaborator access.
-The CLI is bootstrapped only when needed, from a pinned official SHA-256 archive.
-Closing the login popup alone does not approve access or complete login.
+The GitHub password is entered only on github.com. The official GitHub CLI handles
+OAuth and its own credential storage; the app never asks for or extracts tokens.
+If the CLI is missing, a pinned SHA-256-verified official binary is installed
+automatically, without a console window. Existing repository access is required.
+Cancelling login stops the pending request and returns to the usable app.
+This uses GitHub's device flow, not a custom registered TRINITY OAuth application.
 
-Downloads and release files are checked before modifying the installation.
-Dependencies are pinned to the locally verified framework versions in
-dependencies.json. A changed dependency pin requires a new installer build.
-ZIP traversal, links, unexpected executable mod payloads and hash mismatches fail
-closed. Updates stop while Balatro is running. The installer replaces only Trinity,
-Steamodded and the Lovely winmm.dll; it never patches Balatro.exe, touches Solo
-saves or removes unrelated mods. Modified Trinity/Steamodded folders are backed up.
-Failed transactions roll back; backups are retained under the installer's local
-data folder and can be opened from Settings. Read the error log and retry after
-resolving permissions, network access or a running game. No security exclusions
-or anti-malware settings are changed. Network access/proxy policy can still fail.
+If Steam/Balatro is missing, **Steam / Balatro installieren** opens the existing
+Steam client, or downloads and opens Valve's official Steam setup after Windows
+signature and publisher verification. Complete Steam setup/login, purchase/install
+your own legitimate game, then return and select its folder. No game is bundled.
 
-The executable is not Authenticode-signed. Its SHA-256 is published alongside the
-release. Only obtain it from this repository. Source and build instructions are
-included here; GitHub release source archives contain the corresponding source.
-The installer is GPL-3.0, as is the surrounding derived mod project; dependency
-licences remain upstream (Lovely, Steamodded, GitHub CLI, Steam).
+All release/download hashes are checked. ZIP traversal, links, executable mod files,
+unlisted runtime files and changed framework pins are rejected. The installer backs
+up existing Trinity/Steamodded folders and Lovely winmm.dll before replacing them;
+failed transactions roll back. It does not patch Balatro.exe, edit saves, replace
+other mods or terminate your game. **Backups öffnen** opens retained backups.
+Cancellation is checked during downloads and deferred during the file transaction.
+Windows permissions, security software, proxy/network outages or incompatible
+third-party mods can still prevent an installation; the error appears in the app.
+No security settings or exclusions are modified. Setup is not Authenticode-signed;
+SHA256SUMS.txt and corresponding source are published with the release.
 
-Build from Windows PowerShell 5.1:
+Both players need identical mod files and a new lobby after an update. Older
+co-op checkpoints remain bound to their original build. Releases are development
+builds until the real multi-client acceptance gates are complete.
 
-```powershell
-./installer/Test-Core.ps1 -WorkDirectory ./work
-./tools/Build-Installer.ps1
-```
+## Building and checking source (developers only)
 
-This uses Windows' .NET Framework compiler and PowerShell/WPF runtime, not an SDK
-installed by the user. `dist/TRINITY-Setup.exe` embeds the installer sources. Its
-workers run with the current user's permissions, without a console window.
-No automatic elevation or forced game termination is performed. Steam setup may
-ask for its own normal Windows permissions. Both clients need the same mod build;
-checkpoints from older source fingerprints cannot be resumed as matching builds.
+`tools/Build-Installer.ps1` uses Windows' C# compiler to build the EXE and release
+manifest. This build helper is not embedded in or launched by the application.
+The EXE contains only compiled C# and dependency-pin JSON. `installer/*.cs` is the
+complete corresponding installer source, licensed GPL-3.0. Upstream Lovely,
+Steamodded, GitHub CLI and Steam keep their own licences.
 
-Setup 1.0.1 bounds download connection/read waits and retries transient failures
-three times. Configured HTTPS proxies are supported without logging credentials.
+Developer diagnostic arguments: `--self-test <result.txt>` checks safe archives,
+hashes, transactions, rollback and process deadlines in isolated temporary folders;
+`--smoke-test <result.txt>` renders the actual Windows form and closes it.
+CI builds and runs both checks. `--network-test <result.txt>` checks the private
+release API using existing GitHub CLI login; `--install-test <game> <result.txt>`
+performs a real private-release install against the explicitly supplied game folder.
