@@ -1,5 +1,10 @@
 # Actual test report — native 0.3.0-dev
 
+Integration of menu/anime branches with visual PR #15: **104 local checks PASS**,
+77 tracked files pass repository hygiene, 71-file source package builds. The two
+branches merge without conflicts; original visual regression checks remain included.
+No additional native menu run or real-client claim.
+
 ## Menu feedback fix, 17 November
 
 `tools/Test-Native.ps1`: **103 PASS**, including all 100 current-main checks.

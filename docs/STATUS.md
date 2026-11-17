@@ -1,5 +1,12 @@
 # Implementierungsstand — 0.3.0-dev, 16. November 2026
 
+## 17. November: Integration der beiden Bugfix-Branches
+
+Menuefix und Anime-Verstaerkungen konfliktfrei mit main inklusive Visual-PR #15
+zusammengefuehrt. 104 lokale Checks, Repository-Hygiene und native Paketierung
+bestanden. Menue-Nachtest im laufenden Spiel weiter offen; keine Spielunterbrechung
+und kein automatischer QA-Start. Beide Quellfixes werden gemeinsam uebernommen.
+
 ## 17. November: Menue-Fehler und erneute Einblendanimation
 
 Branch `fix/menu-feedback`, Basis main 0bbb6e2 nach Visual-PR #15. Navigation und
