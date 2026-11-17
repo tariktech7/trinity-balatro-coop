@@ -1,5 +1,19 @@
 # Implementierungsstand — 0.3.0-dev, 16. November 2026
 
+## 17. November: Menue-Fehler und erneute Einblendanimation
+
+Branch `fix/menu-feedback`, Basis main 0bbb6e2 nach Visual-PR #15. Navigation und
+neue Versuche loeschen alte Rueckmeldungen; passive Aktualisierung behaelt aktuelle
+Fehler. Verlassen eines Untermenues verwirft ausstehende Code-Suche. Trinity-
+Overlay-Updates starten am Zielort ohne neues Einfliegen/Room-Jiggle; erstmaliges
+Oeffnen und fremde Menues behalten natives Verhalten. Auch Settings-/Regelblaettern
+nutzt denselben Overlay-Helfer. Keine Aenderung an Recovery-/Join-Validierung.
+103 lokale Checks bestanden, inklusive drei Menue-Regressionen. Der opt-in native
+`menu_feedback_suite` ist vorbereitet; NICHT ausgefuehrt, da der Nutzer inzwischen
+im laufenden Spiel war. Kein Run beendet, kein Save geladen/zurueckgesetzt, kein
+QA-Request fuer naechsten Spielstart hinterlassen. Installierte Moddateien nach
+Testvorbereitung auf den vorherigen Stand zurueckgesetzt; Menuefix vorerst Quelle.
+
 ## 17. November: Ausspiel-Show und Abstimmungen (#14)
 
 Feature A/B implementiert, in getrennten Commits. 100 lokale Checks bestanden;

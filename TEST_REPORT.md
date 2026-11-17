@@ -1,5 +1,27 @@
 # Actual test report — native 0.3.0-dev
 
+## Menu feedback fix, 17 November
+
+`tools/Test-Native.ps1`: **103 PASS**, including all 100 current-main checks.
+Three new isolated Lua UI fixtures execute the actual ui.lua callbacks: failed
+recovery/join errors remain during passive refresh, disappear on back/reentry and
+reopen; valid paste clears stale feedback, invalid paste shows a fresh error;
+Trinity refresh offset is zero and room jiggle unchanged, while first entry and
+foreign overlays keep native entrance behaviour. Navigation cancels code lookup.
+
+User reproduction: an incompatible-checkpoint message follows navigation into
+other pages, and Paste code repeatedly replays the overlay entrance. Native
+button_callbacks.lua confirms default offset y=10 and an unconditional room jiggle.
+The fix scopes dismissal to navigation/new attempts, not rendering, and refreshes
+existing Trinity overlays at offset zero without adding room jiggle.
+
+An opt-in `menu_feedback_suite` checks actual UIBox transforms, clipboard handling,
+recovery/back/reopen and a screenshot. NOT executed: an already running user game
+was detected, so no restart/exit was forced. QA request removed; installed mod
+source restored to its pre-preparation hashes. No profile/save restoration was
+performed over the user's ongoing play. Actual menu/controller/online retest stays
+open. The earlier anime native rendering evidence remains independently valid.
+
 17 November, feature A/B (#14): 100 local checks pass. All original 88 checks
 remain included. New coverage includes exact raw/authority endpoints without
 recomputation, immutable visual snapshots, deterministic seats, unknown Joker

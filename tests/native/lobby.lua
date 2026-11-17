@@ -105,4 +105,61 @@ test('all 24 Joker registrations use explicit readable bilingual tooltip lines',
   end
   TRINITY=savedT;SMODS=savedSMODS
 end)
+
+local function menu_fixture()
+  local t={status='',members={},invites={},STEAMNET={available=function()return true end},
+    ids=function()return {}end,active=function()return false end,
+    fs={getInfo=function()return nil end},storage={path=function()return 'fixture'end},
+    lobby_code=C,cancel_code_search=function()end}
+  -- Define after initialization so closures refer to this fixture, not a global.
+  t.error=function(msg)t.status=msg end
+  t.restore_checkpoint=function()t.error('checkpoint-error')end
+  t.join_code=function()t.error('join-error')end
+  local g={FUNCS={},ROOM={jiggle=0},TIMERS={REAL=1},SETTINGS={language='en-us'},
+    UIT={T=1,R=2},C={WHITE={},BLUE={},GREEN={},ORANGE={},RED={},PURPLE={},UI={TEXT_LIGHT={}}}}
+  local env=setmetatable({TRINITY=t,G=g,Game={},localize=function(key)return key end,
+    create_UIBox_main_menu_buttons=function()end,create_UIBox_win=function()end,create_UIBox_game_over=function()end,
+    UIBox_button=function(args)return args end,create_UIBox_generic_options=function(args)return args end,
+    create_text_input=function(args)return args end,love={system={getClipboardText=function()return t.clipboard or ''end}}
+  },{__index=_G})
+  env._G=env
+  env.require=function(name)
+    if name=='utf8' then return {len=function(s)return #s end,offset=function(_,i)return i end}end
+    return require(name)
+  end
+  g.FUNCS.overlay_menu=function(args)
+    t.offset=args.config and args.config.offset.y or 10
+    g.ROOM.jiggle=g.ROOM.jiggle+1;g.OVERLAY_MENU={definition=args.definition}
+  end
+  local chunk=assert(loadfile('Trinity/ui.lua'));setfenv(chunk,env);chunk()
+  return t,g
+end
+
+test('menu errors dismiss on navigation/reopen but survive failed actions and passive refresh',function()
+  local t,g=menu_fixture();g.FUNCS.trinity_open_coop();g.FUNCS.trinity_join_menu()
+  g.FUNCS.trinity_recovery_menu();g.FUNCS.trinity_resume();assert(t.status=='checkpoint-error')
+  g.TIMERS.REAL=2;t.ui_update();assert(t.status=='checkpoint-error','refresh erased failure')
+  g.FUNCS.trinity_join_menu();assert(t.status=='')
+  g.FUNCS.trinity_join_code();assert(t.status=='join-error')
+  g.FUNCS.trinity_root_menu();g.FUNCS.trinity_join_menu();assert(t.status=='')
+  t.status='old';g.OVERLAY_MENU=nil;g.FUNCS.trinity_open_coop();assert(t.status=='')
+end)
+
+test('paste clears stale feedback and refreshes without replaying native entry animation',function()
+  local t,g=menu_fixture();g.FUNCS.trinity_join_menu();assert(t.offset==10)
+  local jiggle=g.ROOM.jiggle;t.status='old';t.clipboard=' z7-j9-tt '
+  g.FUNCS.trinity_paste_code();assert(t.join_input.code=='Z7J9TT' and t.status=='')
+  assert(t.offset==0 and g.ROOM.jiggle==jiggle)
+  t.clipboard='?';g.FUNCS.trinity_paste_code();assert(t.status~='')
+  assert(t.offset==0 and g.ROOM.jiggle==jiggle)
+  g.OVERLAY_MENU={};t.menu('join');assert(t.offset==10,'foreign overlay treated as Trinity refresh')
+end)
+
+test('leaving join cancels pending lookup while asynchronous errors stay visible',function()
+  local t,g=menu_fixture();local cancelled=0
+  t.cancel_code_search=function()cancelled=cancelled+1 end
+  g.FUNCS.trinity_join_menu();t.status='late-error';g.TIMERS.REAL=3;t.ui_update()
+  assert(t.status=='late-error');g.FUNCS.trinity_host_menu()
+  assert(cancelled==2 and t.status=='' and t.menu_page=='host')
+end)
 end

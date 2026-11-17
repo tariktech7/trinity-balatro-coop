@@ -87,6 +87,14 @@ function T.qa_update(dt)
   if q.request.test=='menu_suite' then return T.menu_qa_update(dt) end
   if q.request.test=='repair_suite' then return T.repair_qa_update(dt) end
   if q.request.test=='visual_suite' then return T.visual_qa_update(dt) end
+  if q.request.test=='menu_feedback_suite' then
+    local ok,err=pcall(T.menu_feedback_qa_update,dt)
+    if not ok then
+      if q.clipboard then love.system.setClipboardText(q.clipboard) end
+      write('menu-feedback-failure.json',{reason=tostring(err)});q.step=99
+    end
+    return
+  end
   q.clock=q.clock+dt
   if q.clock>90 and q.step<99 then write('failure.json',{reason='QA timeout',step=q.step});q.step=99;return end
   if q.step==0 and G.STAGE==G.STAGES.MAIN_MENU and G.MAIN_MENU_UI and G.TIMERS.REAL>3 then
@@ -469,5 +477,48 @@ function T.run_qa_update(dt)
         fixture_only=true,multiplayer_verified=false,solo_profiles_isolated=true})
       q.step=99;G.FUNCS.go_to_menu()
     end
+  end
+end
+
+-- Main-menu regression only: no checkpoint is loaded and no lobby/run is made.
+function T.menu_feedback_qa_update(dt)
+  local q=T.qa
+  if q.step==99 then return end
+  q.clock=q.clock+dt
+  if q.clock>30 then error('Menu feedback QA timeout') end
+  if q.step==0 and G.STAGE==G.STAGES.MAIN_MENU and G.MAIN_MENU_UI and G.TIMERS.REAL>3 then
+    if q.request.width and not q.sized then
+      q.sized=true;assert(love.window.setMode(q.request.width,q.request.height,{resizable=true}));q.clock=0;return
+    end
+    q.clipboard=love.system.getClipboardText()
+    G.FUNCS.trinity_open_coop();G.FUNCS.trinity_join_menu();q.step=1;q.clock=0
+  elseif q.step==1 and q.clock>.8 then
+    local jiggle=G.ROOM.jiggle
+    T.status='previous fixture error';love.system.setClipboardText('z7-j9-tt')
+    G.FUNCS.trinity_paste_code()
+    assert(T.join_input.code=='Z7J9TT' and T.status=='','Paste retained old error')
+    assert(G.ROOM.jiggle==jiggle,'Paste jiggles room')
+    assert(math.abs(G.OVERLAY_MENU.VT.y-G.OVERLAY_MENU.T.y)<.001,'Paste restarted slide')
+    love.system.setClipboardText('?');G.FUNCS.trinity_paste_code()
+    assert(T.status~='','Invalid code did not show error')
+    assert(math.abs(G.OVERLAY_MENU.VT.y-G.OVERLAY_MENU.T.y)<.001,'Error restarted slide')
+    q.step=2;q.clock=0
+  elseif q.step==2 and q.clock>.5 then
+    assert(T.status~='','Passive refresh erased error')
+    G.FUNCS.trinity_recovery_menu();assert(T.status=='','Navigation retained error')
+    T.error('Fixture: checkpoint could not be loaded');T.menu('recovery')
+    assert(T.status~='','Recovery failure disappeared')
+    q.step=3;q.clock=0
+  elseif q.step==3 and q.clock>.5 then
+    G.FUNCS.trinity_join_menu();assert(T.status=='','Recovery error followed back')
+    G.FUNCS.trinity_recovery_menu();assert(T.status=='','Old error returned on reentry')
+    G.FUNCS.trinity_join_menu();T.status='closed-page error'
+    G.FUNCS.exit_overlay_menu();G.FUNCS.trinity_open_coop();assert(T.status=='','Reopen retained error')
+    G.FUNCS.trinity_join_menu()
+    love.graphics.captureScreenshot(function(data)T.fs.write(q.request.output..'/menu-feedback.png',data:encode('png'):getString())end)
+    write('menu-feedback.json',{paste_code=true,invalid_code_error=true,navigation_clears=true,
+      recovery_back_clears=true,reopen_clears=true,stationary_refresh=true,room_jiggle_unchanged=true,
+      width=love.graphics.getWidth(),height=love.graphics.getHeight(),run_started=false,peers=0})
+    love.system.setClipboardText(q.clipboard);G.FUNCS.exit_overlay_menu();T.status='';q.step=99
   end
 end

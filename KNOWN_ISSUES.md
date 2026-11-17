@@ -1,5 +1,12 @@
 # Bekannte Grenzen — 0.3.0-dev
 
+## Menu feedback fix, 17 November
+
+Old submenu errors and repeated overlay entrance are fixed in source. Navigation
+or a new attempt dismisses stale feedback; passive refresh retains current errors.
+103 local LuaJIT checks passed; actual menu/controller retest is still open because
+the user was playing during preparation. No automatic QA request remains installed.
+
 - **Show/Abstimmungen #14:** Beide implementiert; lokale/nativ abgetrennte
   Fixtures vorhanden. Echte gemeinsame Animationen, Stimmen nach Reconnect und
   Signalverzoegerungen noch nachtesten. Details: docs/VISUAL_FEEDBACK.md.

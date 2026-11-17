@@ -1,4 +1,17 @@
 local T=TRINITY
+-- Native overlay_menu starts at y=10 and jiggles the room on every rebuild.
+-- Keep the native entry animation once, then refresh existing Trinity overlays
+-- at their final position. Other mods/native menus retain their own behaviour.
+function T.menu_overlay(args)
+  local updating=G.OVERLAY_MENU and G.OVERLAY_MENU==T.overlay_box
+  local jiggle=G.ROOM.jiggle
+  if updating then
+    args.config=args.config or {};args.config.offset={x=0,y=0}
+  end
+  G.FUNCS.overlay_menu(args)
+  if updating then G.ROOM.jiggle=jiggle end
+  T.overlay_box=G.OVERLAY_MENU
+end
 function T.loc(key) return localize('trinity_'..key) end
 local function text(s,scale,c) return {n=G.UIT.T,config={text=tostring(s),scale=scale or 0.4,colour=c or G.C.WHITE,shadow=true}} end
 local function row(nodes) return {n=G.UIT.R,config={align='cm',padding=0.08},nodes=nodes} end
@@ -114,7 +127,7 @@ function T.menu(page)
     for _,s in ipairs(lines(T.status,68)) do nodes[#nodes+1]=row({text(s,0.28,G.C.ORANGE)}) end
   end
   T.building_menu=false
-  G.FUNCS.overlay_menu({definition=create_UIBox_generic_options({back_func=back,contents=nodes})})
+  T.menu_overlay({definition=create_UIBox_generic_options({back_func=back,contents=nodes})})
   T.menu_open=true;T.menu_refresh=G.TIMERS.REAL
   T.menu_box=G.OVERLAY_MENU;T.menu_signature=menu_signature()
 end
@@ -157,7 +170,7 @@ G.FUNCS.trinity_joker_help=function()
   for _,line in ipairs(T.joker_text[d[1]][german and 'de' or 'en']) do
     nodes[#nodes+1]=row({text(line:gsub('{[^}]*}',''),.35)})
   end
-  G.FUNCS.overlay_menu({definition=create_UIBox_generic_options({back_func='trinity_content_menu',contents=nodes})})
+  T.menu_overlay({definition=create_UIBox_generic_options({back_func='trinity_content_menu',contents=nodes})})
 end
 function T.settings_menu()
   if not T.is_host() or T.in_run then return end
@@ -174,7 +187,7 @@ function T.settings_menu()
     btn('trinity_run_details',T.loc('run_details')),
     row({create_text_input({w=4,max_length=8,prompt_text='Seed',ref_table=s,ref_value='seed'})}),
     row({text(T.loc('seed_unranked'),.27,G.C.ORANGE)})}
-  G.FUNCS.overlay_menu({definition=create_UIBox_generic_options({back_func='trinity_menu',contents=nodes})})
+  T.menu_overlay({definition=create_UIBox_generic_options({back_func='trinity_menu',contents=nodes})})
 end
 G.FUNCS.trinity_settings=function() T.settings_menu() end
 G.FUNCS.trinity_mode=function()
@@ -214,19 +227,19 @@ G.FUNCS.trinity_run_details=function()
   nodes[#nodes+1]=btn('trinity_progress_help',T.loc('progress_title'))
   nodes[#nodes+1]=row({text(T.loc('balance_help'),.27)})
   nodes[#nodes+1]=row({text('2: x2.1   /   3: x3.3   /   4: x4.6'..(s.mode=='hardcore' and '   /   Hardcore x1.25' or ''),.32)})
-  G.FUNCS.overlay_menu({definition=create_UIBox_generic_options({back_func='trinity_settings',contents=nodes})})
+  T.menu_overlay({definition=create_UIBox_generic_options({back_func='trinity_settings',contents=nodes})})
 end
 G.FUNCS.trinity_deck_details=function()
   local center=copy_table(G.P_CENTERS[T.settings.deck]);center.unlocked=true
   local ui=Back(center):generate_UI(center,.8,.6);ui.n=G.UIT.C
-  G.FUNCS.overlay_menu({definition=create_UIBox_generic_options({back_func='trinity_run_details',contents={
+  T.menu_overlay({definition=create_UIBox_generic_options({back_func='trinity_run_details',contents={
     row({text(localize{type='name_text',set='Back',key=center.key},.45)}),row({ui})}})})
 end
 G.FUNCS.trinity_progress_help=function()
   local nodes={row({text(T.loc('progress_title'),.45)})}
   for _,line in ipairs(lines(T.loc('progress_help'),62)) do nodes[#nodes+1]=row({text(line,.32)}) end
   nodes[#nodes+1]=row({text(T.loc('seed_unranked'),.3,G.C.ORANGE)})
-  G.FUNCS.overlay_menu({definition=create_UIBox_generic_options({back_func='trinity_run_details',contents=nodes})})
+  T.menu_overlay({definition=create_UIBox_generic_options({back_func='trinity_run_details',contents=nodes})})
 end
 G.FUNCS.trinity_info_stake=function()
   T.info_stake=(T.info_stake or T.settings.stake)%T.settings.stake+1;G.FUNCS.trinity_run_details()
@@ -293,7 +306,7 @@ function T.team_menu(new_transfer)
   end
   end
   if T.status~='' then nodes[#nodes+1]=row({text(lines(T.status,65)[1] or '',.28,G.C.ORANGE)}) end
-  G.FUNCS.overlay_menu({definition=create_UIBox_generic_options({back_func=new_transfer and 'trinity_team' or 'exit_overlay_menu',contents=nodes})})
+  T.menu_overlay({definition=create_UIBox_generic_options({back_func=new_transfer and 'trinity_team' or 'exit_overlay_menu',contents=nodes})})
 end
 G.FUNCS.trinity_team=function() T.team_menu() end
 G.FUNCS.trinity_preview_toggle=function() T.preview_hidden=not T.preview_hidden;T.team_menu() end
@@ -320,7 +333,7 @@ function T.rules_menu()
   local reward=ch.money and T.loc('chain_money') or ch.discard and T.loc('chain_discard') or ch.reroll and T.loc('chain_reroll') or ch.fixed and T.loc('chain_fixed') or '+'..math.floor(ch.pct*100)..'% '..T.loc('chain_pct')
   for _,line in ipairs(lines(reward,60)) do nodes[#nodes+1]=row({text(line,.35,G.C.MONEY)}) end
   nodes[#nodes+1]=btn('trinity_rule_next',T.loc('next_chain'))
-  G.FUNCS.overlay_menu({definition=create_UIBox_generic_options({back_func=T.active() and 'trinity_team' or 'trinity_menu',contents=nodes})})
+  T.menu_overlay({definition=create_UIBox_generic_options({back_func=T.active() and 'trinity_team' or 'trinity_menu',contents=nodes})})
 end
 G.FUNCS.trinity_rules=function() T.rules_menu() end
 G.FUNCS.trinity_rule_next=function() T.rule_page=(T.rule_page or 0)+1;T.rules_menu() end
@@ -380,4 +393,29 @@ local update=Game.update
 function Game:update(dt)
   update(self,dt)
   T.session_update();T.gameplay_update();T.ui_update();T.preview_ui_update(T.qa and T.qa.fixture);T.preview_reserve_space();T.qa_update(dt)
+end
+
+-- Clear transient feedback before navigation/new attempts, never during a passive
+-- redraw. In particular, a failed recovery stays visible on its own page until
+-- the player leaves or retries; it cannot follow them into another submenu.
+for _,name in ipairs({
+  'trinity_menu','trinity_open_coop','trinity_root_menu','trinity_host_menu',
+  'trinity_join_menu','trinity_lobby_menu','trinity_content_menu',
+  'trinity_recovery_menu','trinity_invite_menu','trinity_code_menu',
+  'trinity_settings','trinity_run_details','trinity_deck_details',
+  'trinity_progress_help','trinity_joker_help','trinity_rules'
+})do
+  local original=G.FUNCS[name]
+  G.FUNCS[name]=function(...)
+    T.status='';T.cancel_code_search()
+    return original(...)
+  end
+end
+for _,name in ipairs({
+  'trinity_paste_code','trinity_join_code','trinity_create','trinity_resume',
+  'trinity_resume_previous','trinity_retry_code','trinity_ready','trinity_start',
+  'trinity_invite'
+})do
+  local original=G.FUNCS[name]
+  G.FUNCS[name]=function(...) T.status='';return original(...) end
 end
