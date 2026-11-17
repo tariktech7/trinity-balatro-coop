@@ -40,9 +40,10 @@ function T.cancel_code_search()
 end
 function T.publish()
   if not T.is_host() then return end
-  if T.authority and T.active() and G.STATE==G.STATES.BLIND_SELECT and not T.boss_pending then
+  local native_key=T.authority and T.active() and T.flow.native_key(G.GAME)
+  if native_key and G.STATE==G.STATES.BLIND_SELECT and not T.boss_pending then
     local r=G.GAME.round_resets
-    T.flow.capture(T.authority,tostring(G.GAME.round)..':'..G.GAME.blind_on_deck,r.ante,r.blind_choices,r.blind_tags)
+    T.flow.capture(T.authority,native_key,r.ante,r.blind_choices,r.blind_tags)
     T.choice=T.authority.choice
   end
   T.view=T.authority and T.A.view(T.authority,T.me) or nil
@@ -133,7 +134,7 @@ function T.request(kind,data)
   if T.is_host() then return T.handle(T.me,packet(kind,data)) end
   return T.send(T.host,kind,data)
 end
-local function phase_key() return G.GAME and tostring(G.GAME.round)..':'..tostring(G.GAME.blind_on_deck) end
+local function phase_key() return T.flow.native_key(G.GAME) end
 local function all_connected()
   for _,m in pairs(T.members) do if not m.connected then return false end end;return true
 end
@@ -297,7 +298,6 @@ function T.handle(from,m)
 end
 function T.session_update()
   if not SN.available() then return end
-  if SN.directory_update then SN.directory_update() end
   T.me=T.me or SN.my_id()
   if not T.registered_session_request and SN.on_session_requested then
     T.registered_session_request=SN.on_session_requested(function(id)
@@ -310,10 +310,24 @@ function T.session_update()
   end
   if not T.registered_join then
     T.registered_join=SN.on_join_requested(function(_,connect)
-      local host,token=connect:match('trinity_join%s+(%d+)%s+(%x+)');if host then T.join(host,token) end
+      local host,token=connect:match('trinity_join%s+(%d+)%s+(%x+)')
+      T.debug('Steam invite callback received; valid=%s',tostring(host~=nil))
+      if host then
+        T.join(host,token)
+        if not T.in_run and T.menu then T.menu(T.lobby and 'lobby' or 'join') end
+      end
     end)
     local host,token=SN.launch_line():match('trinity_join%s+(%d+)%s+(%x+)');if host then T.join(host,token) end
   end
+  -- Balatro does not pump luasteam callbacks in its normal menu update.
+  -- Register first, then dispatch on the game thread even while an overlay is open.
+  if G.STEAM and type(G.STEAM.runCallbacks)=='function' then
+    local ok,err=pcall(G.STEAM.runCallbacks)
+    if not ok and T.callback_error~=tostring(err) then
+      T.callback_error=tostring(err);T.debug('Steam callback dispatch failed: %s',T.callback_error)
+    elseif ok then T.callback_error=nil end
+  end
+  if SN.directory_update then SN.directory_update() end
   local t=now()
   for id,at in pairs(T.pending_connections or {}) do
     if T.members[id] then T.pending_connections[id]=nil
@@ -351,7 +365,10 @@ function T.session_update()
       T.publish()
     else
       T.send(T.host,'heartbeat')
-      if T.in_run and t-(T.host_seen or t)>12 then T.recovering=true;T.error('Host connection lost; transitions and input paused') end
+      if T.in_run and not T.recovering and t-(T.host_seen or t)>12 then
+        T.recovering=true;T.error('Host connection lost; transitions and input paused')
+        if T.menu then T.menu('lobby') end
+      end
     end
   end
 end

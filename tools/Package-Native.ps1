@@ -5,10 +5,10 @@ Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 New-Item -ItemType Directory -Force dist | Out-Null
 $files=@('README.md','CONTRIBUTING.md','INSTALL_WINDOWS_STEAM.md','CHANGELOG.md','LICENSES.md','TEST_REPORT.md','KNOWN_ISSUES.md','docs/PROJECT_PLAN.md')
-$files+=@('tools/Package-Native.ps1','tools/Test-Native.ps1','tools/Test.ps1','tests/native/run.lua','tests/native/content.lua','tests/native/flow.lua','tests/native/preview.lua','tests/native/volley.lua','tests/native/lobby.lua','tests/native/progression.lua')
+$files+=@('tools/Package-Native.ps1','tools/Test-Native.ps1','tools/Test.ps1','tests/native/run.lua','tests/native/content.lua','tests/native/flow.lua','tests/native/preview.lua','tests/native/volley.lua','tests/native/lobby.lua','tests/native/directory.lua','tests/native/progression.lua')
 $files+=@('prompt.md','AGENTS.md','docs/STATUS.md','docs/ARCHITECTURE.md','docs/NETWORK_DECISION.md',
   'docs/MOD_ONLY_SPEC_V3.md','docs/COMPATIBILITY.md','docs/SAVE_FORMAT.md','docs/RELEASE_TEST_MATRIX.md',
-  'docs/CONTENT_GUIDE.md','docs/VANILLA_BOSSES.md','docs/RUNS_AND_SKINS.md')
+  'docs/CONTENT_GUIDE.md','docs/VANILLA_BOSSES.md','docs/RUNS_AND_SKINS.md','docs/STEAM_INVITE_FIX.md','docs/COOP_JOIN_FIX.md')
 $files+=Get-ChildItem -LiteralPath (Join-Path $project 'Trinity') -Recurse -File | ForEach-Object {$_.FullName.Substring($project.Length+1).Replace('\','/')}
 $files=$files | Sort-Object
 $version=(Get-Content -LiteralPath (Join-Path $project 'Trinity/Trinity.json') -Raw | ConvertFrom-Json).version

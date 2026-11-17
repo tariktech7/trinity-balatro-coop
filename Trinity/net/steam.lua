@@ -57,6 +57,8 @@ local DECLS = {
  'bool SteamAPI_ISteamMatchmaking_SetLobbyData(void*, uint64_t, const char*, const char*);',
  'const char* SteamAPI_ISteamMatchmaking_GetLobbyData(void*, uint64_t, const char*);',
  'uint64_t SteamAPI_ISteamMatchmaking_GetLobbyOwner(void*, uint64_t);',
+ 'uint64_t SteamAPI_ISteamMatchmaking_JoinLobby(void*, uint64_t);',
+ 'bool SteamAPI_ISteamMatchmaking_RequestLobbyData(void*, uint64_t);',
  'void SteamAPI_ISteamMatchmaking_AddRequestLobbyListStringFilter(void*, const char*, const char*, int);',
  'void SteamAPI_ISteamMatchmaking_AddRequestLobbyListDistanceFilter(void*, int);',
  'void SteamAPI_ISteamMatchmaking_AddRequestLobbyListResultCountFilter(void*, int);',
@@ -68,6 +70,7 @@ local DECLS = {
  'bool SteamAPI_ISteamUtils_GetAPICallResult(void*, uint64_t, void*, int, int, bool*);',
  'typedef struct { int result; uint64_t lobby; } trinity_LobbyCreated;',
  'typedef struct { uint32_t count; } trinity_LobbyList;',
+ 'typedef struct { uint64_t lobby; uint32_t permissions; bool locked; uint32_t response; } trinity_LobbyEnter;',
 }
 
 local LIB_NAMES = { 'steam_api64', 'steam_api', 'libsteam_api' }
@@ -393,7 +396,7 @@ function SN.directory_host(code,token,fingerprint,done)
 end
 function SN.directory_find(code,done)
   if not directory_ready() then done(nil,'Steam lobby search unavailable');return end
-  if directory_jobs.find then done(nil,'Steam lobby search busy; retry');return end
+  if directory_jobs.find or directory_jobs.enter or directory_jobs.metadata then done(nil,'Steam lobby search busy; retry');return end
   lib.SteamAPI_ISteamMatchmaking_AddRequestLobbyListStringFilter(matchmaking,'trinity_namespace','trinity_v1',0)
   lib.SteamAPI_ISteamMatchmaking_AddRequestLobbyListStringFilter(matchmaking,'trinity_code',code,0)
   lib.SteamAPI_ISteamMatchmaking_AddRequestLobbyListDistanceFilter(matchmaking,3)
@@ -409,6 +412,12 @@ function SN.directory_set_open(open)
 end
 function SN.directory_cancel_find()
   if directory_jobs.find then directory_jobs.find.cancelled=true end
+  if directory_jobs.enter then directory_jobs.enter.cancelled=true end
+  local job=directory_jobs.metadata
+  if job then
+    if job.lobby~=hosted_lobby then lib.SteamAPI_ISteamMatchmaking_LeaveLobby(matchmaking,job.lobby) end
+    directory_jobs.metadata=nil
+  end
 end
 function SN.directory_close()
   if hosted_lobby then lib.SteamAPI_ISteamMatchmaking_LeaveLobby(matchmaking,hosted_lobby);hosted_lobby=nil;hosted_open=nil end
@@ -427,22 +436,69 @@ local function directory_result(kind,job,result)
     end
     job.done({code=job.code});return
   end
+  if kind=='enter' then
+    if result.response~=1 then
+      if not job.cancelled then job.done(nil,'Steam lobby entry failed: '..tonumber(result.response)) end
+      return
+    end
+    if job.cancelled then
+      if result.lobby~=hosted_lobby then lib.SteamAPI_ISteamMatchmaking_LeaveLobby(matchmaking,result.lobby) end
+      return
+    end
+    job.lobby=ffi.new('uint64_t',result.lobby);job.at=directory_time()
+    directory_jobs.metadata=job
+    lib.SteamAPI_ISteamMatchmaking_RequestLobbyData(matchmaking,job.lobby)
+    return
+  end
   if job.cancelled then return end
   if result.count==0 then job.done(nil,'Lobby code not found');return end
   if result.count~=1 then job.done(nil,'Lobby code is ambiguous; host must recreate');return end
-  local lobby=lib.SteamAPI_ISteamMatchmaking_GetLobbyByIndex(matchmaking,0)
+  local lobby=ffi.new('uint64_t',lib.SteamAPI_ISteamMatchmaking_GetLobbyByIndex(matchmaking,0))
+  -- GetLobbyOwner requires membership, even when search already supplied metadata.
+  -- Own-directory QA must never leave the host's published lobby.
+  if lobby==hosted_lobby then
+    job.lobby=lobby;job.at=directory_time();directory_jobs.metadata=job;return
+  end
+  local handle=lib.SteamAPI_ISteamMatchmaking_JoinLobby(matchmaking,lobby)
+  if handle==0 then job.done(nil,'Steam lobby entry failed');return end
+  directory_jobs.enter={handle=handle,at=directory_time(),type='trinity_LobbyEnter',callback=504,done=job.done,code=job.code}
+end
+local function directory_metadata(job)
+  local lobby=job.lobby
   local function data(key)
     local ptr=lib.SteamAPI_ISteamMatchmaking_GetLobbyData(matchmaking,lobby,key)
     return ptr~=nil and ffi.string(ptr) or ''
   end
   local host=id_string(lib.SteamAPI_ISteamMatchmaking_GetLobbyOwner(matchmaking,lobby))
   local token=data('trinity_token')
-  if #host~=17 or #token~=32 or not token:match('^%x+$') or data('trinity_code')~=job.code then job.done(nil,'Lobby data unavailable; retry');return end
-  job.done({host=host,token=token,fingerprint=data('trinity_fingerprint'),code=job.code})
+  local fingerprint=data('trinity_fingerprint')
+  local owner_ok=#host==17 and host:match('^%d+$')~=nil
+  local hex_ok=token:match('^%x+$')~=nil
+  local code_ok=data('trinity_code')==job.code
+  local valid=owner_ok and #token==32 and hex_ok and code_ok and #fingerprint==64 and fingerprint:match('^%x+$')
+  local diagnostic=string.format('owner_len=%d token_len=%d token_hex=%s code_match=%s fingerprint_len=%d',#host,#token,tostring(hex_ok),tostring(code_ok),#fingerprint)
+  if diagnostic~=job.diagnostic then
+    job.diagnostic=diagnostic;TRINITY.debug('Steam lobby metadata: %s',diagnostic)
+  end
+  if valid or directory_time()-job.at>=8 then
+    directory_jobs.metadata=nil
+    if lobby~=hosted_lobby then lib.SteamAPI_ISteamMatchmaking_LeaveLobby(matchmaking,lobby) end
+    if valid then
+      TRINITY.debug('Steam code lookup validated')
+      job.done({host=host,token=token,fingerprint=fingerprint,code=job.code})
+    else job.done(nil,'Lobby data unavailable; retry') end
+  elseif not job.refresh_at or directory_time()-job.refresh_at>=1 then
+    job.refresh_at=directory_time()
+    lib.SteamAPI_ISteamMatchmaking_RequestLobbyData(matchmaking,lobby)
+  end
 end
 function SN.directory_update()
   if not next(directory_jobs) or not directory_ready() then return end
-  for kind,job in pairs(directory_jobs) do
+  local metadata=directory_jobs.metadata
+  if metadata then directory_metadata(metadata) end
+  for _,kind in ipairs({'create','find','enter'}) do
+    local job=directory_jobs[kind]
+    if job then
     local failed=ffi.new('bool[1]')
     local complete=lib.SteamAPI_ISteamUtils_IsAPICallCompleted(utils,job.handle,failed)
     if complete then
@@ -457,6 +513,7 @@ function SN.directory_update()
       job.notified=true;job.cancelled=true;job.done(nil,'Steam lobby request timed out')
       -- Keep a cancelled Create handle until completion so a late lobby is left.
       if kind=='find' then directory_jobs[kind]=nil end
+    end
     end
   end
 end

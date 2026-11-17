@@ -54,6 +54,44 @@ test('code transport acceptance is bounded and expired unadmitted sessions are c
   t.code_join_enabled=false;handler('other');assert(accepted==8)
   TRINITY=savedT;G=savedG;package.preload.json=preload;package.loaded.json=loaded
 end)
+test('Steam invite dispatch runs after registration in menus and opens the joining lobby',function()
+  local savedT,savedG,preload,loaded=TRINITY,G,package.preload.json,package.loaded.json
+  package.preload.json=function()return {}end;package.loaded.json=nil
+  local callback,pumps,menus=nil,0,{}
+  local t={members={},invites={},message=function(s)return s end,debug=function()end,active=function()return false end,
+    menu=function(page)menus[#menus+1]=page end,
+    STEAMNET={available=function()return true end,my_id=function()return '22222222222222222'end,
+      on_session_requested=function()return true end,on_join_requested=function(fn)callback=fn;return true end,
+      launch_line=function()return ''end,accept=function()return true end,receive=function()return {}end,
+      friends_in_game=function()return {}end,send=function()return true end,directory_update=function()end}}
+  TRINITY=t;G={TIMERS={REAL=10},STEAM={runCallbacks=function()
+    pumps=pumps+1;assert(callback,'callback must register before dispatch')
+    if pumps==1 then callback('11111111111111111','+trinity_join 11111111111111111 '..string.rep('a',32)) end
+  end}}
+  assert(loadfile('Trinity/session.lua'))();t.fingerprint=function()return 'same'end
+  t.session_update();assert(pumps==1 and t.joining and t.host=='11111111111111111' and menus[1]=='lobby')
+  t.session_update();assert(pumps==2 and #menus==1)
+  G.STEAM.runCallbacks=function()error('fixture dispatcher failure')end
+  t.session_update();assert(t.callback_error)
+  G.STEAM=nil;t.session_update()
+  TRINITY=savedT;G=savedG;package.preload.json=preload;package.loaded.json=loaded
+end)
+test('host loss pauses once, exposes leave menu and stops repeated timeout messages',function()
+  local savedT,savedG,loaded=TRINITY,G,package.loaded.json
+  package.loaded.json={}
+  local errors,menus=0,0
+  local t={me='guest',host='host',lobby='secret',members={},in_run=true,host_seen=0,
+    registered_join=true,registered_request=true,pending_connections={},last_scan=30,
+    active=function()return false end,menu=function(page)assert(page=='lobby');menus=menus+1 end,
+    STEAMNET={available=function()return true end,my_id=function()return 'guest'end,
+      accept=function()end,receive=function()return {}end,send=function()return true end,friends_in_game=function()return {}end}}
+  TRINITY=t;G={TIMERS={REAL=30}};assert(loadfile('Trinity/session.lua'))()
+  t.error=function()errors=errors+1 end
+  t.session_update();assert(t.recovering and errors==1 and menus==1)
+  for i=31,50 do G.TIMERS.REAL=i;t.session_update()end
+  assert(errors==1 and menus==1)
+  TRINITY=savedT;G=savedG;package.loaded.json=loaded
+end)
 test('all 24 Joker registrations use explicit readable bilingual tooltip lines',function()
   local savedT,savedSMODS=TRINITY,SMODS
   local registered={};local t={mod={},load=function(file)return assert(loadfile('Trinity/'..file))()end}

@@ -1,8 +1,15 @@
 # Bekannte Grenzen — 0.3.0-dev
 
-- **Online UNVERIFIED:** Bisher ist nur ein echtes Steam-Konto beteiligt. Einladung,
-  Join, simultane Hände, 2/3/4-Client-Runs und alle Netzwerkrandfälle sind noch nicht
-  abgenommen. Code und lokale Prüfungen sind kein Beweis für funktionierendes Online.
+- **Aktueller Nachtest #6/#8:** Zwei echte Clients haben per Steam-Einladung
+  verbunden. Nil-Blind-Startcrash, Owner-Abfrage vor Steam-Mitgliedschaft und
+  wiederholte Hostverlustmeldung sind im Code korrigiert (86 lokale Checks).
+  Code-Join, gemeinsames Spielen und Hostverlust-Ausstieg nach dem Fix weiterhin
+  UNVERIFIED. Beide brauchen identischen Quellstand; docs/COOP_JOIN_FIX.md.
+
+- **Online-Gesamtabnahme UNVERIFIED:** Zwei Konten haben per Einladung verbunden;
+  der anschliessende Start crashte vor dem aktuellen Fix. Simultane Haende,
+  2/3/4-Client-Runs und Netzwerkrandfaelle sind noch nicht abgenommen. Lokale
+  Pruefungen und ein Lobbybeitritt ersetzen keine erfolgreiche gemeinsame Runde.
 - **Code-Join:** Sechs Zeichen, echte Steam-Verzeichnisveroeffentlichung/-suche,
   Zulassung und Callback-Registrierung geprueft; noch kein echter Nichtfreund
   beigetreten. Steam-Suchverzeichnis ist kein Freunde-/Passwortschutz. Offline/LAN
