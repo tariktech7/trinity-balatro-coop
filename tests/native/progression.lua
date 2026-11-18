@@ -131,4 +131,38 @@ test('exhausted native clients resume deferred round exit once after the shared 
   t.view.phase='DEFEAT';t.resume_round_exit();assert(not env.G.STATE_COMPLETE)
 end)
 
+test('native refill waits for the shared summary and skips draws after a clear',function()
+  local t={in_run=true,host='host',view={round=1,total=50,phase='BLIND_ACTIVE',presentation={phase='summary'}}}
+  local draws=0
+  local env=setmetatable({TRINITY=t,Game={update_draw_to_hand=function()draws=draws+1 end},Card={},CardArea={},Blind={}}, {__index=_G})
+  env.G={STAGE=1,STAGES={RUN=1},STATE=8,STATES={DRAW_TO_HAND=8,NEW_ROUND=9},FUNCS={},GAME={round=1,chips=0}}
+  env.require=function()return {}end
+  setfenv(assert(loadfile('Trinity/gameplay.lua')),env)()
+  env.Game:update_draw_to_hand(0);assert(draws==0)
+  t.view.presentation=nil;t.pending_action={stage='score'}
+  env.Game:update_draw_to_hand(0);assert(draws==0)
+  t.pending_action=nil;env.Game:update_draw_to_hand(0);assert(draws==1)
+  t.view.phase='BLIND_COMPLETE';env.Game:update_draw_to_hand(0)
+  assert(draws==1 and env.G.STATE==9 and env.G.GAME.chips==50)
+end)
+
+test('shop rolls isolate player streams by default and share them with the host setting',function()
+  local t={in_run=true,host='host',me='p1',options={}}
+  local env=setmetatable({TRINITY=t,Game={},Card={},CardArea={},Blind={}}, {__index=_G})
+  env.G={STAGE=1,STAGES={RUN=1},FUNCS={},shop_jokers={},GAME={round=3}}
+  env.require=function()return {}end
+  env.pseudoseed=function(key)return key end
+  env.create_card_for_shop=function()return env.pseudoseed('native_stock')end
+  env.get_pack=function()return env.pseudoseed('native_pack')end
+  env.SMODS={get_next_vouchers=function()return env.pseudoseed('native_voucher')end}
+  setfenv(assert(loadfile('Trinity/gameplay.lua')),env)()
+  local function stock()return env.create_card_for_shop(env.G.shop_jokers)end
+  local first=stock();t.me='p2';assert(stock()~=first)
+  t.options.shop_mode='shared';local shared=stock();t.me='p1';assert(stock()==shared)
+  assert(env.get_pack('shop_pack'):find('shared',1,true))
+  assert(env.SMODS.get_next_vouchers():find('shared',1,true))
+  assert(env.get_pack('tag_pack')=='native_pack' and env.pseudoseed('deck')=='deck')
+  t.in_run=false;assert(stock()=='native_stock')
+end)
+
 end

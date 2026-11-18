@@ -1,5 +1,12 @@
 # Changes
 
+## 0.4.3-dev - Native co-op scoring flow
+
+- Keep all reserved players in the scoring sequence and defer hand refill until it completes.
+- Restore native hand preview and show authoritative round chips and timed team bonuses in the native HUD.
+- Replace local card rows during the other seat's playback.
+- Add a host setting for separate or shared native shop draws. Separate offers are the default.
+
 ## 0.4.2-dev - Steam join and clipboard
 
 - Handle duplicate invites, rejected handshakes and stale invite tokens.

@@ -1,3 +1,19 @@
+# Implementierungsstand - 0.4.3-dev, 18. November 2026
+
+Die Blindwahl-Meldung endet mit dem Uebergang zur Hand. Native Chips/Mult und
+Handname bleiben an die originale HUD-Tabelle gebunden. Run-Summen kommen aus
+dem Host-Ledger. Der Partnerzug zeichnet getrennte native Kartenbereiche mit
+verdeckter Resthand. Koop-Boni stehen zwei Sekunden lang im HUD, ohne Dialog.
+Nachziehen wartet bis zum Ende der gemeinsamen Wertung; beim Blind-Sieg
+entfaellt das Nachziehen ganz. 143 lokale Pruefungen bestehen. Zwei native
+Spiel-Fixtures pruefen Wertung und Darstellung; ein echter Mehrspielerlauf
+ist weiterhin offen.
+
+Der Host kann eigene Angebote oder eine gemeinsame Shop-Ziehfolge waehlen.
+Eigene Angebote sind der Standard. Gemeinsame Ziehfolge vereinheitlicht
+die Zufallsstroeme. Persoenliche Joker, Voucher, Tags, Kaeufe und die Anzahl
+der Rerolls koennen das sichtbare Sortiment weiterhin unterscheiden.
+
 # Implementierungsstand - 0.4.2-dev, 18. November 2026
 
 Koop-Beitritt behandelt doppelte Einladungen und abgelehnte Verbindungen sauber.

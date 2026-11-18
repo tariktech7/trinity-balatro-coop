@@ -11,3 +11,10 @@ target = "functions/state_events.lua"
 pattern = '(?<prefix>ease_to\s*=\s*G\.GAME\.chips\s*\+\s*)(?<score>math\.floor\(\s*SMODS\.calculate_round_score\(\)\s*\))'
 position = "at"
 payload = '$prefix(TRINITY and TRINITY.capture_score($score, hand_chips, mult) or $score)'
+
+[[patches]]
+[patches.regex]
+target = "functions/common_events.lua"
+pattern = '(?<body>function update_hand_text\(config, vals\)[\s\S]*?func = function\(\)\s*)local col = G.C.GREEN'
+position = "at"
+payload = '$body if TRINITY and TRINITY.capture_hand_display then TRINITY.capture_hand_display(vals) end local col = G.C.GREEN'

@@ -100,7 +100,7 @@ test('native sequence reserves once and grants stable seats only after all displ
       assert(not Q.advance(s,members));assert(Q.ack(s,'p'..n,{round=1,volley=1,index=i,phase='player'}))
       local changed,next_id=Q.advance(s,members);assert(changed and next_id==(i<n and 'p'..(i+1)or nil))
     end
-    assert(s.presentation_state.phase=='summary'and Q.summary_seconds>5)
+    assert(s.presentation_state.phase=='summary'and Q.summary_seconds==2)
     for j=1,n do assert(Q.ack(s,'p'..j,{round=1,volley=1,index=n+1,phase='summary'}))end
     assert(Q.advance(s,members));assert(not s.presentation and not s.presentation_state and s.total==123)
     for _,p in pairs(s.players)do assert(p.hands==3)end
@@ -132,8 +132,8 @@ test('unchanged vote probes allocate zero native objects over ten thousand frame
 end)
 
 test('session dispatches one native owner at a time and cannot bypass observer acknowledgements',function()
-  local A=assert(loadfile('Trinity/authority.lua'))();local s=A.new('sequence',{'a','b'});A.open(s,1,1000)
-  assert(A.enter(s,'a',1,4,1000));assert(A.enter(s,'b',1,4,1000))
+  local A=assert(loadfile('Trinity/authority.lua'))();local s=A.new('sequence',{'a','b'});A.open(s,1,10)
+  assert(A.enter(s,'a',1,4,10));assert(A.enter(s,'b',1,4,10))
   local sent={};local t={A=A,sequence=Q,authority=s,me='a',host='a',lobby='lobby',run_id='sequence',in_run=true,
     native_receive=function()return 0 end,members={a={connected=true},b={connected=true}},
     STEAMNET={send=function(id,m)sent[#sent+1]={id=id,msg=m};return true end}}
@@ -147,9 +147,9 @@ test('session dispatches one native owner at a time and cannot bypass observer a
   assert(s.total==0 and s.players.b.pending=='b','Queued hand scored early')
   local function score(id,value)send(id,'score',{action=id,score=value,hands=3,category='Pair',fingerprint=string.rep('a',64)})end
   local function ack(id,index,phase)send(id,'presentation_ack',{volley=1,index=index,phase=phase or 'player'})end
-  score('a',10);assert(Q.current(s)=='a'and s.total==10);ack('a',1);assert(Q.current(s)=='a');ack('b',1)
+  score('a',10);assert(Q.current(s)=='a'and s.total==10 and s.phase=='BLIND_ACTIVE');ack('a',1);assert(Q.current(s)=='a');ack('b',1)
   assert(Q.current(s)=='b'and sent[#sent].msg.kind=='grant'and sent[#sent].msg.data.action=='b')
-  score('b',15);ack('a',2);ack('b',2);assert(s.presentation_state.phase=='summary'and s.total==25)
+  score('b',15);ack('a',2);ack('b',2);assert(s.presentation_state.phase=='summary'and s.total==25 and s.phase=='BLIND_COMPLETE')
   ack('a',3,'summary');ack('b',3,'summary');assert(not s.presentation and s.players.a.hands==3 and s.players.b.hands==3)
 end)
 

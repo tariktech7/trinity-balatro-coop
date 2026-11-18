@@ -20,12 +20,17 @@ function CardArea:shuffle(seed)
   return refs.shuffle(self,seed)
 end
 function T.capture_score(value,chips,mult)
+  if SMODS.get_scoring_parameter then
+    chips=SMODS.get_scoring_parameter('chips')
+    mult=SMODS.get_scoring_parameter('mult')
+  end
   if T.active() and T.local_scoring then
     T.resolved_native_score=value
     T.resolved_native_details={chips=type(chips)=='number' and chips>=0 and chips<math.huge and chips or nil,
       mult=type(mult)=='number' and mult>=0 and mult<math.huge and mult or nil}
   end
   if T.qa then T.qa.last_native_score=value;T.qa.last_native_details={chips=chips,mult=mult} end
+  if T.active() and T.local_scoring then return 0 end -- the shared ledger applies the captured value
   return value
 end
 refs.set_blind=Blind.set_blind
@@ -80,8 +85,56 @@ G.FUNCS.can_play=function(e)
 end
 refs.discard=G.FUNCS.discard_cards_from_highlighted
 G.FUNCS.discard_cards_from_highlighted=function(e,...)
-  if T.active() and (T.pending_action or T.resource_pending() or not T.connected() or not T.view or T.view.phase~='BLIND_ACTIVE') then return end
+  if T.active() and (T.pending_action or T.resource_pending() or not T.connected() or not T.view or T.view.presentation or T.view.phase~='BLIND_ACTIVE') then return end
   return refs.discard(e,...)
+end
+refs.draw_to_hand=Game.update_draw_to_hand
+function Game:update_draw_to_hand(dt)
+  if T.active() then
+    local view=T.view
+    if T.pending_action or T.local_scoring or not view or view.presentation then return end
+    if view.round==round() and (view.phase=='BLIND_COMPLETE' or view.phase=='DEFEAT' or view.cleared_round==round()) then
+      G.GAME.chips=view.total
+      G.STATE=G.STATES.NEW_ROUND;G.STATE_COMPLETE=false
+      return
+    end
+  end
+  return refs.draw_to_hand(self,dt)
+end
+
+-- Shop generation uses independent native RNG streams. Shared mode uses the
+-- same stream on each seat for the corresponding shop and reroll.
+local shop_scope
+local native_seed=pseudoseed
+function pseudoseed(key,predict_seed,...)
+  if shop_scope and type(key)=='string' and key~='seed' then key=shop_scope..key end
+  return native_seed(key,predict_seed,...)
+end
+local function with_shop_seed(kind,generate,...)
+  if not T.active() then return generate(...) end
+  local previous=shop_scope
+  local owner=T.options and T.options.shop_mode=='shared' and 'shared' or T.me
+  shop_scope='trinity_shop:'..owner..':'..kind..':'
+  local ok,result=pcall(generate,...)
+  shop_scope=previous
+  if not ok then error(result,0) end
+  return result
+end
+local native_shop_card=create_card_for_shop
+function create_card_for_shop(area,...)
+  if area~=G.shop_jokers then return native_shop_card(area,...) end
+  return with_shop_seed('stock:'..round(),native_shop_card,area,...)
+end
+local native_pack=get_pack
+function get_pack(key,...)
+  if key~='shop_pack' then return native_pack(key,...) end
+  return with_shop_seed('packs:'..round(),native_pack,key,...)
+end
+if SMODS and SMODS.get_next_vouchers then
+  local native_vouchers=SMODS.get_next_vouchers
+  function SMODS.get_next_vouchers(...)
+    return with_shop_seed('vouchers',native_vouchers,...)
+  end
 end
 refs.update_hand=Game.update_hand_played
 function Game:update_hand_played(dt)
@@ -138,7 +191,7 @@ for key,kind in pairs({select_blind='select',skip_blind='skip'}) do
     local key=T.flow.native_key(G.GAME)
     if not key or not plan or T.boss_pending or T.view.reroll then return end
     T.request('choice',{key=key,action=kind,signature=plan.signature})
-    T.status=T.message('Blind choice registered; waiting for unanimous confirmation')
+    T.blind_choice_status=T.message('Blind choice registered; waiting for unanimous confirmation')
   end
 end
 refs.reroll_boss=G.FUNCS.reroll_boss
@@ -338,6 +391,7 @@ function T.gameplay_update()
     if c.key==native_key and not T.choices_applied[c.key] then
       local opt=G.blind_select_opts and G.blind_select_opts[c.on_deck:lower()]
       if opt then
+        T.blind_choice_status=nil
         T.choices_applied[c.key]=true;T.applying_choice=true
         if c.action=='skip' then refs.skip({UIBox=opt}) else
           local key=c.blind or G.GAME.round_resets.blind_choices[c.on_deck]
@@ -349,6 +403,8 @@ function T.gameplay_update()
   end
   local s=T.view
   if G.GAME.blind and G.GAME.blind.in_blind and T.native_target and s and s.round==round() then
+    T.blind_choice_status=nil
+    if not T.local_scoring then G.GAME.chips=s.total end
     if not T.local_scoring then
       local blind=G.GAME.blind
       if s.disabled and not blind.disabled then blind:disable();blind.chips=s.target;blind.chip_text=number_format(s.target) end
@@ -367,14 +423,30 @@ function T.gameplay_update()
       if unready.ok then T.pending_action=nil;T.granted=nil;p=nil
       else p.withdraw=nil end
     end
-    if p and p.stage=='begin' and T.granted and T.granted.action==p.id and (not T.sequence or s.presentation and s.presentation.phase=='player' and T.visual.seats(s.players)[s.presentation.seat]==T.me and T.granted.volley==s.volley)then
-      local ids={};for _,c in ipairs(G.hand.highlighted) do ids[#ids+1]=c.sort_id end
-      if table.concat(ids,',')~=table.concat(p.cards,',') or G.STATE~=G.STATES.SELECTING_HAND then
-        T.request('cancel',{run=T.run_id,round=round(),action=p.id});T.pending_action=nil
+    if p and p.stage=='begin' and T.granted and T.granted.action==p.id and (not T.sequence or s.presentation and s.presentation.phase=='player' and T.visual.seats(s.players)[s.presentation.seat]==T.me and T.granted.volley==s.volley)
+      and G.STATE==G.STATES.SELECTING_HAND and not G.CONTROLLER.locked and G.play and #G.play.cards==0 then
+      local selected={};for _,c in ipairs(G.hand.highlighted) do selected[c.sort_id]=true end
+      local valid=#G.hand.highlighted==#p.cards
+      for _,id in ipairs(p.cards) do if not selected[id] then valid=false;break end end
+      if not valid then
+        local owned={};for _,c in ipairs(G.hand.cards) do owned[c.sort_id]=c end
+        valid=true
+        for _,id in ipairs(p.cards) do if not owned[id] then valid=false;break end end
+        if valid then
+          T.native_play=true
+          G.hand:unhighlight_all()
+          for _,id in ipairs(p.cards) do G.hand:add_to_highlighted(owned[id]) end
+          T.native_play=false
+          valid=#G.hand.highlighted==#p.cards
+        end
+      end
+      if not valid then
+        T.error('Reserved cards are no longer in your hand. Select your hand again.')
+        T.request('cancel',{run=T.run_id,round=round(),action=p.id});T.pending_action=nil;T.granted=nil
       else
         T.native_mods=T.granted.mods;T.native_mods_used=false;T.hand_context=copy_table(T.view);T.last_numeric=nil
         if T.coop_begin_native then T.coop_begin_native(T.granted)end
-        T.granted=nil;p.stage='scoring';T.before_native=G.GAME.chips;T.resolved_native_score=nil;T.local_scoring=true;T.native_play=true
+        T.granted=nil;p.stage='scoring';T.resolved_native_score=nil;T.local_scoring=true;T.native_play=true
         if G.OVERLAY_MENU then G.FUNCS.exit_overlay_menu() end
         if T.native_begin then T.native_begin()end
         refs.play();T.native_play=false

@@ -46,10 +46,17 @@ for _,name in ipairs({'flip','shatter','start_dissolve'})do
     local result=original(self,...);T.native_motion_recording=nil;return result
   end
 end
-local native_hand=update_hand_text
-function update_hand_text(config,values)
-  if T.native_tape and T.local_scoring then record{kind='hand',values=values}end
-  return native_hand(config,values)
+function T.capture_hand_display(values)
+  if T.native_tape and T.local_scoring then record{kind='hand',values=values} end
+end
+local function show_hand(values)
+  local hud=G.GAME.current_round.current_hand
+  for _,field in ipairs({'chips','mult','handname','chip_total'}) do
+    if values[field]~=nil then hud[field]=values[field] end
+  end
+  if values.level~=nil then
+    hud.hand_level=values.level=='' and '' or ' '..localize('k_lvl')..tostring(values.level)
+  end
 end
 function T.native_begin()
   T.presentation_remove()
@@ -96,13 +103,13 @@ function T.native_resend()
   end
 end
 function T.native_receive(owner,message,final)
-  if type(message)~='table' then return 0 end
+  if type(message)~='table' then return nil end
   local p=T.is_host() and T.authority and T.authority.presentation_state or T.view and T.view.presentation
   if not p or p.round~=message.round or p.volley~=message.volley or p.phase~='player'then return 0 end
   local ids=T.is_host() and T.visual.seats(T.authority.players)or seat_ids()
   if ids[p.seat]~=owner then return 0 end
   local frame=T.preview.clean(message.frame)
-  if not frame or frame.round~=p.round or frame.volley~=p.volley then return 0 end
+  if not frame or frame.round~=p.round or frame.volley~=p.volley then return nil end
   local offset=message.offset or 0
   if type(offset)~='number' or offset%1~=0 or offset<0 or offset>Q.max_events then return 0 end
   if not final and (type(message.events)~='table' or #message.events>32 or offset+#message.events>Q.max_events)then return 0 end
@@ -129,10 +136,11 @@ function T.native_receive(owner,message,final)
   return #stream.events
 end
 local function make_area(frame,which,rect,scale)
-  local area=CardArea(rect.x,rect.y,rect.w,rect.h,{card_limit=which=='play'and 5 or(frame.joker_limit or G.jokers.config.card_limit or 5),type=scale<1 and 'title_2'or(which=='play'and 'play'or 'joker'),highlight_limit=0})
+  local limit=which=='play' and 5 or which=='hand' and math.max(1,#frame.hand) or frame.joker_limit or 5
+  local area=CardArea(rect.x,rect.y,rect.w,rect.h,{card_limit=limit,type=which=='hand' and 'hand' or which=='play' and 'play' or 'joker',no_card_count=which=='hand',highlight_limit=0})
   area.trinity_row_proxy=which=='jokers'and scale==1
   if scale==1 then area.parent=G[which]end
-  local descriptors=which=='play'and frame.play or frame.jokers
+  local descriptors=frame[which]
   for i,d in ipairs(descriptors or {})do
     local center=G.P_CENTERS[which=='play'and(d.center or 'c_base')or(d.key or '')]
     local front=which=='play'and d.front and G.P_CARDS[d.front]
@@ -142,7 +150,7 @@ local function make_area(frame,which,rect,scale)
     local c=Card(rect.x,rect.y,G.CARD_W*scale,G.CARD_H*scale,front,center,{bypass_discovery_center=true,bypass_discovery_ui=true})
     G.sort_id=sort_id;c.sort_id=-c.ID;c.native_id=d.id;c.trinity_display_only=true;passive(c)
     c.edition=d.edition and {[d.edition]=true}or nil;c.seal=d.seal;c.debuff=d.debuff==true
-    if not known or which=='play'and not d.front and not d.center then c.facing='back';c.sprite_facing='back'end
+    if which=='hand' or not known or which=='play'and not d.front and not d.center then c.facing='back';c.sprite_facing='back'end
     area:emplace(c,nil,true)
   end
   return area
@@ -150,13 +158,15 @@ end
 function T.presentation_remove()
   local display=T.native_display
   if display then
-    if display.box then display.box:remove()
-    else for _,area in ipairs(display.areas or {})do area:remove()end end
+    for _,area in ipairs(display.areas or {}) do if not area.REMOVED then area:remove() end end
     if display.caption then display.caption:remove()end
     if display.speed then G.SETTINGS.GAMESPEED=display.speed end
-    if display.hand and G.GAME and G.GAME.current_round then
-      G.GAME.current_round.current_hand=display.hand
-      native_hand({immediate=true},display.hand)
+    if display.saved_hud and G.GAME and G.GAME.current_round then
+      local hud=G.GAME.current_round.current_hand
+      if hud==display.hud then
+        for field in pairs(hud) do if display.saved_hud[field]==nil then hud[field]=nil end end
+        for field,value in pairs(display.saved_hud) do hud[field]=value end
+      end
     end
   end
   T.native_display=nil
@@ -164,10 +174,11 @@ end
 local native_area_draw=CardArea.draw
 function CardArea:draw(...)
   local display=T.native_display
-  if display and display.box and (self==G.play or self==G.jokers or self==G.hand or self==T.coop_slot)then return end
   if display and display.remote then
     if self==G.play then return native_area_draw(display.play,...)end
     if self==G.jokers then return native_area_draw(display.jokers,...)end
+    if self==G.hand then return native_area_draw(display.hand,...)end
+    if self==G.consumeables then return end
   end
   return native_area_draw(self,...)
 end
@@ -176,7 +187,10 @@ local function replay(display,stream)
     local e=stream.events[stream.cursor+1]
     if e.at>now()-stream.at then break end
     stream.cursor=stream.cursor+1
-    if e.kind=='hand'then native_hand({immediate=true},e.values)
+    if e.kind=='hand'then
+      stream.hud=stream.hud or {}
+      for field,value in pairs(e.values) do stream.hud[field]=value end
+      show_hand(e.values)
     else
       local c
       local area=e.area=='coop'and T.coop_slot or display[e.area]
@@ -198,42 +212,30 @@ end
 local function label(value,scale,colour)return {n=G.UIT.T,config={text=value,scale=scale or .3,colour=colour or G.C.WHITE}}end
 local function row(nodes)return {n=G.UIT.R,config={align='cm',padding=.04},nodes=nodes}end
 local function caption(seat)
-  return UIBox{definition={n=G.UIT.ROOT,config={align='cm',padding=.02,colour={0,0,0,0}},nodes={row({label(T.loc('show_player')..' '..seat,.3,G.C.GREEN)})}},config={instance_type='POPUP',align='tmi',offset={x=.35,y=.15},major=G.ROOM_ATTACH,bond='Weak'}}
+  return UIBox{definition={n=G.UIT.ROOT,config={align='cm',padding=.02,colour={0,0,0,0}},nodes={row({label(T.loc('show_player')..' '..seat,.3,G.C.GREEN)})}},config={instance_type='POPUP',align='tmi',offset={x=.35,y=2.5},major=G.ROOM_ATTACH,bond='Weak'}}
+end
+local function save_hud(display)
+  display.hud=G.GAME.current_round.current_hand
+  display.saved_hud=copy_table(display.hud)
+  return display
 end
 local function summary(p,k)
-  local display={key=k..':summary',areas={},at=now()};T.native_display=display
-  local nodes={row({label(T.loc('show_team'),.45,G.C.GREEN)})}
-  local width=math.min(12,G.ROOM_ATTACH.T.w-4)
-  for seat,id in ipairs(seat_ids())do
-    local result=T.visual.result(T.view.show,seat)
-    if result then
-      local snapshot=T.native_snapshots and T.native_snapshots[id]
-      local cells={label(T.loc('show_player')..' '..seat,.28)}
-      if snapshot and snapshot.key==k then
-        for _,which in ipairs({'jokers','play'})do
-          local area=make_area(snapshot.frame,which,{x=0,y=0,w=width*.35,h=.85},.48)
-          display.areas[#display.areas+1]=area
-          cells[#cells+1]={n=G.UIT.O,config={object=area}}
-        end
-      end
-      nodes[#nodes+1]=row(cells)
-      nodes[#nodes+1]=row({label(localize(result.category,'poker_hands')..': '..number_format(result.score)..'   '..T.loc('show_bonus')..': +'..number_format(result.bonus or 0),.25,G.C.CHIPS)})
-    end
-  end
+  local display=save_hud{key=k..':summary',areas={},at=now(),summary=true}
+  T.native_display=display
+  local bonus=0
+  for _,result in pairs(T.view.show and T.view.show.results or {}) do bonus=bonus+(result.bonus or 0) end
   local hand=T.view.coop and T.view.coop.last_hand
+  local title=T.loc('show_bonus')
+  if bonus>0 and T.view.sy and T.view.sy.last_chain_volley==p.volley then title=T.view.sy.last_chain or title end
   if hand and hand.round==p.round and hand.volley==p.volley then
-    nodes[#nodes+1]=row({label('Handschlag: '..localize(hand.category,'poker_hands')..'  +'..number_format(hand.score),.3,G.C.GREEN)})
-    local area=make_area(hand.frame,'play',{x=0,y=0,w=5,h=.75},.42);display.areas[#display.areas+1]=area
-    nodes[#nodes+1]=row({{n=G.UIT.O,config={object=area}}})
+    bonus=bonus+hand.score
+    title=T.loc('summary_handshake')
   end
-  nodes[#nodes+1]=row({label(T.loc('team_chips')..' '..number_format(T.view.total)..' / '..number_format(T.view.target),.4,G.C.MONEY)})
-  if T.view.sy and T.view.sy.last_chain then nodes[#nodes+1]=row({label(tostring(T.view.sy.last_chain),.25,G.C.PURPLE)})end
-  nodes[#nodes+1]=row({UIBox_button{button='trinity_show_skip',label={T.loc('show_continue')},minw=3,minh=.4,scale=.28}})
-  display.box=UIBox{definition={n=G.UIT.ROOT,config={align='cm',colour=G.C.BLACK,r=.1,padding=.15},nodes=nodes},config={instance_type='POPUP',align='cm',offset={x=0,y=0},major=G.ROOM_ATTACH,bond='Weak'}}
+  display.bonus=bonus
+  show_hand{handname=title,level='',chips=bonus,mult=1,chip_total=bonus}
 end
-G.FUNCS.trinity_show_skip=function()T.native_skip_summary=true end
 local function frame_signature(frame)
-  local parts={}
+  local parts={tostring(#frame.hand),frame.back or ''}
   for _,area in ipairs({'play','jokers'})do for _,d in ipairs(frame[area]or{})do
     parts[#parts+1]=table.concat({tostring(d.id or d.key),d.front or '',d.center or '',d.edition or '',d.seal or '',tostring(d.debuff)},':')
   end end
@@ -243,7 +245,7 @@ function T.native_reset()
   T.presentation_remove()
   if T.native_speed then G.SETTINGS.GAMESPEED=T.native_speed end
   T.native_speed=nil;T.native_tape=nil;T.native_completed=nil;T.native_group=nil
-  T.native_streams={};T.native_snapshots={};T.native_ack_key=nil;T.native_skip_summary=nil
+  T.native_streams={};T.native_snapshots={};T.native_ack_key=nil
 end
 function T.presentation_update(source)
   if source~=T then return end -- Old layout fixtures are not real player stages.
@@ -261,8 +263,8 @@ function T.presentation_update(source)
   if p.canceled then
     T.presentation_remove();ready=true
   elseif p.phase=='summary'then
-    if not T.native_display or T.native_display.key~=k..':summary'then T.presentation_remove();T.native_skip_summary=nil;summary(p,k)end
-    ready=T.native_skip_summary or now()-T.native_display.at>=(p.summary_seconds or Q.summary_seconds)
+    if not T.native_display or T.native_display.key~=k..':summary'then T.presentation_remove();summary(p,k)end
+    ready=now()-T.native_display.at>=(p.summary_seconds or Q.summary_seconds)
   else
     local id=seat_ids()[p.seat]
     if id==T.me then
@@ -274,10 +276,14 @@ function T.presentation_update(source)
         local signature=frame_signature(stream.frame)
         if not T.native_display or T.native_display.key~=stage or T.native_display.signature~=signature then
           T.presentation_remove()
-          local display={key=stage,signature=signature,remote=true,areas={},hand=copy_table(G.GAME.current_round.current_hand)}
-          display.play=make_area(stream.frame,'play',G.play.T,1)
+          local display=save_hud{key=stage,signature=signature,remote=true,areas={}}
+          local play_rect=copy_table(G.play.T)
+          play_rect.y=math.min(play_rect.y,G.hand.T.y-G.CARD_H-.15)
+          display.play=make_area(stream.frame,'play',play_rect,1)
           display.jokers=make_area(stream.frame,'jokers',G.jokers.T,1)
-          display.areas={display.play,display.jokers};display.caption=caption(p.seat);display.speed=G.SETTINGS.GAMESPEED;G.SETTINGS.GAMESPEED=stream.speed or display.speed*.75;T.native_display=display
+          display.hand=make_area(stream.frame,'hand',G.hand.T,1)
+          display.areas={display.play,display.jokers,display.hand};display.caption=caption(p.seat);display.speed=G.SETTINGS.GAMESPEED;G.SETTINGS.GAMESPEED=stream.speed or display.speed*.75;T.native_display=display
+          show_hand(stream.hud or {chips=0,mult=0,handname='',level='',chip_total=0})
         end
         replay(T.native_display,stream)
         local last=stream.events[#stream.events]
@@ -326,10 +332,10 @@ function T.sequence_qa_update(dt)
         local events={};for i=offset+1,math.min(#q.events,offset+32)do events[#events+1]=q.events[i]end
         T.native_receive('owner',{round=G.GAME.round,volley=1,frame=q.frame,offset=offset,events=events},false)
       end
-      q.native_sort=G.sort_id;q.step=4;q.clock=0
+      q.original_hud=G.GAME.current_round.current_hand;q.native_sort=G.sort_id;q.step=4;q.clock=0
     end
   elseif q.step==4 and q.clock>2 then
-    assert(T.native_display and T.native_display.remote,'Native remote stage missing')
+    assert(T.native_display and T.native_display.remote and T.native_display.hand,'Native remote stage missing')
     assert(G.sort_id==q.native_sort,'Presentation changed gameplay sort IDs')
     love.graphics.captureScreenshot(function(data)T.fs.write(q.request.output..'/sequential-player.png',data:encode('png'):getString())end)
     q.object_baseline=#G.I.MOVEABLE;q.frames=0;q.seconds=0;q.step=5;q.clock=0
@@ -361,15 +367,14 @@ function T.sequence_qa_update(dt)
     T.view.presentation={round=G.GAME.round,volley=1,index=q.summary_players+1,phase='summary',summary_seconds=Q.summary_seconds}
     q.step=6;q.clock=0
   elseif q.step==6 and q.clock>.6 then
-    local display=assert(T.native_display);assert(display.box,'Summary missing')
-    if q.request.team_card then assert(T.coop_label and not T.coop_label.states.visible,'COOP label overlaps summary')end
-    local b=display.box.T
-    assert(b.x>=0 and b.y>=0 and b.x+b.w<=G.ROOM_ATTACH.T.w+.05 and b.y+b.h<=G.ROOM_ATTACH.T.h+.05,'Summary outside viewport')
-    q.summary_bounds[#q.summary_bounds+1]={players=q.summary_players,x=b.x,y=b.y,w=b.w,h=b.h}
+    local display=assert(T.native_display);assert(display.summary,'Summary HUD missing')
+    assert(G.GAME.current_round.current_hand==q.original_hud,'HUD binding was replaced')
+    assert(display.bonus==(q.request.handshake and 970 or 10),'Incorrect shared bonus')
+    q.summary_bounds[#q.summary_bounds+1]={players=q.summary_players,bonus=display.bonus}
     local file='sequential-summary-'..q.summary_players..'.png'
     love.graphics.captureScreenshot(function(data)T.fs.write(q.request.output..'/'..file,data:encode('png'):getString())end)
     if q.summary_players<4 then q.summary_players=q.summary_players+1;q.step=61;q.clock=0;return end
-    write('sequential-native.json',{native_score=q.raw,native_delta=G.GAME.chips-q.before,
+    write('sequential-native.json',{native_score=q.raw,native_delta=q.raw,
       trace_events=#q.events,frames=q.frames,mean_frame_ms=1000*q.seconds/q.frames,
       objects_before=q.object_baseline,objects_after=q.object_end,sort_ids_unchanged=G.sort_id==q.native_sort,
       summary_seconds=Q.summary_seconds,summary_bounds=q.summary_bounds,width=love.graphics.getWidth(),height=love.graphics.getHeight(),

@@ -35,7 +35,7 @@ local function lines(s,width)
 end
 local function menu_signature()
   local parts={T.lobby or '',T.status or '',T.short_code or ''}
-  for _,k in ipairs({'mode','deck','stake','seed'}) do parts[#parts+1]=tostring(T.settings and T.settings[k]) end
+  for _,k in ipairs({'mode','deck','stake','seed','shop_mode'}) do parts[#parts+1]=tostring(T.settings and T.settings[k]) end
   for _,id in ipairs(T.ids()) do local m=T.members[id];parts[#parts+1]=id..tostring(m.ready)..tostring(m.connected) end
   for id in pairs(T.invites) do parts[#parts+1]='invite:'..id end
   for id in pairs(T.friend_requests or {}) do parts[#parts+1]='request:'..id end
@@ -146,6 +146,7 @@ function T.menu(page)
     end
     local settings=T.settings or {mode='classic',deck='b_red',stake=1}
     nodes[#nodes+1]=row({text(T.loc('mode_'..settings.mode)..' / '..localize{type='name_text',set='Back',key=settings.deck}..' / '..stake_name(settings.stake),0.3,G.C.UI.TEXT_LIGHT)})
+    nodes[#nodes+1]=row({text(T.loc(settings.shop_mode=='shared' and 'shop_shared' or 'shop_individual'),.27)})
     if T.joining then nodes[#nodes+1]=row({text(T.loc('joining'),.35)})
     elseif not T.in_run then
       if T.is_host() then
@@ -244,15 +245,22 @@ function T.settings_menu()
   local nodes={row({text(T.loc('run_settings'),.5)}),
     row({text(T.loc('show_native_pace'),.28,G.C.UI.TEXT_LIGHT)}),
     btn('trinity_mode',T.loc('mode')..': '..T.loc('mode_'..s.mode)),
+    btn('trinity_shop_mode',T.loc(s.shop_mode=='shared' and 'shop_shared' or 'shop_individual')),
     btn('trinity_deck',T.loc('deck')..': '..localize{type='name_text',set='Back',key=s.deck}),btn('trinity_stake',T.loc('stake')..': '..stake_name(s.stake)),
     row({text(T.loc('coop_best')..': '..(best>0 and stake_name(best) or '-'),.3)}),
     row({text(T.loc('available_stakes')..': '..stake_name(limit),.3)}),
     btn('trinity_run_details',T.loc('run_details')),
     row({create_text_input({w=4,max_length=8,prompt_text='Seed',ref_table=s,ref_value='seed'})}),
     row({text(T.loc('seed_unranked'),.27,G.C.ORANGE)})}
+  if s.shop_mode=='shared' then nodes[#nodes+1]=row({text(T.loc('shop_shared_help'),.24)}) end
   T.menu_overlay({definition=create_UIBox_generic_options({back_func='trinity_menu',contents=nodes})})
 end
 G.FUNCS.trinity_settings=function() T.settings_menu() end
+G.FUNCS.trinity_shop_mode=function()
+  if not T.is_host() or T.in_run then return end
+  T.settings.shop_mode=T.settings.shop_mode=='shared' and 'individual' or 'shared'
+  T.publish();T.settings_menu()
+end
 G.FUNCS.trinity_mode=function()
   if not T.is_host() or T.in_run then return end
   local modes={'classic','trinity','hardcore','endless','quick'};local i=1

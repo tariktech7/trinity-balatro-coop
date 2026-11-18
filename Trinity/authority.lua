@@ -161,7 +161,7 @@ function A.exhaust(s,id,round)
 end
 function A.view(s,viewer)
   local v={run=s.run,seq=s.seq,phase=s.phase,round=s.round,cleared_round=s.recorded_round,target=s.target,total=s.total,players={},
-    volley=s.volley or 0,hand_barrier=A.hand_barrier(s),ante=s.ante,plan=s.plan,reroll=s.reroll,clears=s.clears,best_team_total=s.best_team_total,options=s.options,disabled=s.disabled,bones_saved=s.bones_saved,last_numeric=s.last_numeric,offers=TRINITY and TRINITY.X and TRINITY.X.view(s),sy=s.sy and {count=s.sy.count,history=s.sy.history,last_chain=s.sy.last_chain,categories=s.sy.categories},boss=s.boss}
+    volley=s.volley or 0,hand_barrier=A.hand_barrier(s),ante=s.ante,plan=s.plan,reroll=s.reroll,clears=s.clears,best_team_total=s.best_team_total,options=s.options,disabled=s.disabled,bones_saved=s.bones_saved,last_numeric=s.last_numeric,offers=TRINITY and TRINITY.X and TRINITY.X.view(s),sy=s.sy and {count=s.sy.count,history=s.sy.history,last_chain=s.sy.last_chain,last_chain_volley=s.sy.last_chain_volley,categories=s.sy.categories},boss=s.boss}
   for id,p in pairs(s.players) do
     v.players[id]={hands=p.hands,total=p.total,played=p.played,entered=p.entered,
       pending=p.pending,hand_ready=p.hand_ready~=nil,last=p.last,category=p.category,ready=p.ready,mail=(not viewer or viewer==id) and p.mail or nil,money=p.money,discards=p.discards,bonus=p.bonus,signals=p.signals,offering=p.offering}

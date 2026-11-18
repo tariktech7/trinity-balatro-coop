@@ -149,7 +149,7 @@ function S.after_score(s,id,m)
     end) end end
     local ch,participants,override=detect(s,id,m.category)
     if ch then
-      once(s,'chain_'..ch.key,ch.ante);s.sy.count=s.sy.count+1;s.sy.last_chain=ch.name
+      once(s,'chain_'..ch.key,ch.ante);s.sy.count=s.sy.count+1;s.sy.last_chain=ch.name;s.sy.last_chain_volley=s.volley
       if ch.pct or ch.fixed then S.queue(s,{pct=override or ch.pct,fixed=ch.fixed,exclude=id,source=ch.key}) end
       if ch.discard then S.mail(s,id,'discard',1,ch.key) end
       local unique={};for _,who in ipairs(participants) do unique[who]=true end

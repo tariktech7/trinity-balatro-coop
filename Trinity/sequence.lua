@@ -1,5 +1,5 @@
 -- Host-owned presentation gate. Scoring/reservations stay in authority.lua.
-local Q={summary_seconds=4/.75,max_events=512}
+local Q={summary_seconds=2,max_events=512}
 local function ids(s)local out={};for id in pairs(s.players)do out[#out+1]=id end;table.sort(out);return out end
 local function project(s)
   local q=s.presentation
@@ -93,6 +93,11 @@ function Q.merge_frame(old,new)
     end
     new[area]=list
   end
+  local played={}
+  for _,card in ipairs(new.play) do played[card.id]=true end
+  local hand={}
+  for _,card in ipairs(new.hand or {}) do if not played[card.id] then hand[#hand+1]=card end end
+  new.hand=hand
   return new
 end
 return Q

@@ -140,6 +140,7 @@ function T.leave()
   SN.set_connect(nil)
   T.host=nil;T.lobby=nil;T.members={};T.authority=nil;T.view=nil;T.joining=false;T.run_id=nil
   T.in_run=false;T.status='';T.choice=nil;T.shop_go=nil;T.leaving_shop=nil;T.pending_action=nil
+  T.blind_choice_status=nil
   T.unready_result=nil;T.preview_focus=nil
   for id in pairs(T.pending_connections or {}) do SN.close(id) end
   T.pending_connections={};T.code_join_enabled=false;T.join_by_code=false;T.join_started=nil;T.menu_page='root'
@@ -278,7 +279,12 @@ local function host_action(from,kind,d)
     ok=true
   end
   if ok then release_hands();T.publish()
-  elseif err then if from==T.me then T.error(err);T.pending_action=nil else T.send(from,'reject',{action=d.action,reason=err}) end end
+  elseif err then
+    if from==T.me then
+      T.error(err)
+      if kind=='begin' and T.pending_action and T.pending_action.id==d.action then T.pending_action=nil end
+    else T.send(from,'reject',{action=d.action,reason=err}) end
+  end
 end
 function T.handle(from,m)
   if type(m)~='table' or m.protocol~=1 or type(m.kind)~='string' or type(m.data)~='table' then return end
@@ -411,7 +417,7 @@ function T.handle(from,m)
     elseif kind=='grant' and T.pending_action and d.action==T.pending_action.id then T.granted=d;return
     elseif kind=='unready_result' then T.unready_result=d;return
     elseif kind=='reject' then
-      if T.pending_action and d.action==T.pending_action.id then T.pending_action=nil end
+      if T.pending_action and d.action==T.pending_action.id and T.pending_action.stage=='begin' then T.pending_action=nil end
       T.waiting_transfer=nil;T.error(d.reason or 'Hand rejected');return
     elseif kind=='offer_result' then
       T.waiting_offer=nil;if not d.ok then T.error(d.reason or 'Transfer rejected') end;return

@@ -257,9 +257,6 @@ function T.coop_slot_update()
     end
     T.coop_slot_signature=sig
   end
-  local visible=not(T.native_display and T.native_display.box)
-  if T.coop_label then T.coop_label.states.visible=visible end
-  if T.coop_price then T.coop_price.states.visible=visible end
   if T.coop_slot.cards[1]then G.jokers:align_cards()end
 end
 local use_sell=G.UIDEF.use_and_sell_buttons

@@ -44,6 +44,7 @@ function T.validate_run_settings(o)
   if not o or not G.P_CENTERS[o.deck] or not P.deck_available(T.coop_progress(),G.P_CENTERS[o.deck],profile(),G.P_CENTERS) then return nil,'Deck is not unlocked' end
   if type(o.stake)~='number' or o.stake%1~=0 or o.stake<1 or o.stake>T.coop_stake_limit(o.deck) then return nil,'Stake is not unlocked for this deck' end
   if not ({classic=true,trinity=true,hardcore=true,endless=true,quick=true})[o.mode] then return nil,'Invalid co-op mode' end
+  if o.shop_mode~=nil and o.shop_mode~='shared' and o.shop_mode~='individual' then return nil,'Invalid shop mode' end
   return true
 end
 function T.record_coop_win()
