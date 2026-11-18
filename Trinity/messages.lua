@@ -27,6 +27,7 @@ local de={
  ['All players must be ready and connected']='Alle Spieler muessen verbunden und bereit sein.',
  ['A player is recovering']='Ein Spieler stellt die Verbindung wieder her.',
  ['Version/mod fingerprint mismatch']='Versionen oder Mods stimmen nicht ueberein.',
+ ['Host disconnected. Join a new lobby.']='Verbindung zum Host verloren. Tritt einer neuen Lobby bei.',
  ['Run already started; no late join']='Run bereits gestartet; nachtraeglicher Beitritt gesperrt.',
  ['Lobby full']='Lobby voll.',
  ['Matching original checkpoint required for recovery']='Passender urspruenglicher Checkpoint fuer Wiederherstellung erforderlich.',

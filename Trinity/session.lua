@@ -7,14 +7,17 @@ function T.fingerprint()
   local mods={G.VERSION,SMODS.version,T.version}
   for _,m in ipairs(SMODS.mod_list or {}) do if not m.disabled then mods[#mods+1]=m.id..':'..tostring(m.version) end end
   for _,file in ipairs({'authority.lua','synergy.lua','transactions.lua','storage.lua','scaling.lua','progression.lua','run_progress.lua','flow.lua','preview.lua','preview_ui.lua','lobby_code.lua','joker_text.lua','messages.lua','content.lua','blinds.lua','skins.lua','main.lua','session.lua','gameplay.lua','ui.lua','qa.lua','localization/en-us.lua','localization/de.lua','net/steam.lua','lovely.toml','Trinity.json','DEPENDENCIES.lock'}) do
-    mods[#mods+1]=assert(T.fs.read(T.mod.path..file))
+    mods[#mods+1]=(assert(T.fs.read(T.mod.path..file)):gsub('\r\n','\n'))
   end
-  for _,file in ipairs({'visual.lua','sequence.lua','presentation.lua','coop.lua','coop_solo.lua','coop_runtime.lua','coop_ui.lua'})do mods[#mods+1]=assert(T.fs.read(T.mod.path..file))end
+  for _,file in ipairs({'visual.lua','sequence.lua','presentation.lua','coop.lua','coop_solo.lua','coop_runtime.lua','coop_ui.lua'})do mods[#mods+1]=(assert(T.fs.read(T.mod.path..file)):gsub('\r\n','\n'))end
   table.sort(mods);return T.digest(table.concat(mods,'\n'))
 end
 local function uid() return T.digest(tostring(love.math.random())..tostring(love.timer.getTime())..tostring(os.time())..tostring(SN.my_id())):sub(1,32) end
 function T.ids()
   local ids={};for id in pairs(T.members) do ids[#ids+1]=id end;table.sort(ids);return ids
+end
+local function valid_token(token)
+  return type(token)=='string' and #token==32 and token:match('^%x+$')
 end
 local function packet(kind,data)
   return {protocol=1,kind=kind,data=data or {},lobby=T.lobby,run=T.run_id}
@@ -68,13 +71,44 @@ end
 function T.join(host,token,by_code)
   if not SN.available() then return T.error('Steam networking unavailable. Launch Balatro through logged-in Steam.') end
   if T.in_run then return T.error('Leave the current run before joining another lobby.') end
-  if T.lobby and (T.host~=host or T.lobby~=token) then return T.error('Leave the current lobby before joining another') end
-  if not (type(host)=='string' and host:match('^%d+$') and #host==17 and type(token)=='string' and token:match('^%x+$') and #token==32) then return T.error('Invalid or expired Steam invite') end
+  if T.lobby then
+    if T.host==host and T.lobby==token then return true end
+    return T.error('Leave the current lobby before joining another')
+  end
+  if not (type(host)=='string' and host:match('^%d+$') and #host==17 and valid_token(token)) then return T.error('Invalid or expired Steam invite') end
   T.me=SN.my_id();if host==T.me then return end
   if T.clear_visuals then T.clear_visuals() end
   T.previews={};T.preview_epochs={};T.preview_serial=0;T.preview_sent_at=nil
-  T.join_by_code=by_code==true;T.join_started=now()
+  T.cancel_code_search()
+  T.friend_request=nil
+  T.join_by_code=by_code==true;T.join_started=now();T.last_join_sent=nil
   T.host=host;T.lobby=token;T.members={};T.joining=true;T.last_join=-10;T.status=T.message('Joining Steam host...');SN.accept(host)
+  return true
+end
+local function lobby_accepts_requests()
+  return T.is_host() and T.lobby and not T.in_run and not T.run_id and #T.ids()<4
+end
+local request_lifetime=60
+function T.request_friend_join(id)
+  if T.lobby or T.in_run or T.code_lookup_pending or not SN.is_friend(id) then return end
+  local pending=T.friend_request
+  if pending and now()-pending.at<request_lifetime then return end
+  pending={id=id,nonce=uid(),at=now()}
+  if not T.send(id,'friend_join_request',{nonce=pending.nonce,fingerprint=T.fingerprint()}) then
+    T.status=T.loc('friend_request_failed')
+    return
+  end
+  T.friend_request=pending
+  T.status=T.loc('friend_request_sent')
+end
+function T.answer_friend_join(id,approve)
+  local request=T.friend_requests and T.friend_requests[id]
+  if not request or now()-request.at>=request_lifetime then return end
+  if not T.send(id,'friend_join_reply',{nonce=request.nonce,token=approve and lobby_accepts_requests() and T.lobby or nil}) then
+    T.status=T.loc('friend_request_failed')
+    return
+  end
+  T.friend_requests[id]=nil
 end
 function T.join_code(code)
   local normalized,err=T.lobby_code.normalize(code)
@@ -97,9 +131,12 @@ end
 function T.leave()
   if T.clear_visuals then T.clear_visuals() end
   T.cancel_code_search();if SN.directory_close then SN.directory_close() end
-  T.short_code=nil;T.code_creating=false
+  T.short_code=nil;T.code_creating=false;T.friend_request=nil;T.friend_requests={}
   if T.host then if T.is_host() then T.broadcast('close') else T.send(T.host,'leave') end end
-  for id in pairs(T.members) do if id~=T.me then SN.close(id) end end
+  -- Reliable sends are queued. Closing an admitted peer immediately can drop
+  -- the final close/leave packet and strand them in a lobby that no longer exists.
+  -- Steam expires idle peer sessions on its own.
+  if T.joining and T.host and not T.is_host() then SN.close(T.host) end
   SN.set_connect(nil)
   T.host=nil;T.lobby=nil;T.members={};T.authority=nil;T.view=nil;T.joining=false;T.run_id=nil
   T.in_run=false;T.status='';T.choice=nil;T.shop_go=nil;T.leaving_shop=nil;T.pending_action=nil
@@ -251,10 +288,38 @@ function T.handle(from,m)
   if not rate or now()-rate.at>1 then rate={at=now(),count=0};T.rates[from]=rate end
   if kind=='presentation'then rate.native=(rate.native or 0)+1;if rate.native>32 then return end
   else rate.count=rate.count+1;if rate.count>64 then return end end
+  if kind=='friend_join_request' then
+    if not valid_token(d.nonce) or not SN.is_friend(from) then return end
+    local compatible=d.fingerprint==T.fingerprint()
+    if not lobby_accepts_requests() or not compatible then
+      T.send(from,'friend_join_reply',{nonce=d.nonce,incompatible=not compatible})
+      return
+    end
+    T.friend_requests=T.friend_requests or {}
+    T.friend_requests[from]={nonce=d.nonce,at=now(),name=SN.friend_name(from)}
+    return
+  end
+  if kind=='friend_join_reply' then
+    local pending=T.friend_request
+    if not pending or from~=pending.id or d.nonce~=pending.nonce or now()-pending.at>=request_lifetime then return end
+    T.friend_request=nil
+    if valid_token(d.token) and T.join(from,d.token) then
+      if T.menu then T.menu('lobby') end
+    elseif d.incompatible then T.error('Version/mod fingerprint mismatch')
+    else T.status=T.loc('friend_request_declined') end
+    return
+  end
   if kind=='invite' and not T.in_run and type(d.token)=='string' and #d.token==32 and SN.is_friend(from) then
     T.invites[from]={name=SN.friend_name(from),token=d.token};return
   end
-  if not T.lobby or m.lobby~=T.lobby then return end
+  if not T.lobby or m.lobby~=T.lobby then
+    -- An out-of-date Steam invite should fail immediately, using its original
+    -- token so the joining client can authenticate the reply against its attempt.
+    if kind=='join' and valid_token(m.lobby) and SN.is_friend(from) then
+      SN.send(from,{protocol=1,kind='error',lobby=m.lobby,data={reason='Invalid or expired Steam invite'}})
+    end
+    return
+  end
   if kind=='join' and T.is_host() then
     if not SN.is_friend(from) and not (T.code_join_enabled and d.by_code==true) then return end
     if d.fingerprint~=T.fingerprint() then T.send(from,'error',{reason='Version/mod fingerprint mismatch'});return end
@@ -320,14 +385,23 @@ function T.handle(from,m)
   end
   if from==T.host then
     T.host_seen=now()
-    if kind=='error' then T.error(d.reason or 'Steam session error');T.joining=false;return end
+    if kind=='error' then
+      if T.joining then
+        T.leave()
+        T.error(d.reason or 'Steam session error')
+        if T.menu then T.menu('join') end
+      else T.error(d.reason or 'Steam session error') end
+      return
+    end
     if kind=='close' then
       if T.in_run then T.recovering=true;T.error('Host disconnected. Run paused; keep game open for recovery.')
       else T.leave() end;return
     end
     if kind=='state' then
       if type(d.members)~='table' or not d.members[T.me] then return end
+      if T.joining then T.status='';T.join_started=nil end
       T.members=d.members;T.joining=false;T.recovering=false;T.settings=d.settings or T.settings
+      if T.invites then T.invites[from]=nil end
       if d.short_code and T.lobby_code then T.short_code=T.lobby_code.normalize(d.short_code) end
       if type(d.ping_at)=='number' then T.send(T.host,'heartbeat',{echo=d.ping_at}) end
       if type(d.state)=='table' and d.state.run==T.run_id and (not T.view or d.state.seq>=T.view.seq) then T.view=d.state end
@@ -367,7 +441,7 @@ function T.session_update()
         if not T.in_run and T.menu then T.menu(T.lobby and 'lobby' or 'join') end
       end
     end)
-    local host,token=SN.launch_line():match('trinity_join%s+(%d+)%s+(%x+)');if host then T.join(host,token) end
+    local host,token=SN.launch_line():match('trinity_join%s+(%d+)%s+(%x+)');if host and T.join(host,token) and T.menu then T.menu('lobby') end
   end
   -- Balatro does not pump luasteam callbacks in its normal menu update.
   -- Register first, then dispatch on the game thread even while an overlay is open.
@@ -379,13 +453,20 @@ function T.session_update()
   end
   if SN.directory_update then SN.directory_update() end
   local t=now()
+  if T.friend_request and t-T.friend_request.at>=request_lifetime then
+    T.friend_request=nil;T.status=T.loc('friend_request_expired')
+  end
+  for id,request in pairs(T.friend_requests or {}) do
+    if t-request.at>=request_lifetime or not lobby_accepts_requests() then T.friend_requests[id]=nil end
+  end
   for id,at in pairs(T.pending_connections or {}) do
     if T.members[id] then T.pending_connections[id]=nil
     elseif t-at>15 then SN.close(id);T.pending_connections[id]=nil;if T.rates then T.rates[id]=nil end end
   end
   if t-(T.last_scan or -10)>1 then
     T.last_scan=t
-    for _,f in ipairs(SN.friends_in_game()) do SN.accept(f.id) end
+    T.steam_friends=SN.friends_in_game()
+    for _,f in ipairs(T.steam_friends) do SN.accept(f.id) end
     if T.host and T.host~=T.me then SN.accept(T.host) end
   end
   for _,p in ipairs(SN.receive()) do
@@ -407,9 +488,15 @@ function T.session_update()
   end
   if T.native_flush then T.native_flush()end
   if T.joining and t-(T.last_join or -10)>2 then
-    T.last_join=t;T.send(T.host,'join',{fingerprint=T.fingerprint(),by_code=T.join_by_code,checkpoint=T.restored and T.restored.view})
+    T.last_join=t
+    local sent=T.send(T.host,'join',{fingerprint=T.fingerprint(),by_code=T.join_by_code,checkpoint=T.restored and T.restored.view})
+    if sent~=T.last_join_sent then
+      T.debug('Join handshake queued by Steam: %s',tostring(sent))
+      T.last_join_sent=sent
+    end
   end
-  if T.joining and T.join_started and t-T.join_started>25 then
+  if T.joining and T.join_started and t-T.join_started>35 then
+    if SN.connection_state then T.debug('Steam join timeout, connection state=%s',tostring(SN.connection_state(T.host))) end
     T.leave();T.menu_page='join';T.error('Join timed out; check code and host');if T.menu then T.menu('join') end
   end
   if T.lobby and t-(T.last_beat or -10)>1 then
@@ -422,7 +509,11 @@ function T.session_update()
       T.publish()
     else
       T.send(T.host,'heartbeat')
-      if T.in_run and not T.recovering and t-(T.host_seen or t)>12 then
+      if not T.in_run and not T.pending_run and not T.joining and not T.recovering and t-(T.host_seen or t)>12 then
+        T.leave()
+        T.error('Host disconnected. Join a new lobby.')
+        if T.menu then T.menu('join') end
+      elseif T.in_run and not T.recovering and t-(T.host_seen or t)>12 then
         T.recovering=true;T.error('Host connection lost; transitions and input paused')
         if T.menu then T.menu('lobby') end
       end

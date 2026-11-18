@@ -38,6 +38,12 @@ local function menu_signature()
   for _,k in ipairs({'mode','deck','stake','seed'}) do parts[#parts+1]=tostring(T.settings and T.settings[k]) end
   for _,id in ipairs(T.ids()) do local m=T.members[id];parts[#parts+1]=id..tostring(m.ready)..tostring(m.connected) end
   for id in pairs(T.invites) do parts[#parts+1]='invite:'..id end
+  for id in pairs(T.friend_requests or {}) do parts[#parts+1]='request:'..id end
+  if T.menu_page=='friends' then
+    for _,friend in ipairs(T.steam_friends or {}) do
+      parts[#parts+1]='friend:'..friend.id..':'..friend.name
+    end
+  end
   table.sort(parts);return table.concat(parts,'|')
 end
 function T.menu(page)
@@ -45,7 +51,7 @@ function T.menu(page)
   T.menu_buttons={};T.building_menu=true
   local mode=T.settings and T.settings.mode or 'classic'
   local nodes={row({text('TRINITY',0.6)})}
-  local back=({root='exit_overlay_menu',tests='trinity_host_menu',code='trinity_lobby_menu',invite='trinity_lobby_menu'})[page] or 'trinity_root_menu'
+  local back=({root='exit_overlay_menu',tests='trinity_host_menu',code='trinity_lobby_menu',invite='trinity_lobby_menu',friends='trinity_join_menu',requests='trinity_lobby_menu'})[page] or 'trinity_root_menu'
   local steam=T.STEAMNET.available()
   if page=='root' then
     nodes[#nodes+1]=btn('trinity_host_menu',T.loc('host'))
@@ -74,6 +80,7 @@ function T.menu(page)
     nodes[#nodes+1]=row({create_text_input({w=3.8,text_scale=.6,max_length=6,prompt_text=T.loc('code_prompt'),ref_table=T.join_input,ref_value='code',extended_corpus=true,all_caps=true})})
     nodes[#nodes+1]=btn('trinity_paste_code',T.loc('paste_code'))
     nodes[#nodes+1]=btn('trinity_join_code',T.loc('join_code'),G.C.GREEN)
+    if steam then nodes[#nodes+1]=btn('trinity_friends_menu',T.loc('steam_friends'),G.C.PURPLE) end
     nodes[#nodes+1]=btn('trinity_recovery_menu',T.loc('recovery_menu'))
     local invite_ids={};for id in pairs(T.invites) do invite_ids[#invite_ids+1]=id end;table.sort(invite_ids)
     for _,id in ipairs(invite_ids) do
@@ -92,6 +99,35 @@ function T.menu(page)
       if T.is_host() and not T.code_creating then nodes[#nodes+1]=btn('trinity_retry_code',T.loc('code_retry')) end
     end
     for _,line in ipairs(lines(T.loc('code_help'),60)) do nodes[#nodes+1]=row({text(line,.28)}) end
+  elseif page=='friends' then
+    nodes[#nodes+1]=row({text(T.loc('steam_friends'),.45)})
+    local friends=T.steam_friends or {}
+    local last=math.max(1,math.ceil(#friends/4))
+    T.friend_page=math.min(T.friend_page or 1,last)
+    if #friends==0 then nodes[#nodes+1]=row({text(T.loc('no_steam_friends'),.32)}) end
+    for i=(T.friend_page-1)*4+1,math.min(T.friend_page*4,#friends) do
+      local friend=friends[i]
+      local fn='trinity_request_friend_'..i
+      nodes[#nodes+1]=row({text(friend.name,.35)})
+      G.FUNCS[fn]=function() T.request_friend_join(friend.id);T.menu('friends') end
+      nodes[#nodes+1]=btn(fn,T.loc('send_friend_request'),G.C.GREEN)
+    end
+    if last>1 then nodes[#nodes+1]=btn('trinity_next_friends',T.friend_page..' / '..last..' >') end
+  elseif page=='requests' and T.lobby then
+    nodes[#nodes+1]=row({text(T.loc('friend_requests'),.45)})
+    local ids={}
+    for id in pairs(T.friend_requests or {}) do ids[#ids+1]=id end
+    table.sort(ids)
+    if #ids==0 then nodes[#nodes+1]=row({text(T.loc('no_friend_requests'),.32)}) end
+    -- Limit each view to a few requests so the overlay fits smaller windows.
+    for i=1,math.min(#ids,3) do
+      local id=ids[i]
+      local approve,decline='trinity_approve_friend_'..i,'trinity_decline_friend_'..i
+      nodes[#nodes+1]=row({text(T.friend_requests[id].name,.35)})
+      G.FUNCS[approve]=function() T.answer_friend_join(id,true);T.menu('requests') end
+      G.FUNCS[decline]=function() T.answer_friend_join(id,false);T.menu('requests') end
+      nodes[#nodes+1]=row({btn(approve,T.loc('approve_friend_request'),G.C.GREEN),btn(decline,T.loc('decline_friend_request'),G.C.RED)})
+    end
   elseif page=='invite' and T.lobby then
     nodes[#nodes+1]=btn('trinity_invite',T.loc('invite'),G.C.PURPLE)
     local shown=0
@@ -115,6 +151,9 @@ function T.menu(page)
       if T.is_host() then
         nodes[#nodes+1]=btn('trinity_settings',T.loc('run_settings'))
         nodes[#nodes+1]=btn('trinity_invite_menu',T.loc('invite_menu'),G.C.PURPLE)
+        if next(T.friend_requests or {}) then
+          nodes[#nodes+1]=btn('trinity_requests_menu',T.loc('friend_requests'),G.C.GREEN)
+        end
         if #T.ids()>=2 then nodes[#nodes+1]=btn('trinity_start',T.loc('start'),G.C.GREEN) end
       else nodes[#nodes+1]=btn('trinity_ready',T.loc('toggle_ready'),G.C.GREEN) end
     end
@@ -136,6 +175,16 @@ G.FUNCS.trinity_open_coop=function() T.menu('root') end
 G.FUNCS.trinity_root_menu=function() T.cancel_code_search();T.menu('root') end
 G.FUNCS.trinity_host_menu=function() T.menu(T.lobby and 'lobby' or 'host') end
 G.FUNCS.trinity_join_menu=function() if T.lobby then T.menu('lobby') else T.menu('join') end end
+G.FUNCS.trinity_friends_menu=function()
+  T.steam_friends=T.STEAMNET.friends_in_game()
+  T.friend_page=1
+  T.menu('friends')
+end
+G.FUNCS.trinity_next_friends=function()
+  T.friend_page=T.friend_page%math.max(1,math.ceil(#T.steam_friends/4))+1
+  T.menu('friends')
+end
+G.FUNCS.trinity_requests_menu=function() T.menu('requests') end
 G.FUNCS.trinity_lobby_menu=function() T.menu('lobby') end
 G.FUNCS.trinity_content_menu=function() T.menu('tests') end
 G.FUNCS.trinity_recovery_menu=function() T.recovery_back=T.menu_page;T.menu('recovery') end
@@ -148,8 +197,22 @@ G.FUNCS.trinity_copy_code=function()
 end
 G.FUNCS.trinity_paste_code=function()
   local code,err=T.lobby_code.normalize(love.system.getClipboardText())
+  local hook=G.CONTROLLER and G.CONTROLLER.text_input_hook
+  local input=hook and hook.config.ref_table.text
+  if input and input.ref_table==T.join_input then
+    G.FUNCS.text_input_key({key='return'})
+  end
   if code then T.join_input.code=code else T.error(err) end
   T.menu('join')
+end
+local native_keypressed=love.keypressed
+function love.keypressed(key,...)
+  if key=='v' and T.menu_page=='join' and T.menu_box and G.OVERLAY_MENU==T.menu_box
+    and love.keyboard.isDown('lctrl','rctrl') then
+    G.FUNCS.trinity_paste_code()
+    return
+  end
+  return native_keypressed(key,...)
 end
 G.FUNCS.trinity_join_code=function() T.join_code(T.join_input.code);T.menu(T.joining and 'lobby' or 'join') end
 G.FUNCS.trinity_create=function() T.create();T.menu(T.lobby and 'lobby' or 'host') end
@@ -375,6 +438,7 @@ local function hud_remove()
 end
 function T.ui_update()
   if T.menu_open and G.OVERLAY_MENU==T.menu_box and G.TIMERS.REAL-(T.menu_refresh or 0)>0.25
+    and not (G.CONTROLLER and G.CONTROLLER.text_input_hook)
     and T.menu_signature~=menu_signature() then T.menu() end
   if not T.active() then hud_remove();return end
   if G.STATE==G.STATES.SHOP and G.shop then
@@ -401,6 +465,7 @@ end
 for _,name in ipairs({
   'trinity_menu','trinity_open_coop','trinity_root_menu','trinity_host_menu',
   'trinity_join_menu','trinity_lobby_menu','trinity_content_menu',
+  'trinity_friends_menu','trinity_requests_menu',
   'trinity_recovery_menu','trinity_invite_menu','trinity_code_menu',
   'trinity_settings','trinity_run_details','trinity_deck_details',
   'trinity_progress_help','trinity_joker_help','trinity_rules'

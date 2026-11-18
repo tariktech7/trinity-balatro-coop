@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.2-dev - Steam join and clipboard
+
+- Handle duplicate invites, rejected handshakes and stale invite tokens.
+- Paste lobby codes with Ctrl+V and request access from a Steam friend in game.
+- Compare source fingerprints independently of Windows line endings.
+
 ## 0.4.1-dev - Guaranteed shop supply and all-mode Joker arsenal
 
 - Give the real Trinity solo content test its own persistent team-Joker offer,

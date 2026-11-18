@@ -1,3 +1,15 @@
+# Implementierungsstand - 0.4.2-dev, 18. November 2026
+
+Koop-Beitritt behandelt doppelte Einladungen und abgelehnte Verbindungen sauber.
+Lobby-Schliessnachrichten koennen vor dem Steam-Timeout zugestellt werden.
+Bei Hostverlust gibt das Menue den Beitritt zu einer neuen Lobby wieder frei.
+Der Code-Eingang nimmt Strg+V an. Unter Join > Steam-Freunde kann ein Spieler
+beim Host eine Beitrittsanfrage stellen. Der Host bestaetigt sie in seiner
+Lobby. Die bestehende Versions-, Token- und Kapazitaetspruefung gilt weiterhin.
+141 lokale Tests bestehen. Steam-veroeffentlichte Lobby und Codesuche, Strg+V
+und das Freundesmenue wurden nativ geprueft. Ein kompletter Lauf mit zwei echten
+Steam-Clients steht aus.
+
 # Implementierungsstand - 0.4.1-dev, 18. November 2026
 
 ## Shop-Verfuegbarkeit (aktuell)

@@ -445,6 +445,24 @@ function T.menu_qa_update(dt)
   elseif q.step==3 and q.clock>1 then
     capture('menu-join');q.step=31;q.clock=0
   elseif q.step==31 and q.clock>.1 then
+    local clipboard=love.system.getClipboardText()
+    local is_down=love.keyboard.isDown
+    local ok,err=pcall(function()
+      love.system.setClipboardText(' z7-j9-tt ')
+      love.keyboard.isDown=function(key,...)return key=='lctrl' or is_down(key,...)end
+      love.keypressed('v')
+      assert(T.join_input.code=='Z7J9TT','Ctrl+V did not paste the normalized lobby code')
+    end)
+    love.keyboard.isDown=is_down
+    love.system.setClipboardText(clipboard)
+    assert(ok,err)
+    G.FUNCS.trinity_friends_menu()
+    assert(T.menu_page=='friends')
+    q.step=32;q.clock=0
+  elseif q.step==32 and q.clock>.4 then
+    capture('menu-steam-friends')
+    q.step=33;q.clock=0
+  elseif q.step==33 and q.clock>.1 then
     T.test_joker=11;G.FUNCS.trinity_content_menu();G.FUNCS.trinity_joker_help();q.step=4;q.clock=0
   elseif q.step==4 and q.clock>1 then
     capture('menu-joker-help');q.step=41;q.clock=0
@@ -469,7 +487,7 @@ function T.menu_qa_update(dt)
   elseif q.step==61 and q.clock>2 then
     capture('menu-root');q.step=99;q.clock=0
     T.fs.write(q.request.output..'/menu-suite.json',json.encode({host_join_only=true,root_buttons=2,join_input=true,short_code_length=6,steam_directory_lookup=q.code_checked,
-      session_callback_registered=true,joker_descriptions=24,real_lobby_members=1,multiplayer_verified=false,
+      session_callback_registered=true,ctrl_v=true,steam_friends_menu=true,joker_descriptions=24,real_lobby_members=1,multiplayer_verified=false,
       width=love.graphics.getWidth(),height=love.graphics.getHeight(),language=G.SETTINGS.language}))
   end
 end

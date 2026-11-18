@@ -42,6 +42,7 @@ local DECLS = {
 	'int SteamAPI_ISteamNetworkingMessages_ReceiveMessagesOnChannel(void* self, int channel, trinity_NetMessage** out, int max);',
 	'bool SteamAPI_ISteamNetworkingMessages_AcceptSessionWithUser(void* self, const void* identity);',
 	'bool SteamAPI_ISteamNetworkingMessages_CloseSessionWithUser(void* self, const void* identity);',
+	'int SteamAPI_ISteamNetworkingMessages_GetSessionConnectionInfo(void* self, const void* identity, void* info, void* status);',
 	'void SteamAPI_SteamNetworkingMessage_t_Release(trinity_NetMessage* msg);',
 	'void SteamAPI_ISteamFriends_ActivateGameOverlayInviteDialogConnectString(void* self, const char* connect);',
 	'bool SteamAPI_ISteamFriends_SetRichPresence(void* self, const char* key, const char* value);',
@@ -228,6 +229,14 @@ function SN.send(id, tbl)
 end
 
 -- Messages that arrived since the last call: { { from = id, msg = table }, ... }
+function SN.connection_state(id)
+	if not resolve() or not id then return end
+	local ok, state = pcall(function()
+		return lib.SteamAPI_ISteamNetworkingMessages_GetSessionConnectionInfo(msgs_iface, identity(id), nil, nil)
+	end)
+	if ok then return tonumber(state) end
+end
+
 local out_buf
 function SN.receive()
 	local out = {}

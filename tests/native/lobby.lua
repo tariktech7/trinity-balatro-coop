@@ -120,7 +120,10 @@ local function menu_fixture()
   local env=setmetatable({TRINITY=t,G=g,Game={},localize=function(key)return key end,
     create_UIBox_main_menu_buttons=function()end,create_UIBox_win=function()end,create_UIBox_game_over=function()end,
     UIBox_button=function(args)return args end,create_UIBox_generic_options=function(args)return args end,
-    create_text_input=function(args)return args end,love={system={getClipboardText=function()return t.clipboard or ''end}}
+    create_text_input=function(args)return args end,love={
+      keypressed=function(key)t.native_key=key end,
+      keyboard={isDown=function()return t.ctrl end},
+      system={getClipboardText=function()return t.clipboard or ''end}}
   },{__index=_G})
   env._G=env
   env.require=function(name)
@@ -132,7 +135,7 @@ local function menu_fixture()
     g.ROOM.jiggle=g.ROOM.jiggle+1;g.OVERLAY_MENU={definition=args.definition}
   end
   local chunk=assert(loadfile('Trinity/ui.lua'));setfenv(chunk,env);chunk()
-  return t,g
+  return t,g,env.love
 end
 
 test('menu errors dismiss on navigation/reopen but survive failed actions and passive refresh',function()
@@ -161,5 +164,49 @@ test('leaving join cancels pending lookup while asynchronous errors stay visible
   g.FUNCS.trinity_join_menu();t.status='late-error';g.TIMERS.REAL=3;t.ui_update()
   assert(t.status=='late-error');g.FUNCS.trinity_host_menu()
   assert(cancelled==2 and t.status=='' and t.menu_page=='host')
+end)
+test('Ctrl+V pastes a normalized code even while the native code field is focused',function()
+  local t,g,love=menu_fixture()
+  t.clipboard=' z7-j9-tt ';t.ctrl=true
+  g.FUNCS.trinity_join_menu()
+  g.CONTROLLER={text_input_hook={config={ref_table={text={ref_table=t.join_input}}}}}
+  g.FUNCS.text_input_key=function(args)
+    assert(args.key=='return')
+    g.CONTROLLER.text_input_hook=nil
+  end
+  love.keypressed('v')
+  assert(t.join_input.code=='Z7J9TT' and not t.native_key and not g.CONTROLLER.text_input_hook)
+  g.FUNCS.trinity_root_menu();love.keypressed('v');assert(t.native_key=='v')
+end)
+
+test('friend approval uses the normal handshake and a rejected join can be retried',function()
+  local savedT,savedG,loaded=TRINITY,G,package.loaded.json
+  package.loaded.json={}
+  local host,guest='11111111111111111','22222222222222222'
+  local nonce,token=string.rep('a',32),string.rep('b',32)
+  local sent
+  local t={me=host,host=host,lobby=token,members={[host]={}},
+    loc=function(k)return k end,message=function(s)return s end,debug=function()end,
+    STEAMNET={available=function()return true end,my_id=function()return guest end,
+      is_friend=function(id)return id==guest end,friend_name=function()return 'Friend' end,
+      accept=function()end,close=function()end,set_connect=function()end,
+      send=function(id,packet)sent={id=id,packet=packet};return true end}}
+  TRINITY=t;G={TIMERS={REAL=10}};assert(loadfile('Trinity/session.lua'))()
+  t.fingerprint=function()return 'same'end
+  local request={protocol=1,kind='friend_join_request',data={nonce=nonce,fingerprint='same'}}
+  t.handle('stranger',request);assert(not t.friend_requests)
+  t.handle(guest,request);assert(t.friend_requests[guest] and not sent)
+  t.answer_friend_join(guest,true);assert(sent.id==guest and sent.packet.data.token==token)
+  t.lobby=nil;t.host=nil;t.members={};t.friend_request={id=host,nonce=nonce,at=10}
+  t.handle('stranger',sent.packet);assert(not t.joining and t.friend_request)
+  t.handle(host,sent.packet);assert(t.joining and t.host==host and t.lobby==token and not t.friend_request)
+  G.TIMERS.REAL=20;assert(t.join(host,token) and t.join_started==10)
+  t.handle(host,{protocol=1,kind='error',lobby=token,data={reason='Lobby full'}})
+  assert(not t.lobby and not t.joining and t.status=='Lobby full')
+  assert(t.join(host,token,true))
+  t.handle(host,{protocol=1,kind='state',lobby=token,data={members={[host]={},[guest]={}}}})
+  assert(not t.joining and t.status=='')
+  assert(t.join(host,token) and t.members[guest] and not t.joining)
+  TRINITY=savedT;G=savedG;package.loaded.json=loaded
 end)
 end

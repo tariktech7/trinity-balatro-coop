@@ -1,4 +1,4 @@
-# TRINITY 0.4.1-dev - Mod fuer Steam-Balatro
+# TRINITY 0.4.2-dev - Mod fuer Steam-Balatro
 
 Shop-Fix0.4.1: garantiertes Teamangebot auch im Solo-Contenttest aus dem Co-op-Menue;
 alle24 regulaeren Trinity-Joker in allen Koop-Modi, einschliesslich Classic.
