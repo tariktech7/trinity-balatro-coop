@@ -1,4 +1,11 @@
-# Bekannte Grenzen - 0.4.0-dev
+# Bekannte Grenzen - 0.4.1-dev
+
+Der Solo-Contenttest bietet den Teamjoker zum regulaeren eigenen Anteil an, kann
+aber keine Partnerhaende oder Partnerjoker erfinden. Seine Vorschau erklaert
+diese Grenze. Die24 regulaeren Trinity-Joker verwenden derzeit native Atlasmotive;
+Name/Tooltip und Mod-Badge unterscheiden sie von den originalen Jokern. Sie sind
+normale Zufallsangebote, nicht jeder einzelne Shop muss einen solchen enthalten.
+Das separate Drei-Karten-Teamangebot ist dagegen bis zum Einmalkauf garantiert.
 
 ## Gemeinsame Joker
 

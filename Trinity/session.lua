@@ -9,7 +9,7 @@ function T.fingerprint()
   for _,file in ipairs({'authority.lua','synergy.lua','transactions.lua','storage.lua','scaling.lua','progression.lua','run_progress.lua','flow.lua','preview.lua','preview_ui.lua','lobby_code.lua','joker_text.lua','messages.lua','content.lua','blinds.lua','skins.lua','main.lua','session.lua','gameplay.lua','ui.lua','qa.lua','localization/en-us.lua','localization/de.lua','net/steam.lua','lovely.toml','Trinity.json','DEPENDENCIES.lock'}) do
     mods[#mods+1]=assert(T.fs.read(T.mod.path..file))
   end
-  for _,file in ipairs({'visual.lua','sequence.lua','presentation.lua','coop.lua','coop_runtime.lua','coop_ui.lua'})do mods[#mods+1]=assert(T.fs.read(T.mod.path..file))end
+  for _,file in ipairs({'visual.lua','sequence.lua','presentation.lua','coop.lua','coop_solo.lua','coop_runtime.lua','coop_ui.lua'})do mods[#mods+1]=assert(T.fs.read(T.mod.path..file))end
   table.sort(mods);return T.digest(table.concat(mods,'\n'))
 end
 local function uid() return T.digest(tostring(love.math.random())..tostring(love.timer.getTime())..tostring(os.time())..tostring(SN.my_id())):sub(1,32) end

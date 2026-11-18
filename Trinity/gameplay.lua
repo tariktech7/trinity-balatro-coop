@@ -214,6 +214,9 @@ for _,key in ipairs({'buy_from_shop','use_card','reroll_shop'}) do
 end
 refs.save=save_run
 function save_run()
+  -- Menu/start-run events can retain Trinity flags after the native run is gone.
+  -- The native serializer requires a live Blind and cannot save that handoff.
+  if not G or G.STAGE~=G.STAGES.RUN or not G.GAME or not G.GAME.blind then return end
   if T.qa and T.qa.verify_native_save then return refs.save() end
   if not T.in_run and not T.qa and not T.solo_content and not T.solo_start then return refs.save() end
   refs.save()
@@ -266,8 +269,10 @@ end
 local native_start=Game.start_run
 function Game:start_run(args)
   local solo=T.solo_start;T.solo_start=nil
+  if not solo and not T.active()then T.solo_content=false end
   if solo then T.solo_content=true end
   native_start(self,args)
+  if G.GAME.trinity_solo_test then T.solo_content=true end
   if solo then
     T.solo_content=true;G.GAME.trinity_solo_test=true
     local key=T.catalog[T.test_joker or 1][1]

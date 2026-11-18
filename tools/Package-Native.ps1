@@ -11,6 +11,7 @@ $files+=@('prompt.md','AGENTS.md','docs/STATUS.md','docs/ARCHITECTURE.md','docs/
   'docs/CONTENT_GUIDE.md','docs/VANILLA_BOSSES.md','docs/RUNS_AND_SKINS.md','docs/STEAM_INVITE_FIX.md','docs/COOP_JOIN_FIX.md')
 $files+='tests/native/skins.lua'
 $files+='tests/native/coop.lua'
+$files+='tests/native/coop_solo.lua'
 $files+='docs/COOP_JOKERS.md'
 $files+=@('tools/Build-Installer.ps1','installer/dependencies.json','installer/README.md')
 $files+=Get-ChildItem -LiteralPath (Join-Path $project 'installer') -Filter '*.cs' | ForEach-Object {$_.FullName.Substring($project.Length+1).Replace('\','/')}

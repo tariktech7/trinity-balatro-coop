@@ -1,5 +1,20 @@
 # Changes
 
+## 0.4.1-dev - Guaranteed shop supply and all-mode Joker arsenal
+
+- Give the real Trinity solo content test its own persistent team-Joker offer,
+  one actual wallet and the same buy/reroll/sell ledger; no simulated teammates.
+- Keep the offer in every shop until purchase, independent of normal rerolls and
+  ordinary shop/owned Joker slots. Sale never restores the run purchase.
+- Enable all24 regular Trinity Jokers in native pools in every cooperative mode,
+  including Classic. Owned-Joker rewards and associated chains work across modes.
+  Classic without a Trinity Joker keeps its original score-ledger behavior.
+- Keep ordinary Solo free of these offers/cards and clear stale content-test flags
+  when starting a normal run. Special boss eligibility is unchanged.
+
+- Guard native saves during menu/new-run handoffs and tolerate already-destroyed
+  team CardAreas during cleanup, fixing the missing-Blind and nil-cards crashes.
+
 ## 0.4.0-dev - Shared co-op Jokers
 
 - Add one shared extra Joker slot, persistent shop offer and exactly one purchase

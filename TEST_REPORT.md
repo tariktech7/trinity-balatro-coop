@@ -1,4 +1,27 @@
-# Actual test report - native 0.4.0-dev
+# Actual test report - native 0.4.1-dev
+
+## Shop supply regression, 18 November 2026
+
+The actual Co-op menu content-test callback, native blinds/cash-out and two shops
+PASS32 checks. A separate team offer persists across normal rerolls and shops;
+normal shop capacity stays2 and owned Joker capacity5. Insufficient funds,
+$100 local team reroll, $50 local purchase, half-price sale and no second purchase
+PASS. One real local wallet, no lobby members or simulated partners.
+
+Native get_current_pool queries find all24 regular Trinity Jokers in each of the
+five cooperative modes and zero in ordinary Solo. The three dedicated team Jokers
+never enter ordinary shop pools. This is pool eligibility evidence, not five
+multiplayer campaigns or a guarantee that regular RNG offers a custom Joker.
+139 isolated ledger/content assertions PASS in the real Balatro Lua state.
+
+The complete content-test -> menu -> ordinary Solo -> menu transition PASS.
+This reproduces the reported missing-Blind save crash and the destroyed CardArea
+cleanup path. Native serialization now requires a live run and Blind; cleanup is
+idempotent after native destruction. Earlier development attempts exposed a Lua
+syntax error and these lifecycle crashes; those attempts are not passing evidence.
+
+Zero real remote peers were present. Online acceptance and campaign balance remain
+open. The historical0.4.0 evidence below is retained separately.
 
 ## Shared co-op Jokers: local native evidence
 
@@ -506,3 +529,6 @@ installed. Normal Steam startup loaded TRINITY 0.3.1-dev with Steamodded
 commit 0c5f74e. The local installer suite has 17 passing checks; the isolated
 native game-hosted mod suite has 110 passing assertions. These checks do not
 replace the outstanding real multi-client FPS, timing and full-run test.
+
+0.4.1 final native regression:129 assertions PASS at1280x720/2x;78 native
+objects before and after600 frames. No per-frame object growth. Zero real peers.

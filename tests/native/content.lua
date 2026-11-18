@@ -136,6 +136,17 @@ test('native target reductions settle once and disabled Silence permits Chains',
   assert(not A.retarget(s,300,true))
   local t=setup();t.boss='bl_trinity_silence';assert(A.retarget(t,100000,true));play(t,'p1','Pair');play(t,'p2','Pair');assert(t.sy.count==1)
 end)
+test('owned Trinity Joker rewards work in every cooperative mode',function()
+  for _,mode in ipairs({'classic','trinity','hardcore','endless','quick'})do
+    local s=setup();s.options.mode=mode;S.metadata(s.players.p1,{jokers=joker('relay_station')})
+    play(s,'p1','High Card',100);assert(grant(s,'p2').mult==15,'Relay disabled in '..mode)
+    local t=setup();t.options.mode=mode;S.metadata(t.players.p1,{jokers=joker('accountant')})
+    t.players.p1.played=1;t.players.p2.played=1;S.clear(t);assert(#t.players.p1.mail==1,'Accountant disabled in '..mode)
+    local u=setup();u.options.mode=mode;S.metadata(u.players.p1,{discards=1});S.metadata(u.players.p2,{jokers=joker('cleanup_crew')})
+    S.status(u,'p1',{discards=0});assert(#u.sy.pending==1,'Cleanup Crew disabled in '..mode)
+  end
+end)
+
 test('genuine native Mr. Bones permits a shared save at 25 percent, without lives or clear bonuses',function()
   local s=setup();s.target=1000;s.total=250
   S.metadata(s.players.p1,{jokers={{key='j_mr_bones',uid='native'}}})

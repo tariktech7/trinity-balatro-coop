@@ -4,8 +4,12 @@ local function words(a,b)return de()and a or b end
 local function text(s,scale,colour)return {n=G.UIT.T,config={text=tostring(s),scale=scale or .3,colour=colour or G.C.WHITE,shadow=true}}end
 local function row(nodes)return {n=G.UIT.R,config={align='cm',padding=.07},nodes=nodes}end
 local function button(fn,label,colour)return UIBox_button{button=fn,label={label},minw=5,minh=.5,scale=.3,colour=colour or G.C.BLUE}end
-local function state()return T.view and T.view.coop end
+local function state()local view=T.coop_view();return view and view.coop end
 local function send(kind,values)
+  if T.coop_solo_state()then
+    values=values or {};values.round=G.GAME.round;T.status=''
+    local ok,err=T.coop_solo_request(kind,values);if not ok then T.error(err)end;return
+  end
   if not T.active()or not T.connected()then return end
   T.status=''
   values=values or {};values.run=T.run_id;values.round=G.GAME.round;values.metadata=T.metadata()
@@ -14,6 +18,7 @@ end
 local function title(key)return T.coop_names[key]and T.coop_names[key][de()and 1 or 2]or '?'end
 function T.coop_menu()
   local co=state();if not co then return end
+  local view,me,ids=T.coop_view(),T.coop_me(),T.coop_ids()
   T.coop_menu_open=true
   local nodes={row({text(words('Gemeinsamer CO-OP Joker','Shared CO-OP Joker'),.5,G.C.GREEN)})}
   local card=co.owned or co.offer
@@ -32,7 +37,9 @@ function T.coop_menu()
       nodes[#nodes+1]=button('trinity_coop_buy',words('Kaufen: $','Buy: $')..co.offer.share..words(' je Spieler',' per player'),G.C.GREEN)
       nodes[#nodes+1]=button('trinity_coop_reroll',words('Team-Reroll: $','Team reroll: $')..co.reroll..words(' je Spieler',' per player'),G.C.RED)
     else nodes[#nodes+1]=row({text(words('Einmaliger Teamkauf dieses Runs bereits verbraucht.','This run\'s one team purchase has been spent.'),.3,G.C.ORANGE)})end
-  elseif co.owned and co.owned.key=='trader'and T.view.phase=='BLIND_ACTIVE'then
+  elseif view.solo_test then
+    nodes[#nodes+1]=row({text(words('Partnereffekte brauchen echte Mitspieler.','Partner effects require real teammates.'),.25,G.C.ORANGE)})
+  elseif co.owned and co.owned.key=='trader'and view.phase=='BLIND_ACTIVE'then
     if not co.revealed then nodes[#nodes+1]=button('trinity_coop_activate',words('Tauscher aktivieren: Partnerhaende aufdecken','Activate Trader: reveal teammate hands'),G.C.GREEN)
     else
       nodes[#nodes+1]=row({text(words('Noch ','Remaining: ')..(T.coop.max_swaps-co.swaps)..words(' Tausche in dieser Blind',' exchanges this Blind'),.3,G.C.GREEN)})
@@ -45,12 +52,13 @@ function T.coop_menu()
     end
   end
   if co.action then nodes[#nodes+1]=row({text(words('Gemeinsame Entscheidung: ','Team decision: ')..co.action,.3,G.C.MONEY)})end
-  for _,id in ipairs(T.ids())do
-    local p=T.view.players[id];local member=T.members[id]
+  for _,id in ipairs(ids)do
+    local p=view.players[id];local member=T.coop_member(id)
     local status=co.votes[id]and words('zugestimmt','approved')or co.picks[id]and words('Karte angeboten','card offered')or words('wartet','waiting')
     nodes[#nodes+1]=row({text((member and member.name or '?')..': $'..number_format(p and p.money or 0)..' / '..status,.25)})
   end
-  if co.votes[T.me]or next(co.picks)then nodes[#nodes+1]=button('trinity_coop_cancel',words('Zusage / Tausch abbrechen','Withdraw consent / cancel exchange'),G.C.ORANGE)end
+  if co.votes[me]or next(co.picks)then nodes[#nodes+1]=button('trinity_coop_cancel',words('Zusage / Tausch abbrechen','Withdraw consent / cancel exchange'),G.C.ORANGE)end
+  if view.solo_test then nodes[#nodes+1]=row({text(words('Solo-Contenttest: ein echter Spieler, keine simulierten Partner.','Solo content test: one real player, no simulated teammates.'),.22,G.C.ORANGE)})end
   if T.status and T.status~=''then
     local msg=T.status
     while #msg>65 do nodes[#nodes+1]=row({text(msg:sub(1,65),.22,G.C.ORANGE)});msg=msg:sub(66)end
@@ -97,7 +105,8 @@ function T.ui_update()
   if T.coop_menu_open and co and G.TIMERS.REAL-(T.coop_menu_at or -10)>.3 then
     T.coop_menu_at=G.TIMERS.REAL
     local parts={tostring(co.revision),tostring(co.action),tostring(co.pending),tostring(co.revealed),tostring(co.swaps),T.status or ''}
-    for _,id in ipairs(T.ids())do parts[#parts+1]=tostring(co.votes[id])..tostring(co.picks[id]and co.picks[id].uid)..tostring(T.view.players[id].money)end
+    local view=T.coop_view()
+    for _,id in ipairs(T.coop_ids())do parts[#parts+1]=tostring(co.votes[id])..tostring(co.picks[id]and co.picks[id].uid)..tostring(view.players[id].money)end
     local signature=table.concat(parts,'|')
     if T.coop_menu_signature and signature~=T.coop_menu_signature then T.coop_menu()end;T.coop_menu_signature=signature
   end

@@ -1,4 +1,13 @@
-# Gemeinsame Koop-Joker - 0.4.0-dev
+# Gemeinsame Koop-Joker - 0.4.1-dev
+
+18. November: Das garantierte zusaetzliche Angebot gilt auch fuer den echten
+Solo-Contenttest aus dem Trinity-Co-op-Menue. Dort zahlt der eine echte Tester
+seinen Anteil; es gibt keine erfundenen Partner oder fremden Haende. Die rein
+partnerbezogenen Effekte koennen allein nicht ausgeloest werden. Normales Solo
+bleibt ausgeschlossen. Die24 regulaeren Trinity-Joker liegen daneben in allen
+Koop-Modi in den normalen nativen Pools; sie sind Zufallsangebote mit normaler
+Seltenheit. Das garantiert sichtbare Teamangebot ist eine separate Regel fuer
+Handschlag/Tauscher/Jokermania und ersetzt kein normales Shopangebot.
 
 Neueste Nutzerentscheidung: drei starke, ausschliesslich gemeinsame Joker mit
 eigenem festen Platz. Handschlag-Zusatzwertung mit Kartenboni, ausdruecklich ohne

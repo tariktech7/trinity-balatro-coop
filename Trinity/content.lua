@@ -27,6 +27,7 @@ T.catalog={
  {'syndicate','The Syndicate','Das Syndikat',4,12}
 }
 function T.content_enabled() return T.solo_content or T.active() and T.options and T.options.mode=='trinity' end
+function T.jokers_enabled() return T.solo_content or T.active() end
 local function view() return T.hand_context or T.view or {players={},sy={history={},categories={}}} end
 local function all_contributed(v)
   if not next(v.players or {}) then return false end
@@ -35,7 +36,7 @@ end
 local numeric={low_roller=true,brotherhood=true,mutual_funds=true,double_shift=true,
   full_house_party=true,mirror_friends=true,anchor=true,encore=true,syndicate=true}
 function T.joker_effect(key,card,context)
-  if not T.content_enabled() or not context.joker_main or card.area~=G.jokers or card.debuff then return end
+  if not T.jokers_enabled() or not context.joker_main or card.area~=G.jokers or card.debuff then return end
   local e=card.ability.extra
   if e.round~=G.GAME.round then e.round=G.GAME.round;e.used=false;e.pending=nil;e.armed=nil;e.hand=nil end
   local ante=G.GAME.round_resets.ante
@@ -82,7 +83,7 @@ for i,d in ipairs(T.catalog) do
     atlas='Joker',prefix_config={atlas=false},pos={x=(i-1)%10,y=math.floor((i-1)/10)},
     discovered=true,unlocked=true,blueprint_compat=numeric[key] and key~='mirror_friends' or false,
     loc_txt={['en-us']={name=d[2],text=description.en},de={name=d[3],text=description.de}},
-    in_pool=function() return T.content_enabled() end,
+    in_pool=function() return T.jokers_enabled() end,
     calculate=function(self,card,context) return T.joker_effect(key,card,context) end})
 end
 function T.metadata()

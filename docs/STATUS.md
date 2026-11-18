@@ -1,4 +1,25 @@
-# Implementierungsstand - 0.4.0-dev, 17. November 2026
+# Implementierungsstand - 0.4.1-dev, 18. November 2026
+
+## Shop-Verfuegbarkeit (aktuell)
+
+Die24 regulaeren Trinity-Joker sind jetzt in allen fuenf Koop-Modi im nativen
+Pool, nicht nur im Modus Trinity. Ihre besitzgebundenen Host-Belohnungen und
+zugehoerigen Chains sind ebenfalls freigeschaltet; normales Classic ohne solche
+Joker behaelt sein bisheriges Verhalten. Die besonderen Boss-Pools bleiben
+unveraendert modusgebunden.
+
+Der echte Solo-Contenttest ueber das Co-op-Menue hat ein persistentes Teamangebot
+mit einem echten lokalen Geldbeutel. Keine Steam-Lobby/Partner werden dafuer
+simuliert. Dieselben Preise, teuren Team-Rerolls, Kauf-/Verkaufsbelege und das
+einmalige Kaufrecht gelten. Partner-Wertungseffekte benoetigen weiterhin echte
+Partner. Normale Shopangebote und die fuenf normalen Jokerplaetze bleiben erhalten.
+Normales Solo bekommt weder Teamangebote noch Trinity-Joker aus diesem Pfad.
+
+32 native Shop-/Runwechsel-Pruefungen und139 isolierte Ledger-/Content-Checks
+bestanden. Menu-/Neustart-Speicherung braucht jetzt einen echten Run mit Blind;
+bereits nativ zerstoerte Team-CardAreas werden nicht doppelt aufgeraeumt.
+
+Der unten beschriebene Stand0.4.0 dokumentiert die vorherige Implementierung.
 
 ## Gemeinsame Teamjoker (aktuell)
 
@@ -6,7 +27,7 @@ Handschlag, Tauscher und Jokermania sind als native Steamodded-Karten mit eigene
 gemeinsamen Platz implementiert. Ein Kaufrecht je Run, verpflichtende gleiche
 Anteile, einstimmige Entscheidungen und teurere Team-Rerolls. Drei neue generierte
 Motive in nativen 1x-/2x-Atlanten. Vollstaendige Regeln: [COOP_JOKERS.md](COOP_JOKERS.md).
-Setup 2.0 bleibt die normale C#-EXE; diese Modversion ist 0.4.0-dev.
+Setup 2.0 bleibt die normale C#-EXE; die aktuelle Modversion ist 0.4.1-dev.
 
 Die lokale Pruefung benutzt das echte installierte Balatro und seine nativen
 Wertungsfunktionen. Ledger-Fixtures sind ausdruecklich keine Steam-Mitspieler.
@@ -300,3 +321,6 @@ Kein Run gestartet, kein Scoring-/Multiplayernachweis. QA-Request entfernt;
 17 bestehende Nutzerdaten-Dateien wieder auf Backup-Hash, normaler Neustart erfolgt.
 Der erste QA-Versuch scheiterte an einem falsch gewaehlten Pruefpixel in der Art;
 korrigiert und erneut bestanden. Details in TEST_REPORT.md.
+
+0.4.1 final native regression:129 assertions PASS at1280x720/2x;78 native
+objects before and after600 frames. No per-frame object growth. Zero real peers.

@@ -1,4 +1,8 @@
-# TRINITY 0.4.0-dev - Mod fuer Steam-Balatro
+# TRINITY 0.4.1-dev - Mod fuer Steam-Balatro
+
+Shop-Fix0.4.1: garantiertes Teamangebot auch im Solo-Contenttest aus dem Co-op-Menue;
+alle24 regulaeren Trinity-Joker in allen Koop-Modi, einschliesslich Classic.
+Normale Shopangebote und normale Jokerplaetze bleiben erhalten.
 
 Neu: **gemeinsame Koop-Joker** mit eigenem Zusatzplatz: Handschlag, Tauscher und
 Jokermania. Ein Kauf pro Run, gleiche Pflichtanteile aller Spieler und teure

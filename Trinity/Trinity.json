@@ -6,7 +6,7 @@
   "description": "Shared native Balatro Blinds for 2–4 Steam players. Development build; multiplayer acceptance pending.",
   "prefix": "trinity",
   "main_file": "main.lua",
-  "version": "0.4.0-dev",
+  "version": "0.4.1-dev",
   "priority": 1000,
   "badge_colour": "458F78",
   "dependencies": ["Steamodded", "Lovely (>=0.10)", "Balatro (>=1.0.1o)"],

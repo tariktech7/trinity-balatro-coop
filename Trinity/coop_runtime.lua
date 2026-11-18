@@ -1,6 +1,9 @@
 local T=TRINITY
 local C=T.coop
-local function live()return (T.active()or T.coop_native_fixture)and T.view and T.view.coop end
+local function live()
+  if not(T.active()or T.coop_native_fixture or T.coop_solo_state())then return end
+  local view=T.coop_view();return view and view.coop
+end
 local function round()return G.GAME.round end
 local registry=setmetatable({},{__mode='v'})
 local function uid(card)
@@ -31,7 +34,7 @@ local function clone(item,virtual)
 end
 T.coop_clone=clone
 local function remove_virtual(c)
-  if not c or c.removed then return end
+  if not c or c.removed or c.REMOVED then return end
   c.added_to_deck=false;c.joker_added_to_deck_but_debuffed=nil;c.ability.queue_negative_removal=nil
   local used=G.GAME.used_jokers and G.GAME.used_jokers[c.config.center.key]
   c:remove()
@@ -65,7 +68,7 @@ end
 function T.coop_reveal()local co=live();return co and co.owned and co.owned.key=='trader'and co.revealed end
 local apply_mail=T.apply_mail
 function T.apply_mail()
-  local co=live();local events={}
+  local co=(T.active()or T.coop_native_fixture)and live();local events={}
   for _,m in ipairs(co and T.view.players[T.me]and T.view.players[T.me].mail or {})do
     if m.coop_action and m.kind=='money'and not(G.GAME.trinity_mail and G.GAME.trinity_mail[m.id])then events[#events+1]=m end
   end
@@ -172,9 +175,12 @@ for i,key in ipairs(C.keys)do
     in_pool=function()return false end,calculate=function()end}
 end
 local function clean_slot()
-  if T.coop_slot then for i=#T.coop_slot.cards,1,-1 do remove_virtual(T.coop_slot.cards[i])end;T.coop_slot:remove();T.coop_slot=nil end
-  if T.coop_label then T.coop_label:remove();T.coop_label=nil end
-  if T.coop_price then T.coop_price:remove();T.coop_price=nil end
+  local area=T.coop_slot;T.coop_slot=nil
+  if area and not area.REMOVED and area.cards then
+    for i=#area.cards,1,-1 do remove_virtual(area.cards[i])end;area:remove()
+  end
+  if T.coop_label then if not T.coop_label.REMOVED then T.coop_label:remove()end;T.coop_label=nil end
+  if T.coop_price then if not T.coop_price.REMOVED then T.coop_price:remove()end;T.coop_price=nil end
   T.coop_slot_signature=nil
 end
 function T.coop_remove()
@@ -198,7 +204,7 @@ local set_cost=Card.set_cost
 function Card:set_cost(...)
   local result=set_cost(self,...)
   if self.trinity_team and self.trinity_team_share then
-    local count=#T.ids();self.cost=self.trinity_team_share*count;self.sell_cost=math.floor(self.trinity_team_share/2)*count
+    local count=#T.coop_ids();self.cost=self.trinity_team_share*count;self.sell_cost=math.floor(self.trinity_team_share/2)*count
   end
   return result
 end
@@ -220,6 +226,7 @@ function CardArea:align_cards(...)
 end
 function T.coop_slot_update()
   T.prepare_coop_atlas()
+  if T.coop_slot and(T.coop_slot.REMOVED or not T.coop_slot.cards)then clean_slot()end
   local co=live()
   if not co or not G.jokers then if T.coop_slot then clean_slot()end;return end
   local x,y
@@ -242,7 +249,7 @@ function T.coop_slot_update()
       local c=Card(G.jokers.T.x,G.jokers.T.y,G.CARD_W,G.CARD_H,nil,G.P_CENTERS['j_trinity_coop_'..owned.key],{bypass_discovery_center=true})
       G.sort_id=sort;c.sort_id=-c.ID
       c.trinity_team=true;c.trinity_team_share=owned.share;c.added_to_deck=false
-      c.states.drag.can=false;c.cost=owned.share*#T.ids();c.sell_cost=math.floor(owned.share/2)*#T.ids()
+      c.states.drag.can=false;c.cost=owned.share*#T.coop_ids();c.sell_cost=math.floor(owned.share/2)*#T.coop_ids()
       if owned.edition then c:set_edition({[owned.edition]=true},true,true)end
       T.coop_slot:emplace(c)
       T.coop_label=UIBox{definition={n=G.UIT.ROOT,config={colour=G.C.CLEAR,align='cm'},nodes={{n=G.UIT.T,config={text='COOP',scale=.25,colour=G.C.GREEN}}}},config={align='tm',offset={x=0,y=-.12},major=c,bond='Weak'}}

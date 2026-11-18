@@ -97,7 +97,9 @@ function S.after_score(s,id,m)
   local all_before=true;for who,v in pairs(s.players) do if who==id and v.played<2 or who~=id and v.played<1 then all_before=false end end
   if all_before and once(s,'collaboration') then extra=extra+math.floor(math.min(raw*math.min(.10,math.max(0,.35-pct)),math.max(0,s.target-s.total)*.10)) end
   local old=s.sy.history[#s.sy.history]
-  if s.options.mode=='trinity' then
+  local owned=false
+  for _,player in pairs(s.players)do for _,j in ipairs(player.jokers or {})do if j.key:match('^j_trinity_')then owned=true;break end end end
+  if s.options.mode=='trinity'or owned then
     for who,pl in pairs(s.players) do if who~=id then
       pl.signals=pl.signals or {}
       if m.category=='Pair' then pl.signals.pair=true end
@@ -183,7 +185,6 @@ function S.after_score(s,id,m)
 end
 function S.clear(s)
   if s.sy.cleared then return end;s.sy.cleared=true
-  if s.options.mode~='trinity' then return end
   local all=true;for _,p in pairs(s.players) do if p.played<1 then all=false end end
   if all then for id in pairs(s.players) do inventory(s,id,'accountant',function(uid) S.mail(s,id,'money',2,uid,'clear') end) end end
 end
@@ -214,7 +215,7 @@ function S.metadata(p,m)
 end
 function S.status(s,id,m)
   local p=s.players[id];if not p then return end
-  if s.sy and s.options.mode=='trinity' and s.phase=='BLIND_ACTIVE' and (p.discards or 0)>0 and m.discards==0 then
+  if s.sy and s.phase=='BLIND_ACTIVE' and (p.discards or 0)>0 and m.discards==0 then
     for who in pairs(s.players) do if who~=id then inventory(s,who,'cleanup_crew',function(uid)
       if once(s,'cleanup_'..uid) then S.queue(s,{chips=30,target=who,source=uid}) end
     end) end end
