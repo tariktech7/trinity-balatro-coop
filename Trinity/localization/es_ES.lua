@@ -34,6 +34,7 @@ return {
     trinity_memory_memorize="Memorizar  %d s",
     trinity_memory_choose="Elige dos cartas",
     trinity_memory_play="Jugar cartas  %d/2",
+    trinity_memory_all_time="Historial (tú primero)  %d:%d",
     trinity_memory_score="Marcador",
     trinity_memory_round="Ronda %d",
     trinity_memory_you="Tú",

@@ -56,6 +56,12 @@ function T.memory_receive(v)
     if not T.is_host() then T.send(T.host,'memory_abort',{run=v.run}) end
     return
   end
+  local ok,balance=pcall(T.memory_history.update,v)
+  v.head_to_head=ok and balance or previous and previous.head_to_head
+  if not ok and T.memory_history_error~=balance then
+    T.memory_history_error=balance
+    T.debug('Memory Poker history: %s',tostring(balance))
+  end
   if v.phase=='closed' or v.phase=='aborted' then
     T.memory_closed_run=v.run
     T.memory_view=nil

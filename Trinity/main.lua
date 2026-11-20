@@ -1,4 +1,4 @@
-TRINITY={mod=SMODS.current_mod,version='0.4.6-dev',status='',members={},invites={},in_run=false}
+TRINITY={mod=SMODS.current_mod,version='0.4.7-dev',status='',members={},invites={},in_run=false}
 TRINITY.id=TRINITY.mod.id
 local T=TRINITY
 T.fs=require('SMODS.nativefs')
@@ -31,6 +31,7 @@ end
 T.load('net/steam.lua')
 T.load('session.lua')
 T.storage=T.load('storage.lua')
+T.memory_history=T.load('memory_history.lua')
 T.load('run_progress.lua')
 T.load('gameplay.lua')
 T.load('content.lua')

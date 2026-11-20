@@ -34,6 +34,7 @@ return {
     trinity_memory_memorize="암기  %d초",
     trinity_memory_choose="카드 두 장 선택",
     trinity_memory_play="카드 내기  %d/2",
+    trinity_memory_all_time="통산 (내 점수 먼저)  %d:%d",
     trinity_memory_score="점수",
     trinity_memory_round="라운드 %d",
     trinity_memory_you="나",

@@ -73,6 +73,37 @@ test('Memory Poker orders native categories, kickers, ace-low and equal suits co
     M.tiebreak('Flush',{'D_A','D_K','D_J','D_3','D_4'}))==1)
   assert(M.valid(5,25) and not M.valid(4,25) and not M.valid(5,0) and not M.valid(5,91))
 end)
+test('All-time duels count completed matches once per opponent and survive a restart',function()
+  local files={}
+  local function copy(data)
+    local matches={}
+    for run,result in pairs(data.matches) do matches[run]=result end
+    return {matches=matches}
+  end
+  local T={Memory=M,digest=function(owner)return owner end,fs={
+    getInfo=function(path)return files[path] end,createDirectory=function()return true end},
+    storage={load=function(path)return copy(files[path]) end,
+      write=function(path,data)files[path]=copy(data);return true end}}
+  local function reopen()
+    local env=setmetatable({TRINITY=T,love={filesystem={getSaveDirectory=function()return 'test' end}}},{__index=_G})
+    return setfenv(assert(loadfile('Trinity/memory_history.lua')),env)()
+  end
+  local h=reopen()
+  local v={ids={'one','two'},seat=1,run='bo9',rounds=9,wins={5,3},champion=1,phase='result'}
+  assert(h.update(v).wins==1)
+  v.phase='closed'
+  assert(h.update(v).wins==1)
+  h=reopen()
+  assert(h.update(v).wins==1)
+  v.run='bo11';v.rounds=11;v.wins={3,6};v.champion=2
+  assert(h.update(v).losses==1)
+  v.run='unfinished';v.phase='aborted';v.champion=nil
+  assert(h.update(v).losses==1 and h.update(v).wins==1)
+  v.ids={'two','one'};v.seat=2
+  assert(h.update(v).wins==1 and h.update(v).losses==1)
+  v.ids={'three','one'}
+  assert(h.update(v).wins==0 and h.update(v).losses==0)
+end)
 test('Steam dispatcher selects the duel, admits two seats and authenticates round commands',function()
   local sent={}
   local clock=0
@@ -80,6 +111,7 @@ test('Steam dispatcher selects the duel, admits two seats and authenticates roun
     local T={Memory=M,me=me,host='host',lobby='test',settings={mode='memory'},
       members={host={ready=true,connected=true}},active=function()return false end,
       loc=function(k)return k end,message=function(k)return k end,debug=function()end,
+      memory_history={update=function(v)return {wins=v.seat==v.champion and 1 or 0,losses=v.seat~=v.champion and v.champion and 1 or 0}end},
       memory_ui_close=function()end,memory_ui_update=function()end,menu=function()end,
       STEAMNET={is_friend=function()return true end,friend_name=function(id)return id end,
         my_id=function()return me end,send=function(to,packet)sent[to]=packet;return true end}}
@@ -136,6 +168,7 @@ test('Steam dispatcher selects the duel, admits two seats and authenticates roun
   clock=26;host.memory_update();clock=28;host.memory_update()
   guest.handle('host',sent.guest)
   assert(guest.memory_view.phase=='result' and guest.memory_view.champion==1)
+  assert(host.memory_view.head_to_head.wins==1 and guest.memory_view.head_to_head.losses==1)
   host.request('memory_action',{run=run,deal=1,action='ready'})
   guest.request('memory_action',{run=run,deal=1,action='ready'})
   host.handle('guest',sent.host)

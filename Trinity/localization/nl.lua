@@ -34,6 +34,7 @@ return {
     trinity_memory_memorize="Onthouden  %d s",
     trinity_memory_choose="Kies twee kaarten",
     trinity_memory_play="Kaarten spelen  %d/2",
+    trinity_memory_all_time="Totaal (jij eerst)  %d:%d",
     trinity_memory_score="Stand",
     trinity_memory_round="Ronde %d",
     trinity_memory_you="Jij",

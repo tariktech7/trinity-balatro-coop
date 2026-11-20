@@ -34,6 +34,7 @@ return {
     trinity_memory_memorize="Запомнить  %d с",
     trinity_memory_choose="Выберите две карты",
     trinity_memory_play="Сыграть карты  %d/2",
+    trinity_memory_all_time="Итого (вы первым)  %d:%d",
     trinity_memory_score="Счёт",
     trinity_memory_round="Раунд %d",
     trinity_memory_you="Вы",

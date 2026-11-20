@@ -34,6 +34,7 @@ return {
     trinity_memory_memorize="记忆  %d秒",
     trinity_memory_choose="选择两张牌",
     trinity_memory_play="出牌  %d/2",
+    trinity_memory_all_time="总战绩（你在前）  %d:%d",
     trinity_memory_score="比分",
     trinity_memory_round="第%d局",
     trinity_memory_you="你",

@@ -107,8 +107,9 @@ function M.view(s,seat,now)
       for _,index in ipairs(p) do v.revealed[#v.revealed+1]={index=index,key=s.grid[index]} end
     end
   end
+  v.champion=s.champion
   if phase=='result' or phase=='advance' then
-    v.result,v.winner,v.champion=s.result,s.winner,s.champion
+    v.result,v.winner=s.result,s.winner
   end
   return v
 end

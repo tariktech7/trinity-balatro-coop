@@ -1,3 +1,9 @@
+# Memory Poker · Allzeitbilanz
+
+Die Allzeitbilanz zählt abgeschlossene Duelle pro Steam-Gegner und wird lokal
+gespeichert. Die eigene Siegzahl steht links. Die Bilanz steht unter dem
+Rundenstand und erscheint am Matchende nochmals.
+
 # Release-Verteilung
 
 Das aktuelle Release bündelt Windows-Installer, manuelles Mod-ZIP, SHA-256-Liste

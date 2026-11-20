@@ -10,7 +10,7 @@ function T.fingerprint()
     mods[#mods+1]=(assert(T.fs.read(T.mod.path..file)):gsub('\r\n','\n'))
   end
   for _,file in ipairs({'visual.lua','sequence.lua','presentation.lua','coop.lua','coop_solo.lua','coop_runtime.lua','coop_ui.lua'})do mods[#mods+1]=(assert(T.fs.read(T.mod.path..file)):gsub('\r\n','\n'))end
-  for _,file in ipairs({'memory.lua','memory_runtime.lua','memory_ui.lua'}) do
+  for _,file in ipairs({'memory.lua','memory_runtime.lua','memory_ui.lua','memory_history.lua'}) do
     mods[#mods+1]=(assert(T.fs.read(T.mod.path..file)):gsub('\r\n','\n'))
   end
   for _,language in ipairs(T.languages) do

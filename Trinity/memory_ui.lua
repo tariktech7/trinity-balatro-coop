@@ -106,6 +106,10 @@ local function open(rows,screen)
     config={offset={x=0,y=0},no_esc=true}}
   ui.box,ui.screen=G.OVERLAY_MENU,screen
 end
+local function balance_line(v)
+  local balance=v.head_to_head
+  if balance then return row({text(T.loc('memory_all_time',balance.wins,balance.losses),.23,G.C.UI.TEXT_INACTIVE)}) end
+end
 local function table_screen(v)
   local width,height=viewport()
   local aspect=G.CARD_W/G.CARD_H
@@ -138,12 +142,14 @@ local function table_screen(v)
     row({live('status',.29)},.19),
     row({back_button()},.10)
   },side_width)
-  local right=column({
+  local side={
     row({text(T.loc('memory_score'),.30,gold)}),
     row({text(name(v,1),.27,red),gap(.22),text(tostring(v.wins[1]),.32)}),
     row({text(name(v,2),.27,blue),gap(.22),text(tostring(v.wins[2]),.32)}),
-    row({button('memory_play','trinity_memory_play','action',3.55,G.C.GREY)},.19)
-  },side_width)
+  }
+  side[#side+1]=balance_line(v)
+  side[#side+1]=row({button('memory_play','trinity_memory_play','action',3.55,G.C.GREY)},.19)
+  local right=column(side,side_width)
   open({row({left,gap(side_gap),column(rows),gap(side_gap),right},.01)},'table')
 end
 local function result_screen(v)
@@ -163,15 +169,18 @@ local function result_screen(v)
   end
   local headline=v.champion and T.loc('memory_match_won'):format(name(v,v.champion))
     or v.winner==0 and T.loc('memory_tie') or T.loc('memory_round_won'):format(name(v,v.winner))
-  open({
+  local rows={
     row({text(T.loc('mode_memory'),.53)},.07),
     row({text(T.loc('memory_round'):format(v.round)..'  /  '..headline,.32,gold)},.07),
     row({text(name(v,1),.29,red),gap(.18),text(v.wins[1]..' : '..v.wins[2],.40),
       gap(.18),text(name(v,2),.29,blue)},.06),
-    hand_row(1),hand_row(2),
-    row({button('memory_continue','trinity_memory_continue','action',5.7,G.C.BLUE),
-      gap(.35),back_button()},.16)
-  },'result')
+  }
+  if v.champion then rows[#rows+1]=balance_line(v) end
+  rows[#rows+1]=hand_row(1)
+  rows[#rows+1]=hand_row(2)
+  rows[#rows+1]=row({button('memory_continue','trinity_memory_continue','action',5.7,G.C.BLUE),
+    gap(.35),back_button()},.16)
+  open(rows,'result')
 end
 local function reveal(card,key)
   card:set_base(G.P_CARDS[key],true)

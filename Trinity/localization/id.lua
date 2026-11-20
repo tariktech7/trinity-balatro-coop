@@ -34,6 +34,7 @@ return {
     trinity_memory_memorize="Hafalkan  %d dtk",
     trinity_memory_choose="Pilih dua kartu",
     trinity_memory_play="Mainkan kartu  %d/2",
+    trinity_memory_all_time="Rekor (kamu dulu)  %d:%d",
     trinity_memory_score="Skor",
     trinity_memory_round="Ronde %d",
     trinity_memory_you="Kamu",
