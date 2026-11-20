@@ -44,13 +44,14 @@ Balatro-Kopie und ihr eigenes Steam-Konto. Balatro gibt es im Steam-Shop als App
    Es gibt keinen zusätzlichen Netzwerkserver oder separat zu installierende
    Steam-Bibliothek: der Transport nutzt die Steam-DLL des gekauften Spiels.
 5. Steam angemeldet lassen, **Balatro in Steam starten → Co-op → Host oder Join**.
-   Allein: Host → Inhalte ausprobieren → Test-Joker/Test-Boss → Solo-Contenttest.
+   Allein den Expertenmodus unter Host → Weitere Optionen aktivieren und unter
+   Inhalte ausprobieren → Solo-Contenttest starten.
    Keine Mitspieler werden simuliert.
    Im Originalmenü Spielen läuft weiterhin normales Solo.
-6. Gemeinsam: Host → Lobby erstellen → Run-Einstellungen (Modus/Deck/Einsatz/Seed).
-   Unter Steam-Einladungen gewaehlte Freunde einladen oder Lobby-Code teilen oeffnen
-   und den sechsstelligen Code kopieren. Er steht auch direkt in der Lobby-Kopfzeile.
-   Mitspieler: Join → Code einfuegen → Beitreten.
+6. Unter Host → Lobby erstellen eine Lobby öffnen. Game Mode wählt den Modus,
+   Spielregeln öffnet die passenden Einstellungen. Unter Spieler einladen sind
+   der Lobby-Code und Steam-Einladungen. Der sechsstellige Code lässt sich auch
+   direkt in der Lobby-Kopfzeile anklicken. Gäste fügen den Code unter Join ein.
    Code-Beitritt setzt keine Steam-Freundschaft voraus, aber eigenes Steam-Balatro.
    Identischer Source-/Mod-Fingerprint ist Pflicht. Gäste Bereit; Host startet
    mit 2–4 verbundenen Spielern. Einladung/Join über getrennte Clients UNVERIFIED.

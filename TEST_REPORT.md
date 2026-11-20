@@ -1,5 +1,14 @@
 # Actual test report - native 0.4.1-dev
 
+## Menu cleanup, 20 November 2026
+
+149 local LuaJIT checks pass, including menu visibility with and without local
+checkpoints, the opt-in expert tools and grouped invitations. The opt-in native
+menu suite opened a real Steam host lobby in the installed game, received its
+short code and exercised Host, Join, Expert Mode, invitations, deck/stake, the
+advanced settings and both Memory Poker rules screens at 1280 × 720.
+There were no remote Steam players.
+
 ## Memory Poker, 20 November 2026
 
 148 local LuaJIT checks pass. Five Memory Poker tests cover unique deals,

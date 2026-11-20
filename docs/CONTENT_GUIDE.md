@@ -2,8 +2,9 @@
 
 ## Allein ausprobieren
 
-Steam → Balatro → Co-op → Host → Inhalte ausprobieren → Test-Joker / Test-Boss
-durchklicken → Solo-Contenttest. Joker-Effekt erklaeren zeigt den gewaehlten Text.
+Unter Co-op → Host → Weitere Optionen den Expertenmodus einschalten.
+Unter Inhalte ausprobieren einen Test-Joker oder Test-Boss wählen und den
+Solo-Contenttest starten. Joker-Effekt erklären zeigt den gewählten Effekt.
 Eine echte gesetzte Red-Deck-/White-Stake-Runde startet mit dem gewählten Joker.
 Der gewählte Zusatzboss ersetzt den ersten regulären Boss-Platz, nicht Small Blind.
 Keine Teammitglieder werden simuliert. Karten lassen sich anschauen, spielen,

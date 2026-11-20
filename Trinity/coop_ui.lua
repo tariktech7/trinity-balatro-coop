@@ -45,26 +45,30 @@ function T.coop_menu()
       nodes[#nodes+1]=row({text(words('Noch ','Remaining: ')..(T.coop.max_swaps-co.swaps)..words(' Tausche in dieser Blind',' exchanges this Blind'),.3,G.C.GREEN)})
       local others={};for _,id in ipairs(T.ids())do if id~=T.me then others[#others+1]=id end end
       if not T.coop_partner or not T.members[T.coop_partner]or T.coop_partner==T.me then T.coop_partner=others[1]end
-      local who=T.members[T.coop_partner];nodes[#nodes+1]=button('trinity_coop_partner',words('Partner: ','Partner: ')..(who and who.name or '?'))
+      local who=T.members[T.coop_partner]
+      local partner='Partner: '..(who and who.name or '?')
+      nodes[#nodes+1]=#others>1 and button('trinity_coop_partner',partner) or row({text(partner)})
       nodes[#nodes+1]=row({text(words('Eine eigene Handkarte markieren, dann anbieten.','Select one card in your hand, then offer it.'),.28)})
       nodes[#nodes+1]=button('trinity_coop_pick',words('Markierte Karte zum Tausch anbieten','Offer selected card for exchange'),G.C.GREEN)
       nodes[#nodes+1]=row({text(words('Tausch erfolgt, sobald beide eine Karte anbieten.','Exchange completes when both offer one card.'),.25)})
     end
   end
-  if co.action then nodes[#nodes+1]=row({text(words('Gemeinsame Entscheidung: ','Team decision: ')..co.action,.3,G.C.MONEY)})end
-  for _,id in ipairs(ids)do
-    local p=view.players[id];local member=T.coop_member(id)
-    local status=co.votes[id]and words('zugestimmt','approved')or co.picks[id]and words('Karte angeboten','card offered')or words('wartet','waiting')
-    nodes[#nodes+1]=row({text((member and member.name or '?')..': $'..number_format(p and p.money or 0)..' / '..status,.25)})
+  local trading=next(co.picks)~=nil
+  local actions={buy=words('Teamkauf','Team purchase'),sell=words('Teamverkauf','Team sale'),reroll=words('Team-Reroll','Team reroll')}
+  if actions[co.action] then nodes[#nodes+1]=row({text(actions[co.action],.3,G.C.MONEY)})end
+  if co.action or trading then
+    for _,id in ipairs(ids)do
+      local member=T.coop_member(id)
+      local status=co.votes[id]and words('zugestimmt','approved')or co.picks[id]and words('Karte angeboten','card offered')or words('wartet','waiting')
+      nodes[#nodes+1]=row({text((member and member.name or '?')..' — '..status,.25)})
+    end
   end
   if co.votes[me]or next(co.picks)then nodes[#nodes+1]=button('trinity_coop_cancel',words('Zusage / Tausch abbrechen','Withdraw consent / cancel exchange'),G.C.ORANGE)end
-  if view.solo_test then nodes[#nodes+1]=row({text(words('Solo-Contenttest: ein echter Spieler, keine simulierten Partner.','Solo content test: one real player, no simulated teammates.'),.22,G.C.ORANGE)})end
   if T.status and T.status~=''then
     local msg=T.status
     while #msg>65 do nodes[#nodes+1]=row({text(msg:sub(1,65),.22,G.C.ORANGE)});msg=msg:sub(66)end
     nodes[#nodes+1]=row({text(msg,.22,G.C.ORANGE)})
   end
-  nodes[#nodes+1]=row({text(words('Ein gemeinsamer Zusatzslot. Kein normaler Jokerplatz.','One shared extra slot. Personal Joker slots stay separate.'),.25,G.C.UI.TEXT_LIGHT)})
   T.menu_overlay{definition=create_UIBox_generic_options{back_func='exit_overlay_menu',contents=nodes}}
   T.coop_menu_box=G.OVERLAY_MENU;T.coop_menu_signature=nil
 end

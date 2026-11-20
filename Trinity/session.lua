@@ -148,6 +148,7 @@ function T.leave()
   if T.clear_visuals then T.clear_visuals() end
   T.cancel_code_search();if SN.directory_close then SN.directory_close() end
   T.short_code=nil;T.code_creating=false;T.friend_request=nil;T.friend_requests={}
+  T.invite_fallback=nil
   if T.host then if T.is_host() then T.broadcast('close') else T.send(T.host,'leave') end end
   -- Reliable sends are queued. Closing an admitted peer immediately can drop
   -- the final close/leave packet and strand them in a lobby that no longer exists.

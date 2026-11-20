@@ -1,4 +1,10 @@
 return {misc={dictionary={
+  trinity_more_options='Weitere Optionen',trinity_expert_menu='Expertenmodus',
+  trinity_expert_on='Expertenmodus: An',trinity_expert_off='Expertenmodus: Aus',
+  trinity_expert_save_failed='Die Einstellung konnte nicht gespeichert werden.',
+  trinity_paste_short='Einfügen',trinity_invitations='Einladungen',trinity_invite_players='Spieler einladen',
+  trinity_mark_ready='Bereit',trinity_mark_unready='Bereitschaft zurücknehmen',
+  trinity_deck_and_stake='Deck und Einsatz',trinity_advanced_settings='Erweiterte Einstellungen',trinity_team_view='Liveansicht',
   trinity_game_mode='Game Mode',trinity_game_rules='Spielregeln',trinity_mode_memory='Memory Poker',
   trinity_rules_objective='Ziel',trinity_rules_turns='Ablauf',
   trinity_rules_classic='Besiegt gemeinsam die Blinds bis zum Boss von Ante 8.',
@@ -11,6 +17,7 @@ return {misc={dictionary={
   trinity_memory_main_menu='Startet Memory Poker aus dem Hauptmenü.',
   trinity_memory_bad_settings='Ungültige Einstellungen für Memory Poker.',
   trinity_memory_interrupted='Memory Poker wurde unterbrochen. Ihr könnt aus der Lobby neu starten.',
+  trinity_mode_guide='Spielanleitung',
   trinity_memory_timer='Timer',
   trinity_memory_memorize_short='Einprägen',trinity_memory_memorize='Einprägen  %d s',
   trinity_memory_choose='Wähle zwei Karten',trinity_memory_play='Karten spielen  %d/2',

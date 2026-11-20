@@ -142,6 +142,7 @@ function T.repair_qa_update(dt)
 end
 function T.qa_update(dt)
   local q=T.qa;if not q then return end
+  if q.request.test=='menu_cleanup' then return T.menu_cleanup_qa_update(dt) end
   if q.request.test=='memory_suite' then
     if not T.memory_qa_update then T.load('memory_qa.lua') end
     return T.memory_qa_update(dt)
@@ -421,6 +422,129 @@ function T.qa_update(dt)
   elseif q.step==99 and q.clock>2 and not q.capture_complete and G.OVERLAY_MENU then
     q.capture_complete=true
     love.graphics.captureScreenshot(function(data) T.fs.write(q.request.output..'/native-lobby-settled.png',data:encode('png'):getString()) end)
+  end
+end
+
+function T.menu_cleanup_qa_update(dt)
+  local q=T.qa
+  if q.step==99 then return end
+  q.clock=q.clock+dt
+  if q.clock>35 then error('Menu cleanup QA timeout at '..q.step) end
+  local function capture(name)
+    love.graphics.captureScreenshot(function(data)
+      assert(T.fs.write(q.request.output..'/'..name..'.png',data:encode('png'):getString()))
+    end)
+  end
+  local function enter(n)
+    q.step=n
+    q.clock=0
+  end
+  local function has(button)
+    for _,name in ipairs(T.menu_buttons) do if name==button then return true end end
+    return false
+  end
+  if q.step==0 and G.STAGE==G.STAGES.MAIN_MENU and G.MAIN_MENU_UI and G.TIMERS.REAL>7 then
+    if not q.language and G.SETTINGS.language~='de' then
+      q.language=true;G.FUNCS.change_lang({config={ref_table=G.LANGUAGES.de}});q.clock=0;return
+    end
+    if q.language and q.clock<4 then return end
+    if not q.sized then
+      q.sized=true
+      assert(love.window.setMode(1280,720,{resizable=true}))
+      love.resize(love.graphics.getDimensions())
+      q.clock=0
+      return
+    end
+    if q.clock<2 then return end
+    T.mod.config=T.mod.config or {}
+    T.mod.config.expert_menu=false
+    G.FUNCS.trinity_open_coop()
+    assert(#T.menu_buttons==2)
+    G.FUNCS.trinity_host_menu()
+    assert(has('trinity_create') and has('trinity_more_menu') and not has('trinity_content_menu'))
+    enter(1)
+  elseif q.step==1 and q.clock>1 then
+    capture('01-host')
+    enter(11)
+  elseif q.step==11 and q.clock>.2 then
+    G.FUNCS.trinity_join_menu()
+    assert(has('trinity_paste_code') and has('trinity_join_code'))
+    enter(2)
+  elseif q.step==2 and q.clock>1 then
+    capture('02-join')
+    enter(21)
+  elseif q.step==21 and q.clock>.2 then
+    G.FUNCS.trinity_host_menu()
+    G.FUNCS.trinity_more_menu()
+    G.FUNCS.trinity_expert_menu()
+    assert(not has('trinity_content_menu'))
+    G.FUNCS.trinity_expert_toggle()
+    assert(has('trinity_content_menu'))
+    enter(3)
+  elseif q.step==3 and q.clock>1 then
+    capture('03-expert')
+    enter(31)
+  elseif q.step==31 and q.clock>.2 then
+    G.FUNCS.trinity_expert_toggle()
+    G.FUNCS.trinity_host_menu()
+    G.FUNCS.trinity_create()
+    assert(T.is_host() and #T.ids()==1)
+    assert(has('trinity_mode') and has('trinity_invite_menu') and has('trinity_rules') and not has('trinity_code_menu'))
+    enter(4)
+  elseif q.step==4 and q.clock>1 and T.short_code then
+    capture('04-lobby')
+    enter(41)
+  elseif q.step==41 and q.clock>.2 then
+    G.FUNCS.trinity_invite_menu()
+    assert(has('trinity_copy_code') and has('trinity_invite'))
+    enter(5)
+  elseif q.step==5 and q.clock>1 then
+    capture('05-invite')
+    enter(51)
+  elseif q.step==51 and q.clock>.2 then
+    G.FUNCS.trinity_lobby_menu()
+    G.FUNCS.trinity_rules()
+    G.FUNCS.trinity_settings()
+    assert(not G.OVERLAY_MENU:get_UIE_by_ID('trinity_advanced_settings'))
+    enter(6)
+  elseif q.step==6 and q.clock>1 then
+    capture('06-deck-and-stake')
+    enter(61)
+  elseif q.step==61 and q.clock>.2 then
+    T.mod.config.expert_menu=true
+    G.FUNCS.trinity_settings()
+    assert(G.OVERLAY_MENU:get_UIE_by_ID('trinity_advanced_settings'))
+    G.FUNCS.trinity_advanced_settings()
+    enter(7)
+  elseif q.step==7 and q.clock>1 then
+    capture('07-advanced-settings')
+    enter(71)
+  elseif q.step==71 and q.clock>.2 then
+    T.mod.config.expert_menu=false
+    G.FUNCS.trinity_lobby_menu()
+    G.FUNCS.trinity_mode()
+    G.FUNCS.trinity_mode_select_memory()
+    G.FUNCS.trinity_rules()
+    assert(G.OVERLAY_MENU:get_UIE_by_ID('memory_rounds_cycle'))
+    enter(8)
+  elseif q.step==8 and q.clock>1 then
+    capture('08-memory-rules')
+    enter(81)
+  elseif q.step==81 and q.clock>.2 then
+    assert(G.OVERLAY_MENU:get_UIE_by_ID('trinity_mode_guide'))
+    G.FUNCS.trinity_mode_guide()
+    enter(9)
+  elseif q.step==9 and q.clock>1 then
+    capture('09-memory-guide')
+    enter(91)
+  elseif q.step==91 and q.clock>.2 then
+    G.FUNCS.trinity_rules()
+    assert(G.OVERLAY_MENU:get_UIE_by_ID('memory_rounds_cycle'))
+    T.leave()
+    T.menu('root')
+    write('menu-cleanup.json',{host=true,join=true,expert=true,invite=true,deck_stake=true,
+      advanced=true,memory_rules=true,width=love.graphics.getWidth(),height=love.graphics.getHeight(),peers=0})
+    enter(99)
   end
 end
 

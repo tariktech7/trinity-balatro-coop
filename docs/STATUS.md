@@ -1,3 +1,13 @@
+# Menüstruktur – 20. November 2026
+
+Host und Join zeigen Wiederherstellung nur mit lokalem Checkpoint. Der Lobby-Code
+ist direkt kopierbar. Spieler einladen bündelt Code, Steam und Beitrittsanfragen.
+Deck und Einsatz nutzen die nativen Pfeile. Die Spielanleitung ist aus den
+Spielregeln erreichbar. Expertenmodus unter Host → Weitere
+Optionen blendet Inhaltstests, Backup-Auswahl, Seed und Shop-Ziehfolge ein.
+Die Teamansicht trennt Transfers und Liveansicht. Verbindungswerte und
+Einzelstatistiken stehen im Expertenmodus unter Liveansicht.
+
 # Memory Poker – 20. November 2026
 
 Memory Poker ist ein eigenständiger 1v1-Modus der bestehenden Steam-Lobby.

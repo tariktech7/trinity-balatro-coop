@@ -179,6 +179,38 @@ test('Ctrl+V pastes a normalized code even while the native code field is focuse
   g.FUNCS.trinity_root_menu();love.keypressed('v');assert(t.native_key=='v')
 end)
 
+test('normal navigation hides empty recovery and expert tools while keeping real invitations reachable',function()
+  local t,g=menu_fixture()
+  t.mod={config={}}
+  t.qa=true
+  local function has(button)
+    for _,name in ipairs(t.menu_buttons) do if name==button then return true end end
+    return false
+  end
+  g.FUNCS.trinity_host_menu()
+  assert(has('trinity_create') and has('trinity_more_menu'))
+  assert(not has('trinity_content_menu') and not has('trinity_recovery_menu'))
+  g.FUNCS.trinity_more_menu()
+  assert(#t.menu_buttons==1 and has('trinity_expert_menu'))
+  g.FUNCS.trinity_expert_menu()
+  assert(not has('trinity_content_menu') and not has('trinity_resume_previous'))
+  t.fs.getInfo=function(path) return path=='fixture.bak' and {} or nil end
+  g.FUNCS.trinity_expert_toggle()
+  assert(t.mod.config.expert_menu and has('trinity_content_menu') and has('trinity_resume_previous'))
+  g.FUNCS.trinity_expert_toggle()
+  assert(not t.mod.config.expert_menu and not has('trinity_content_menu'))
+  g.FUNCS.trinity_join_menu()
+  assert(has('trinity_recovery_menu') and not has('trinity_invitations_menu'))
+  t.invites.friend={name='Friend',token='token'}
+  t.menu('join')
+  assert(has('trinity_invitations_menu') and not has('trinity_accept_friend'))
+  g.FUNCS.trinity_invitations_menu()
+  assert(has('trinity_accept_friend'))
+  g.FUNCS.trinity_join_menu()
+  g.FUNCS.trinity_recovery_menu()
+  assert(has('trinity_resume') and not has('trinity_resume_previous'))
+end)
+
 test('friend approval uses the normal handshake and a rejected join can be retried',function()
   local savedT,savedG,loaded=TRINITY,G,package.loaded.json
   package.loaded.json={}

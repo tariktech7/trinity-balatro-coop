@@ -1,5 +1,12 @@
 # Changes
 
+## 0.4.5-dev - Menu cleanup
+
+- Consolidate lobby sharing, compact Join and show recovery only when a save exists.
+- Add a local expert preference for content tests, backups and advanced run options.
+- Use native arrows for deck and stake and move mode instructions behind How to Play.
+- Keep live-view settings together and show transfer and shared Joker options in context.
+
 ## 0.4.4-dev - Memory Poker
 
 - Add the host's Game Mode selector and rules for the active mode.

@@ -1,4 +1,10 @@
 return {misc={dictionary={
+  trinity_more_options='More options',trinity_expert_menu='Expert mode',
+  trinity_expert_on='Expert mode: On',trinity_expert_off='Expert mode: Off',
+  trinity_expert_save_failed='Could not save this preference.',
+  trinity_paste_short='Paste',trinity_invitations='Invitations',trinity_invite_players='Invite players',
+  trinity_mark_ready='Ready',trinity_mark_unready='Withdraw ready',
+  trinity_deck_and_stake='Deck and stake',trinity_advanced_settings='Advanced settings',trinity_team_view='Live view',
   trinity_game_mode='Game Mode',trinity_game_rules='Game Rules',trinity_mode_memory='Memory Poker',
   trinity_rules_objective='Goal',trinity_rules_turns='How to play',
   trinity_rules_classic='Clear the Blinds together through the Ante 8 Boss.',
@@ -11,6 +17,7 @@ return {misc={dictionary={
   trinity_memory_main_menu='Start Memory Poker from the main menu.',
   trinity_memory_bad_settings='Invalid Memory Poker settings.',
   trinity_memory_interrupted='Memory Poker was interrupted. You can restart from the lobby.',
+  trinity_mode_guide='How to Play',
   trinity_memory_timer='Timer',
   trinity_memory_memorize_short='Memorize',trinity_memory_memorize='Memorize  %d s',
   trinity_memory_choose='Choose two cards',trinity_memory_play='Play cards  %d/2',
