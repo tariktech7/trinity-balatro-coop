@@ -2,6 +2,8 @@
 
 ## 0.4.6-dev - Languages and regular Joker art
 
+- Since the last published download, add Memory Poker for two players and simplify
+  the co-op menus with an optional Expert Mode.
 - Follow Balatro’s language settings across all 15 languages in the installed game.
 - Localize mode explanations, menus, status messages, custom tooltips and skin names.
 - Add 24 original regular Joker sprites in native 71 × 95 cells with 1× and 2× atlases.

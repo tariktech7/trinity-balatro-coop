@@ -1,8 +1,8 @@
-# Installation — Windows / Steam, 0.3.0-dev
+# Installation unter Windows mit Steam
 
 ## Installer / Updater
 
-TRINITY-Setup.exe aus den GitHub-Releases per Doppelklick starten: normale
+[TRINITY-Setup.exe aus dem aktuellen Release](https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest) per Doppelklick starten: normale
 Windows-App, keine PowerShell-Skripte oder PowerShell-Laufzeit. Spielordner pruefen und
 Installieren / Aktualisieren waehlen. Fehlt Steam/Balatro, fuehrt der Installer
 zur offiziellen Steam-Einrichtung; Anmeldung und ein gueltiger Spielkauf erfolgen
@@ -17,8 +17,27 @@ Balatro muss fuer Updates geschlossen sein. Solo-Saves und fremde Mods bleiben
 unveraendert; alte Modordner/Loader liegen im lokalen Installer-Backup. Koop-
 Checkpoints sind quellstandgebunden: laufende Runs vor Updates beenden, alte
 Zwischenstaende ggf. mit dem gesicherten alten Build fortsetzen. Der Installer
-ist unsigniert; SHA256SUMS und Quellcode liegen im gleichen Release.
-Die folgende manuelle Anleitung bleibt als Alternative bestehen.
+und das Mod-ZIP liegen im selben Release mit einer SHA-256-Liste.
+
+## Windows meldet einen unbekannten Herausgeber oder eine Bedrohung
+
+Die Release-Seite nennt den Signaturstatus des Installers. SmartScreen bewertet
+bei Downloads die Reputation der Datei und ihres Herausgebers. Bei einer
+unbekannten oder neuen Datei kann Windows auch mit gültiger Signatur warnen.
+[Microsoft zu SmartScreen und Signaturen](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation).
+
+Eine Viruserkennung zeigt einen Erkennungsnamen und die betroffene Datei im
+Windows-Schutzverlauf an. Eine Meldung zu `winmm.dll` betrifft den separat
+bezogenen Lovely-Loader. Bei einer konkreten Erkennung den Dateinamen, die
+Versionsnummer und den Erkennungsnamen für die Prüfung festhalten. Mögliche
+Fehlalarme kann der Herausgeber bei [Microsoft Security Intelligence](https://www.microsoft.com/en-us/wdsi/filesubmission)
+prüfen lassen. Die Prüfsummen im Release zeigen, ob der Download zur
+veröffentlichten Datei passt.
+
+## Manuelle Installation
+
+Das versionierte Mod-ZIP aus dem [aktuellen Release](https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest)
+enthält den Ordner `Trinity/`.
 
 Diese Anleitung setzt eine eigene Steam-Installation von Balatro voraus.
 Lovely, Steamodded und Trinity muessen auf jedem Rechner separat eingerichtet

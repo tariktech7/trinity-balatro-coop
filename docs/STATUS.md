@@ -1,3 +1,11 @@
+# Release-Verteilung
+
+Das aktuelle Release bündelt Windows-Installer, manuelles Mod-ZIP, SHA-256-Liste
+und Updater-Manifest. Ein Git-Tag auf dem geprüften Stand von main löst Build,
+Installer-Tests und Veröffentlichung aus. Die Signaturprüfung für Azure Artifact
+Signing ist vorbereitet. Ohne verifiziertes Herausgeberprofil erscheint in den
+Release-Notizen der Status des unsignierten Installers.
+
 # Sprachen und reguläre Joker – 20. November 2026
 
 TRINITY folgt Balatros Sprachauswahl. Die installierte Spielversion enthält

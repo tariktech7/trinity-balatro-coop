@@ -1,6 +1,6 @@
 # TRINITY Setup 2.0 / Windows x64
 
-Download **TRINITY-Setup.exe** from Releases and double-click it. This is a compiled
+Download **TRINITY-Setup.exe** from the [latest release](https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest) and double-click it. This is a compiled
 C# Windows application. It does not host PowerShell, extract scripts, run a shell
 or require Git, Python, an SDK or a separate runtime installation on Windows 10/11.
 The Windows .NET Framework is used directly. No command line is needed.
@@ -35,8 +35,9 @@ other mods or terminate your game. **Backups öffnen** opens retained backups.
 Cancellation is checked during downloads and deferred during the file transaction.
 Windows permissions, security software, proxy/network outages or incompatible
 third-party mods can still prevent an installation; the error appears in the app.
-No security settings or exclusions are modified. Setup is not Authenticode-signed;
+The release page states whether Setup has a trusted Authenticode signature.
 SHA256SUMS.txt and corresponding source are published with the release.
+See the [Windows warning guide](../INSTALL_WINDOWS_STEAM.md#windows-meldet-einen-unbekannten-herausgeber-oder-eine-bedrohung).
 
 Both players need identical mod files and a new lobby after an update. Older
 co-op checkpoints remain bound to their original build. Releases are development

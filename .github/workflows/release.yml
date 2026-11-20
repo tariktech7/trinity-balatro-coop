@@ -1,0 +1,128 @@
+name: Publish TRINITY release
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    uses: ./.github/workflows/installer.yml
+
+  publish:
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      SIGNING_ENABLED: ${{ vars.TRINITY_SIGNING_ENABLED }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify release tag and mod version
+        id: version
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git merge-base --is-ancestor HEAD origin/main
+          if ($LASTEXITCODE -ne 0) { throw 'Release tag must point to a commit on main.' }
+          $version = (Get-Content -LiteralPath Trinity/Trinity.json -Raw | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_NAME -cne "v$version") { throw 'Git tag and mod version do not match.' }
+          "version=$version" | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8
+      - uses: actions/download-artifact@v4
+        with:
+          name: TRINITY-Windows
+          path: dist
+      - name: Authenticate with Azure for signing
+        if: vars.TRINITY_SIGNING_ENABLED == 'true'
+        uses: azure/login@93381592711f247e165c389ebb30b596c84cdc48 # v3.0.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Sign and timestamp the Windows installer
+        if: vars.TRINITY_SIGNING_ENABLED == 'true'
+        uses: Azure/artifact-signing-action@208f8af4bf26cf2af8597424e3cb5582801523ba # v2.0.0
+        with:
+          endpoint: ${{ vars.TRINITY_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.TRINITY_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.TRINITY_SIGNING_PROFILE }}
+          files: ${{ github.workspace }}/dist/TRINITY-Setup.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+      - name: Verify distribution files and calculate final hashes
+        shell: powershell
+        env:
+          MOD_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $package = "TRINITY-$env:MOD_VERSION.zip"
+          $manifest = Get-Content -LiteralPath dist/TRINITY-release.json -Raw | ConvertFrom-Json
+          $packageHash = (Get-FileHash -LiteralPath "dist/$package").Hash
+          if ($manifest.modVersion -cne $env:MOD_VERSION -or $manifest.packageAsset -cne $package -or $manifest.sha256 -ne $packageHash) {
+            throw 'Release manifest does not match the mod ZIP.'
+          }
+          $signature = Get-AuthenticodeSignature -LiteralPath dist/TRINITY-Setup.exe
+          if ($env:SIGNING_ENABLED -eq 'true') {
+            if ($signature.Status -ne 'Valid' -or !$signature.TimeStamperCertificate) { throw 'Installer signature or timestamp missing.' }
+            $status = "Windows-Installer signiert. Herausgeber: $($signature.SignerCertificate.Subject)."
+          } else {
+            $status = 'Windows-Installer ohne verifizierte Herausgebersignatur. SmartScreen kann eine Meldung anzeigen. Das Mod-ZIP bietet eine manuelle Installation.'
+          }
+          $sums = foreach ($name in @('TRINITY-Setup.exe', $package, 'TRINITY-release.json')) {
+            (Get-FileHash -LiteralPath "dist/$name").Hash.ToLowerInvariant() + "  $name"
+          }
+          Set-Content -LiteralPath dist/SHA256SUMS.txt -Value $sums -Encoding ascii
+          $status | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+          $notes = @(
+            '## Download'
+            ''
+            '- **TRINITY-Setup.exe** installiert und aktualisiert die Mod und ihre Voraussetzungen unter Windows.'
+            "- **$package** enthält die Mod für die manuelle Installation."
+            '- **SHA256SUMS.txt** enthält die Prüfsummen. **TRINITY-release.json** wird für den Updater benötigt.'
+            ''
+            $status
+            ''
+            'Die Downloads sind für GitHub-Konten mit Zugriff auf das private Repository verfügbar.'
+            'Koop benötigt auf allen PCs dieselbe Mod-Version. Ältere Koop-Spielstände bleiben an ihren ursprünglichen Build gebunden.'
+            'Bei einem Build mit -dev im Namen steht die vollständige Online-Abnahme mit getrennten Steam-Clients aus.'
+            ''
+            "[Installationsanleitung](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:GITHUB_REF_NAME/INSTALL_WINDOWS_STEAM.md) · [Änderungen](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:GITHUB_REF_NAME/CHANGELOG.md)"
+          )
+          $changelog = Get-Content -LiteralPath CHANGELOG.md -Raw -Encoding utf8
+          $heading = '## ' + [regex]::Escape($env:MOD_VERSION) + ' - [^\r\n]+'
+          $current = [regex]::Match($changelog, '(?ms)^' + $heading + '\r?\n(.*?)(?=^## |\z)')
+          if ($current.Success) { $notes += @('', '## Änderungen', '', $current.Groups[1].Value.Trim()) }
+          $notes | Set-Content -LiteralPath dist/release-notes.md -Encoding utf8
+      - name: Publish the verified download files
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MOD_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = $env:GITHUB_REF_NAME
+          $existing = gh release view $tag --repo $env:GITHUB_REPOSITORY --json isDraft 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            if (-not ($existing | ConvertFrom-Json).isDraft) {
+              Write-Output "Release $tag is already published."
+              exit 0
+            }
+          } else {
+            gh release create $tag --repo $env:GITHUB_REPOSITORY --verify-tag --draft --title "TRINITY $env:MOD_VERSION" --notes-file dist/release-notes.md
+            if ($LASTEXITCODE -ne 0) { throw 'Release draft could not be created.' }
+          }
+          gh release upload $tag --repo $env:GITHUB_REPOSITORY --clobber dist/TRINITY-Setup.exe "dist/TRINITY-$env:MOD_VERSION.zip" dist/SHA256SUMS.txt dist/TRINITY-release.json
+          if ($LASTEXITCODE -ne 0) { throw 'Release assets could not be uploaded.' }
+          gh release edit $tag --repo $env:GITHUB_REPOSITORY --notes-file dist/release-notes.md --draft=false --latest
+          if ($LASTEXITCODE -ne 0) { throw 'Release could not be published.' }

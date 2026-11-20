@@ -37,3 +37,26 @@ Nie Spiel-EXE/DLLs, entpackten Balatro-Code, Assets, Saves, Logs, Tokens, persoe
 Pfade oder ungepruefte Archive committen. local/ und dist/ bleiben lokal.
 Nur Mod-Code mit geklaerter Lizenz beitragen; GPL-3.0 und Attribution erhalten.
 Freunde werden vom Besitzer unter Repository Settings → Collaborators eingeladen.
+
+
+## Ein Release veröffentlichen
+
+1. Die Version in `Trinity/Trinity.json` und `Trinity/main.lua` abgleichen und
+   den passenden Abschnitt im Changelog ergänzen.
+2. Die geprüften Änderungen auf `main` bringen. Einen unverbrauchten Tag
+   `v<VERSION>` für diesen Commit erstellen und pushen.
+3. Der Workflow **Publish TRINITY release** prüft den Tag, baut Installer und
+   Mod-ZIP, testet Installer und Fenster, berechnet die finalen Prüfsummen
+   und veröffentlicht die vier Download-Dateien zusammen. Tags veröffentlichter
+   Releases bleiben fest. Für Korrekturen einen neuen Versions-Tag verwenden.
+
+Für automatische Authenticode-Signaturen braucht das Projekt ein verifiziertes
+öffentlich vertrauenswürdiges Azure Artifact Signing-Profil. Der GitHub-Workflow
+nutzt OIDC. Die föderierte Identität braucht die Rolle **Artifact Signing
+Certificate Profile Signer** für das Profil und muss die Release-Tags dieses
+Repositories abdecken. In GitHub Actions die Variablen `AZURE_CLIENT_ID`,
+`AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `TRINITY_SIGNING_ENDPOINT`,
+`TRINITY_SIGNING_ACCOUNT` und `TRINITY_SIGNING_PROFILE` setzen. Danach
+`TRINITY_SIGNING_ENABLED` auf `true` setzen. Der Release-Workflow prüft dann
+Herausgebersignatur und Zeitstempel vor der Veröffentlichung.
+[Einrichtung von Azure Artifact Signing und OIDC](https://github.com/Azure/artifact-signing-action#usage).
