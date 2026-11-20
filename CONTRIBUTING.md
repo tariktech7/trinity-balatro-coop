@@ -48,7 +48,9 @@ Freunde werden vom Besitzer unter Repository Settings → Collaborators eingelad
 3. Der Workflow **Publish TRINITY release** prüft den Tag, baut Installer und
    Mod-ZIP, testet Installer und Fenster, berechnet die finalen Prüfsummen
    und veröffentlicht die vier Download-Dateien zusammen. Tags veröffentlichter
-   Releases bleiben fest. Für Korrekturen einen neuen Versions-Tag verwenden.
+   Releases bleiben fest. Einen fehlgeschlagenen Upload in **Actions** auf
+   `main` mit dem vorhandenen Tag neu starten. Für Änderungen an der Mod
+   einen neuen Versions-Tag verwenden.
 
 Für automatische Authenticode-Signaturen braucht das Projekt ein verifiziertes
 öffentlich vertrauenswürdiges Azure Artifact Signing-Profil. Der GitHub-Workflow
