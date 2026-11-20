@@ -16,8 +16,8 @@ nutzt den eigenen Shop. Das Team arbeitet auf ein gemeinsames Blind-Ziel hin.
 
 | Download | Verwendung |
 | --- | --- |
-| `TRINITY-Setup.exe` | Installiert und aktualisiert TRINITY, Lovely und Steamodded unter Windows. |
-| `TRINITY-<Version>.zip` | Manuelle Installation mit der [Schritt-für-Schritt-Anleitung](INSTALL_WINDOWS_STEAM.md#manuelle-installation). |
+| `TRINITY-<Version>.zip` | Empfohlener Download. [Manuelle Installation](INSTALL_WINDOWS_STEAM.md#manuelle-installation) ohne TRINITY-Setup. |
+| `TRINITY-Setup.exe` | Automatische Installation und Updates unter Windows. Bei einer Edge-Rufwarnung das Mod-ZIP verwenden. |
 | `SHA256SUMS.txt` | Prüfsummen für die Downloads. |
 
 Alle Mitspieler benötigen denselben Mod-Build und Steam-Balatro. Ältere

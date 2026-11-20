@@ -1,5 +1,7 @@
 # Installation unter Windows mit Steam
 
+Für einen Download ohne TRINITY-Setup wähle das Mod-ZIP im [aktuellen Release](https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest) und folge der [manuellen Installation](#manuelle-installation). Wenn Lovely und Steamodded bereits eingerichtet sind, genügt der Austausch des Ordners `Trinity`.
+
 ## Installer / Updater
 
 [TRINITY-Setup.exe aus dem aktuellen Release](https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest) per Doppelklick starten: normale
@@ -21,9 +23,11 @@ und das Mod-ZIP liegen im selben Release mit einer SHA-256-Liste.
 
 ## Windows meldet einen unbekannten Herausgeber oder eine Bedrohung
 
-Die Release-Seite nennt den Signaturstatus des Installers. SmartScreen bewertet
-bei Downloads die Reputation der Datei und ihres Herausgebers. Bei einer
-unbekannten oder neuen Datei kann Windows auch mit gültiger Signatur warnen.
+**„Wird häufig nicht heruntergeladen“** ist eine SmartScreen-Rufwarnung.
+Die Bewertung berücksichtigt den Downloadverlauf, die Datei und den Herausgeber.
+Die Release-Seite nennt den Signaturstatus. Verwende bei dieser Meldung das
+[Mod-ZIP](#manuelle-installation). Auch bei einer gültigen Signatur kann eine
+neue Datei zunächst eine Rufwarnung auslösen.
 [Microsoft zu SmartScreen und Signaturen](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation).
 
 Eine Viruserkennung zeigt einen Erkennungsnamen und die betroffene Datei im

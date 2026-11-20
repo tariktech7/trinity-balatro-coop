@@ -52,6 +52,10 @@ Freunde werden vom Besitzer unter Repository Settings → Collaborators eingelad
    `main` mit dem vorhandenen Tag neu starten. Für Änderungen an der Mod
    einen neuen Versions-Tag verwenden.
 
+Bei unveränderten Build-Eingaben übernimmt der Release-Workflow die geprüfte
+unsignierte Setup-Datei aus dem letzten Release. So behält sie ihre Prüfsumme
+für reine Mod-Updates. Bei Änderungen am Setup entsteht ein neuer Build.
+
 Für automatische Authenticode-Signaturen braucht das Projekt ein verifiziertes
 öffentlich vertrauenswürdiges Azure Artifact Signing-Profil. Der GitHub-Workflow
 nutzt OIDC. Die föderierte Identität braucht die Rolle **Artifact Signing

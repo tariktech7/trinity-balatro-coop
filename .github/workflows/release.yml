@@ -53,6 +53,38 @@ jobs:
         with:
           name: TRINITY-Windows
           path: dist
+      - name: Reuse the previous unsigned Setup when its build inputs match
+        if: vars.TRINITY_SIGNING_ENABLED != 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $response = gh api "repos/$env:GITHUB_REPOSITORY/releases/latest" 2>$null
+          if ($LASTEXITCODE -ne 0) { return }
+          $previous = $response | ConvertFrom-Json
+          if ($previous.tag_name -cnotmatch '^v[0-9][A-Za-z0-9._-]*$') { return }
+          $tag = "refs/tags/$($previous.tag_name)"
+          git merge-base --is-ancestor $tag HEAD
+          if ($LASTEXITCODE -ne 0) { return }
+
+          # The stock .NET Framework compiler produces a new hash on every build.
+          git diff --quiet $tag HEAD -- 'installer/*.cs' installer/app.manifest installer/trinity.ico installer/dependencies.json tools/Build-Installer.ps1
+          if ($LASTEXITCODE -ne 0) { return }
+          $asset = $previous.assets | Where-Object { $_.name -ceq 'TRINITY-Setup.exe' }
+          if ($asset.digest -notmatch '^sha256:[0-9a-f]{64}$') { return }
+
+          $verifiedSetup = Join-Path $env:RUNNER_TEMP 'trinity-previous-setup.exe'
+          gh release download $previous.tag_name --repo $env:GITHUB_REPOSITORY --pattern TRINITY-Setup.exe --output $verifiedSetup
+          if ($LASTEXITCODE -ne 0) { throw 'Previous Setup could not be downloaded.' }
+          $actual = (Get-FileHash -LiteralPath $verifiedSetup -Algorithm SHA256).Hash
+          if ($actual -ne $asset.digest.Substring(7)) { throw 'Previous Setup hash does not match GitHub digest.' }
+          $builtSetup = 'dist/TRINITY-Setup.exe'
+          if ((Get-AuthenticodeSignature -LiteralPath $verifiedSetup).Status -ne 'NotSigned' -or
+              (Get-Item -LiteralPath $verifiedSetup).VersionInfo.FileVersion -ne (Get-Item -LiteralPath $builtSetup).VersionInfo.FileVersion) { return }
+          Copy-Item -LiteralPath $verifiedSetup -Destination $builtSetup -Force
+          Write-Output "Reused the verified Setup from $($previous.tag_name)."
       - name: Authenticate with Azure for signing
         if: vars.TRINITY_SIGNING_ENABLED == 'true'
         uses: azure/login@93381592711f247e165c389ebb30b596c84cdc48 # v3.0.0
@@ -88,21 +120,23 @@ jobs:
             if ($signature.Status -ne 'Valid' -or !$signature.TimeStamperCertificate) { throw 'Installer signature or timestamp missing.' }
             $status = "Windows-Installer signiert. Herausgeber: $($signature.SignerCertificate.Subject)."
           } else {
-            $status = 'Windows-Installer ohne verifizierte Herausgebersignatur. SmartScreen kann eine Meldung anzeigen. Das Mod-ZIP bietet eine manuelle Installation.'
+            $status = 'Windows-Setup ist unsigniert. Edge kann wegen geringer Download-Reputation warnen. Verwende in diesem Fall das Mod-ZIP.'
           }
           $sums = foreach ($name in @('TRINITY-Setup.exe', $package, 'TRINITY-release.json')) {
             (Get-FileHash -LiteralPath "dist/$name").Hash.ToLowerInvariant() + "  $name"
           }
           Set-Content -LiteralPath dist/SHA256SUMS.txt -Value $sums -Encoding ascii
           $status | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+          $download = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:RELEASE_TAG"
+          $guide = "https://github.com/$env:GITHUB_REPOSITORY/blob/$env:RELEASE_TAG/INSTALL_WINDOWS_STEAM.md"
           $notes = @(
             '## Download'
             ''
-            '- **TRINITY-Setup.exe** installiert und aktualisiert die Mod und ihre Voraussetzungen unter Windows.'
-            "- **$package** enthält die Mod für die manuelle Installation."
-            '- **SHA256SUMS.txt** enthält die Prüfsummen. **TRINITY-release.json** wird für den Updater benötigt.'
+            "- **[Mod-ZIP herunterladen]($download/$package)** · [Manuelle Installation](${guide}#manuelle-installation) ohne TRINITY-Setup."
+            "- [Windows-Setup herunterladen]($download/TRINITY-Setup.exe) · Automatische Installation und Updates."
+            "- [SHA-256-Prüfsummen]($download/SHA256SUMS.txt). TRINITY-release.json wird vom Updater verwendet."
             ''
-            $status
+            "$status [Hinweise zu Edge und Defender](${guide}#windows-meldet-einen-unbekannten-herausgeber-oder-eine-bedrohung)."
             ''
             'Die Downloads sind für GitHub-Konten mit Zugriff auf das private Repository verfügbar.'
             'Koop benötigt auf allen PCs dieselbe Mod-Version. Ältere Koop-Spielstände bleiben an ihren ursprünglichen Build gebunden.'
