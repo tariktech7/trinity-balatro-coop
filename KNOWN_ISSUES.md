@@ -6,9 +6,8 @@ Matchtyp keinen gespeicherten Neustart mitten im Duell.
 
 Der Solo-Contenttest bietet den Teamjoker zum regulaeren eigenen Anteil an, kann
 aber keine Partnerhaende oder Partnerjoker erfinden. Seine Vorschau erklaert
-diese Grenze. Die24 regulaeren Trinity-Joker verwenden derzeit native Atlasmotive;
-Name/Tooltip und Mod-Badge unterscheiden sie von den originalen Jokern. Sie sind
-normale Zufallsangebote, nicht jeder einzelne Shop muss einen solchen enthalten.
+diese Grenze. Die 24 regulären Trinity-Joker haben eigene Motive. Sie erscheinen als
+Zufallsangebote im Shop.
 Das separate Drei-Karten-Teamangebot ist dagegen bis zum Einmalkauf garantiert.
 
 ## Gemeinsame Joker

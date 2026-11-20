@@ -7,11 +7,17 @@ T.anime_skins={
   {suit='Diamonds',key='anime_naruto',name='Naruto',characters={'Sasuke','Sakura','Naruto'}},
   {suit='Clubs',key='anime_bluelock',name='Blue Lock',characters={'Bachira','Chigiri','Isagi'}}
 }
+local skin_names={
+  anime_bluelock={default="Blue Lock",["ja"]="ブルーロック",["ko"]="블루 록",["ru"]="Синяя тюрьма",["zh_CN"]="蓝色监狱",["zh_TW"]="藍色監獄"},
+  anime_dragonball={default="Dragon Ball",["ja"]="ドラゴンボール",["ko"]="드래곤볼",["ru"]="Драконий жемчуг",["zh_CN"]="龙珠",["zh_TW"]="七龍珠"},
+  anime_naruto={default="Naruto",["ja"]="NARUTO",["ko"]="나루토",["ru"]="Наруто",["zh_CN"]="火影忍者",["zh_TW"]="火影忍者"},
+  anime_onepiece={default="One Piece",["ja"]="ONE PIECE",["ko"]="원피스",["ru"]="Ван-Пис",["zh_CN"]="航海王",["zh_TW"]="航海王"},
+}
 SMODS.Atlas{key='anime_faces',path='anime_faces.png',px=71,py=95}
 SMODS.Atlas{key='anime_faces_hc',path='anime_faces_hc.png',px=71,py=95}
 for row,d in ipairs(T.anime_skins) do
   local pos={Jack={pos={x=0,y=row-1}},Queen={pos={x=1,y=row-1}},King={pos={x=2,y=row-1}}}
-  SMODS.DeckSkin{key=d.key,suit=d.suit,loc_txt={['en-us']=d.name,de=d.name},palettes={
+  SMODS.DeckSkin{key=d.key,suit=d.suit,loc_txt=skin_names[d.key],palettes={
     {key='lc',ranks={'Jack','Queen','King'},display_ranks={'King','Queen','Jack'},atlas='trinity_anime_faces',pos_style=pos},
     {key='hc',ranks={'Jack','Queen','King'},display_ranks={'King','Queen','Jack'},atlas='trinity_anime_faces_hc',pos_style=pos,hc_default=true}
   }}

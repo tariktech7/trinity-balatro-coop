@@ -1,5 +1,17 @@
 # Actual test report - native 0.4.1-dev
 
+## All languages and regular Joker art, 20 November 2026
+
+149 LuaJIT checks pass with tracing disabled in the test runner. The actual
+Steam Balatro switched through all 15 languages at 1280 × 720. Each switch
+loaded all mod dictionary keys, 27 Joker and 6 Blind descriptions, the mod
+description and four skin labels. The compatibility fingerprint was identical
+in every language. Screenshots were taken in all languages.
+
+All 24 regular Jokers rendered in a native CardArea at 1× and 2× texture scales.
+The 2× gallery used native Foil, Holographic, Polychrome and Negative editions.
+This test used a detached gallery and no remote Steam peers.
+
 ## Menu cleanup, 20 November 2026
 
 149 local LuaJIT checks pass, including menu visibility with and without local

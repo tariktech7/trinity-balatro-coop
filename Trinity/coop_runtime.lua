@@ -127,7 +127,7 @@ function T.coop_begin_native(grant)
   end
   if grant.coop_mania and T.coop_slot and T.coop_slot.cards[1]then
     T.coop_slot.cards[1]:juice_up(.5,.4)
-    attention_text{ text='Jokermania!',scale=.8,hold=1.5,align='cm',major=G.jokers,colour=G.C.GREEN}
+    attention_text{ text=localize{type='name_text',set='Joker',key='j_trinity_coop_mania'}..'!',scale=.8,hold=1.5,align='cm',major=G.jokers,colour=G.C.GREEN}
   end
 end
 function T.coop_finish_native()
@@ -140,12 +140,6 @@ function SMODS.get_card_areas(kind,context)
   if kind=='jokers'and live()and T.coop_slot and #T.coop_slot.cards>0 and not T.coop_evaluating then out[#out+1]=T.coop_slot end
   return out
 end
-local descriptions={
-  handshake={en={'After everyone scores, score the','best shared hand once more','with card bonuses, without Jokers'},de={'Nach den Einzelwertungen: die beste','gemeinsame Hand einmal extra werten','Mit Kartenboni, ohne weitere Joker'}},
-  trader={en={'Activate to reveal teammates\' hands','Exchange 1 hand card for 1 hand card','3 agreed exchanges per Blind (team limit)'},de={'Aktivieren: Partnerhand aufdecken','Je 1 Handkarte gegenseitig tauschen','3 vereinbarte Tausche je Blind (Team)'}},
-  mania={en={'Once per Blind, a random hand may','borrow scoring Jokers from teammates','Later hands are more likely; may not trigger'},de={'Eine zufaellige Hand je Blind kann','Wertungsjoker der Partner ausleihen','Spaetere Haende wahrscheinlicher; kann ausbleiben'}}
-}
-T.coop_names={handshake={'Der Handschlag','The Handshake'},trader={'Der Tauscher','The Trader'},mania={'Jokermania','Jokermania'}}
 -- Match native opaque card stock and corner coverage once per atlas upload.
 -- Generated source PNGs remain untouched; no original texture ships with the mod.
 function T.prepare_coop_atlas(atlas)
@@ -171,7 +165,6 @@ SMODS.Atlas{key='coop_jokers',path='coop_jokers.png',px=71,py=95,
 for i,key in ipairs(C.keys)do
   SMODS.Joker{key='coop_'..key,atlas='coop_jokers',pos={x=i-1,y=0},rarity=4,cost=100,unlocked=true,discovered=true,
     blueprint_compat=false,eternal_compat=false,perishable_compat=false,
-    loc_txt={['en-us']={name=T.coop_names[key][2],text=descriptions[key].en},de={name=T.coop_names[key][1],text=descriptions[key].de}},
     in_pool=function()return false end,calculate=function()end}
 end
 local function clean_slot()
@@ -242,7 +235,6 @@ function T.coop_slot_update()
   if T.coop_slot_signature~=sig then
     if T.coop_label then T.coop_label:remove();T.coop_label=nil end
     if T.coop_price then T.coop_price:remove();T.coop_price=nil end
-    local german=G.SETTINGS.language=='de'
     for i=#T.coop_slot.cards,1,-1 do remove_virtual(T.coop_slot.cards[i])end
     if owned then
       local sort=G.sort_id
@@ -252,8 +244,8 @@ function T.coop_slot_update()
       c.states.drag.can=false;c.cost=owned.share*#T.coop_ids();c.sell_cost=math.floor(owned.share/2)*#T.coop_ids()
       if owned.edition then c:set_edition({[owned.edition]=true},true,true)end
       T.coop_slot:emplace(c)
-      T.coop_label=UIBox{definition={n=G.UIT.ROOT,config={colour=G.C.CLEAR,align='cm'},nodes={{n=G.UIT.T,config={text='COOP',scale=.25,colour=G.C.GREEN}}}},config={align='tm',offset={x=0,y=-.12},major=c,bond='Weak'}}
-      if offer then T.coop_price=UIBox{definition={n=G.UIT.ROOT,config={colour=G.C.CLEAR,align='cm'},nodes={{n=G.UIT.T,config={text='$'..owned.share..(german and ' / Spieler'or ' / player'),scale=.18,colour=G.C.MONEY}}}},config={align='bm',offset={x=0,y=.06},major=c,bond='Weak'}}end
+      T.coop_label=UIBox{definition={n=G.UIT.ROOT,config={colour=G.C.CLEAR,align='cm'},nodes={{n=G.UIT.T,config={text=T.loc('coop_entry'),scale=.25,colour=G.C.GREEN}}}},config={align='tm',offset={x=0,y=-.12},major=c,bond='Weak'}}
+      if offer then T.coop_price=UIBox{definition={n=G.UIT.ROOT,config={colour=G.C.CLEAR,align='cm'},nodes={{n=G.UIT.T,config={text=T.loc('coop_price',owned.share),scale=.18,colour=G.C.MONEY}}}},config={align='bm',offset={x=0,y=.06},major=c,bond='Weak'}}end
     end
     T.coop_slot_signature=sig
   end
@@ -261,7 +253,7 @@ function T.coop_slot_update()
 end
 local use_sell=G.UIDEF.use_and_sell_buttons
 function G.UIDEF.use_and_sell_buttons(card)
-  if card.trinity_team then return {n=G.UIT.ROOT,config={align='cm',padding=.05,colour=G.C.CLEAR},nodes={UIBox_button{button='trinity_coop_menu',label={'CO-OP'},minw=1,minh=.4,scale=.3,colour=G.C.GREEN}}}end
+  if card.trinity_team then return {n=G.UIT.ROOT,config={align='cm',padding=.05,colour=G.C.CLEAR},nodes={UIBox_button{button='trinity_coop_menu',label={T.loc('coop_short')},minw=1,minh=.4,scale=.3,colour=G.C.GREEN}}}end
   return use_sell(card)
 end
 -- Bounded native classification job. Native Card objects are created once, not per candidate/frame.

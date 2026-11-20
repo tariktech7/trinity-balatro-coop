@@ -142,6 +142,11 @@ function T.repair_qa_update(dt)
 end
 function T.qa_update(dt)
   local q=T.qa;if not q then return end
+  if q.request.test=='localization_art' then
+    local ok,err=xpcall(function()T.localization_art_qa_update(dt)end,debug.traceback)
+    if not ok then write('native-localization-failure.json',{reason=err,step=q.step});q.step=99 end
+    return
+  end
   if q.request.test=='menu_cleanup' then return T.menu_cleanup_qa_update(dt) end
   if q.request.test=='memory_suite' then
     if not T.memory_qa_update then T.load('memory_qa.lua') end
@@ -763,5 +768,102 @@ function T.menu_feedback_qa_update(dt)
       recovery_back_clears=true,reopen_clears=true,stationary_refresh=true,room_jiggle_unchanged=true,
       width=love.graphics.getWidth(),height=love.graphics.getHeight(),run_started=false,peers=0})
     love.system.setClipboardText(q.clipboard);G.FUNCS.exit_overlay_menu();T.status='';q.step=99
+  end
+end
+
+
+-- Checks the real language switch, native objects, atlas slices and edition shaders.
+function T.localization_art_qa_update(dt)
+  local q=T.qa
+  if q.step==99 then return end
+  q.clock=q.clock+dt
+  if q.clock>30 then error('Localization QA timed out at '..q.step) end
+  if G.STAGE~=G.STAGES.MAIN_MENU or not G.MAIN_MENU_UI then return end
+  local function next_step(step) q.step=step;q.clock=0 end
+  local function capture(stem)
+    love.graphics.captureScreenshot(function(data)
+      assert(T.fs.write(q.request.output..'/'..stem..'.png',data:encode('png'):getString()))
+    end)
+  end
+  if q.step==0 and G.TIMERS.REAL>6 then
+    assert(love.window.setMode(1280,720,{resizable=true}))
+    love.resize(love.graphics.getDimensions())
+    q.locale_index=1
+    q.base_fingerprint=T.fingerprint()
+    next_step(1)
+  elseif q.step==1 and q.clock>.2 then
+    local language=T.languages[q.locale_index]
+    G.FUNCS.change_lang({config={ref_table=assert(G.LANGUAGES[language])}})
+    next_step(2)
+  elseif q.step==2 and q.clock>1.9 then
+    local language=T.languages[q.locale_index]
+    assert(G.SETTINGS.language==language,'Language did not switch to '..language)
+    assert(T.fingerprint()==q.base_fingerprint,'Fingerprint depends on the game language')
+    local expected=T.load('localization/'..language..'.lua')
+    for key,expect in pairs(expected.misc.dictionary) do
+      assert(G.localization.misc.dictionary[key]==expect,'Missing UI text: '..language..' / '..key)
+    end
+    for set,objects in pairs(expected.descriptions) do
+      for key,expected_desc in pairs(objects) do
+        local desc=G.localization.descriptions[set][key]
+        assert(desc and desc.name==expected_desc.name and #desc.text==#expected_desc.text,key)
+        for i,line in ipairs(expected_desc.text)do assert(desc.text[i]==line,key..' / '..i)end
+      end
+    end
+    for _,skin in ipairs(T.anime_skins) do
+      assert(G.localization.misc.collabs[skin.suit]['trinity_'..skin.key]==T.loc('skin_'..skin.key),skin.key)
+    end
+    G.FUNCS.trinity_joker_help()
+    q.results[#q.results+1]=language
+    write('native-localization-progress.json',q.results)
+    next_step(3)
+  elseif q.step==3 and q.clock>.42 then
+    capture('locale-'..T.languages[q.locale_index])
+    q.locale_index=q.locale_index+1
+    if q.locale_index<=#T.languages then next_step(1) else next_step(4) end
+  elseif q.step==4 and q.clock>.3 then
+    local rows={}
+    local cols=6
+    local scale=q.art_scale or 1
+    G.SETTINGS.GRAPHICS.texture_scaling=scale
+    G:set_render_settings()
+    SMODS.Atlases.trinity_regular_jokers:inject()
+    local expected=assert(G.ASSET_ATLAS.trinity_regular_jokers)
+    assert(expected.image:getPixelWidth()==426*scale and expected.image:getPixelHeight()==380*scale,'Atlas dimensions')
+    local editions={'foil','holo','polychrome','negative'}
+    local function add_row(defs,edition_preview)
+      local area=CardArea(0,0,10.5,1.6,{card_limit=cols,type='title_2',highlight_limit=0})
+      for i,d in ipairs(defs) do
+        local key='j_trinity_'..d[1]
+        local center=assert(G.P_CENTERS[key])
+        local card=Card(0,0,G.CARD_W*.70,G.CARD_H*.70,nil,center,{bypass_discovery_center=true})
+        assert(center.atlas==expected.key and card.children.center.atlas==expected,key)
+        local edition=edition_preview and editions[i-1]
+        if edition then
+          card:set_edition({[edition]=true},true,true)
+          assert(card.edition and card.edition[edition],edition)
+        end
+        area:emplace(card)
+      end
+      rows[#rows+1]={n=G.UIT.R,config={align='cm'},nodes={{n=G.UIT.O,config={object=area}}}}
+    end
+    for offset=0,3 do
+      local defs={}
+      for i=1,cols do defs[i]=T.catalog[offset*cols+i] end
+      add_row(defs,false)
+    end
+    if scale==2 then
+      add_row({T.catalog[1],T.catalog[2],T.catalog[4],T.catalog[16],T.catalog[24]},true)
+    end
+    love.mouse.setPosition(25,25)
+    T.menu_overlay({definition=create_UIBox_generic_options({back_func='exit_overlay_menu',contents=rows})})
+    next_step(5)
+  elseif q.step==5 and q.clock>1 then
+    capture('native-jokers-'..(q.art_scale or 1)..'x')
+    if not q.art_scale then q.art_scale=2;next_step(4) else
+      write('native-localization-art.json',{languages=q.results,atlas_cells=#T.catalog,texture_scales={1,2},
+        editions={'foil','holo','polychrome','negative'},peers=0})
+      next_step(99)
+    end
   end
 end

@@ -1,7 +1,8 @@
-TRINITY={mod=SMODS.current_mod,version='0.4.5-dev',status='',members={},invites={},in_run=false}
+TRINITY={mod=SMODS.current_mod,version='0.4.6-dev',status='',members={},invites={},in_run=false}
 TRINITY.id=TRINITY.mod.id
 local T=TRINITY
 T.fs=require('SMODS.nativefs')
+T.languages={'en-us','de','es_419','es_ES','fr','id','it','ja','ko','nl','pl','pt_BR','ru','zh_CN','zh_TW'}
 function T.load(file)
   local chunk,err=SMODS.load_file(file,T.id)
   assert(chunk,'TRINITY load '..file..': '..tostring(err));return chunk()
@@ -20,7 +21,13 @@ T.sequence=T.load('sequence.lua')
 T.lobby_code=T.load('lobby_code.lua')
 T.Memory=T.load('memory.lua')
 T.translate=T.load('messages.lua')
-function T.message(msg) return T.translate(msg,G.SETTINGS.language) end
+function T.message(msg) return T.translate(msg,G.localization.misc.dictionary) end
+function T.chain_name(name)
+  for _,chain in ipairs(T.sy.chains) do
+    if name==chain.name then return T.loc('chain_'..chain.key) end
+  end
+  return name
+end
 T.load('net/steam.lua')
 T.load('session.lua')
 T.storage=T.load('storage.lua')

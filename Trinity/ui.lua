@@ -12,7 +12,11 @@ function T.menu_overlay(args)
   if updating then G.ROOM.jiggle=jiggle end
   T.overlay_box=G.OVERLAY_MENU
 end
-function T.loc(key) return localize('trinity_'..key) end
+function T.loc(key,...)
+  local value=localize('trinity_'..key)
+  if select('#',...)>0 then return value:format(...) end
+  return value
+end
 local function text(s,scale,c) return {n=G.UIT.T,config={text=tostring(s),scale=scale or 0.4,colour=c or G.C.WHITE,shadow=true}} end
 local function row(nodes) return {n=G.UIT.R,config={align='cm',padding=0.08},nodes=nodes} end
 local function btn(fn,label,c,width)
@@ -28,7 +32,11 @@ local function checkpoint(previous)
 end
 local function stake_name(n) return localize{type='name_text',set='Stake',key=G.P_CENTER_POOLS.Stake[n].key} end
 local function item_name(item) return item and localize{type='name_text',set=item.set,key=item.key} or '-' end
-local function lines(s,width)
+function T.ui_lines(s,width)
+  local language=G.SETTINGS and G.SETTINGS.language
+  if language=='ja' or language=='ko' or language=='zh_CN' or language=='zh_TW' then
+    width=math.max(1,math.floor(width*.55))
+  end
   local utf8=require('utf8');local out,current={},''
   for word in tostring(s):gmatch('%S+') do
     while utf8.len(word)>width do
@@ -80,9 +88,8 @@ function T.menu(page)
       if checkpoint(true) then nodes[#nodes+1]=btn('trinity_resume_previous',T.loc('resume_previous')) end
     end
   elseif page=='tests' then
-    local german=G.SETTINGS.language=='de'
-    nodes[#nodes+1]=btn('trinity_test_joker',T.loc('test_joker')..': '..T.catalog[T.test_joker or 1][german and 3 or 2])
-    nodes[#nodes+1]=btn('trinity_test_blind',T.loc('test_blind')..': '..(T.test_blind and T.blind_catalog[T.test_blind][german and 'de' or 'name'] or '-'))
+    nodes[#nodes+1]=btn('trinity_test_joker',T.loc('test_joker')..': '..localize{type='name_text',set='Joker',key='j_trinity_'..T.catalog[T.test_joker or 1][1]})
+    nodes[#nodes+1]=btn('trinity_test_blind',T.loc('test_blind')..': '..(T.test_blind and localize{type='name_text',set='Blind',key='bl_trinity_'..T.blind_catalog[T.test_blind].key} or '-'))
     nodes[#nodes+1]=btn('trinity_joker_help',T.loc('joker_help'))
     nodes[#nodes+1]=btn('trinity_solo_content',T.loc('solo_content'),G.C.ORANGE)
   elseif page=='recovery' then
@@ -182,12 +189,12 @@ function T.menu(page)
       or text(code,.34,G.C.UI.TEXT_LIGHT),text(occupancy,.36,G.C.UI.TEXT_LIGHT)})
     for _,id in ipairs(T.ids()) do
       local m=T.members[id]
-      nodes[#nodes+1]=row({text(m.name..(id==T.host and ' [Host]' or '')..' — '..(m.connected and (m.ready and T.loc('ready') or T.loc('not_ready')) or T.loc('recovering')),0.35)})
+      nodes[#nodes+1]=row({text(m.name..(id==T.host and ' ['..T.loc('host_tag')..']' or '')..' — '..(m.connected and (m.ready and T.loc('ready') or T.loc('not_ready')) or T.loc('recovering')),0.35)})
     end
     local settings=T.settings or {mode='classic',deck='b_red',stake=1}
     if mode=='memory' then
-      local memory_prefix=(not T.is_host() or T.resuming) and 'Memory Poker / ' or ''
-      nodes[#nodes+1]=row({text((memory_prefix..'Best of %d / %d s'):format(settings.memory_rounds or 5,settings.memory_seconds or 25),.31)})
+      local memory_prefix=(not T.is_host() or T.resuming) and T.loc('mode_memory')..' / ' or ''
+      nodes[#nodes+1]=row({text(memory_prefix..T.loc('memory_best_of',settings.memory_rounds or 5)..(' / %d s'):format(settings.memory_seconds or 25),.31)})
     else
       local mode_prefix=(not T.is_host() or T.resuming) and T.loc('mode_'..settings.mode)..' / ' or ''
       nodes[#nodes+1]=row({text(mode_prefix..localize{type='name_text',set='Back',key=settings.deck}..' / '..stake_name(settings.stake),.30,G.C.UI.TEXT_LIGHT)})
@@ -195,7 +202,7 @@ function T.menu(page)
     if mode~='memory' and (settings.shop_mode=='shared' or (settings.seed and settings.seed~='')) then
       local special={}
       if settings.shop_mode=='shared' then special[#special+1]=T.loc('shop_shared') end
-      if settings.seed and settings.seed~='' then special[#special+1]='Seed: '..settings.seed end
+      if settings.seed and settings.seed~='' then special[#special+1]=T.loc('seed')..': '..settings.seed end
       nodes[#nodes+1]=row({text(table.concat(special,' / '),.27)})
     end
     if T.joining then nodes[#nodes+1]=row({text(T.loc('joining'),.35)})
@@ -219,7 +226,7 @@ function T.menu(page)
   if not steam then nodes[#nodes+1]=row({text(T.loc('steam_required'),.3,G.C.ORANGE)}) end
   if page~='root' and T.status~='' then
     -- Native text nodes do not wrap automatically. Keep lines bounded.
-    for _,s in ipairs(lines(T.status,68)) do nodes[#nodes+1]=row({text(s,0.28,G.C.ORANGE)}) end
+    for _,s in ipairs(T.ui_lines(T.status,68)) do nodes[#nodes+1]=row({text(s,0.28,G.C.ORANGE)}) end
   end
   T.building_menu=false
   T.menu_overlay({definition=create_UIBox_generic_options({back_func=back,contents=nodes})})
@@ -300,9 +307,9 @@ G.FUNCS.trinity_solo_content=function()
   G.FUNCS.start_run(nil,{stake=1,seed='TRINITYT'})
 end
 G.FUNCS.trinity_joker_help=function()
-  local d=T.catalog[T.test_joker or 1];local german=G.SETTINGS.language=='de'
-  local nodes={row({text(d[german and 3 or 2],.5)})}
-  for _,line in ipairs(T.joker_text[d[1]][german and 'de' or 'en']) do
+  local description=G.localization.descriptions.Joker['j_trinity_'..T.catalog[T.test_joker or 1][1]]
+  local nodes={row({text(description.name,.5)})}
+  for _,line in ipairs(description.text) do
     nodes[#nodes+1]=row({text(line:gsub('{[^}]*}',''),.35)})
   end
   T.menu_overlay({definition=create_UIBox_generic_options({back_func='trinity_content_menu',contents=nodes})})
@@ -340,10 +347,10 @@ G.FUNCS.trinity_advanced_settings=function()
   local s=T.settings
   local nodes={row({text(T.loc('advanced_settings'),.46)}),
     btn('trinity_shop_mode',T.loc(s.shop_mode=='shared' and 'shop_shared' or 'shop_individual')),
-    row({create_text_input({w=4,max_length=8,prompt_text='Seed',ref_table=s,ref_value='seed'})}),
+    row({create_text_input({w=4,max_length=8,prompt_text=T.loc('seed'),ref_table=s,ref_value='seed'})}),
     row({text(T.loc('seed_unranked'),.27,G.C.ORANGE)})}
   if s.shop_mode=='shared' then
-    for _,line in ipairs(lines(T.loc('shop_shared_help'),55)) do nodes[#nodes+1]=row({text(line,.25)}) end
+    for _,line in ipairs(T.ui_lines(T.loc('shop_shared_help'),55)) do nodes[#nodes+1]=row({text(line,.25)}) end
   end
   T.menu_overlay({definition=create_UIBox_generic_options({back_func='trinity_settings',contents=nodes})})
 end
@@ -428,7 +435,7 @@ G.FUNCS.trinity_deck_details=function()
 end
 G.FUNCS.trinity_progress_help=function()
   local nodes={row({text(T.loc('progress_title'),.45)})}
-  for _,line in ipairs(lines(T.loc('progress_help'),62)) do nodes[#nodes+1]=row({text(line,.32)}) end
+  for _,line in ipairs(T.ui_lines(T.loc('progress_help'),62)) do nodes[#nodes+1]=row({text(line,.32)}) end
   nodes[#nodes+1]=row({text(T.loc('seed_unranked'),.3,G.C.ORANGE)})
   T.menu_overlay({definition=create_UIBox_generic_options({back_func='trinity_run_details',contents=nodes})})
 end
@@ -462,13 +469,13 @@ function T.team_menu(new_transfer)
   for _,id in ipairs(view_settings and expert() and ids or {}) do
     local m=T.members[id];local p=T.view and T.view.players[id]
     if p then
-      local status=(p.hands or 0)..' '..T.loc('hands')..' / '..(p.discards or 0)..' D / '..number_format(p.total or 0)..' + '..number_format(p.bonus or 0)
+      local status=(p.hands or 0)..' '..T.loc('hands')..' / '..(p.discards or 0)..' '..T.loc('short_discard')..' / '..number_format(p.total or 0)..' + '..number_format(p.bonus or 0)
       if p.category then status=status..' / '..localize(p.category,'poker_hands') end
       if m.ping then status=status..' / '..m.ping..'ms' end
       nodes[#nodes+1]=row({text(m.name..': '..status,.25)})
     end
   end
-  if T.status and T.status~='' then for _,line in ipairs(lines(T.status,60))do nodes[#nodes+1]=row({text(line,.24,G.C.ORANGE)})end end
+  if T.status and T.status~='' then for _,line in ipairs(T.ui_lines(T.status,60))do nodes[#nodes+1]=row({text(line,.24,G.C.ORANGE)})end end
   if not new_transfer and T.pending_action and T.pending_action.stage=='begin' then nodes[#nodes+1]=btn('trinity_unready_hand',T.loc('hand_unready'),G.C.ORANGE) end
   if transfer then
   if #others>1 then
@@ -537,12 +544,12 @@ G.FUNCS.trinity_item=function() local n=#T.metadata().items;if n>0 then T.gift_i
 function T.rules_menu()
   local index=(T.rule_page or 0)%#T.sy.chains+1;local ch=T.sy.chains[index]
   local nodes={row({text(T.loc('rules_title'),.5)})}
-  for _,line in ipairs(lines(T.loc('chain_rules'),66)) do nodes[#nodes+1]=row({text(line,.3)}) end
-  nodes[#nodes+1]=row({text(index..'/16: '..ch.name,.45,G.C.UI.TEXT_LIGHT)})
+  for _,line in ipairs(T.ui_lines(T.loc('chain_rules'),66)) do nodes[#nodes+1]=row({text(line,.3)}) end
+  nodes[#nodes+1]=row({text(index..'/'..#T.sy.chains..': '..T.loc('chain_'..ch.key),.45,G.C.UI.TEXT_LIGHT)})
   local category=ch.a and (localize(ch.a,'poker_hands')..' + '..localize(ch.b,'poker_hands')) or T.loc('trinity_combo')
-  for _,line in ipairs(lines(category,55)) do nodes[#nodes+1]=row({text(line,.35)}) end
+  for _,line in ipairs(T.ui_lines(category,55)) do nodes[#nodes+1]=row({text(line,.35)}) end
   local reward=ch.money and T.loc('chain_money') or ch.discard and T.loc('chain_discard') or ch.reroll and T.loc('chain_reroll') or ch.fixed and T.loc('chain_fixed') or '+'..math.floor(ch.pct*100)..'% '..T.loc('chain_pct')
-  for _,line in ipairs(lines(reward,60)) do nodes[#nodes+1]=row({text(line,.35,G.C.MONEY)}) end
+  for _,line in ipairs(T.ui_lines(reward,60)) do nodes[#nodes+1]=row({text(line,.35,G.C.MONEY)}) end
   nodes[#nodes+1]=btn('trinity_rule_next',T.loc('next_chain'))
   T.menu_overlay({definition=create_UIBox_generic_options({back_func=T.active() and 'trinity_team' or 'trinity_rules',contents=nodes})})
 end
@@ -553,7 +560,7 @@ function T.mode_rules(show_guide)
   local nodes={row({text(T.loc('game_rules')..' · '..T.loc('mode_'..mode),.43)})}
   local function section(title,body)
     nodes[#nodes+1]=row({text(T.loc(title),.32,G.C.GOLD)})
-    for _,line in ipairs(lines(T.loc(body),67)) do nodes[#nodes+1]=row({text(line,.28)}) end
+    for _,line in ipairs(T.ui_lines(T.loc(body),67)) do nodes[#nodes+1]=row({text(line,.28)}) end
   end
   if show_guide and mode=='memory' then
     section('memory_memorize_short','memory_rule_grid')
@@ -566,7 +573,7 @@ function T.mode_rules(show_guide)
     local rounds,seconds=settings.memory_rounds or 5,settings.memory_seconds or 25
     if editable_rules() then
       local lengths,times={},{}
-      for i=1,15,2 do lengths[#lengths+1]=('Best of %d'):format(i) end
+      for i=1,15,2 do lengths[#lengths+1]=T.loc('memory_best_of',i) end
       for i=5,90,5 do times[#times+1]=('%d s'):format(i) end
       local function arrows(id,options,current,callback)
         return row({create_option_cycle{id=id,options=options,current_option=current,
@@ -576,7 +583,7 @@ function T.mode_rules(show_guide)
       nodes[#nodes+1]=row({text(T.loc('memory_timer'),.28)})
       nodes[#nodes+1]=arrows('memory_timer_cycle',times,seconds/5,'trinity_memory_seconds')
     else
-      nodes[#nodes+1]=row({text(('Best of %d  /  %s  %d s'):format(rounds,T.loc('memory_timer'),seconds),.29)})
+      nodes[#nodes+1]=row({text(T.loc('memory_best_of',rounds)..'  /  '..T.loc('memory_timer')..('  %d s'):format(seconds),.29)})
     end
   else
     if editable_rules() then nodes[#nodes+1]=btn('trinity_settings',T.loc('deck_and_stake')) end
@@ -627,7 +634,7 @@ local main_menu=create_UIBox_main_menu_buttons
 function create_UIBox_main_menu_buttons(...)
   local box=main_menu(...)
   table.insert(box.nodes[1].nodes,{n=G.UIT.R,config={align='cm',padding=0.12},nodes={
-    UIBox_button({button='trinity_open_coop',label={'Co-op'},minw=3.6,minh=0.6,scale=0.45,colour=G.C.GREEN})}})
+    UIBox_button({button='trinity_open_coop',label={T.loc('coop_entry')},minw=3.6,minh=0.6,scale=0.45,colour=G.C.GREEN})}})
   return box
 end
 local function hud_remove()

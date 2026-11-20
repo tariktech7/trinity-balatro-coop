@@ -1,6 +1,4 @@
 local T=TRINITY
-local function de()return G.SETTINGS.language=='de'end
-local function words(a,b)return de()and a or b end
 local function text(s,scale,colour)return {n=G.UIT.T,config={text=tostring(s),scale=scale or .3,colour=colour or G.C.WHITE,shadow=true}}end
 local function row(nodes)return {n=G.UIT.R,config={align='cm',padding=.07},nodes=nodes}end
 local function button(fn,label,colour)return UIBox_button{button=fn,label={label},minw=5,minh=.5,scale=.3,colour=colour or G.C.BLUE}end
@@ -15,59 +13,57 @@ local function send(kind,values)
   values=values or {};values.run=T.run_id;values.round=G.GAME.round;values.metadata=T.metadata()
   T.request(kind,values)
 end
-local function title(key)return T.coop_names[key]and T.coop_names[key][de()and 1 or 2]or '?'end
 function T.coop_menu()
   local co=state();if not co then return end
   local view,me,ids=T.coop_view(),T.coop_me(),T.coop_ids()
   T.coop_menu_open=true
-  local nodes={row({text(words('Gemeinsamer CO-OP Joker','Shared CO-OP Joker'),.5,G.C.GREEN)})}
+  local nodes={row({text(T.loc('coop_title'),.5,G.C.GREEN)})}
   local card=co.owned or co.offer
   if card then
-    nodes[#nodes+1]=row({text(title(card.key),.5)})
     local key='j_trinity_coop_'..card.key
     local localization=G.localization.descriptions.Joker[key]
+    nodes[#nodes+1]=row({text(localization.name,.5)})
     for _,line in ipairs(localization and localization.text or {})do nodes[#nodes+1]=row({text(line:gsub('{[^}]*}',''),.28)})end
   end
-  if co.pending then nodes[#nodes+1]=row({text(words('Transaktion wird sicher auf allen PCs abgeschlossen ...','Completing transaction on all clients ...'),.28,G.C.ORANGE)})
+  if co.pending then nodes[#nodes+1]=row({text(T.loc('coop_pending'),.28,G.C.ORANGE)})
   elseif G.STATE==G.STATES.SHOP then
     if co.owned then
-      nodes[#nodes+1]=button('trinity_coop_sell',words('Gemeinsam verkaufen: $','Sell together: $')..math.floor(co.owned.share/2)..words(' je Spieler',' per player'),G.C.ORANGE)
-      nodes[#nodes+1]=row({text(words('Nach Verkauf bleibt das Kaufrecht verbraucht.','Selling does not restore this run\'s purchase.'),.25,G.C.ORANGE)})
+      nodes[#nodes+1]=button('trinity_coop_sell',T.loc('coop_sell',math.floor(co.owned.share/2)),G.C.ORANGE)
+      nodes[#nodes+1]=row({text(T.loc('coop_no_buyback'),.25,G.C.ORANGE)})
     elseif not co.spent then
-      nodes[#nodes+1]=button('trinity_coop_buy',words('Kaufen: $','Buy: $')..co.offer.share..words(' je Spieler',' per player'),G.C.GREEN)
-      nodes[#nodes+1]=button('trinity_coop_reroll',words('Team-Reroll: $','Team reroll: $')..co.reroll..words(' je Spieler',' per player'),G.C.RED)
-    else nodes[#nodes+1]=row({text(words('Einmaliger Teamkauf dieses Runs bereits verbraucht.','This run\'s one team purchase has been spent.'),.3,G.C.ORANGE)})end
+      nodes[#nodes+1]=button('trinity_coop_buy',T.loc('coop_buy',co.offer.share),G.C.GREEN)
+      nodes[#nodes+1]=button('trinity_coop_reroll',T.loc('coop_reroll',co.reroll),G.C.RED)
+    else nodes[#nodes+1]=row({text(T.loc('coop_spent'),.3,G.C.ORANGE)})end
   elseif view.solo_test then
-    nodes[#nodes+1]=row({text(words('Partnereffekte brauchen echte Mitspieler.','Partner effects require real teammates.'),.25,G.C.ORANGE)})
+    nodes[#nodes+1]=row({text(T.loc('coop_needs_partners'),.25,G.C.ORANGE)})
   elseif co.owned and co.owned.key=='trader'and view.phase=='BLIND_ACTIVE'then
-    if not co.revealed then nodes[#nodes+1]=button('trinity_coop_activate',words('Tauscher aktivieren: Partnerhaende aufdecken','Activate Trader: reveal teammate hands'),G.C.GREEN)
+    if not co.revealed then nodes[#nodes+1]=button('trinity_coop_activate',T.loc('coop_activate'),G.C.GREEN)
     else
-      nodes[#nodes+1]=row({text(words('Noch ','Remaining: ')..(T.coop.max_swaps-co.swaps)..words(' Tausche in dieser Blind',' exchanges this Blind'),.3,G.C.GREEN)})
+      nodes[#nodes+1]=row({text(T.loc('coop_swaps_left',T.coop.max_swaps-co.swaps),.3,G.C.GREEN)})
       local others={};for _,id in ipairs(T.ids())do if id~=T.me then others[#others+1]=id end end
       if not T.coop_partner or not T.members[T.coop_partner]or T.coop_partner==T.me then T.coop_partner=others[1]end
       local who=T.members[T.coop_partner]
-      local partner='Partner: '..(who and who.name or '?')
+      local partner=T.loc('coop_partner')..': '..(who and who.name or '?')
       nodes[#nodes+1]=#others>1 and button('trinity_coop_partner',partner) or row({text(partner)})
-      nodes[#nodes+1]=row({text(words('Eine eigene Handkarte markieren, dann anbieten.','Select one card in your hand, then offer it.'),.28)})
-      nodes[#nodes+1]=button('trinity_coop_pick',words('Markierte Karte zum Tausch anbieten','Offer selected card for exchange'),G.C.GREEN)
-      nodes[#nodes+1]=row({text(words('Tausch erfolgt, sobald beide eine Karte anbieten.','Exchange completes when both offer one card.'),.25)})
+      nodes[#nodes+1]=row({text(T.loc('coop_pick_help'),.28)})
+      nodes[#nodes+1]=button('trinity_coop_pick',T.loc('coop_pick'),G.C.GREEN)
+      nodes[#nodes+1]=row({text(T.loc('coop_exchange_help'),.25)})
     end
   end
   local trading=next(co.picks)~=nil
-  local actions={buy=words('Teamkauf','Team purchase'),sell=words('Teamverkauf','Team sale'),reroll=words('Team-Reroll','Team reroll')}
+  local actions={buy=T.loc('coop_vote_buy'),sell=T.loc('coop_vote_sell'),reroll=T.loc('coop_vote_reroll')}
   if actions[co.action] then nodes[#nodes+1]=row({text(actions[co.action],.3,G.C.MONEY)})end
   if co.action or trading then
     for _,id in ipairs(ids)do
       local member=T.coop_member(id)
-      local status=co.votes[id]and words('zugestimmt','approved')or co.picks[id]and words('Karte angeboten','card offered')or words('wartet','waiting')
+      local status=co.votes[id]and T.loc('vote_accepted')or co.picks[id]and T.loc('coop_card_offered')or T.loc('vote_queued')
       nodes[#nodes+1]=row({text((member and member.name or '?')..' — '..status,.25)})
     end
   end
-  if co.votes[me]or next(co.picks)then nodes[#nodes+1]=button('trinity_coop_cancel',words('Zusage / Tausch abbrechen','Withdraw consent / cancel exchange'),G.C.ORANGE)end
+  if co.votes[me]or next(co.picks)then nodes[#nodes+1]=button('trinity_coop_cancel',T.loc('coop_cancel'),G.C.ORANGE)end
   if T.status and T.status~=''then
     local msg=T.status
-    while #msg>65 do nodes[#nodes+1]=row({text(msg:sub(1,65),.22,G.C.ORANGE)});msg=msg:sub(66)end
-    nodes[#nodes+1]=row({text(msg,.22,G.C.ORANGE)})
+    for _,line in ipairs(T.ui_lines(msg,65)) do nodes[#nodes+1]=row({text(line,.22,G.C.ORANGE)}) end
   end
   T.menu_overlay{definition=create_UIBox_generic_options{back_func='exit_overlay_menu',contents=nodes}}
   T.coop_menu_box=G.OVERLAY_MENU;T.coop_menu_signature=nil
@@ -85,10 +81,10 @@ G.FUNCS.trinity_coop_partner=function()
   for i,id in ipairs(others)do if id==T.coop_partner then T.coop_partner=others[i%#others+1];break end end;T.coop_menu()
 end
 G.FUNCS.trinity_coop_pick=function()
-  if #G.hand.highlighted~=1 then T.error(words('Genau eine eigene Handkarte markieren.','Select exactly one card from your hand.'));T.coop_menu();return end
+  if #G.hand.highlighted~=1 then T.error(T.loc('coop_need_one_card'));T.coop_menu();return end
   local co=state();local preview=T.previews and T.previews[T.coop_partner];local chosen={}
   if preview and preview.frame.round==G.GAME.round and G.TIMERS.REAL-preview.at<T.preview.stale_after then for _,c in ipairs(preview.frame.hand)do if c.selected and c.uid then chosen[#chosen+1]=c end end end
-  if #chosen~=1 then T.error(words('Beide markieren genau eine Karte; kurz auf die Livevorschau warten.','Both select exactly one card; wait briefly for the live preview.'));T.coop_menu();return end
+  if #chosen~=1 then T.error(T.loc('coop_need_both_cards'));T.coop_menu();return end
   local item=T.coop_snapshot(G.hand.highlighted[1]);send('coop_pick',{to=T.coop_partner,uid=item.uid,card=item,expected=chosen[1].uid,revision=co.revision});G.FUNCS.exit_overlay_menu()
 end
 G.FUNCS.trinity_coop_cancel=function()

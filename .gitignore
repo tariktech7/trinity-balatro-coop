@@ -38,6 +38,8 @@
 !Trinity/assets/2x/anime_faces_hc.png
 !Trinity/assets/1x/coop_jokers.png
 !Trinity/assets/2x/coop_jokers.png
+!Trinity/assets/1x/regular_jokers.png
+!Trinity/assets/2x/regular_jokers.png
 **/*.ogg
 **/*.wav
 **/node_modules/

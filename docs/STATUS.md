@@ -1,3 +1,16 @@
+# Sprachen und reguläre Joker – 20. November 2026
+
+TRINITY folgt Balatros Sprachauswahl. Die installierte Spielversion enthält
+15 Sprachen einschließlich Indonesisch und Russisch als Beta. Menüs, Modi,
+Erklärungen, Rückmeldungen und Tooltips sind in diesen Sprachen vorhanden.
+Die Protokollwerte bleiben gleich, damit sich Mitspieler mit verschiedenen
+Spielsprachen verbinden können.
+
+Für die 24 regulären Joker enthält der Mod einen eigenen Atlas. Die Grafiken
+werden von Balatros Kartenrenderer mit den normalen Editionseffekten gezeichnet.
+Die drei Teamjoker behalten ihre Motive. Prompts und Prüfsummen stehen im
+Artworks-Manifest. Details stehen in [Sprachen und Joker-Grafiken](LOCALIZATION.md).
+
 # Menüstruktur – 20. November 2026
 
 Host und Join zeigen Wiederherstellung nur mit lokalem Checkpoint. Der Lobby-Code

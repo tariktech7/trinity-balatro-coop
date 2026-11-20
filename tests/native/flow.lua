@@ -62,12 +62,41 @@ test('native tag change resets votes without granting any duplicate skip reward'
   assert(vote(s,'a','skip'));assert(vote(s,'b','skip'));assert(vote(s,'c','skip'))
   assert(s.choice.tag=='tag_rare' and s.choice.action=='skip')
 end)
-test('English and German menu keys match and public diagnostics retain translated context',function()
-  local en=assert(loadfile('Trinity/localization/en-us.lua'))().misc.dictionary
-  local de=assert(loadfile('Trinity/localization/de.lua'))().misc.dictionary
-  for key in pairs(en) do assert(de[key],key) end;for key in pairs(de) do assert(en[key],key) end
+test('All native locales cover menus, formatted strings and the complete mod card catalog',function()
+  local locales={'de','es_419','es_ES','fr','id','it','ja','ko','nl','pl','pt_BR','ru','zh_CN','zh_TW'}
+  local function read(id) return assert(loadfile('Trinity/localization/'..id..'.lua'))() end
+  local en=read('en-us')
+  local function tokens(s)
+    local result={}
+    for specifier in s:gmatch('%%[ds]') do result[#result+1]=specifier end
+    table.sort(result)
+    return table.concat(result)
+  end
+  local function count(t) local n=0;for _ in pairs(t) do n=n+1 end;return n end
+  assert(count(en.descriptions.Joker)==27 and count(en.descriptions.Blind)==6)
+  for _,id in ipairs(locales) do
+    local locale=read(id)
+    local function check(key) return id..' / '..key end
+    for key,value in pairs(en.misc.dictionary) do
+      local s=locale.misc.dictionary[key]
+      assert(s and s~='' and tokens(s)==tokens(value),check(key))
+    end
+    assert(count(en.misc.dictionary)==count(locale.misc.dictionary),id)
+    for set,objects in pairs(en.descriptions) do
+      assert(count(objects)==count(locale.descriptions[set]),id..' / '..set)
+      for key in pairs(objects) do
+        local desc=locale.descriptions[set][key]
+        assert(desc and desc.name~='' and #desc.text>0,check(key))
+        local text=table.concat(desc.text)
+        if key=='bl_trinity_croupier' then assert(text:find('#1#',1,true),check(key)) end
+      end
+    end
+  end
+  local de=read('de').misc.dictionary
+  local ja=read('ja').misc.dictionary
   local translate=assert(loadfile('Trinity/messages.lua'))()
-  assert(translate('Lobby full','en-us')=='Lobby full' and translate('Lobby full','de')=='Lobby voll.')
-  assert(translate('Co-op checkpoint failed: diagnostic','de')=='Koop-Speicherung fehlgeschlagen: diagnostic')
+  assert(translate('Lobby full',en.misc.dictionary)=='Lobby full' and translate('Lobby full',de)=='Lobby voll.')
+  assert(translate('Lobby full',ja)~='Lobby full')
+  assert(translate('Co-op checkpoint failed: diagnostic',de)=='Koop-Speicherung fehlgeschlagen: diagnostic')
 end)
 end

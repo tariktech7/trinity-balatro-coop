@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.6-dev - Languages and regular Joker art
+
+- Follow Balatro’s language settings across all 15 languages in the installed game.
+- Localize mode explanations, menus, status messages, custom tooltips and skin names.
+- Add 24 original regular Joker sprites in native 71 × 95 cells with 1× and 2× atlases.
+
 ## 0.4.5-dev - Menu cleanup
 
 - Consolidate lobby sharing, compact Join and show recovery only when a save exists.

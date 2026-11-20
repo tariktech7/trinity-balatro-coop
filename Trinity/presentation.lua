@@ -21,12 +21,21 @@ local function target(c)
   end
 end
 local native_status=card_eval_status_text
+local function visible_status(extra)
+  if extra and extra.message=='trinity_coop_entry' then
+    local localized={}
+    for k,v in pairs(extra) do localized[k]=v end
+    localized.message=T.loc('coop_entry')
+    return localized
+  end
+  return extra
+end
 function card_eval_status_text(card,eval,amt,percent,dir,extra)
   if T.native_tape and T.local_scoring then
     local area,index,id=target(extra and extra.focus or card)
     if area then record{kind='status',area=area,index=index,id=id,eval=eval,amt=amt,percent=percent,dir=dir,extra=extra}end
   end
-  return native_status(card,eval,amt,percent,dir,extra)
+  return native_status(card,eval,amt,percent,dir,visible_status(extra))
 end
 local native_juice=Card.juice_up
 function Card:juice_up(a,b,...)
@@ -203,7 +212,7 @@ local function replay(display,stream)
         elseif e.kind=='motion'then native_motion[e.action](c)
         else
           local original_area=c.area;c.area=area
-          native_status(c,e.eval,e.amt,e.percent,e.dir,e.extra);c.area=original_area
+          native_status(c,e.eval,e.amt,e.percent,e.dir,visible_status(e.extra));c.area=original_area
         end
       end
     end
@@ -226,7 +235,7 @@ local function summary(p,k)
   for _,result in pairs(T.view.show and T.view.show.results or {}) do bonus=bonus+(result.bonus or 0) end
   local hand=T.view.coop and T.view.coop.last_hand
   local title=T.loc('show_bonus')
-  if bonus>0 and T.view.sy and T.view.sy.last_chain_volley==p.volley then title=T.view.sy.last_chain or title end
+  if bonus>0 and T.view.sy and T.view.sy.last_chain_volley==p.volley then title=T.view.sy.last_chain and T.chain_name(T.view.sy.last_chain) or title end
   if hand and hand.round==p.round and hand.volley==p.volley then
     bonus=bonus+hand.score
     title=T.loc('summary_handshake')

@@ -92,16 +92,19 @@ test('host loss pauses once, exposes leave menu and stops repeated timeout messa
   assert(errors==1 and menus==1)
   TRINITY=savedT;G=savedG;package.loaded.json=loaded
 end)
-test('all 24 Joker registrations use explicit readable bilingual tooltip lines',function()
+test('all 24 regular Joker registrations map to unique cells in the native atlas',function()
   local savedT,savedSMODS=TRINITY,SMODS
-  local registered={};local t={mod={},load=function(file)return assert(loadfile('Trinity/'..file))()end}
-  TRINITY=t;SMODS={Joker=function(d)registered[#registered+1]=d end};assert(loadfile('Trinity/content.lua'))()
-  assert(#registered==24)
+  local registered,atlas={}
+  TRINITY={mod={}};SMODS={Atlas=function(d)atlas=d end,Joker=function(d)registered[#registered+1]=d end}
+  assert(loadfile('Trinity/content.lua'))()
+  assert(#registered==24 and atlas.px==71 and atlas.py==95)
+  local occupied={}
   for _,j in ipairs(registered) do
-    for _,lang in ipairs({'de','en-us'})do
-      local lines=j.loc_txt[lang].text;assert(#lines>=3 and #lines<=6)
-      for _,line in ipairs(lines) do assert(#line:gsub('{[^}]*}','')<=45)end
-    end
+    local x,y=j.pos.x,j.pos.y
+    assert(j.atlas==atlas.key and x>=0 and x<6 and y>=0 and y<4)
+    local cell=y*6+x
+    assert(not occupied[cell])
+    occupied[cell]=true
   end
   TRINITY=savedT;SMODS=savedSMODS
 end)

@@ -1,30 +1,30 @@
 local T=TRINITY
-T.joker_text=T.load('joker_text.lua')
+SMODS.Atlas{key='regular_jokers',path='regular_jokers.png',px=71,py=95}
 T.catalog={
- {'conductor','The Conductor','Der Dirigent',1,4},
- {'relay_station','Relay Station','Relaisstation',1,4},
- {'shared_spark','Shared Spark','Gemeinsamer Funke',2,6},
- {'echo_pair','Echo Pair','Echo-Paar',2,6},
- {'high_card_courier','High Card Courier','Hohe-Karte-Kurier',1,4},
- {'low_roller','Low Roller','Kleiner Einsatz',2,6},
- {'brotherhood','Brotherhood','Bruderschaft',3,8},
- {'chain_weaver','Chain Weaver','Kettenweber',2,6},
- {'sponsor','The Sponsor','Der Sponsor',2,6},
- {'accountant','The Accountant','Der Buchhalter',1,4},
- {'mutual_funds','Mutual Funds','Gemeinschaftsfonds',3,8},
- {'double_shift','Double Shift','Doppelschicht',3,8},
- {'full_house_party','Full House Party','Full-House-Party',2,6},
- {'mechanic','The Mechanic','Der Mechaniker',2,6},
- {'flush_signal','Flush Signal','Flush-Signal',2,6},
- {'four_leaf_pact','Four-Leaf Pact','Vierblattpakt',3,8},
- {'mirror_friends','Mirror Friends','Spiegelfreunde',3,8},
- {'lucky_delivery','Lucky Delivery','Glueckslieferung',2,6},
- {'cleanup_crew','Cleanup Crew','Aufraeumtrupp',1,4},
- {'red_thread','Red Thread','Roter Faden',3,8},
- {'sidekick','Sidekick','Helfer',1,4},
- {'anchor','The Anchor','Der Anker',3,8},
- {'encore','Encore','Zugabe',3,8},
- {'syndicate','The Syndicate','Das Syndikat',4,12}
+ {'conductor',1,4},
+ {'relay_station',1,4},
+ {'shared_spark',2,6},
+ {'echo_pair',2,6},
+ {'high_card_courier',1,4},
+ {'low_roller',2,6},
+ {'brotherhood',3,8},
+ {'chain_weaver',2,6},
+ {'sponsor',2,6},
+ {'accountant',1,4},
+ {'mutual_funds',3,8},
+ {'double_shift',3,8},
+ {'full_house_party',2,6},
+ {'mechanic',2,6},
+ {'flush_signal',2,6},
+ {'four_leaf_pact',3,8},
+ {'mirror_friends',3,8},
+ {'lucky_delivery',2,6},
+ {'cleanup_crew',1,4},
+ {'red_thread',3,8},
+ {'sidekick',1,4},
+ {'anchor',3,8},
+ {'encore',3,8},
+ {'syndicate',4,12}
 }
 function T.content_enabled() return T.solo_content or T.active() and T.options and T.options.mode=='trinity' end
 function T.jokers_enabled() return T.solo_content or T.active() end
@@ -76,13 +76,9 @@ function T.joker_effect(key,card,context)
 end
 for i,d in ipairs(T.catalog) do
   local key=d[1]
-  local description=assert(T.joker_text[key],'Missing Joker description: '..key)
-  d[6]=table.concat(description.en,' ');d[7]=table.concat(description.de,' ')
-  SMODS.Joker({key=key,rarity=d[4],cost=d[5],config={extra={}},
-    -- Existing game atlas is referenced at runtime, never copied into the mod ZIP.
-    atlas='Joker',prefix_config={atlas=false},pos={x=(i-1)%10,y=math.floor((i-1)/10)},
+  SMODS.Joker({key=key,rarity=d[2],cost=d[3],config={extra={}},
+    atlas='regular_jokers',pos={x=(i-1)%6,y=math.floor((i-1)/6)},
     discovered=true,unlocked=true,blueprint_compat=numeric[key] and key~='mirror_friends' or false,
-    loc_txt={['en-us']={name=d[2],text=description.en},de={name=d[3],text=description.de}},
     in_pool=function() return T.jokers_enabled() end,
     calculate=function(self,card,context) return T.joker_effect(key,card,context) end})
 end
@@ -166,6 +162,6 @@ T.mod.calculate=function(self,context)
   end
   if context.main_scoring and T.native_mods and not T.native_mods_used then
     T.native_mods_used=true
-    return {chips=T.native_mods.chips or 0,mult=T.native_mods.mult or 0,message='Co-op'}
+    return {chips=T.native_mods.chips or 0,mult=T.native_mods.mult or 0,message='trinity_coop_entry'}
   end
 end

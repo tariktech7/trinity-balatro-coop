@@ -112,7 +112,7 @@ local function table_screen(v)
   local side_width,column_gap=4.4,.44
   local size=.96*math.min(3.35,(height-2.25)/4,(width-2*side_width-3*column_gap-1.05)/(4*aspect))
   local side_gap=math.max(.08,(width-(4*size*aspect+3*column_gap+.14)-2*side_width-.92)/2)
-  local rows={row({text('Memory Poker',.40)},.01)}
+  local rows={row({text(T.loc('mode_memory'),.40)},.01)}
   local board={}
   ui.board,ui.cards={},{}
   for i=1,3 do
@@ -133,7 +133,7 @@ local function table_screen(v)
     rows[#rows+1]=row(cells,.015)
   end
   local left=column({
-    row({text(('Best of %d'):format(v.rounds),.30,gold)}),
+    row({text(T.loc('memory_best_of',v.rounds),.30,gold)}),
     row({text(T.loc('memory_round'):format(v.round),.30)}),
     row({live('status',.29)},.19),
     row({back_button()},.10)
@@ -156,7 +156,7 @@ local function result_screen(v)
       if j>1 then cards[#cards+1]=gap(j==4 and .46 or .14) end
       cards[#cards+1]=(tile(key,size,false))
     end
-    local title={text(localize(hand.category,'poker_hands'),.39)}
+    local title={text(hand.category=='Royal Flush' and T.loc('royal_flush') or localize(hand.category,'poker_hands'),.39)}
     if i==v.winner then title[#title+1]=crown() end
     return row({column({row({text(name(v,i),.32,colors[i])})},3.55),
       column({row(cards,.025)}),column({row(title,.10)},4.65)},.13)
@@ -164,7 +164,7 @@ local function result_screen(v)
   local headline=v.champion and T.loc('memory_match_won'):format(name(v,v.champion))
     or v.winner==0 and T.loc('memory_tie') or T.loc('memory_round_won'):format(name(v,v.winner))
   open({
-    row({text('Memory Poker',.53)},.07),
+    row({text(T.loc('mode_memory'),.53)},.07),
     row({text(T.loc('memory_round'):format(v.round)..'  /  '..headline,.32,gold)},.07),
     row({text(name(v,1),.29,red),gap(.18),text(v.wins[1]..' : '..v.wins[2],.40),
       gap(.18),text(name(v,2),.29,blue)},.06),
@@ -189,7 +189,7 @@ function T.memory_ui_update(v)
   if v.mine then ui.pick=v.mine end
   if v.phase=='prepare' then
     if ui.screen~='prepare' then
-      open({row({text('Memory Poker',.53)}),row({text(T.loc('memory_waiting'),.34)}),
+      open({row({text(T.loc('mode_memory'),.53)}),row({text(T.loc('memory_waiting'),.34)}),
         row({back_button()})},'prepare')
       ui.ack_at=now+.15
     elseif now>=ui.ack_at then

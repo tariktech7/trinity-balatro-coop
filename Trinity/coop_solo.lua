@@ -28,7 +28,7 @@ end
 function T.coop_ids()return T.coop_solo_state()and ids or T.ids()end
 function T.coop_me()return T.coop_solo_state()and id or T.me end
 function T.coop_member(who)
-  if T.coop_solo_state()then return {name=G.SETTINGS.language=='de'and 'Lokaler Contenttest'or 'Local content test'}end
+  if T.coop_solo_state()then return {name=T.loc('coop_solo_name')}end
   return T.members[who]
 end
 function T.coop_solo_request(kind,m)

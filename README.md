@@ -1,4 +1,4 @@
-# TRINITY 0.4.5-dev - Mod fuer Steam-Balatro
+# TRINITY 0.4.6-dev - Mod fuer Steam-Balatro
 
 Shop-Fix0.4.1: garantiertes Teamangebot auch im Solo-Contenttest aus dem Co-op-Menue;
 alle24 regulaeren Trinity-Joker in allen Koop-Modi, einschliesslich Classic.
@@ -73,7 +73,8 @@ Fingerprint bleiben in der Oberflaeche verborgen; Kompatibilitaet wird intern
 weiterhin geprueft. Die Aufloesung nutzt das Steam-Lobbyverzeichnis. Der Code gilt
 nur fuer die offene Lobby; Steam bleibt erforderlich.
 Echter Code-Beitritt zwischen getrennten Clients ist noch nicht abgenommen.
-Alle 24 Joker haben neue deutsche/englische Texte mit Ausloeser, Wirkung und Limit.
+Alle 24 regulären Joker haben eigene Pixelmotive und nutzen Balatros native Editionseffekte.
+Die Mod übernimmt die im Spiel gewählte Sprache. [Sprachen und Joker-Grafiken](docs/LOCALIZATION.md).
 
 Online-Ablauf: Private Lobby erstellen, Run-Einstellungen wählen, Steam-Freunde
 einladen, alle bereit, dann starten. Select/Skip braucht einstimmige Zustimmung;

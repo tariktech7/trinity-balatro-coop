@@ -1,5 +1,10 @@
 # Licenses
 
+The regular_jokers.png atlases use 24 original pixel-art motifs generated
+individually with the built-in ImageGen tool, then assembled in original frames.
+The 24 prompts, grid and hashes are recorded in Trinity/assets/JOKER_ARTWORK.json.
+No stock Joker textures or lettering pixels from the game are distributed.
+
 The two coop_jokers.png atlases contain newly AI-generated generic jester artwork,
 not copied Balatro pixels. Provenance and hashes: Trinity/assets/COOP_ARTWORK.json.
 The user's pose/meme references guided the three original illustrations. No claim

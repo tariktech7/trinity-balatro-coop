@@ -272,12 +272,12 @@ function T.preview_ui_update(fixture)
   end
   if source.view and source.view.presentation and source.view.sy and source.view.sy.last_chain
     and source.view.sy.last_chain_volley==source.view.presentation.volley then
-    nodes[#nodes+1]=row({text('Chain: '..source.view.sy.last_chain,.2,G.C.PURPLE)})
+    nodes[#nodes+1]=row({text(T.loc('chain')..': '..T.chain_name(source.view.sy.last_chain),.2,G.C.PURPLE)})
   end
   if source.pending_action and source.pending_action.stage=='begin' then
     nodes[#nodes+1]=row({UIBox_button({button='trinity_unready_hand',label={T.loc('hand_unready')},minw=2,minh=.35,scale=.23,colour=G.C.ORANGE})})
   end
-  if source==T and source.view and source.view.coop then nodes[#nodes+1]=row({UIBox_button({button='trinity_coop_menu',label={'CO-OP Joker'},minw=2,minh=.35,scale=.23,colour=G.C.GREEN})})end
+  if source==T and source.view and source.view.coop then nodes[#nodes+1]=row({UIBox_button({button='trinity_coop_menu',label={T.loc('coop_short')},minw=2,minh=.35,scale=.23,colour=G.C.GREEN})})end
   nodes[#nodes+1]=row({UIBox_button({button='trinity_team',label={T.loc('team_actions')},minw=2,minh=.35,scale=.23,colour=G.C.BLUE})})
   local key=table.concat(signature,'|')
   if key==T.preview_ui_signature then return end
