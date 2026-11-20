@@ -1,6 +1,14 @@
 return function(test)
+  test('without the optional anime sheets no anime atlas or deck skin is registered',function()
+    local front=function()end
+    local unexpected=function()error('unexpected skin registration')end
+    local env=setmetatable({TRINITY={mod={path='Trinity/'},fs={getInfo=function(path)return not path:find('2x',1,true) end}},
+      SMODS={Atlas=unexpected,DeckSkin=unexpected},get_front_spriteinfo=front},{__index=_G})
+    setfenv(assert(loadfile('Trinity/skins.lua')),env)()
+    assert(#env.TRINITY.anime_skins==0 and env.get_front_spriteinfo==front)
+  end)
   test('anime paper exposes native centers and retains enclosed white art at 1x/2x',function()
-    local env=setmetatable({TRINITY={},SMODS={Atlas=function()end,DeckSkin=function()end},get_front_spriteinfo=function()end},{__index=_G})
+    local env=setmetatable({TRINITY={mod={path='Trinity/'},fs={getInfo=function()return true end}},SMODS={Atlas=function()end,DeckSkin=function()end},get_front_spriteinfo=function()end},{__index=_G})
     local chunk=assert(loadfile('Trinity/skins.lua'));setfenv(chunk,env);chunk()
     for _,scale in ipairs({1,2})do
       local pixels={};local w,h=213*scale,380*scale

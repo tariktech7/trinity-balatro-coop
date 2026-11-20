@@ -44,6 +44,16 @@ namespace TrinityInstaller {
                 Installer.ValidatePackage(pkg, manifest); Check(true, "complete package verified");
                 Write(pkg, "Trinity/extra.lua", "unlisted"); Reject(delegate { Installer.ValidatePackage(pkg, manifest); }, "unlisted package file rejected"); File.Delete(Path.Combine(pkg, "Trinity", "extra.lua"));
                 Write(pkg, "Trinity/main.lua", "changed"); Reject(delegate { Installer.ValidatePackage(pkg, manifest); }, "changed package file rejected");
+                string art = Path.Combine(root, "art");
+                Check(Installer.IncludeAnimeByDefault(art), "fresh install includes optional anime pack by default");
+                foreach (string path in Installer.AnimeFiles) Write(art, path, "anime sheet");
+                Write(art, "assets/1x/regular_jokers.png", "regular Joker sheet");
+                Installer.ApplyAnimeChoice(art, true);
+                Check(Installer.IncludeAnimeByDefault(art), "opt-in keeps all anime textures");
+                Installer.ApplyAnimeChoice(art, false);
+                Check(Installer.AnimeFiles.All(path => !File.Exists(Installer.Child(art, path))), "opt-out removes every anime texture");
+                Check(!Installer.IncludeAnimeByDefault(art), "opt-out remains selected when installer reopens");
+                Check(File.Exists(Installer.Child(art, "assets/1x/regular_jokers.png")), "regular artwork remains installed");
                 string game = Path.Combine(root, "game"), mods = Path.Combine(root, "mods"), source = Path.Combine(root, "source"), smods = Path.Combine(root, "smods");
                 Write(game, "Balatro.exe", "original game canary"); Write(mods, "OtherMod/main.lua", "other mod canary"); Write(root, "save.jkr", "solo canary"); Write(source, "main.lua", "new mod"); Write(smods, "src/main.lua", "new framework"); Write(root, "loader.dll", "new loader");
                 string gameHash = Installer.Hash(Path.Combine(game, "Balatro.exe"));

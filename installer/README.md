@@ -1,4 +1,4 @@
-# TRINITY Setup 2.0 / Windows x64
+# TRINITY Setup 2.1 / Windows x64
 
 Download **TRINITY-Setup.exe** from the [latest release](https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest) and double-click it. This is a compiled
 C# Windows application. It does not host PowerShell, extract scripts, run a shell
@@ -12,7 +12,9 @@ The Windows .NET Framework is used directly. No command line is needed.
    The app waits, detects completion and returns to the installer automatically.
    Then click **Installieren / Updaten**. Later launches remember the login choice.
    Public releases work without signing in.
-3. Close Balatro and click **Installieren / Updaten**. Lovely, Steamodded and
+3. Use the **Anime-Kartenpaket installieren** checkbox to include or omit the
+   cosmetic textures. To change your choice later, set the checkbox and update.
+4. Close Balatro and click **Installieren / Updaten**. Lovely, Steamodded and
    TRINITY are downloaded, verified and installed. Use the same button for updates.
 
 The GitHub password is entered only on github.com. The official GitHub CLI handles

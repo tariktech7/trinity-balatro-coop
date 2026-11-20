@@ -1,3 +1,9 @@
+# Optionales Anime-Kartenpaket
+
+Der Installer übernimmt die Auswahl aus der vorhandenen Installation und kann
+die vier Anime-Texturen beim Installieren oder Aktualisieren auslassen. Ihre
+Anwesenheit hat keinen Einfluss auf die Koop-Kompatibilität.
+
 # Memory Poker · Allzeitbilanz
 
 Die Allzeitbilanz zählt abgeschlossene Duelle pro Steam-Gegner und wird lokal

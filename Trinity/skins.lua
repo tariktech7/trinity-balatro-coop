@@ -1,6 +1,12 @@
 -- Cosmetic native DeckSkin choices. Numbers and Aces deliberately use the
 -- framework's original atlas fallback, just like vanilla collaboration skins.
 local T=TRINITY
+T.anime_skins={}
+for _,scale in ipairs({'1x','2x'}) do
+  for _,file in ipairs({'anime_faces.png','anime_faces_hc.png'}) do
+    if not T.fs.getInfo(T.mod.path..'assets/'..scale..'/'..file) then return end
+  end
+end
 T.anime_skins={
   {suit='Hearts',key='anime_dragonball',name='Dragon Ball',characters={'Vegeta','Bulma','Son Goku'}},
   {suit='Spades',key='anime_onepiece',name='One Piece',characters={'Zoro','Nami','Ruffy / Luffy'}},

@@ -76,7 +76,7 @@ namespace TrinityInstaller {
                             if (uri.Scheme != "https") throw new Exception("Nur HTTPS-Downloads sind erlaubt.");
                             var request = (HttpWebRequest)WebRequest.Create(uri);
                             request.Timeout = request.ReadWriteTimeout = 45000; request.AllowAutoRedirect = false;
-                            request.UserAgent = "TrinityInstaller/2.0.0"; request.Proxy = DownloadProxy();
+                            request.UserAgent = "TrinityInstaller/2.1.0"; request.Proxy = DownloadProxy();
                             using (deadline.Token.Register(request.Abort))
                             using (var response = (HttpWebResponse)request.GetResponse()) {
                                 int status = (int)response.StatusCode;
@@ -242,7 +242,18 @@ namespace TrinityInstaller {
             string state = Path.Combine(Home, "installed.json"); if (File.Exists(state)) { try { installed = S(Parse(File.ReadAllText(state)), "tag"); } catch { } }
             return "Verfügbar: " + S(release, "tag_name") + " · Installiert: " + installed;
         }
-        public string Install(string game, bool privateAccess, CancellationToken ct) {
+        internal static readonly string[] AnimeFiles = {
+            "assets/1x/anime_faces.png", "assets/1x/anime_faces_hc.png",
+            "assets/2x/anime_faces.png", "assets/2x/anime_faces_hc.png"
+        };
+        internal static bool IncludeAnimeByDefault(string trinity) {
+            return !Directory.Exists(trinity) || AnimeFiles.All(path => File.Exists(Child(trinity, path)));
+        }
+        internal static void ApplyAnimeChoice(string trinity, bool includeAnime) {
+            if (includeAnime) return;
+            foreach (string path in AnimeFiles) File.Delete(Child(trinity, path));
+        }
+        public string Install(string game, bool privateAccess, CancellationToken ct, bool includeAnime = true) {
             if (!Environment.Is64BitOperatingSystem) throw new Exception("TRINITY Setup benötigt Windows x64.");
             if (String.IsNullOrWhiteSpace(game)) game = FindBalatro();
             if (String.IsNullOrWhiteSpace(game) || !File.Exists(Path.Combine(game, "Balatro.exe"))) throw new Exception("Balatro fehlt. Über Steam installieren oder den richtigen Ordner auswählen.");
@@ -260,6 +271,7 @@ namespace TrinityInstaller {
                     string package = Path.Combine(work, "trinity.zip");
                     Asset(Items(release["assets"]).Single(a => S(a, "name") == S(manifest, "packageAsset")), package, privateAccess, S(manifest, "sha256"), ct);
                     string expanded = Path.Combine(work, "mod"); SafeExtract(package, expanded); ValidatePackage(expanded, manifest);
+                    ApplyAnimeChoice(Child(expanded, "Trinity"), includeAnime);
                     foreach (string name in new[] {"lovely", "steamodded"}) {
                         var dep = D(D(manifest, "dependencies"), name); var pin = D(dependencies, name);
                         if (S(dep, "url") != S(pin, "url") || !S(dep, "sha256").Equals(S(pin, "sha256"), StringComparison.OrdinalIgnoreCase)) throw new Exception("Neue Framework-Version benötigt einen aktualisierten Installer.");

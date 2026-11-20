@@ -1,5 +1,9 @@
 # Changes
 
+## 0.4.8-dev - Optional anime card pack
+
+- Choose whether to install the anime card textures using a Setup checkbox.
+
 ## 0.4.7-dev - Memory Poker match history
 
 - Show the local all-time match record against the current opponent.
