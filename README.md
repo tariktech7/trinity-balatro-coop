@@ -1,3 +1,5 @@
+<img src="docs/branding/trinity.svg" alt="TRINITY" width="84" height="84">
+
 # TRINITY für Balatro
 
 TRINITY ergänzt die Steam-Version von Balatro um **Koop-Runs für bis zu vier Spieler**

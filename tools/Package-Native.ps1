@@ -14,7 +14,7 @@ $files+='tests/native/coop.lua'
 $files+='tests/native/coop_solo.lua'
 $files+='tests/native/memory.lua'
 $files+='docs/COOP_JOKERS.md'
-$files+=@('tools/Build-Installer.ps1','installer/dependencies.json','installer/README.md')
+$files+=@('tools/Build-Installer.ps1','installer/dependencies.json','installer/app.manifest','installer/trinity.ico','docs/branding/trinity.svg','installer/README.md')
 $files+=Get-ChildItem -LiteralPath (Join-Path $project 'installer') -Filter '*.cs' | ForEach-Object {$_.FullName.Substring($project.Length+1).Replace('\','/')}
 $files+=Get-ChildItem -LiteralPath (Join-Path $project 'Trinity') -Recurse -File | ForEach-Object {$_.FullName.Substring($project.Length+1).Replace('\','/')}
 $files=$files | Sort-Object
@@ -25,7 +25,7 @@ $stream=[IO.File]::Open($archive,[IO.FileMode]::Create)
 $zip=New-Object IO.Compression.ZipArchive($stream,[IO.Compression.ZipArchiveMode]::Create)
 try {
   foreach($name in $files) {
-    $art=$name -cmatch '^Trinity/assets/[12]x/(anime_faces(_hc)?|coop_jokers|regular_jokers)\.png$'
+    $art=$name -cmatch '^Trinity/assets/[12]x/(anime_faces(_hc)?|coop_jokers|regular_jokers|trinity_icon)\.png$'
     if(!$art -and $name -match '(?i)qa[.-]request|\.(exe|dll|jkr|png|ogg|wav)$|^local/|^mod/') {throw "Forbidden distribution file $name"}
     $entry=$zip.CreateEntry($name,[IO.Compression.CompressionLevel]::Optimal)
     $entry.LastWriteTime=[DateTimeOffset]::new(2026,11,15,0,0,0,[TimeSpan]::Zero)

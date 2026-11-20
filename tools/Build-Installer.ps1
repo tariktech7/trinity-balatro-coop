@@ -13,7 +13,7 @@ $compiler=Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDir
 if(-not (Test-Path -LiteralPath $compiler)){throw 'Windows .NET Framework C# compiler not found.'}
 $exe=Join-Path $output 'TRINITY-Setup.exe'
 $sources=@(Get-ChildItem -LiteralPath (Join-Path $root 'installer') -Filter '*.cs' | ForEach-Object {$_.FullName})
-& $compiler /nologo /target:winexe /platform:anycpu /optimize+ /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll "/resource:installer/dependencies.json,dependencies.json" "/out:$exe" $sources
+& $compiler /nologo /target:winexe /win32icon:installer/trinity.ico /win32manifest:installer/app.manifest /platform:anycpu /optimize+ /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll "/resource:installer/dependencies.json,dependencies.json" "/out:$exe" $sources
 if($LASTEXITCODE -ne 0){throw 'Installer compilation failed'}
 $dependencies=Get-Content 'installer/dependencies.json' -Raw|ConvertFrom-Json
 $files=@();$archive=[IO.Compression.ZipFile]::OpenRead($package)
@@ -24,7 +24,7 @@ try{
     finally{$source.Dispose();$sha.Dispose()}
   }}
 }finally{$archive.Dispose()}
-$manifest=@{schema=1;modVersion=$version;installerVersion='2.1.0';packageAsset=(Split-Path $package -Leaf);sha256=(Get-FileHash -LiteralPath $package).Hash.ToLowerInvariant();files=$files;dependencies=@{lovely=$dependencies.lovely;steamodded=$dependencies.steamodded}}
+$manifest=@{schema=1;modVersion=$version;installerVersion='2.2.0';packageAsset=(Split-Path $package -Leaf);sha256=(Get-FileHash -LiteralPath $package).Hash.ToLowerInvariant();files=$files;dependencies=@{lovely=$dependencies.lovely;steamodded=$dependencies.steamodded}}
 [IO.File]::WriteAllText((Join-Path $output 'TRINITY-release.json'),($manifest|ConvertTo-Json -Depth 8))
 $sums=@();foreach($name in @('TRINITY-Setup.exe',"TRINITY-$version.zip",'TRINITY-release.json')){$sums+=((Get-FileHash -LiteralPath (Join-Path $output $name)).Hash.ToLowerInvariant()+'  '+$name)}
 [IO.File]::WriteAllLines((Join-Path $output 'SHA256SUMS.txt'),$sums)

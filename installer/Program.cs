@@ -10,8 +10,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("TRINITY Setup")]
 [assembly: AssemblyDescription("TRINITY mod installer and updater")]
-[assembly: AssemblyVersion("2.1.0.0")]
-[assembly: AssemblyFileVersion("2.1.0.0")]
+[assembly: AssemblyVersion("2.2.0.0")]
+[assembly: AssemblyFileVersion("2.2.0.0")]
 
 namespace TrinityInstaller {
     static class Program {
@@ -26,9 +26,15 @@ namespace TrinityInstaller {
                 using (var mutex = new Mutex(true, "Local\\TrinityInstallerWindow", out created)) {
                     if (!created) { MessageBox.Show("TRINITY Setup ist bereits geöffnet.", "TRINITY"); return 1; }
                     using (var form = new SetupForm()) {
-                        if (args.Length == 2 && args[0] == "--smoke-test") {
+                        if ((args.Length == 2 || args.Length == 3) && args[0] == "--smoke-test") {
                             string path = args[1];
-                            form.Shown += delegate { File.WriteAllText(path, "Native C# window rendered"); form.BeginInvoke(new Action(form.Close)); };
+                            form.Shown += delegate { form.BeginInvoke(new Action(delegate {
+                                try {
+                                    form.VerifyLayout(args.Length == 3 ? args[2] : null);
+                                    File.WriteAllText(path, "Native C# window rendered");
+                                } catch (Exception e) { File.WriteAllText(path, e.Message); }
+                                finally { form.Close(); }
+                            })); };
                         }
                         Application.Run(form);
                     }
@@ -47,45 +53,90 @@ namespace TrinityInstaller {
         readonly Installer engine;
         CancellationTokenSource cancellation;
         bool busy, loggedIn;
-        static readonly Color Green = Color.FromArgb(53, 206, 149), Background = Color.FromArgb(21, 32, 37), Panel = Color.FromArgb(33, 48, 54);
+        static readonly Color Ink = Color.FromArgb(25, 38, 36), Muted = Color.FromArgb(75, 94, 90),
+            Accent = Color.FromArgb(0, 100, 81), Paper = Color.White, Surface = Color.FromArgb(241, 246, 244),
+            Border = Color.FromArgb(207, 222, 216);
+        readonly TableLayoutPanel content;
 
         public SetupForm() {
-            Text = "TRINITY Setup 2.1"; ClientSize = new Size(650, 565); MinimumSize = new Size(610, 600);
-            StartPosition = FormStartPosition.CenterScreen; BackColor = Background; ForeColor = Color.White;
-            Font = new Font("Segoe UI", 10); AutoScaleMode = AutoScaleMode.Dpi;
-            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(30, 25, 30, 22), ColumnCount = 1, RowCount = 11 };
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            foreach (int height in new[] {46, 45, 26, 42, 45, 40, 40, 55, 72, 20, 42}) layout.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
-            Controls.Add(layout);
-            layout.Controls.Add(new Label { Text = "TRINITY", Font = new Font("Segoe UI", 25, FontStyle.Bold), ForeColor = Green, AutoSize = true }, 0, 0);
-            layout.Controls.Add(new Label { Text = "Balatro gemeinsam spielen. Einfach installieren und aktuell halten.", Dock = DockStyle.Fill }, 0, 1);
-            layout.Controls.Add(new Label { Text = "Balatro-Ordner", AutoSize = true, ForeColor = Color.Silver }, 0, 2);
-            var folder = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Margin = Padding.Empty };
-            folder.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); folder.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 110));
-            path.Dock = DockStyle.Fill; path.BackColor = Panel; path.ForeColor = Color.White; path.BorderStyle = BorderStyle.FixedSingle; path.Margin = new Padding(0, 3, 10, 0); path.AccessibleName = "Balatro-Ordner";
-            Style(browse, "Auswählen"); browse.Dock = DockStyle.Fill; browse.Margin = new Padding(0, 0, 0, 6); folder.Controls.Add(path, 0, 0); folder.Controls.Add(browse, 1, 0); layout.Controls.Add(folder, 0, 3);
-            var commands = new FlowLayoutPanel { Dock = DockStyle.Fill, Margin = Padding.Empty };
-            Style(install, "Installieren / Updaten"); install.Width = 218; install.BackColor = Green; install.ForeColor = Background;
-            Style(check, "Update prüfen"); check.Width = 146; commands.Controls.Add(install); commands.Controls.Add(check); layout.Controls.Add(commands, 0, 4);
+            SuspendLayout();
+            Text = "TRINITY Setup";
+            Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            StartPosition = FormStartPosition.CenterScreen;
+            Font = new Font("Segoe UI", 10);
+            AutoScaleDimensions = new SizeF(96, 96);
+            AutoScaleMode = AutoScaleMode.Dpi;
+            ClientSize = new Size(616, 472);
+            MinimumSize = new Size(510, 400);
+            BackColor = Surface;
+            ForeColor = Ink;
+
+            var shell = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Margin = Padding.Empty };
+            shell.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            shell.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            shell.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            Controls.Add(shell);
+            var scroll = new Panel { Dock = DockStyle.Fill, AutoScroll = true, Margin = Padding.Empty, Padding = new Padding(24, 18, 24, 12) };
+            shell.Controls.Add(scroll, 0, 0);
+
+            content = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                ColumnCount = 1, Margin = Padding.Empty };
+            content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            scroll.Controls.Add(content);
+            Add(new Label { Text = "TRINITY", AutoSize = true, Font = new Font("Segoe UI", 28, FontStyle.Bold),
+                ForeColor = Accent, Margin = Padding.Empty });
+            Add(Caption("Installer für Balatro", new Padding(0, 0, 0, 14)));
+
+            var card = new TableLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                Dock = DockStyle.Top, ColumnCount = 1, BackColor = Paper, Padding = new Padding(16, 12, 16, 12),
+                Margin = new Padding(0, 0, 0, 12), BorderStyle = BorderStyle.FixedSingle };
+            card.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            var folderLabel = Caption("Balatro-Ordner", new Padding(0, 0, 0, 6));
+            folderLabel.ForeColor = Ink;
+            card.Controls.Add(folderLabel);
+            var folder = new TableLayoutPanel { AutoSize = true, Dock = DockStyle.Top, ColumnCount = 2, Margin = Padding.Empty };
+            folder.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            folder.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            path.Dock = DockStyle.Fill; path.Margin = new Padding(0, 6, 10, 0); path.AccessibleName = "Balatro-Ordner";
+            Style(browse, "Auswählen");
+            folder.Controls.Add(path, 0, 0); folder.Controls.Add(browse, 1, 0);
+            card.Controls.Add(folder);
             anime.Text = "Anime-Kartenpaket installieren";
+            anime.AutoSize = true;
+            anime.Margin = new Padding(0, 10, 0, 0);
             anime.Checked = Installer.IncludeAnimeByDefault(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Balatro", "Mods", "Trinity"));
-            anime.AutoSize = true; anime.ForeColor = Color.White; anime.Margin = new Padding(0, 4, 0, 0);
-            layout.Controls.Add(anime, 0, 5);
-            account.Text = "Öffentliche Releases benötigen keine Anmeldung."; account.Dock = DockStyle.Fill; account.ForeColor = Color.Silver; layout.Controls.Add(account, 0, 6);
-            var auth = new FlowLayoutPanel { Dock = DockStyle.Fill, Margin = Padding.Empty };
-            Style(login, "Mit GitHub anmelden"); login.Width = 218; Style(cancel, "Abbrechen"); cancel.Visible = false; auth.Controls.Add(login); auth.Controls.Add(cancel); layout.Controls.Add(auth, 0, 7);
-            loginHint.Text = "Privater Zugang? Mit GitHub im Browser anmelden.\nNach der Bestätigung geht es hier automatisch weiter.";
-            loginHint.Dock = DockStyle.Fill; loginHint.ForeColor = Color.Silver; layout.Controls.Add(loginHint, 0, 8);
-            progress.Dock = DockStyle.Fill; progress.Style = ProgressBarStyle.Marquee; progress.Visible = false; layout.Controls.Add(progress, 0, 9);
-            var bottom = new FlowLayoutPanel { Dock = DockStyle.Fill, Margin = new Padding(0, 5, 0, 0) };
-            Style(steam, "Steam / Balatro installieren"); steam.Width = 240; Style(backups, "Backups öffnen"); backups.Width = 150; bottom.Controls.Add(steam); bottom.Controls.Add(backups); layout.Controls.Add(bottom, 0, 10);
-            state.Text = "Bereit. Deine Spielstände bleiben erhalten."; state.Dock = DockStyle.Bottom; state.Height = 66; state.Padding = new Padding(30, 10, 30, 8); state.BackColor = Panel;
-            // Keep status separate from the fixed action layout so wrapped errors stay visible.
-            var outer = new Panel { Dock = DockStyle.Bottom, Height = 72 }; outer.Controls.Add(state); Controls.Add(outer); outer.BringToFront();
-            ClientSize = new Size(650, 650); MinimumSize = new Size(650, 690);
+            card.Controls.Add(anime);
+            Add(card);
+
+            account.AutoSize = true; account.ForeColor = Muted; account.Margin = new Padding(0, 0, 0, 5);
+            account.Text = "GitHub-Zugang für private Releases";
+            Add(account);
+            Style(login, "Mit GitHub anmelden");
+            Style(steam, "Steam / Balatro");
+            Style(backups, "Backups");
+            Add(Buttons(login, steam, backups));
+            loginHint.AutoSize = true; loginHint.ForeColor = Muted; loginHint.Margin = new Padding(0, 6, 0, 0); loginHint.Visible = false;
+            Add(loginHint);
+
+            var footer = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 1,
+                Margin = Padding.Empty, Padding = new Padding(24, 10, 24, 12), BackColor = Paper };
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            shell.Controls.Add(footer, 0, 1);
+            state.Text = "Bereit.";
+            state.AutoSize = true; state.ForeColor = Muted; state.Margin = new Padding(0, 0, 0, 10);
+            footer.Controls.Add(state);
+            footer.ClientSizeChanged += delegate { state.MaximumSize = new Size(Math.Max(1, footer.ClientSize.Width - footer.Padding.Horizontal), 0); };
+            progress.Dock = DockStyle.Top; progress.Height = 4; progress.Style = ProgressBarStyle.Marquee; progress.Visible = false;
+            progress.Margin = new Padding(0, 0, 0, 8);
+            footer.Controls.Add(progress);
+            Style(install, "Installieren / Aktualisieren", true);
+            Style(check, "Update prüfen"); Style(cancel, "Abbrechen"); cancel.Visible = false;
+            footer.Controls.Add(Buttons(install, check, cancel));
+            AcceptButton = install;
+            ResumeLayout(true);
             engine = new Installer(Report);
             loggedIn = File.Exists(Path.Combine(engine.Home, "github-enabled"));
-            if (loggedIn) { account.Text = "GitHub-Zugang gespeichert · öffentliche und private Releases."; login.Text = "GitHub-Konto wechseln"; }
+            if (loggedIn) { account.Text = "Mit GitHub verbunden"; login.Text = "GitHub-Konto wechseln"; }
             path.Text = Installer.FindBalatro();
             browse.Click += delegate { using (var dialog = new FolderBrowserDialog { Description = "Ordner mit Balatro.exe auswählen", SelectedPath = path.Text }) if (dialog.ShowDialog(this) == DialogResult.OK) path.Text = dialog.SelectedPath; };
             check.Click += async delegate { await Run(delegate(CancellationToken ct) { return engine.Check(loggedIn, ct); }); };
@@ -94,29 +145,64 @@ namespace TrinityInstaller {
                 bool completed = false;
                 await Run(delegate(CancellationToken ct) {
                     engine.Login(delegate(string code) { BeginInvoke(new Action(delegate {
+                        loginHint.Visible = true;
                         loginHint.Text = "GitHub-Code: " + code + " (kopiert)\nIm Browser bestätigen. Dieses Fenster wartet auf dich.";
                         try { Clipboard.SetText(code); } catch { loginHint.Text = "GitHub-Code: " + code + "\nDiesen Code im Browser bestätigen."; }
                     })); }, ct);
                     loggedIn = completed = true; return engine.Check(true, ct);
                 });
-                if (completed) { account.Text = "Mit GitHub verbunden · privater Release-Zugriff aktiviert."; login.Text = "GitHub-Konto wechseln"; loginHint.Text = "Anmeldung abgeschlossen. Jetzt Installieren / Updaten anklicken."; Activate(); }
-                else loginHint.Text = "Anmeldung nicht abgeschlossen. Erneut auf Mit GitHub anmelden klicken.";
+                if (completed) { account.Text = "Mit GitHub verbunden"; login.Text = "GitHub-Konto wechseln"; loginHint.Visible = false; Activate(); }
+                else { loginHint.Text = ""; loginHint.Visible = false; }
             };
             cancel.Click += delegate { if (cancellation != null) cancellation.Cancel(); };
             backups.Click += delegate { Directory.CreateDirectory(engine.BackupRoot); Process.Start(new ProcessStartInfo(engine.BackupRoot) { UseShellExecute = true }); };
             steam.Click += async delegate { await Run(delegate(CancellationToken ct) { return engine.Steam(ct); }); };
             FormClosing += delegate(object sender, FormClosingEventArgs e) { if (busy) { e.Cancel = true; Report("Bitte warten, bis der aktuelle Vorgang abgeschlossen ist."); } };
         }
-        void Style(Button b, string text) { b.Text = text; b.Height = 34; b.Dock = DockStyle.None; b.FlatStyle = FlatStyle.Flat; b.FlatAppearance.BorderSize = 0; b.BackColor = Panel; b.ForeColor = Color.White; b.Margin = new Padding(0, 0, 10, 0); b.Cursor = Cursors.Hand; }
+        internal void VerifyLayout(string previewPath) {
+            foreach (Control control in new Control[] { path, browse, anime, login, steam, backups, install, check, state }) {
+                Rectangle bounds = RectangleToClient(control.RectangleToScreen(control.ClientRectangle));
+                if (!control.Visible || bounds.Width < 20 || bounds.Height < 10 || !ClientRectangle.Contains(bounds))
+                    throw new Exception("Installer control outside the window: " + control.Text);
+            }
+            if (previewPath == null) return;
+            path.Text = @"C:\Program Files (x86)\Steam\steamapps\common\Balatro";
+            using (var bitmap = new Bitmap(ClientSize.Width, ClientSize.Height)) {
+                DrawToBitmap(bitmap, ClientRectangle);
+                bitmap.Save(previewPath, System.Drawing.Imaging.ImageFormat.Png);
+            }
+        }
+        void Add(Control control) { content.Controls.Add(control); }
+        static Label Caption(string text, Padding margin) {
+            return new Label { Text = text, AutoSize = true, ForeColor = Muted, Margin = margin };
+        }
+        static FlowLayoutPanel Buttons(params Control[] controls) {
+            var row = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                Margin = Padding.Empty, WrapContents = true };
+            row.Controls.AddRange(controls);
+            return row;
+        }
+        static void Style(Button button, string text, bool primary = false) {
+            button.Text = text; button.AutoSize = true; button.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            button.MinimumSize = new Size(0, 36); button.Padding = new Padding(12, 0, 12, 0);
+            button.Margin = new Padding(0, 0, 8, 0);
+            button.FlatStyle = FlatStyle.Flat;
+            button.FlatAppearance.BorderColor = primary ? Accent : Border;
+            button.FlatAppearance.MouseOverBackColor = primary ? Color.FromArgb(0, 83, 68) : Surface;
+            button.BackColor = primary ? Accent : Paper;
+            button.ForeColor = primary ? Paper : Ink;
+            button.UseVisualStyleBackColor = false;
+            button.Cursor = Cursors.Hand;
+        }
         void Report(string text) { if (IsDisposed) return; if (InvokeRequired) { BeginInvoke(new Action<string>(Report), text); return; } state.Text = text; }
         async Task Run(Func<CancellationToken, string> action) {
             if (busy) return; busy = true; cancellation = new CancellationTokenSource();
-            install.Enabled = check.Enabled = login.Enabled = browse.Enabled = steam.Enabled = false; anime.Enabled = path.Enabled = false;
+            install.Enabled = check.Enabled = login.Enabled = browse.Enabled = steam.Enabled = backups.Enabled = false; anime.Enabled = path.Enabled = false;
             progress.Visible = true; cancel.Visible = true;
             try { Report(await Task.Run(delegate { return action(cancellation.Token); })); }
             catch (OperationCanceledException) { Report("Abgebrochen. Du kannst es erneut versuchen."); }
             catch (Exception e) { Report(e.Message); }
-            finally { busy = false; cancellation.Dispose(); cancellation = null; install.Enabled = check.Enabled = login.Enabled = browse.Enabled = steam.Enabled = true; anime.Enabled = path.Enabled = true; progress.Visible = cancel.Visible = false; }
+            finally { busy = false; cancellation.Dispose(); cancellation = null; install.Enabled = check.Enabled = login.Enabled = browse.Enabled = steam.Enabled = backups.Enabled = true; anime.Enabled = path.Enabled = true; progress.Visible = cancel.Visible = false; }
         }
     }
 }

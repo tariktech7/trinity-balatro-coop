@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.9-dev - TRINITY branding and Windows setup
+
+- Reorganize setup into a compact window with the game folder, options and one primary action.
+- Enable native per-monitor DPI rendering on Windows. Scale controls and text for high-DPI displays.
+- Use an original three-card TRINITY logo in the mod list, the project README and the Windows installer.
+
 ## 0.4.8-dev - Optional anime card pack
 
 - Choose whether to install the anime card textures using a Setup checkbox.

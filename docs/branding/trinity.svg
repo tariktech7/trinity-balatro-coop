@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="TRINITY, three playing cards">
+  <polygon fill="#101c26" points="15,3 49,3 58,12 61,22 61,46 56,54 49,61 15,61 7,54 3,45 3,19 7,11"/>
+  <polygon fill="#253c49" points="15,5 49,5 56,12 56,16 48,9 16,9 8,16 8,12"/>
+  <polygon fill="#0a131a" points="12,22 27,16 37,44 21,52 15,50 8,27"/>
+  <polygon fill="#0a131a" points="38,15 54,22 58,27 49,50 43,52 27,44"/>
+  <polygon fill="#ffddc6" points="8,21 10,17 23,12 27,14 37,39 35,43 22,48 18,46"/>
+  <polygon fill="#db505b" points="11,21 23,16 33,39 21,44"/>
+  <polygon fill="#ff9f89" points="11,21 16,19 25,42 21,44"/>
+  <polygon fill="#fdc889" points="14,23 17,22 18,25 15,26"/>
+  <polygon fill="#daf7f1" points="37,14 41,12 54,17 56,21 46,46 42,48 29,43 27,39"/>
+  <polygon fill="#209e9b" points="41,16 53,21 43,44 31,39"/>
+  <polygon fill="#65d3bd" points="48,19 53,21 43,44 39,42"/>
+  <polygon fill="#d2ffdc" points="47,22 50,23 49,26 46,25"/>
+  <polygon fill="#0a131a" points="22,13 42,13 47,18 47,51 43,55 21,55 17,51 17,18"/>
+  <polygon fill="#a38464" points="22,11 42,11 45,14 45,48 42,51 22,51 19,48 19,14"/>
+  <polygon fill="#fff1d4" points="22,10 42,10 45,13 45,46 42,49 22,49 19,46 19,13"/>
+  <polygon fill="#f8dba8" points="41,14 43,15 43,44 41,46 23,46 22,44 40,44"/>
+  <polygon fill="#dcc69d" points="24,22 40,22 40,27 35,27 35,37 30,37 30,27 24,27"/>
+  <polygon fill="#192e3a" points="23,20 40,20 40,25 34,25 34,36 29,36 29,25 23,25"/>
+  <polygon fill="#b93a4c" points="31.5,38 34,40.5 31.5,43 29,40.5"/>
+  <polygon fill="#edb768" points="30,4 32,2 34,4 32,6"/>
+  <polygon fill="#edb768" points="30,57 32,55 34,57 32,59"/>
+</svg>
