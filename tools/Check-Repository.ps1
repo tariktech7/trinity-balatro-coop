@@ -3,9 +3,19 @@ $root=Split-Path $PSScriptRoot -Parent
 Set-Location -LiteralPath $root
 $files=@(& git ls-files)
 if($LASTEXITCODE -ne 0 -or $files.Count -eq 0){throw 'No tracked source files'}
-$roots='^(Trinity/|installer/|docs/|tests/native/|\.github/|tools/(Test(-Native)?|Package-Native|Build-Installer|Check-Repository)\.ps1$|\.gitignore$|\.gitattributes$|AGENTS\.md$|README\.md$|CONTRIBUTING\.md$|CHANGELOG\.md$|INSTALL_WINDOWS_STEAM\.md$|KNOWN_ISSUES\.md$|LICENSES\.md$|TEST_REPORT\.md$|prompt\.md$)'
-$sensitive=@('gh[pousr]_[A-Za-z0-9]{30,}','github_pat_[A-Za-z0-9_]{30,}','-----BEGIN [A-Z ]*PRIVATE KEY-----','7656119[0-9]{10}','C:[/\\]Users[/\\][A-Za-z0-9_-]+')
+$roots='^(Trinity/|installer/|docs/|tests/native/|\.github/|tools/(Test(-Native)?|Package-Native|Build-Installer|Check-Repository)\.ps1$|\.gitignore$|\.gitattributes$|AGENTS\.md$|README\.md$|SECURITY\.md$|CONTRIBUTING\.md$|CHANGELOG\.md$|INSTALL_WINDOWS_STEAM\.md$|KNOWN_ISSUES\.md$|LICENSES\.md$|TEST_REPORT\.md$)'
+$sensitive=@('sk-(proj-|svcacct-|admin-)[A-Za-z0-9_-]{20,}','gh[pousr]_[A-Za-z0-9]{30,}','github_pat_[A-Za-z0-9_]{30,}','-----BEGIN [A-Z ]*PRIVATE KEY-----','7656119[0-9]{10}','C:[/\\]Users[/\\][A-Za-z0-9_-]+')
 foreach($file in $files){
+  if($file -cmatch '^docs/screenshots/(coop-table|memory-poker)\.png$') {
+    $image=Get-Item -LiteralPath $file
+    if($image.Length -lt 8 -or $image.Length -gt 1048576){throw "Unexpected screenshot size: $file"}
+    $manifest=Get-Content -LiteralPath 'docs/screenshots/manifest.json' -Raw | ConvertFrom-Json
+    $record=@($manifest.files | Where-Object {$_.path -ceq $image.Name})
+    if($record.Count -ne 1 -or $record[0].sha256 -ne (Get-FileHash -LiteralPath $file).Hash){
+      throw "Review the screenshot for account details and update its hash: $file"
+    }
+    continue
+  }
   if($file -cmatch '^Trinity/assets/[12]x/(anime_faces(_hc)?|coop_jokers|regular_jokers)\.png$') {
     $art=[IO.File]::ReadAllBytes((Join-Path $root $file))
     if($art.Length -gt 524288 -or [BitConverter]::ToString($art[0..7]) -ne '89-50-4E-47-0D-0A-1A-0A'){throw "Invalid generated PNG: $file"}

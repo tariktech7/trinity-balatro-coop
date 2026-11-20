@@ -1,47 +1,48 @@
-# TRINITY für Steam-Balatro
+# TRINITY für Balatro
 
-TRINITY bringt Balatros Runs als Koop für 2–4 Spieler und ergänzt Memory Poker
-als Duell für zwei. Die Mod übernimmt Balatros Sprache und läuft im Steam-Spiel.
+TRINITY ergänzt die Steam-Version von Balatro um **Koop-Runs für bis zu vier Spieler**
+und **Memory Poker als Duell für zwei**. Jeder spielt im Koop die eigenen Hände und
+nutzt den eigenen Shop. Das Team arbeitet auf ein gemeinsames Blind-Ziel hin.
 
-## Download
+[**Aktueller Release**](https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest) ·
+[Installationsanleitung](INSTALL_WINDOWS_STEAM.md) ·
+[Änderungen](CHANGELOG.md)
 
-[**Aktueller Release mit Installer und Mod-ZIP**](https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest)
+![Balatro-Koop mit gemeinsamem Blind-Ziel, eigener Hand und drei Partnervorschauen](docs/screenshots/coop-table.png)
 
-- **TRINITY-Setup.exe** installiert und aktualisiert TRINITY, Lovely und Steamodded
-  unter Windows. Bei diesem privaten Repository im Installer mit einem
-  GitHub-Konto mit Repository-Zugriff anmelden.
-- **TRINITY-`<Version>`.zip** ist die Mod zur
-  [manuellen Installation](INSTALL_WINDOWS_STEAM.md#manuelle-installation).
-- **SHA256SUMS.txt** enthält die Prüfsummen der Downloads.
-  [Installationshilfe und Hinweise zu Windows-Meldungen](INSTALL_WINDOWS_STEAM.md#windows-meldet-einen-unbekannten-herausgeber-oder-eine-bedrohung).
+## Installation
 
-Alle Mitspieler benötigen dieselbe Version. Ältere Koop-Checkpoints bleiben an
-ihren ursprünglichen Build gebunden. Die vollständige Online-Abnahme mit
-getrennten Steam-Konten steht aus.
+| Download | Verwendung |
+| --- | --- |
+| `TRINITY-Setup.exe` | Installiert und aktualisiert TRINITY, Lovely und Steamodded unter Windows. |
+| `TRINITY-<Version>.zip` | Manuelle Installation mit der [Schritt-für-Schritt-Anleitung](INSTALL_WINDOWS_STEAM.md#manuelle-installation). |
+| `SHA256SUMS.txt` | Prüfsummen für die Downloads. |
 
-## Spielen
+Alle Mitspieler benötigen denselben Mod-Build und Steam-Balatro. Ältere
+Koop-Checkpoints lassen sich mit ihrem ursprünglichen Build fortsetzen. Der
+aktuelle Installer ist unsigniert. [Hinweise zu Windows-Meldungen](INSTALL_WINDOWS_STEAM.md#windows-meldet-einen-unbekannten-herausgeber-oder-eine-bedrohung).
 
-1. Steam öffnen, Balatro starten und im Hauptmenü **Koop** wählen.
-2. Unter **Host** eine Lobby erstellen und den Lobby-Code teilen oder Steam-Freunde
-   einladen. Gäste geben den Code unter **Join** ein.
-3. Den Spielmodus wählen und **Spielregeln** öffnen. Dort lassen sich Deck und
-   Einsatz oder bei Memory Poker Matchlänge und Timer einstellen.
-4. Sobald alle bereit sind, startet der Host das Spiel.
+## Spielmodi
 
-Im Koop spielt jeder seine eigenen Hände und nutzt seinen eigenen Shop. Das Team
-teilt sich das Blind-Ziel. TRINITY bietet 24 eigene Joker, drei gemeinsame
-Teamjoker, 16 Team-Chains, sechs zusätzliche Boss-Blinds und vier Anime-Skins.
+Öffne **Koop** im Hauptmenü. Der Host erstellt eine Lobby und teilt den
+sechsstelligen Lobby-Code oder lädt über Steam ein. Gäste treten über
+**Join** bei. Der Host wählt Modus und Spielregeln.
 
-[Spielregeln und Inhalte](docs/CONTENT_GUIDE.md) ·
-[Teamjoker](docs/COOP_JOKERS.md) ·
-[Sprachen und Joker-Grafiken](docs/LOCALIZATION.md) ·
-[Decks, Einsätze und Skins](docs/RUNS_AND_SKINS.md)
+- **Koop-Runs** bieten Classic, Trinity, Hardcore, Endless und Quick Run. Je nach
+  Modus kommen Team-Chains, Karten- und Geldtransfers sowie gemeinsame Joker hinzu.
+- **Memory Poker** lässt beide Spieler dasselbe 4×4-Raster einprägen. Danach
+  kombinieren sie zwei verdeckte Rasterkarten mit den drei Bankkarten. Die
+  stärkere Pokerhand gewinnt die Runde.
 
-## Entwicklung
+![Memory Poker mit verdecktem 4×4-Raster und farbigen Markierungen für beide Spieler](docs/screenshots/memory-poker.png)
 
-[Änderungen](CHANGELOG.md) · [Projektplan](docs/PROJECT_PLAN.md) ·
-[Aktueller Stand](docs/STATUS.md) · [Testbericht](TEST_REPORT.md) ·
-[Bekannte Grenzen](KNOWN_ISSUES.md) · [Mitwirken und Releases erstellen](CONTRIBUTING.md)
+Die Screenshots stammen aus der lokalen Ingame-QA. Die vollständige
+Online-Abnahme mit getrennten Steam-Konten steht aus.
 
-Der Mod-Quellcode liegt unter `Trinity/`, der Windows-Installer unter `installer/`.
+## Mitwirken
+
+[Entwicklungsablauf](CONTRIBUTING.md) · [Architektur](docs/ARCHITECTURE.md) ·
+[Projektplan](docs/PROJECT_PLAN.md) · [Testbericht](TEST_REPORT.md) ·
+[Bekannte Grenzen](KNOWN_ISSUES.md) · [Sicherheitsmeldungen](SECURITY.md)
+
 [GNU GPL v3 und Quellenangaben](LICENSES.md).

@@ -1,0 +1,14 @@
+{
+  "files": [
+    {
+      "path": "memory-poker.png",
+      "sha256": "d25fc1661cff478ac97cbc880e1d309c5c3cc140602fa0809a7e4b4a1bb75bef",
+      "caption": "Memory Poker selection in Balatro, local QA fixture."
+    },
+    {
+      "path": "coop-table.png",
+      "sha256": "dfd3d88dec7ae2e6917adcc31f85e5d5c7b416932d96b6a3702d8efeb40aa971",
+      "caption": "Four-seat co-op table in Balatro, local QA fixture."
+    }
+  ]
+}

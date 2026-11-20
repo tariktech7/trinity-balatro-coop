@@ -4,13 +4,13 @@
 !/.gitattributes
 !/AGENTS.md
 !/README.md
+!/SECURITY.md
 !/CONTRIBUTING.md
 !/CHANGELOG.md
 !/INSTALL_WINDOWS_STEAM.md
 !/KNOWN_ISSUES.md
 !/LICENSES.md
 !/TEST_REPORT.md
-!/prompt.md
 !/Trinity/
 !/docs/
 !/tests/
@@ -24,6 +24,12 @@
 **/qa.request
 **/qa-request.json
 **/.env*
+**/*.pem
+**/*.pfx
+**/*.p12
+**/*.key
+**/.npmrc
+**/.netrc
 **/*.exe
 **/*.dll
 **/*.jkr
@@ -32,6 +38,8 @@
 **/*.tmp
 **/*.bak
 **/*.png
+!docs/screenshots/coop-table.png
+!docs/screenshots/memory-poker.png
 !Trinity/assets/1x/anime_faces.png
 !Trinity/assets/1x/anime_faces_hc.png
 !Trinity/assets/2x/anime_faces.png

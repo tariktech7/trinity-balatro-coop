@@ -62,3 +62,14 @@ Repositories abdecken. In GitHub Actions die Variablen `AZURE_CLIENT_ID`,
 `TRINITY_SIGNING_ENABLED` auf `true` setzen. Der Release-Workflow prüft dann
 Herausgebersignatur und Zeitstempel vor der Veröffentlichung.
 [Einrichtung von Azure Artifact Signing und OIDC](https://github.com/Azure/artifact-signing-action#usage).
+
+## Screenshots und sensible Daten
+
+Projektbilder liegen unter `docs/screenshots/`. Verwende Aufnahmen aus der
+Ingame-QA mit Testnamen. Prüfe sichtbare Profilnamen, Lobbycodes, IDs und
+Bildmetadaten. Hinterlege die SHA-256-Prüfsumme im Manifest.
+
+Die CI prüft erlaubte Dateien und scannt den Git-Verlauf mit Gitleaks. Prüfe
+vor einer Sichtbarkeitsänderung auch Commit-Metadaten, Releases, offene und
+geschlossene Diskussionen sowie gespeicherte CI-Artefakte. Zugangsdaten dürfen
+ausschließlich über die dafür vorgesehenen lokalen oder CI-Secrets laufen.
