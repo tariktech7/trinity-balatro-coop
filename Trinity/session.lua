@@ -10,6 +10,9 @@ function T.fingerprint()
     mods[#mods+1]=(assert(T.fs.read(T.mod.path..file)):gsub('\r\n','\n'))
   end
   for _,file in ipairs({'visual.lua','sequence.lua','presentation.lua','coop.lua','coop_solo.lua','coop_runtime.lua','coop_ui.lua'})do mods[#mods+1]=(assert(T.fs.read(T.mod.path..file)):gsub('\r\n','\n'))end
+  for _,file in ipairs({'memory.lua','memory_runtime.lua','memory_ui.lua'}) do
+    mods[#mods+1]=(assert(T.fs.read(T.mod.path..file)):gsub('\r\n','\n'))
+  end
   table.sort(mods);return T.digest(table.concat(mods,'\n'))
 end
 local function uid() return T.digest(tostring(love.math.random())..tostring(love.timer.getTime())..tostring(os.time())..tostring(SN.my_id())):sub(1,32) end
@@ -51,10 +54,23 @@ function T.publish()
     T.choice=T.authority.choice
   end
   T.view=T.authority and T.A.view(T.authority,T.me) or nil
-  if SN.directory_set_open then SN.directory_set_open(not T.in_run and not T.run_id and #T.ids()<4) end
+  if SN.directory_set_open then SN.directory_set_open(not T.in_run and not T.run_id and #T.ids()<T.lobby_capacity()) end
   for id in pairs(T.members) do if id~=T.me then
-    T.send(id,'state',{members=T.members,short_code=T.short_code,state=T.authority and T.A.view(T.authority,id) or nil,choice=T.choice,shop_go=T.shop_go,settings=T.settings,ping_at=now()})
+    T.send(id,'state',{members=T.members,short_code=T.short_code,state=T.authority and T.A.view(T.authority,id) or nil,
+      memory=T.memory_state and T.memory_state(id),choice=T.choice,shop_go=T.shop_go,settings=T.settings,ping_at=now()})
   end end
+  if T.memory_match then
+    local v=T.memory_state(T.me)
+    if v.phase=='closed' or v.phase=='aborted' then
+      T.memory_terminal=T.memory_match
+      T.memory_terminal.expires=love.timer.getTime()+15
+      T.memory_match=nil
+    end
+    T.memory_receive(v)
+  end
+end
+function T.lobby_capacity()
+  return T.settings and T.settings.mode=='memory' and 2 or 4
 end
 function T.create()
   if T.clear_visuals then T.clear_visuals() end
@@ -86,7 +102,7 @@ function T.join(host,token,by_code)
   return true
 end
 local function lobby_accepts_requests()
-  return T.is_host() and T.lobby and not T.in_run and not T.run_id and #T.ids()<4
+  return T.is_host() and T.lobby and not T.in_run and not T.run_id and #T.ids()<T.lobby_capacity()
 end
 local request_lifetime=60
 function T.request_friend_join(id)
@@ -139,6 +155,8 @@ function T.leave()
   if T.joining and T.host and not T.is_host() then SN.close(T.host) end
   SN.set_connect(nil)
   T.host=nil;T.lobby=nil;T.members={};T.authority=nil;T.view=nil;T.joining=false;T.run_id=nil
+  T.memory_match=nil;T.memory_view=nil;T.memory_closed_run=nil;T.memory_terminal=nil
+  if T.memory_ui_close then T.memory_ui_close() end
   T.in_run=false;T.status='';T.choice=nil;T.shop_go=nil;T.leaving_shop=nil;T.pending_action=nil
   T.blind_choice_status=nil
   T.unready_result=nil;T.preview_focus=nil
@@ -161,8 +179,10 @@ function T.leave()
 end
 function T.start()
   local ids=T.ids();if not T.is_host() or #ids<2 or #ids>4 then return T.error('Need 2–4 connected players') end
+  if T.in_run or T.pending_run or T.memory_match then return end
   for _,m in pairs(T.members) do if not m.ready or not m.connected then return T.error('All players must be ready and connected') end end
   if not T.resuming then
+    if T.settings and T.settings.mode=='memory' then return T.memory_start(uid(),ids) end
     if T.validate_run_settings then local ok,err=T.validate_run_settings(T.settings);if not ok then return T.error(err) end end
     T.votes={};T.choice=nil;T.shop_go=nil
     T.run_id=uid();T.options=copy_table(T.settings or {mode='classic',deck='b_red',stake=1})
@@ -330,7 +350,7 @@ function T.handle(from,m)
     if not SN.is_friend(from) and not (T.code_join_enabled and d.by_code==true) then return end
     if d.fingerprint~=T.fingerprint() then T.send(from,'error',{reason='Version/mod fingerprint mismatch'});return end
     if T.run_id and not T.members[from] then T.send(from,'error',{reason='Run already started; no late join'});return end
-    if not T.members[from] and #T.ids()>=4 then T.send(from,'error',{reason='Lobby full'});return end
+    if not T.members[from] and #T.ids()>=T.lobby_capacity() then T.send(from,'error',{reason='Lobby full'});return end
     if T.resuming and (not d.checkpoint or d.checkpoint.run~=T.run_id or d.checkpoint.round~=T.authority.round or d.checkpoint.total~=T.authority.total) then
       T.send(from,'error',{reason='Matching original checkpoint required for recovery'});return
     end
@@ -384,6 +404,12 @@ function T.handle(from,m)
     return
   end
   if kind=='leave' and T.is_host() then
+    if T.memory_match then
+      T.memory_packet(from,'memory_abort',{run=T.run_id})
+      T.members[from]=nil
+      T.publish()
+      return
+    end
     if T.authority then T.A.reset_hand_ready(T.authority) end
     if T.in_run then T.members[from].connected=false;T.members[from].seen=-100
     else T.members[from]=nil end
@@ -400,7 +426,11 @@ function T.handle(from,m)
       return
     end
     if kind=='close' then
-      if T.in_run then T.recovering=true;T.error('Host disconnected. Run paused; keep game open for recovery.')
+      if T.memory_view then
+        T.leave()
+        T.status=T.loc('memory_interrupted')
+        if T.menu then T.menu('join') end
+      elseif T.in_run then T.recovering=true;T.error('Host disconnected. Run paused; keep game open for recovery.')
       else T.leave() end;return
     end
     if kind=='state' then
@@ -411,7 +441,9 @@ function T.handle(from,m)
       if d.short_code and T.lobby_code then T.short_code=T.lobby_code.normalize(d.short_code) end
       if type(d.ping_at)=='number' then T.send(T.host,'heartbeat',{echo=d.ping_at}) end
       if type(d.state)=='table' and d.state.run==T.run_id and (not T.view or d.state.seq>=T.view.seq) then T.view=d.state end
-      T.choice=d.choice;T.shop_go=d.shop_go;return
+      T.choice=d.choice;T.shop_go=d.shop_go
+      if d.memory and T.memory_receive then T.memory_receive(d.memory) end
+      return
     elseif kind=='start' and not T.in_run and type(d.run)=='string' and type(d.seed)=='string' and type(d.ids)=='table' and #d.ids>=2 and #d.ids<=4 then
       T.run_id=d.run;T.options=d.options or {mode='classic'};T.pending_run=d;return
     elseif kind=='grant' and T.pending_action and d.action==T.pending_action.id then T.granted=d;return
@@ -424,7 +456,10 @@ function T.handle(from,m)
     elseif kind=='reroll_result' then T.boss_granted=d;return
     end
   end
-  if T.is_host() and T.members[from] then return host_action(from,kind,d) end
+  if T.is_host() and T.members[from] then
+    if T.memory_match then return T.memory_packet(from,kind,d) end
+    return host_action(from,kind,d)
+  end
 end
 function T.session_update()
   if not SN.available() then return end
@@ -432,7 +467,7 @@ function T.session_update()
   if not T.registered_session_request and SN.on_session_requested then
     T.registered_session_request=SN.on_session_requested(function(id)
       if id==T.host or T.members[id] or SN.is_friend(id) then SN.accept(id);return end
-      if not T.lobby or not T.is_host() or not T.code_join_enabled or T.run_id or #T.ids()>=4 then return end
+      if not T.lobby or not T.is_host() or not T.code_join_enabled or T.run_id or #T.ids()>=T.lobby_capacity() then return end
       T.pending_connections=T.pending_connections or {};local count=0;for _ in pairs(T.pending_connections) do count=count+1 end
       if count>=8 and not T.pending_connections[id] then return end
       T.pending_connections[id]=T.pending_connections[id] or now();SN.accept(id)
@@ -444,7 +479,7 @@ function T.session_update()
       T.debug('Steam invite callback received; valid=%s',tostring(host~=nil))
       if host then
         T.join(host,token)
-        if not T.in_run and T.menu then T.menu(T.lobby and 'lobby' or 'join') end
+        if not T.in_run and not T.memory_view and T.menu then T.menu(T.lobby and 'lobby' or 'join') end
       end
     end)
     local host,token=SN.launch_line():match('trinity_join%s+(%d+)%s+(%x+)');if host and T.join(host,token) and T.menu then T.menu('lobby') end

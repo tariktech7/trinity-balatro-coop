@@ -1,3 +1,16 @@
+# Memory Poker – 20. November 2026
+
+Memory Poker ist ein eigenständiger 1v1-Modus der bestehenden Steam-Lobby.
+Der Host wählt den Modus unter Game Mode. Spielregeln zeigen die Beschreibung
+des aktiven Modus. Für Memory Poker ändern Pfeile die Rundenzahl und den Timer.
+Der Host teilt aus, hält die gegnerische Auswahl bis zur Bestätigung beider
+Spieler zurück und wertet die Hände mit Balatros Poker-Erkennung aus.
+Die native Spielfläche zeigt Timer, Auswahlkreise, Karten, beide gewerteten
+Hände und den aktualisierten Spielstand. Die absolute Mehrheit gewinnt.
+Exakte Gleichstände wiederholen dieselbe Runde mit neuen Karten.
+Lokale Ablauf-, Protokoll- und native Layouttests sind ausgeführt.
+Das Duell zwischen zwei echten Steam-Clients steht noch aus.
+
 # Implementierungsstand - 0.4.3-dev, 18. November 2026
 
 Die Blindwahl-Meldung endet mit dem Uebergang zur Hand. Native Chips/Mult und

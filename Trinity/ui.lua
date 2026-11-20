@@ -35,7 +35,7 @@ local function lines(s,width)
 end
 local function menu_signature()
   local parts={T.lobby or '',T.status or '',T.short_code or ''}
-  for _,k in ipairs({'mode','deck','stake','seed','shop_mode'}) do parts[#parts+1]=tostring(T.settings and T.settings[k]) end
+  for _,k in ipairs({'mode','deck','stake','seed','shop_mode','memory_rounds','memory_seconds'}) do parts[#parts+1]=tostring(T.settings and T.settings[k]) end
   for _,id in ipairs(T.ids()) do local m=T.members[id];parts[#parts+1]=id..tostring(m.ready)..tostring(m.connected) end
   for id in pairs(T.invites) do parts[#parts+1]='invite:'..id end
   for id in pairs(T.friend_requests or {}) do parts[#parts+1]='request:'..id end
@@ -139,18 +139,22 @@ function T.menu(page)
     end end
   elseif page=='lobby' and T.lobby then
     local connected=T.preview.count(T.members)
-    nodes[#nodes+1]=row({text(T.loc('lobby_code')..': '..(T.short_code or '...')..'    '..T.loc('lobby')..' '..connected..'/4',.40,G.C.UI.TEXT_LIGHT)})
+    nodes[#nodes+1]=row({text(T.loc('lobby_code')..': '..(T.short_code or '...')..'    '..T.loc('lobby')..' '..connected..'/'..T.lobby_capacity(),.40,G.C.UI.TEXT_LIGHT)})
     for _,id in ipairs(T.ids()) do
       local m=T.members[id]
       nodes[#nodes+1]=row({text(m.name..(id==T.host and ' [Host]' or '')..' — '..(m.connected and (m.ready and T.loc('ready') or T.loc('not_ready')) or T.loc('recovering')),0.35)})
     end
     local settings=T.settings or {mode='classic',deck='b_red',stake=1}
-    nodes[#nodes+1]=row({text(T.loc('mode_'..settings.mode)..' / '..localize{type='name_text',set='Back',key=settings.deck}..' / '..stake_name(settings.stake),0.3,G.C.UI.TEXT_LIGHT)})
-    nodes[#nodes+1]=row({text(T.loc(settings.shop_mode=='shared' and 'shop_shared' or 'shop_individual'),.27)})
+    if mode=='memory' then
+      nodes[#nodes+1]=row({text(('Memory Poker / Best of %d / %d s'):format(settings.memory_rounds or 5,settings.memory_seconds or 25),.31)})
+    else
+      nodes[#nodes+1]=row({text(T.loc('mode_'..settings.mode)..' / '..localize{type='name_text',set='Back',key=settings.deck}..' / '..stake_name(settings.stake),0.3,G.C.UI.TEXT_LIGHT)})
+      nodes[#nodes+1]=row({text(T.loc(settings.shop_mode=='shared' and 'shop_shared' or 'shop_individual'),.27)})
+    end
     if T.joining then nodes[#nodes+1]=row({text(T.loc('joining'),.35)})
     elseif not T.in_run then
       if T.is_host() then
-        nodes[#nodes+1]=btn('trinity_settings',T.loc('run_settings'))
+        if not T.resuming then nodes[#nodes+1]=btn('trinity_mode',T.loc('game_mode')..' · '..T.loc('mode_'..mode)) end
         nodes[#nodes+1]=btn('trinity_invite_menu',T.loc('invite_menu'),G.C.PURPLE)
         if next(T.friend_requests or {}) then
           nodes[#nodes+1]=btn('trinity_requests_menu',T.loc('friend_requests'),G.C.GREEN)
@@ -158,7 +162,7 @@ function T.menu(page)
         if #T.ids()>=2 then nodes[#nodes+1]=btn('trinity_start',T.loc('start'),G.C.GREEN) end
       else nodes[#nodes+1]=btn('trinity_ready',T.loc('toggle_ready'),G.C.GREEN) end
     end
-    if not T.joining then nodes[#nodes+1]=btn('trinity_code_menu',T.loc('share_code'));nodes[#nodes+1]=btn('trinity_rules',T.loc('rules_title')) end
+    if not T.joining then nodes[#nodes+1]=btn('trinity_code_menu',T.loc('share_code'));nodes[#nodes+1]=btn('trinity_rules',T.loc('game_rules')) end
     nodes[#nodes+1]=btn('trinity_leave',T.loc('leave'),G.C.RED)
   end
   if not steam then nodes[#nodes+1]=row({text(T.loc('steam_required'),.3,G.C.ORANGE)}) end
@@ -244,7 +248,6 @@ function T.settings_menu()
   local p=T.coop_progress();local best=T.progression.highest(p,s.deck)
   local nodes={row({text(T.loc('run_settings'),.5)}),
     row({text(T.loc('show_native_pace'),.28,G.C.UI.TEXT_LIGHT)}),
-    btn('trinity_mode',T.loc('mode')..': '..T.loc('mode_'..s.mode)),
     btn('trinity_shop_mode',T.loc(s.shop_mode=='shared' and 'shop_shared' or 'shop_individual')),
     btn('trinity_deck',T.loc('deck')..': '..localize{type='name_text',set='Back',key=s.deck}),btn('trinity_stake',T.loc('stake')..': '..stake_name(s.stake)),
     row({text(T.loc('coop_best')..': '..(best>0 and stake_name(best) or '-'),.3)}),
@@ -253,7 +256,7 @@ function T.settings_menu()
     row({create_text_input({w=4,max_length=8,prompt_text='Seed',ref_table=s,ref_value='seed'})}),
     row({text(T.loc('seed_unranked'),.27,G.C.ORANGE)})}
   if s.shop_mode=='shared' then nodes[#nodes+1]=row({text(T.loc('shop_shared_help'),.24)}) end
-  T.menu_overlay({definition=create_UIBox_generic_options({back_func='trinity_menu',contents=nodes})})
+  T.menu_overlay({definition=create_UIBox_generic_options({back_func='trinity_rules',contents=nodes})})
 end
 G.FUNCS.trinity_settings=function() T.settings_menu() end
 G.FUNCS.trinity_shop_mode=function()
@@ -261,11 +264,40 @@ G.FUNCS.trinity_shop_mode=function()
   T.settings.shop_mode=T.settings.shop_mode=='shared' and 'individual' or 'shared'
   T.publish();T.settings_menu()
 end
+local modes={'classic','trinity','hardcore','endless','quick','memory'}
+local function editable_rules()
+  return T.is_host() and T.lobby and not T.in_run and not T.run_id and not T.resuming
+end
 G.FUNCS.trinity_mode=function()
-  if not T.is_host() or T.in_run then return end
-  local modes={'classic','trinity','hardcore','endless','quick'};local i=1
-  for k,v in ipairs(modes) do if v==T.settings.mode then i=k%#modes+1;break end end
-  T.settings.mode=modes[i];T.publish();T.settings_menu()
+  if not editable_rules() then return end
+  local nodes={row({text(T.loc('game_mode'),.5)})}
+  for _,mode in ipairs(modes) do
+    local callback='trinity_mode_select_'..mode
+    G.FUNCS[callback]=function()
+      if not editable_rules() then return end
+      if mode=='memory' and #T.ids()>2 then
+        T.status=T.loc('memory_two')
+        return T.menu('lobby')
+      end
+      T.settings.mode=mode
+      T.publish()
+      T.menu('lobby')
+    end
+    nodes[#nodes+1]=btn(callback,T.loc('mode_'..mode),T.settings.mode==mode and G.C.GREEN or G.C.BLUE)
+  end
+  T.menu_overlay({definition=create_UIBox_generic_options({back_func='trinity_lobby_menu',contents=nodes})})
+end
+G.FUNCS.trinity_memory_rounds=function(event)
+  if not editable_rules() or T.settings.mode~='memory' then return end
+  T.settings.memory_rounds=2*event.to_key-1
+  T.publish()
+  T.mode_rules_signature=menu_signature()
+end
+G.FUNCS.trinity_memory_seconds=function(event)
+  if not editable_rules() or T.settings.mode~='memory' then return end
+  T.settings.memory_seconds=5*event.to_key
+  T.publish()
+  T.mode_rules_signature=menu_signature()
 end
 G.FUNCS.trinity_stake=function()
   if not T.is_host() or T.in_run then return end
@@ -404,9 +436,48 @@ function T.rules_menu()
   local reward=ch.money and T.loc('chain_money') or ch.discard and T.loc('chain_discard') or ch.reroll and T.loc('chain_reroll') or ch.fixed and T.loc('chain_fixed') or '+'..math.floor(ch.pct*100)..'% '..T.loc('chain_pct')
   for _,line in ipairs(lines(reward,60)) do nodes[#nodes+1]=row({text(line,.35,G.C.MONEY)}) end
   nodes[#nodes+1]=btn('trinity_rule_next',T.loc('next_chain'))
-  T.menu_overlay({definition=create_UIBox_generic_options({back_func=T.active() and 'trinity_team' or 'trinity_menu',contents=nodes})})
+  T.menu_overlay({definition=create_UIBox_generic_options({back_func=T.active() and 'trinity_team' or 'trinity_rules',contents=nodes})})
 end
-G.FUNCS.trinity_rules=function() T.rules_menu() end
+function T.mode_rules()
+  if T.active() then return T.rules_menu() end
+  local settings=T.settings or {mode='classic'}
+  local mode=T.lobby and settings.mode or 'classic'
+  local nodes={row({text(T.loc('game_rules')..' · '..T.loc('mode_'..mode),.43)})}
+  local function section(title,body)
+    nodes[#nodes+1]=row({text(T.loc(title),.32,G.C.GOLD)})
+    for _,line in ipairs(lines(T.loc(body),67)) do nodes[#nodes+1]=row({text(line,.28)}) end
+  end
+  if mode=='memory' then
+    local rounds,seconds=settings.memory_rounds or 5,settings.memory_seconds or 25
+    if editable_rules() then
+      local lengths,times={},{}
+      for i=1,15,2 do lengths[#lengths+1]=('Best of %d'):format(i) end
+      for i=5,90,5 do times[#times+1]=('%d s'):format(i) end
+      local function arrows(id,options,current,callback)
+        return row({create_option_cycle{id=id,options=options,current_option=current,
+          opt_callback=callback,w=3.25,h=.56,text_scale=.34,colour=G.C.BLUE,no_pips=true}})
+      end
+      nodes[#nodes+1]=arrows('memory_rounds_cycle',lengths,(rounds+1)/2,'trinity_memory_rounds')
+      nodes[#nodes+1]=row({text(T.loc('memory_timer'),.28)})
+      nodes[#nodes+1]=arrows('memory_timer_cycle',times,seconds/5,'trinity_memory_seconds')
+    else
+      nodes[#nodes+1]=row({text(('Best of %d  /  %s  %d s'):format(rounds,T.loc('memory_timer'),seconds),.29)})
+    end
+    section('memory_memorize_short','memory_rule_grid')
+    section('memory_choose','memory_rule_choose')
+    section('memory_score','memory_rule_win')
+  else
+    section('rules_objective','rules_'..mode)
+    section('rules_turns','rules_native_turns')
+    if mode=='trinity' then nodes[#nodes+1]=btn('trinity_chain_rules_open',T.loc('rules_title')) end
+    if editable_rules() then nodes[#nodes+1]=btn('trinity_settings',T.loc('run_settings')) end
+  end
+  T.menu_overlay({definition=create_UIBox_generic_options({back_func='trinity_menu',contents=nodes})})
+  T.mode_rules_box=G.OVERLAY_MENU
+  T.mode_rules_signature=menu_signature()
+end
+G.FUNCS.trinity_rules=function() T.mode_rules() end
+G.FUNCS.trinity_chain_rules_open=function() T.rules_menu() end
 G.FUNCS.trinity_rule_next=function() T.rule_page=(T.rule_page or 0)+1;T.rules_menu() end
 for _,name in ipairs({'create_UIBox_win','create_UIBox_game_over'}) do
   local original=_G[name]
@@ -426,7 +497,7 @@ end
 G.FUNCS.trinity_ready=function()
   local m=T.members[T.me];T.request('ready',{value=not (m and m.ready)});T.menu()
 end
-G.FUNCS.trinity_start=function() T.start();if not T.pending_run then T.menu() end end
+G.FUNCS.trinity_start=function() T.start();if not T.pending_run and not T.memory_match then T.menu() end end
 G.FUNCS.trinity_invite=function()
   if not T.STEAMNET.invite_dialog('+trinity_join '..T.me..' '..T.lobby) then T.error(T.loc('overlay_error')) end
 end
@@ -445,6 +516,9 @@ local function hud_remove()
   if T.hud then T.hud:remove();T.hud=nil end
 end
 function T.ui_update()
+  if G.OVERLAY_MENU and G.OVERLAY_MENU==T.mode_rules_box and T.mode_rules_signature~=menu_signature() then
+    T.mode_rules()
+  end
   if T.menu_open and G.OVERLAY_MENU==T.menu_box and G.TIMERS.REAL-(T.menu_refresh or 0)>0.25
     and not (G.CONTROLLER and G.CONTROLLER.text_input_hook)
     and T.menu_signature~=menu_signature() then T.menu() end
@@ -464,7 +538,10 @@ end
 local update=Game.update
 function Game:update(dt)
   update(self,dt)
-  T.session_update();T.gameplay_update();T.ui_update();T.preview_ui_update(T.qa and T.qa.fixture);T.preview_reserve_space();T.qa_update(dt)
+  T.session_update();T.gameplay_update();T.ui_update()
+  T.preview_ui_update(T.qa and T.qa.fixture);T.preview_reserve_space()
+  if T.memory_update then T.memory_update() end
+  T.qa_update(dt)
 end
 
 -- Clear transient feedback before navigation/new attempts, never during a passive

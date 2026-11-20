@@ -1,4 +1,4 @@
-# TRINITY 0.4.3-dev - Mod fuer Steam-Balatro
+# TRINITY 0.4.4-dev - Mod fuer Steam-Balatro
 
 Shop-Fix0.4.1: garantiertes Teamangebot auch im Solo-Contenttest aus dem Co-op-Menue;
 alle24 regulaeren Trinity-Joker in allen Koop-Modi, einschliesslich Classic.
@@ -28,6 +28,14 @@ Die echte Online-Abnahme mit getrennten Steam-Konten steht als letzter Schritt a
 dies ist deshalb noch keine als vollständig verifizierte Veröffentlichung.
 
 Im ursprünglichen Hauptmenü öffnet **Co-op** die Mod. **Spielen** bleibt normales Solo.
+
+**Memory Poker** ist ein Duell für zwei Spieler. Erstelle eine Lobby, wähle unter
+**Game Mode** Memory Poker und stelle unter **Spielregeln** die Matchlänge
+(Best of 1 bis 15, ungerade) und Einprägzeit (5 bis 90 Sekunden) ein. Standard
+sind Best of 5 und 25 Sekunden. Merke dir das 4×4-Raster und kombiniere anschließend
+zwei verdeckte Rasterkarten mit den drei gemeinsamen Karten. Beide bestätigen
+getrennt. Die stärkere Pokerhand gewinnt, exakte Gleichstände werden neu ausgeteilt.
+Das Duell endet, sobald jemand die absolute Mehrheit der Rundensiege erreicht.
 Zum Ausprobieren allein: **Co-op → Host → Inhalte ausprobieren → Solo-Contenttest**.
 Das startet eine echte gesetzte Balatro-Runde mit dem gewählten Joker. Der gewählte
 Boss erscheint am normalen Boss-Platz des ersten Antes. Team-Effekte brauchen echte

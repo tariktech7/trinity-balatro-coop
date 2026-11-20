@@ -1,5 +1,18 @@
 # Actual test report - native 0.4.1-dev
 
+## Memory Poker, 20 November 2026
+
+148 local LuaJIT checks pass. Five Memory Poker tests cover unique deals,
+private snapshots, duplicate/stale actions, majority wins and round readiness,
+tie redeals, category tiebreaks and host/guest packet routing with stub transports.
+The opt-in native Memory Poker suite used the installed Steam game. It opened
+the real one-account host lobby and exercised the Game Mode selector and the
+native settings arrows in both directions.
+A detached native UI fixture rendered each phase and both five-card results.
+Balatro classified a low straight flush and a royal flush and resolved the displayed
+fixture. Both ready inputs advanced to round two in the detached model.
+There were no remote Steam players in these checks.
+
 ## Shop supply regression, 18 November 2026
 
 The actual Co-op menu content-test callback, native blinds/cash-out and two shops

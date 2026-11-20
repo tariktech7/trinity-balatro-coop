@@ -1,5 +1,9 @@
 # Bekannte Grenzen - 0.4.1-dev
 
+**Memory Poker:** Ein echtes Duell über zwei Steam-Clients steht aus. Verliert
+ein Teilnehmer die Verbindung, wird das Duell beendet. Es gibt für diesen
+Matchtyp keinen gespeicherten Neustart mitten im Duell.
+
 Der Solo-Contenttest bietet den Teamjoker zum regulaeren eigenen Anteil an, kann
 aber keine Partnerhaende oder Partnerjoker erfinden. Seine Vorschau erklaert
 diese Grenze. Die24 regulaeren Trinity-Joker verwenden derzeit native Atlasmotive;

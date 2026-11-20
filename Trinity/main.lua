@@ -1,4 +1,4 @@
-TRINITY={mod=SMODS.current_mod,version='0.4.3-dev',status='',members={},invites={},in_run=false}
+TRINITY={mod=SMODS.current_mod,version='0.4.4-dev',status='',members={},invites={},in_run=false}
 TRINITY.id=TRINITY.mod.id
 local T=TRINITY
 T.fs=require('SMODS.nativefs')
@@ -18,6 +18,7 @@ T.preview=T.load('preview.lua')
 T.visual=T.load('visual.lua')
 T.sequence=T.load('sequence.lua')
 T.lobby_code=T.load('lobby_code.lua')
+T.Memory=T.load('memory.lua')
 T.translate=T.load('messages.lua')
 function T.message(msg) return T.translate(msg,G.SETTINGS.language) end
 T.load('net/steam.lua')
@@ -35,4 +36,6 @@ T.load('qa.lua')
 T.load('coop_solo.lua')
 T.load('coop_runtime.lua')
 T.load('coop_ui.lua')
+T.load('memory_runtime.lua')
+T.load('memory_ui.lua')
 T.debug('Loaded native mod %s; Steamodded %s',T.version,SMODS.version)

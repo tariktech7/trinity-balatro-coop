@@ -1,5 +1,12 @@
 # Changes
 
+## 0.4.4-dev - Memory Poker
+
+- Add the host's Game Mode selector and rules for the active mode.
+- Add a two-player Memory Poker duel with a shared 4×4 deal, private picks,
+  poker tiebreaks, Best-of settings and a confirmed round transition.
+- Add the approved native table, selection markers and five-card result rows.
+
 ## 0.4.3-dev - Native co-op scoring flow
 
 - Keep all reserved players in the scoring sequence and defer hand refill until it completes.

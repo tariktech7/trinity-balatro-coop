@@ -142,6 +142,10 @@ function T.repair_qa_update(dt)
 end
 function T.qa_update(dt)
   local q=T.qa;if not q then return end
+  if q.request.test=='memory_suite' then
+    if not T.memory_qa_update then T.load('memory_qa.lua') end
+    return T.memory_qa_update(dt)
+  end
   if q.request.test=='shop_supply_suite'then
     if not T.shop_supply_qa_update then T.load('shop_supply_qa.lua')end
     local ok,err=xpcall(function()T.shop_supply_qa_update(dt)end,debug.traceback)
