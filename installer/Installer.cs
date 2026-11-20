@@ -76,7 +76,7 @@ namespace TrinityInstaller {
                             if (uri.Scheme != "https") throw new Exception("Nur HTTPS-Downloads sind erlaubt.");
                             var request = (HttpWebRequest)WebRequest.Create(uri);
                             request.Timeout = request.ReadWriteTimeout = 45000; request.AllowAutoRedirect = false;
-                            request.UserAgent = "TrinityInstaller/2.2.0"; request.Proxy = DownloadProxy();
+                            request.UserAgent = "TrinityInstaller/2.2.1"; request.Proxy = DownloadProxy();
                             using (deadline.Token.Register(request.Abort))
                             using (var response = (HttpWebResponse)request.GetResponse()) {
                                 int status = (int)response.StatusCode;

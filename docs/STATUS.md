@@ -1,7 +1,8 @@
 # TRINITY-Logo und Windows-Setup
 
-Drei Spielkarten bilden das TRINITY-Zeichen. Steamodded zeigt es in der
-Mod-Liste, Windows verwendet es für die Setup-Datei und das Fenster.
+Eine Maske mit dreizackiger Narrenkappe und rot-blauem Wirbel bildet das
+TRINITY-Zeichen. Steamodded zeigt es in der Mod-Liste, Windows verwendet es
+für die Setup-Datei und das Fenster.
 Setup 2.2 rendert Text und Bedienelemente entsprechend der DPI-Einstellung
 des Monitors und hält Installieren und Update-Prüfung im unteren Bereich.
 

@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.10-dev - TRINITY jester emblem
+
+- Replace the three-card mark with an original jester mask and a red-and-blue pixel swirl.
+- Ship the emblem in the Steamodded mod list, project README and Windows Setup 2.2.1.
+
 ## 0.4.9-dev - TRINITY branding and Windows setup
 
 - Reorganize setup into a compact window with the game folder, options and one primary action.

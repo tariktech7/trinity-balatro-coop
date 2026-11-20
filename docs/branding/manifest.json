@@ -2,15 +2,15 @@
   "files": [
     {
       "path": "installer/trinity.ico",
-      "sha256": "6c9715570b6e4198297123edd5da6588c521fc4b6fd6989dfcc80328cf1fbe30"
+      "sha256": "fbfdf8e02c9e831f81935dcb9c30427f75bab708d0e8a70ebf2d365d87ac820e"
     },
     {
       "path": "Trinity/assets/1x/trinity_icon.png",
-      "sha256": "0fe1adfaa85ebf02c6dc1ade34523712679806154f4c513ff5200a278716312f"
+      "sha256": "00ab1a6b128cc2eb1d378288175942836c5c9a92164f7aaa6c29ee954bc4a049"
     },
     {
       "path": "Trinity/assets/2x/trinity_icon.png",
-      "sha256": "7df6a7be1d76e51b4e89aa9e5d10a4a7131533987c0e02047df26f4c5ffe40c7"
+      "sha256": "02c578ea5f2e2f6b69817fb15fcba6eb3dc09bd08452949ba95e0f10a4f1eba4"
     }
   ]
 }

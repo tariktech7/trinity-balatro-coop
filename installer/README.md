@@ -1,4 +1,4 @@
-# TRINITY Setup 2.2 / Windows x64
+# TRINITY Setup 2.2.1 / Windows x64
 
 Download **TRINITY-Setup.exe** from the [latest release](https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest) and double-click it. This is a compiled
 C# Windows application. It does not host PowerShell, extract scripts, run a shell

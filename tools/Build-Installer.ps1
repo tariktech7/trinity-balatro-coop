@@ -24,7 +24,7 @@ try{
     finally{$source.Dispose();$sha.Dispose()}
   }}
 }finally{$archive.Dispose()}
-$manifest=@{schema=1;modVersion=$version;installerVersion='2.2.0';packageAsset=(Split-Path $package -Leaf);sha256=(Get-FileHash -LiteralPath $package).Hash.ToLowerInvariant();files=$files;dependencies=@{lovely=$dependencies.lovely;steamodded=$dependencies.steamodded}}
+$manifest=@{schema=1;modVersion=$version;installerVersion='2.2.1';packageAsset=(Split-Path $package -Leaf);sha256=(Get-FileHash -LiteralPath $package).Hash.ToLowerInvariant();files=$files;dependencies=@{lovely=$dependencies.lovely;steamodded=$dependencies.steamodded}}
 [IO.File]::WriteAllText((Join-Path $output 'TRINITY-release.json'),($manifest|ConvertTo-Json -Depth 8))
 $sums=@();foreach($name in @('TRINITY-Setup.exe',"TRINITY-$version.zip",'TRINITY-release.json')){$sums+=((Get-FileHash -LiteralPath (Join-Path $output $name)).Hash.ToLowerInvariant()+'  '+$name)}
 [IO.File]::WriteAllLines((Join-Path $output 'SHA256SUMS.txt'),$sums)
