@@ -27,6 +27,14 @@ brauchen weiterhin denselben Mod-Build und dieselbe Steamodded-Version bei
 allen Mitspielern. Ein gemeinsamer Testlauf mit separaten Steam-Clients unter
 macOS und Windows steht noch aus.
 
+## Wenn Koop keine Steam-Verbindung bekommt
+
+Beende Balatro, installiere mit dem aktuellen Setup und starte das Spiel über
+die Steam-Bibliothek. Falls das Koop-Menü weiterhin eine Meldung zeigt, gib
+den angezeigten Code und die TRINITY-Version an. Die Codes unterscheiden den
+Spielkontext (STEAM-APP), die Bibliothek (STEAM-LIB), das Nutzerkonto (STEAM-USER)
+und die Netzwerkfunktionen (STEAM-NET).
+
 ## Wenn macOS das Setup meldet
 
 Die App trägt eine lokale Codesignatur und ist nicht von Apple notarisiert.

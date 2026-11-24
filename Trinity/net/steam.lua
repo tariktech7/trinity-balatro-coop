@@ -20,16 +20,20 @@ local ffi_ok, ffi = pcall(require, 'ffi')
 local json_ok, json = pcall(require, 'json')
 
 local lib, msgs_iface, friends_iface, my_id64
-local resolved = false
+local failure, retry_at = nil, 0
 
 local DECLS = {
 	'typedef struct { uint64_t game_id; uint32_t game_ip; uint16_t game_port; uint16_t query_port; uint64_t lobby; } trinity_FriendGameInfo;',
 	'typedef struct { void* data; int size; uint32_t conn; uint8_t peer[136]; } trinity_NetMessage;',
 	'void* SteamAPI_SteamNetworkingMessages_SteamAPI_v002();',
 	'void* SteamAPI_SteamNetworkingUtils_SteamAPI_v004();',
+	'void* SteamAPI_SteamNetworkingUtils_SteamAPI_v003();',
 	'void SteamAPI_ISteamNetworkingUtils_InitRelayNetworkAccess(void* self);',
+	'void* SteamAPI_SteamFriends_v018();',
 	'void* SteamAPI_SteamFriends_v017();',
+	'void* SteamAPI_SteamUser_v023();',
 	'void* SteamAPI_SteamUser_v022();',
+	'void* SteamAPI_SteamUser_v021();',
 	'uint64_t SteamAPI_ISteamUser_GetSteamID(void* self);',
 	'const char* SteamAPI_ISteamFriends_GetPersonaName(void* self);',
 	'int SteamAPI_ISteamFriends_GetFriendCount(void* self, int flags);',
@@ -81,15 +85,36 @@ typedef struct { uint64_t lobby; uint32_t permissions; bool locked; uint32_t res
 #pragma pack(pop)
 ]]
 
-local LIB_NAMES = { 'steam_api64', 'steam_api', 'libsteam_api' }
-if darwin then
+local function library_paths()
+  if not darwin then return {'steam_api64', 'steam_api', 'libsteam_api'} end
+
+  local paths = {}
+  -- Balatro's own luasteam loader uses this directory for its native module.
+  local base = love.filesystem.getSourceBaseDirectory()
+  if base then paths[#paths+1] = base..'/libsteam_api.dylib' end
   local app = os.getenv('TRINITY_MAC_GAME')
   if app then
-    LIB_NAMES[#LIB_NAMES+1] = app..'/Contents/MacOS/libsteam_api.dylib'
-    LIB_NAMES[#LIB_NAMES+1] = app..'/Contents/Frameworks/libsteam_api.dylib'
-    LIB_NAMES[#LIB_NAMES+1] = app..'/Contents/Resources/libsteam_api.dylib'
+    paths[#paths+1] = app..'/Contents/Resources/libsteam_api.dylib'
+    paths[#paths+1] = app..'/Contents/MacOS/libsteam_api.dylib'
+    paths[#paths+1] = app..'/Contents/Frameworks/libsteam_api.dylib'
   end
-  LIB_NAMES[#LIB_NAMES+1] = 'libsteam_api.dylib'
+  paths[#paths+1] = 'libsteam_api.dylib'
+  return paths
+end
+
+local function interface(library, accessors)
+  for _,name in ipairs(accessors) do
+    local ok, value = pcall(function() return library[name]() end)
+    if ok and value ~= nil then return value end
+  end
+end
+
+local function fail(code, detail)
+  if failure ~= code then
+    sendWarnMessage('steam: '..code..(detail and ' ('..detail..')' or ''), TRINITY.id)
+  end
+  failure = code
+  return false
 end
 
 local function id_string(id64)
@@ -128,50 +153,57 @@ local function id64_of(s)
 	return v
 end
 
+local declared
 resolve=function()
-	if resolved then
-		return lib ~= nil
-	end
-	if not G.STEAM then
-		return false -- Steam not (yet) initialised: try again later
-	end
-	resolved = true
-	if not ffi_ok or not json_ok then
-		return false
-	end
-	for _, decl in ipairs(DECLS) do
-		pcall(ffi.cdef, decl) -- already declared (another mod, a reload) is fine
-	end
-	for _, name in ipairs(LIB_NAMES) do
-		local ok, l = pcall(ffi.load, name)
-		if ok and l then
-			lib = l
-			break
-		end
-	end
-	if not lib then
-		sendWarnMessage('steam: steam_api library not found', TRINITY.id)
-		return false
-	end
-	local ok, err = pcall(function()
-		msgs_iface = lib.SteamAPI_SteamNetworkingMessages_SteamAPI_v002()
-		friends_iface = lib.SteamAPI_SteamFriends_v017()
-		my_id64 = lib.SteamAPI_ISteamUser_GetSteamID(lib.SteamAPI_SteamUser_v022())
-		local utils = lib.SteamAPI_SteamNetworkingUtils_SteamAPI_v004()
-		if utils ~= nil then
-			lib.SteamAPI_ISteamNetworkingUtils_InitRelayNetworkAccess(utils) -- warm up the relays
-		end
-	end)
-	if not ok or msgs_iface == nil or friends_iface == nil or my_id64 == nil or my_id64 == 0 then
-		sendWarnMessage('steam: networking unavailable: ' .. tostring(err), TRINITY.id)
-		lib = nil
-		return false
-	end
-	return true
+  if lib then return true end
+  if not G.STEAM then return fail('APP') end
+  if not ffi_ok or not json_ok then return fail('RUNTIME') end
+
+  local now = G.TIMERS.REAL
+  if now < retry_at then return false end
+  retry_at = now + 2
+  if not declared then
+    for _, decl in ipairs(DECLS) do
+      pcall(ffi.cdef, decl) -- already declared (another mod, a reload) is fine
+    end
+    declared = true
+  end
+
+  local reason, detail = 'LIB', nil
+  for _, path in ipairs(library_paths()) do
+    local loaded, candidate = pcall(ffi.load, path)
+    if loaded and candidate then
+      local user = interface(candidate, {'SteamAPI_SteamUser_v023', 'SteamAPI_SteamUser_v022', 'SteamAPI_SteamUser_v021'})
+      local friends = interface(candidate, {'SteamAPI_SteamFriends_v018', 'SteamAPI_SteamFriends_v017'})
+      local messages = interface(candidate, {'SteamAPI_SteamNetworkingMessages_SteamAPI_v002'})
+      if not user then
+        reason, detail = 'USER', 'SteamUser accessor unavailable'
+      elseif not friends or not messages then
+        reason, detail = 'NET', not friends and 'SteamFriends accessor unavailable' or 'SteamNetworkingMessages accessor unavailable'
+      else
+        local ok, id = pcall(function() return candidate.SteamAPI_ISteamUser_GetSteamID(user) end)
+        if ok and id ~= nil and id ~= 0 then
+          lib, msgs_iface, friends_iface, my_id64 = candidate, messages, friends, id
+          local utils = interface(lib, {'SteamAPI_SteamNetworkingUtils_SteamAPI_v004', 'SteamAPI_SteamNetworkingUtils_SteamAPI_v003'})
+          if utils then
+            pcall(function() lib.SteamAPI_ISteamNetworkingUtils_InitRelayNetworkAccess(utils) end)
+          end
+          failure = nil
+          return true
+        end
+        reason, detail = 'USER', 'Steam user identity unavailable'
+      end
+    end
+  end
+  return fail(reason, detail)
 end
 
 function SN.available()
-	return resolve()
+  return resolve()
+end
+
+function SN.failure_code()
+  return failure and 'STEAM-'..failure or nil
 end
 
 function SN.my_id()

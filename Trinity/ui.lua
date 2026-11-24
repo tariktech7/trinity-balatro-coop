@@ -223,7 +223,11 @@ function T.menu(page)
     if not T.joining then nodes[#nodes+1]=btn('trinity_rules',T.loc('game_rules'),G.C.GREY) end
     nodes[#nodes+1]=btn('trinity_leave',T.loc('leave'),G.C.RED)
   end
-  if not steam then nodes[#nodes+1]=row({text(T.loc('steam_required'),.3,G.C.ORANGE)}) end
+  if not steam and (page=='root' or T.status=='') then
+    local diagnostic=T.STEAMNET.failure_code and T.STEAMNET.failure_code()
+    local label=T.loc('steam_required')..(diagnostic and ' ['..diagnostic..']' or '')
+    nodes[#nodes+1]=row({text(label,.3,G.C.ORANGE)})
+  end
   if page~='root' and T.status~='' then
     -- Native text nodes do not wrap automatically. Keep lines bounded.
     for _,s in ipairs(T.ui_lines(T.status,68)) do nodes[#nodes+1]=row({text(s,0.28,G.C.ORANGE)}) end

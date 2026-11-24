@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.13-dev - macOS Steam connection
+
+- Locate the Steam library alongside Balatro's native Lua module, support the Steam interface versions shipped with different builds, and retry when the session is still initializing.
+- Pass Steam's launch context through the macOS launcher and show a diagnostic code if the co-op connection is unavailable.
+
 ## 0.4.12-dev - macOS package verification
 
 - Verify the extracted mod using paths relative to its directory on macOS.

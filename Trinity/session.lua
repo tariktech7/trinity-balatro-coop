@@ -34,7 +34,14 @@ function T.broadcast(kind,data)
   for id in pairs(T.members) do if id~=T.me then T.send(id,kind,data) end end
 end
 function T.is_host() return T.me~=nil and T.host==T.me end
-function T.error(msg) T.status=T.message(msg);T.debug('%s',T.status) end
+function T.error(msg, diagnostic)
+  T.status=T.message(msg)..(diagnostic and ' ['..diagnostic..']' or '')
+  T.debug('%s',T.status)
+end
+
+local function steam_unavailable()
+  return T.error('Steam networking unavailable. Launch Balatro through logged-in Steam.', SN.failure_code and SN.failure_code())
+end
 function T.ensure_short_code()
   if not T.is_host() or not T.lobby or T.code_creating then return end
   local token=T.lobby;T.code_creating=true;T.short_code=nil
@@ -79,7 +86,7 @@ end
 function T.create()
   if T.clear_visuals then T.clear_visuals() end
   T.previews={};T.preview_epochs={};T.preview_serial=0;T.preview_sent_at=nil
-  if not SN.available() then return T.error('Steam networking unavailable. Launch Balatro through logged-in Steam.') end
+  if not SN.available() then return steam_unavailable() end
   T.me=SN.my_id();T.host=T.me;T.lobby=uid();T.run_id=nil;T.authority=nil;T.view=nil;T.members={};T.votes={};T.choice=nil;T.shop_go=nil
   T.members[T.me]={name=SN.my_name() or 'Host',ready=true,connected=true,seen=now()}
   T.code_join_enabled=true;T.pending_connections={};T.join_by_code=false
@@ -89,7 +96,7 @@ function T.create()
   T.ensure_short_code()
 end
 function T.join(host,token,by_code)
-  if not SN.available() then return T.error('Steam networking unavailable. Launch Balatro through logged-in Steam.') end
+  if not SN.available() then return steam_unavailable() end
   if T.in_run then return T.error('Leave the current run before joining another lobby.') end
   if T.lobby then
     if T.host==host and T.lobby==token then return true end

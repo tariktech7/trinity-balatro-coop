@@ -1,4 +1,62 @@
 return function(test)
+local function steam_startup(api, load, clock, options)
+  local env=setmetatable({
+    TRINITY={id='startup-fixture'},
+    G={STEAM={},TIMERS=clock},
+    jit={os=options.os},
+    love={filesystem={getSourceBaseDirectory=function()return '/Steam Library/Balatro.app/Contents/Resources' end}},
+    os={getenv=function()return nil end},
+    sendWarnMessage=function()end,
+    require=function(name)
+      if name=='ffi' then
+        return {cdef=function()end,load=function(path)return load(api,path)end}
+      end
+      assert(name=='json')
+      return {}
+    end,
+  },{__index=_G})
+  setfenv(assert(loadfile('Trinity/net/steam.lua')),env)()
+  return env.TRINITY.STEAMNET
+end
+
+test('macOS locates the game Steam library and accepts newer Steam accessors without relay warmup',function()
+  local root='/Steam Library/Balatro.app/Contents/Resources/libsteam_api.dylib'
+  local api={
+    SteamAPI_SteamUser_v023=function()return 'user' end,
+    SteamAPI_SteamFriends_v018=function()return 'friends' end,
+    SteamAPI_SteamNetworkingMessages_SteamAPI_v002=function()return 'messages' end,
+    SteamAPI_ISteamUser_GetSteamID=function(user)assert(user=='user');return 42 end,
+  }
+  local net=steam_startup(api,function(candidate,path)
+    assert(path==root)
+    return candidate
+  end,{REAL=0},{os='OSX'})
+  assert(net.available() and net.my_id()=='42' and not net.failure_code())
+end)
+
+test('Steam identity initialization retries and accepts the existing Windows accessors',function()
+  local attempts,identity=0,0
+  local clock={REAL=0}
+  local api={
+    SteamAPI_SteamUser_v022=function()return 'user' end,
+    SteamAPI_SteamFriends_v017=function()return 'friends' end,
+    SteamAPI_SteamNetworkingMessages_SteamAPI_v002=function()return 'messages' end,
+    SteamAPI_ISteamUser_GetSteamID=function()return identity end,
+  }
+  local net=steam_startup(api,function(candidate,path)
+    attempts=attempts+1
+    if path~='steam_api64' then error('missing library') end
+    return candidate
+  end,clock,{os='Windows'})
+  assert(not net.available() and net.failure_code()=='STEAM-USER')
+  assert(attempts==3)
+  identity=42
+  clock.REAL=1
+  assert(not net.available() and attempts==3)
+  clock.REAL=3
+  assert(net.available() and net.my_id()=='42' and not net.failure_code() and attempts==4)
+end)
+
 local function fixture(fn)
   local savedT,savedG,oldffi,oldjson=TRINITY,G,package.loaded.ffi,package.loaded.json
   local ffi=require('ffi')

@@ -7,6 +7,11 @@ auf macOS mit demselben Code wie das Setup. Den Steam-Start richtet man einmal
 über eine kopierbare Startoption ein. Ein Koop-Duell zwischen einem Windows-PC
 und einem Steam-Mac steht zur Abnahme aus.
 
+Der Mac-Launcher übernimmt von Steam gesetzte Startvariablen. Der Steam-Transport
+sucht die Steam-Bibliothek zuerst im Verzeichnis von Balatros nativer Lua-Bibliothek
+und wiederholt fehlgeschlagene Verbindungsprüfungen. Das Koop-Menü zeigt einen
+Fehlercode für die Ursache. Eine echte Steam-Sitzung auf einem Mac steht noch aus.
+
 # TRINITY-Logo und Windows-Setup
 
 Eine Maske mit dreizackiger Narrenkappe und rot-blauem Wirbel bildet das
