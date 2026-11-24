@@ -1,0 +1,22 @@
+{
+  "lovely": {
+    "arm64": {
+      "url": "https://github.com/ethangreen-dev/lovely-injector/releases/download/v0.10.0/lovely-aarch64-apple-darwin.tar.gz",
+      "sha256": "77aeab72adb4e89a5ff6f4df17c4035236d047f46f7513092b042b1558302436"
+    },
+    "x86_64": {
+      "url": "https://github.com/ethangreen-dev/lovely-injector/releases/download/v0.10.0/lovely-x86_64-apple-darwin.tar.gz",
+      "sha256": "0c9e08cac8837b500290a4106221da364ce3610bc0d4a927ba02d6c48e84cf5a"
+    }
+  },
+  "githubCli": {
+    "arm64": {
+      "url": "https://github.com/cli/cli/releases/download/v2.104.0/gh_2.104.0_macOS_arm64.zip",
+      "sha256": "23b12706219b9892e44236f988444a24adcf29284e16b35e03ba5b863fb6eb8e"
+    },
+    "x86_64": {
+      "url": "https://github.com/cli/cli/releases/download/v2.104.0/gh_2.104.0_macOS_amd64.zip",
+      "sha256": "a8c2a708dbae89dc7c05ba7b0beafc95bd8d09ab4a3505467b77d32ebf364dc6"
+    }
+  }
+}

@@ -1,3 +1,11 @@
+# macOS-Installer
+
+Das native Setup sucht Balatro in Steam-Bibliotheken, installiert Lovely passend
+zur Architektur des Spiels und richtet Steamodded und TRINITY mit Backups ein.
+Der Release-Workflow baut eine Universal-App. Den Steam-Start richtet man einmal
+über eine kopierbare Startoption ein. Ein Koop-Duell zwischen einem Windows-PC
+und einem Steam-Mac steht zur Abnahme aus.
+
 # TRINITY-Logo und Windows-Setup
 
 Eine Maske mit dreizackiger Narrenkappe und rot-blauem Wirbel bildet das

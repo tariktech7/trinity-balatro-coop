@@ -69,12 +69,28 @@ local DECLS = {
  'bool SteamAPI_ISteamMatchmaking_SetLobbyJoinable(void*, uint64_t, bool);',
  'bool SteamAPI_ISteamUtils_IsAPICallCompleted(void*, uint64_t, bool*);',
  'bool SteamAPI_ISteamUtils_GetAPICallResult(void*, uint64_t, void*, int, int, bool*);',
- 'typedef struct { int result; uint64_t lobby; } trinity_LobbyCreated;',
  'typedef struct { uint32_t count; } trinity_LobbyList;',
- 'typedef struct { uint64_t lobby; uint32_t permissions; bool locked; uint32_t response; } trinity_LobbyEnter;',
 }
 
+-- Valve uses 4-byte packing for these callbacks on macOS/Linux and 8 on Windows.
+local darwin = jit and jit.os == 'OSX'
+local small_callbacks = darwin or jit and jit.os == 'Linux'
+DECLS[#DECLS+1] = ('#pragma pack(push, %d)\n'):format(small_callbacks and 4 or 8)..[[
+typedef struct { int result; uint64_t lobby; } trinity_LobbyCreated;
+typedef struct { uint64_t lobby; uint32_t permissions; bool locked; uint32_t response; } trinity_LobbyEnter;
+#pragma pack(pop)
+]]
+
 local LIB_NAMES = { 'steam_api64', 'steam_api', 'libsteam_api' }
+if darwin then
+  local app = os.getenv('TRINITY_MAC_GAME')
+  if app then
+    LIB_NAMES[#LIB_NAMES+1] = app..'/Contents/MacOS/libsteam_api.dylib'
+    LIB_NAMES[#LIB_NAMES+1] = app..'/Contents/Frameworks/libsteam_api.dylib'
+    LIB_NAMES[#LIB_NAMES+1] = app..'/Contents/Resources/libsteam_api.dylib'
+  end
+  LIB_NAMES[#LIB_NAMES+1] = 'libsteam_api.dylib'
+end
 
 local function id_string(id64)
 	return (tostring(id64):gsub('ULL$', ''))

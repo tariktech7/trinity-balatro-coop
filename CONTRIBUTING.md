@@ -46,8 +46,8 @@ Freunde werden vom Besitzer unter Repository Settings → Collaborators eingelad
 2. Die geprüften Änderungen auf `main` bringen. Einen unverbrauchten Tag
    `v<VERSION>` für diesen Commit erstellen und pushen.
 3. Der Workflow **Publish TRINITY release** prüft den Tag, baut Installer und
-   Mod-ZIP, testet Installer und Fenster, berechnet die finalen Prüfsummen
-   und veröffentlicht die vier Download-Dateien zusammen. Tags veröffentlichter
+   Mod-ZIP sowie den Universal-Installer für macOS, prüft die Pakete, berechnet
+   die finalen Prüfsummen und veröffentlicht alle Download-Dateien zusammen. Tags veröffentlichter
    Releases bleiben fest. Einen fehlgeschlagenen Upload in **Actions** auf
    `main` mit dem vorhandenen Tag neu starten. Für Änderungen an der Mod
    einen neuen Versions-Tag verwenden.

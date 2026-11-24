@@ -4,7 +4,7 @@ Set-Location -LiteralPath $project
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 New-Item -ItemType Directory -Force dist | Out-Null
-$files=@('README.md','SECURITY.md','CONTRIBUTING.md','INSTALL_WINDOWS_STEAM.md','CHANGELOG.md','LICENSES.md','TEST_REPORT.md','KNOWN_ISSUES.md','docs/PROJECT_PLAN.md')
+$files=@('README.md','SECURITY.md','CONTRIBUTING.md','INSTALL_WINDOWS_STEAM.md','INSTALL_MACOS_STEAM.md','CHANGELOG.md','LICENSES.md','TEST_REPORT.md','KNOWN_ISSUES.md','docs/PROJECT_PLAN.md')
 $files+=@('tools/Package-Native.ps1','tools/Test-Native.ps1','tools/Test.ps1','tests/native/run.lua','tests/native/content.lua','tests/native/flow.lua','tests/native/preview.lua','tests/native/volley.lua','tests/native/lobby.lua','tests/native/directory.lua','tests/native/progression.lua')
 $files+=@('AGENTS.md','docs/STATUS.md','docs/ARCHITECTURE.md','docs/NETWORK_DECISION.md',
   'docs/MOD_ONLY_SPEC_V3.md','docs/COMPATIBILITY.md','docs/SAVE_FORMAT.md','docs/RELEASE_TEST_MATRIX.md',
@@ -16,6 +16,8 @@ $files+='tests/native/memory.lua'
 $files+='docs/COOP_JOKERS.md'
 $files+=@('tools/Build-Installer.ps1','installer/dependencies.json','installer/app.manifest','installer/trinity.ico','docs/branding/trinity.svg','installer/README.md')
 $files+=Get-ChildItem -LiteralPath (Join-Path $project 'installer') -Filter '*.cs' | ForEach-Object {$_.FullName.Substring($project.Length+1).Replace('\','/')}
+$files+=@('installer/macos/Installer.swift','installer/macos/Setup.swift','installer/macos/SelfTest.swift','installer/macos/build.sh',
+  'installer/macos/launch.sh','installer/macos/Info.plist','installer/macos/dependencies.json')
 $files+=Get-ChildItem -LiteralPath (Join-Path $project 'Trinity') -Recurse -File | ForEach-Object {$_.FullName.Substring($project.Length+1).Replace('\','/')}
 $files=$files | Sort-Object
 $files+=@('tests/native/visual.lua','docs/VISUAL_FEEDBACK.md')

@@ -56,3 +56,5 @@
 
 !/installer/
 !/tools/Build-Installer.ps1
+
+!/INSTALL_MACOS_STEAM.md

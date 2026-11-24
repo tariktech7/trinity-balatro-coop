@@ -24,8 +24,14 @@ jobs:
     with:
       source_ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
 
+  build-macos:
+    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/installer-macos.yml
+    with:
+      source_ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
+
   publish:
-    needs: build
+    needs: [build, build-macos]
     runs-on: windows-latest
     permissions:
       contents: write
@@ -52,6 +58,11 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: TRINITY-Windows
+          path: dist
+      - uses: actions/download-artifact@v4
+        if: needs.build-macos.outputs.available == 'true'
+        with:
+          name: TRINITY-macOS
           path: dist
       - name: Reuse the previous unsigned Setup when its build inputs match
         if: vars.TRINITY_SIGNING_ENABLED != 'true'
@@ -122,18 +133,24 @@ jobs:
           } else {
             $status = 'Windows-Setup ist unsigniert. Edge kann wegen geringer Download-Reputation warnen. Verwende in diesem Fall das Mod-ZIP.'
           }
-          $sums = foreach ($name in @('TRINITY-Setup.exe', $package, 'TRINITY-release.json')) {
+          $assets = @('TRINITY-Setup.exe', $package, 'TRINITY-release.json')
+          $mac = 'TRINITY-Setup-macOS.zip'
+          $hasMac = Test-Path -LiteralPath "dist/$mac"
+          if ($hasMac) { $assets += $mac }
+          $sums = foreach ($name in $assets) {
             (Get-FileHash -LiteralPath "dist/$name").Hash.ToLowerInvariant() + "  $name"
           }
           Set-Content -LiteralPath dist/SHA256SUMS.txt -Value $sums -Encoding ascii
           $status | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
           $download = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:RELEASE_TAG"
           $guide = "https://github.com/$env:GITHUB_REPOSITORY/blob/$env:RELEASE_TAG/INSTALL_WINDOWS_STEAM.md"
+          $macGuide = "https://github.com/$env:GITHUB_REPOSITORY/blob/$env:RELEASE_TAG/INSTALL_MACOS_STEAM.md"
           $notes = @(
             '## Download'
             ''
             "- **[Mod-ZIP herunterladen]($download/$package)** · [Manuelle Installation](${guide}#manuelle-installation) ohne TRINITY-Setup."
             "- [Windows-Setup herunterladen]($download/TRINITY-Setup.exe) · Automatische Installation und Updates."
+            if ($hasMac) { "- [macOS-Setup herunterladen]($download/$mac) · [Anleitung und Steam-Startoption]($macGuide) für Apple Silicon und Intel." }
             "- [SHA-256-Prüfsummen]($download/SHA256SUMS.txt). TRINITY-release.json wird vom Updater verwendet."
             ''
             "$status [Hinweise zu Edge und Defender](${guide}#windows-meldet-einen-unbekannten-herausgeber-oder-eine-bedrohung)."
@@ -168,7 +185,9 @@ jobs:
             gh release create $tag --repo $env:GITHUB_REPOSITORY --verify-tag --draft --title "TRINITY $env:MOD_VERSION" --notes-file dist/release-notes.md
             if ($LASTEXITCODE -ne 0) { throw 'Release draft could not be created.' }
           }
-          gh release upload $tag --repo $env:GITHUB_REPOSITORY --clobber dist/TRINITY-Setup.exe "dist/TRINITY-$env:MOD_VERSION.zip" dist/SHA256SUMS.txt dist/TRINITY-release.json
+          $assets = @('dist/TRINITY-Setup.exe', "dist/TRINITY-$env:MOD_VERSION.zip", 'dist/SHA256SUMS.txt', 'dist/TRINITY-release.json')
+          if (Test-Path -LiteralPath 'dist/TRINITY-Setup-macOS.zip') { $assets += 'dist/TRINITY-Setup-macOS.zip' }
+          gh release upload $tag --repo $env:GITHUB_REPOSITORY --clobber @assets
           if ($LASTEXITCODE -ne 0) { throw 'Release assets could not be uploaded.' }
           gh release edit $tag --repo $env:GITHUB_REPOSITORY --notes-file dist/release-notes.md --draft=false --latest
           if ($LASTEXITCODE -ne 0) { throw 'Release could not be published.' }

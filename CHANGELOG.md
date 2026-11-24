@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.11-dev - macOS Setup
+
+- Add native macOS Setup for Intel and Apple Silicon with Steam library discovery, pinned dependencies, backups, private release login and the optional anime card pack.
+- Add the macOS Steam library lookup and use Valve's platform-specific matchmaking callback layout.
+
 ## 0.4.10-dev - TRINITY jester emblem
 
 - Replace the three-card mark with an original jester mask and a red-and-blue pixel swirl.

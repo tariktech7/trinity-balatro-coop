@@ -7,7 +7,7 @@ und **Memory Poker als Duell für zwei**. Jeder spielt im Koop die eigenen Händ
 nutzt den eigenen Shop. Das Team arbeitet auf ein gemeinsames Blind-Ziel hin.
 
 [**Aktueller Release**](https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest) ·
-[Installationsanleitung](INSTALL_WINDOWS_STEAM.md) ·
+[Windows](INSTALL_WINDOWS_STEAM.md) · [macOS](INSTALL_MACOS_STEAM.md) ·
 [Änderungen](CHANGELOG.md)
 
 ![Balatro-Koop mit gemeinsamem Blind-Ziel, eigener Hand und drei Partnervorschauen](docs/screenshots/coop-table.png)
@@ -18,6 +18,7 @@ nutzt den eigenen Shop. Das Team arbeitet auf ein gemeinsames Blind-Ziel hin.
 | --- | --- |
 | `TRINITY-<Version>.zip` | Empfohlener Download. [Manuelle Installation](INSTALL_WINDOWS_STEAM.md#manuelle-installation) ohne TRINITY-Setup. |
 | `TRINITY-Setup.exe` | Automatische Installation und Updates unter Windows. Bei einer Edge-Rufwarnung das Mod-ZIP verwenden. |
+| `TRINITY-Setup-macOS.zip` | [Nativer Installer für macOS](INSTALL_MACOS_STEAM.md), Apple Silicon und Intel ab macOS 13. |
 | `SHA256SUMS.txt` | Prüfsummen für die Downloads. |
 
 Alle Mitspieler benötigen denselben Mod-Build und Steam-Balatro. Ältere
