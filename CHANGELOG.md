@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.12-dev - macOS package verification
+
+- Verify the extracted mod using paths relative to its directory on macOS.
+- Test the exact release ZIP on macOS before publishing.
+
 ## 0.4.11-dev - macOS Setup
 
 - Add native macOS Setup for Intel and Apple Silicon with Steam library discovery, pinned dependencies, backups, private release login and the optional anime card pack.

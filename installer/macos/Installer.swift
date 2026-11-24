@@ -384,12 +384,20 @@ extension Installer {
     }
 
     func verifyMod(_ folder: URL, manifest: Manifest) throws {
+        let keys: Set<URLResourceKey> = [.isRegularFileKey, .isDirectoryKey, .isSymbolicLinkKey]
+        // macOS can spell the same temporary root as /var or /private/var.
+        // The path enumerator gives us paths relative to the root directly.
+        guard let entries = fm.enumerator(atPath: folder.path) else {
+            throw SetupError("Der Mod-Ordner konnte nicht gelesen werden.")
+        }
         var actual: Set<String> = []
-        for url in try tree(folder) {
-            let relative = String(url.path.dropFirst(folder.path.count + 1))
-            if try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true {
-                actual.insert("Trinity/" + relative)
+        for case let relative as String in entries {
+            guard Self.safePath(relative) else { throw SetupError("Ungültiger Mod-Dateipfad.") }
+            let values = try folder.appendingPathComponent(relative).resourceValues(forKeys: keys)
+            guard values.isSymbolicLink == false, values.isRegularFile == true || values.isDirectory == true else {
+                throw SetupError("Unerwarteter Dateityp im Mod-Paket: \(relative).")
             }
+            if values.isRegularFile == true { actual.insert("Trinity/" + relative) }
         }
         let expected = Set(manifest.files.map(\.path))
         guard actual == expected, expected.count == manifest.files.count,

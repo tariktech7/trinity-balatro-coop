@@ -26,6 +26,9 @@ plutil -lint "$app/Contents/Info.plist"
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
 "$app/Contents/MacOS/TRINITY Setup" --self-test
+if [[ $# -eq 3 ]]; then
+    "$app/Contents/MacOS/TRINITY Setup" --verify-package "$2" "$3"
+fi
 archive="$output/TRINITY-Setup-macOS.zip"
 ditto -c -k --keepParent "$app" "$archive"
 ditto -x -k "$archive" "$work/unpacked"

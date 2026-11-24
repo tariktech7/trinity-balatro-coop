@@ -25,10 +25,12 @@ jobs:
       source_ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
 
   build-macos:
+    needs: build
     if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
     uses: ./.github/workflows/installer-macos.yml
     with:
       source_ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
+      verify_package: true
 
   publish:
     needs: [build, build-macos]

@@ -13,6 +13,9 @@ on:
       source_ref:
         type: string
         required: false
+      verify_package:
+        type: boolean
+        default: false
     outputs:
       available:
         value: ${{ jobs.build.outputs.available }}
@@ -28,9 +31,16 @@ jobs:
         with:
           ref: ${{ inputs.source_ref || '' }}
           persist-credentials: false
-      - name: Build universal Setup and run fixture tests
+      - uses: actions/download-artifact@v4
+        if: inputs.verify_package
+        with:
+          name: TRINITY-Windows
+          path: release-dist
+      - name: Build universal Setup and verify the mod package
         id: build
         shell: bash
+        env:
+          VERIFY_PACKAGE: ${{ inputs.verify_package }}
         run: |
           if [[ ! -f installer/macos/build.sh ]]; then
             echo "available=false" >> "$GITHUB_OUTPUT"
@@ -38,7 +48,13 @@ jobs:
           fi
           bash -n installer/macos/build.sh
           bash -n installer/macos/launch.sh
-          bash installer/macos/build.sh
+          if [[ "$VERIFY_PACKAGE" == "true" ]]; then
+            packages=(release-dist/TRINITY-*.zip)
+            [[ "${#packages[@]}" -eq 1 && -f "${packages[0]}" ]]
+            bash installer/macos/build.sh dist "${packages[0]}" release-dist/TRINITY-release.json
+          else
+            bash installer/macos/build.sh
+          fi
           echo "available=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         if: steps.build.outputs.available == 'true'

@@ -1,6 +1,48 @@
 import Foundation
 
 enum SelfTest {
+    static func verifyPackage(_ archivePath: String, _ manifestPath: String) -> Int32 {
+        let files = FileManager.default
+        let root = files.temporaryDirectory.appendingPathComponent("trinity-package-test-\(UUID())")
+        defer { try? files.removeItem(at: root) }
+        do {
+            let installer = Installer(support: root)
+            let archive = URL(fileURLWithPath: archivePath)
+            let manifest = try JSONDecoder().decode(Installer.Manifest.self, from: Data(contentsOf: URL(fileURLWithPath: manifestPath)))
+            try Installer.verify(archive, manifest.sha256)
+            let unpacked = root.appendingPathComponent("Actual Package")
+            try installer.unpack(archive, into: unpacked, task: SetupTask())
+            let pathAlias = root.appendingPathComponent("Alias")
+            try files.createSymbolicLink(at: pathAlias, withDestinationURL: unpacked)
+            let mod = pathAlias.appendingPathComponent("Trinity")
+            try installer.verifyMod(mod, manifest: manifest)
+
+            let extra = unpacked.appendingPathComponent("Trinity/extra.lua")
+            try Data("extra".utf8).write(to: extra)
+            guard (try? installer.verifyMod(mod, manifest: manifest)) == nil else {
+                throw SetupError("Accepted an unlisted mod file.")
+            }
+            try files.removeItem(at: extra)
+
+            let file = unpacked.appendingPathComponent("Trinity/main.lua")
+            let original = try Data(contentsOf: file)
+            try Data("changed".utf8).write(to: file)
+            guard (try? installer.verifyMod(mod, manifest: manifest)) == nil else {
+                throw SetupError("Accepted a changed mod file.")
+            }
+            try original.write(to: file)
+            try files.removeItem(at: file)
+            guard (try? installer.verifyMod(mod, manifest: manifest)) == nil else {
+                throw SetupError("Accepted a missing mod file.")
+            }
+            print("PASS: macOS verified the Windows-built mod ZIP and rejected extra, changed and missing files")
+            return 0
+        } catch {
+            fputs("macOS package test: \(error.localizedDescription)\n", stderr)
+            return 1
+        }
+    }
+
     static func run() -> Int32 {
         let files = FileManager.default
         let root = files.temporaryDirectory.appendingPathComponent("trinity-test-\(UUID())")

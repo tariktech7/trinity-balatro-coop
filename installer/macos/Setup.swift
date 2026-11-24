@@ -4,7 +4,11 @@ import SwiftUI
 @main
 struct SetupApp: App {
     init() {
-        if CommandLine.arguments.contains("--self-test") { exit(SelfTest.run()) }
+        let args = CommandLine.arguments
+        if args.contains("--self-test") { exit(SelfTest.run()) }
+        if args.count == 4, args[1] == "--verify-package" {
+            exit(SelfTest.verifyPackage(args[2], args[3]))
+        }
     }
 
     var body: some Scene {
