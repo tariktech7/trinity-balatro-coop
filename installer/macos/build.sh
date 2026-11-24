@@ -21,7 +21,7 @@ for arch in arm64 x86_64; do
         installer/macos/{Installer,Setup,SelfTest}.swift -o "$work/setup-$arch"
 done
 lipo -create "$work/setup-arm64" "$work/setup-x86_64" -output "$app/Contents/MacOS/TRINITY Setup"
-lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/TRINITY Setup"
+lipo "$app/Contents/MacOS/TRINITY Setup" -verify_arch arm64 x86_64
 plutil -lint "$app/Contents/Info.plist"
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
