@@ -212,6 +212,7 @@ struct Installer {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = args
+        process.standardInput = FileHandle.nullDevice
         var environment = ProcessInfo.processInfo.environment
         if gh {
             let config = home.appendingPathComponent("GitHub")
@@ -242,7 +243,9 @@ struct Installer {
         defer { task.finish() }
         var data = Data()
         var line = Data()
-        while let chunk = try pipe.fileHandleForReading.read(upToCount: 8192), !chunk.isEmpty {
+        while true {
+            let chunk = pipe.fileHandleForReading.availableData
+            if chunk.isEmpty { break }
             data.append(chunk)
             if let progress {
                 line.append(chunk)

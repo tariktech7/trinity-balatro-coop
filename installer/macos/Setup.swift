@@ -84,7 +84,10 @@ final class SetupModel: ObservableObject {
                 DispatchQueue.main.async {
                     self.deviceCode = code
                     self.copy(code)
-                    self.status = "Einmalcode im Browser bestätigen."
+                    let devicePage = URL(string: "https://github.com/login/device")!
+                    self.status = NSWorkspace.shared.open(devicePage)
+                        ? "Einmalcode im Browser bestätigen."
+                        : "github.com/login/device öffnen und Einmalcode bestätigen."
                 }
             }
             return "Mit GitHub verbunden."
