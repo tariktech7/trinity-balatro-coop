@@ -5,116 +5,115 @@
 <h1 align="center">TRINITY</h1>
 
 <p align="center">
-  <b>Koop-Runs für bis zu vier Spieler und Memory Poker für zwei — als Mod für die Steam-Version von Balatro.</b>
+  <b>Co-op runs for up to four players and Memory Poker for two — a mod for the Steam version of Balatro.</b>
 </p>
 
 <p align="center">
   <a href="https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest"><img alt="Download" src="https://img.shields.io/badge/Download-Release-2ea44f?style=flat-square"></a>
   <a href="CHANGELOG.md"><img alt="Version" src="https://img.shields.io/badge/Version-0.4.14--dev-3b82f6?style=flat-square"></a>
   <img alt="Balatro 1.0.1o" src="https://img.shields.io/badge/Balatro-1.0.1o-ef4444?style=flat-square">
-  <a href="INSTALL_WINDOWS_STEAM.md"><img alt="Windows und macOS" src="https://img.shields.io/badge/Windows%20%7C%20macOS-Steam-8b5cf6?style=flat-square"></a>
-  <a href="LICENSES.md"><img alt="Lizenz GPL-3.0" src="https://img.shields.io/badge/Lizenz-GPL--3.0-6b7280?style=flat-square"></a>
+  <a href="INSTALL_WINDOWS_STEAM.md"><img alt="Windows and macOS" src="https://img.shields.io/badge/Windows%20%7C%20macOS-Steam-8b5cf6?style=flat-square"></a>
+  <a href="LICENSES.md"><img alt="GPL-3.0 licence" src="https://img.shields.io/badge/Licence-GPL--3.0-6b7280?style=flat-square"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest"><b>Herunterladen</b></a> ·
+  <a href="https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest"><b>Download</b></a> ·
   <a href="INSTALL_WINDOWS_STEAM.md">Windows</a> ·
   <a href="INSTALL_MACOS_STEAM.md">macOS</a> ·
-  <a href="CHANGELOG.md">Änderungen</a> ·
-  <a href="KNOWN_ISSUES.md">Bekannte Grenzen</a>
+  <a href="CHANGELOG.md">Changes</a> ·
+  <a href="KNOWN_ISSUES.md">Known limits</a>
 </p>
 
 <a href="docs/screenshots/coop-table.png">
-  <img src="docs/screenshots/coop-table.png" alt="Koop-Tisch in Balatro mit eigenem Blatt, gemeinsamem Blind-Ziel und drei Mitspieler-Vorschauen" width="100%">
+  <img src="docs/screenshots/coop-table.png" alt="Co-op table in Balatro with your own hand, a shared Blind target and three teammate previews" width="100%">
 </a>
 
-Jeder spielt im Koop die eigenen Hände, Joker und den eigenen Shop. Das Team
-arbeitet auf ein gemeinsames Blind-Ziel hin — gewertet wird weiterhin mit dem
-originalen Balatro auf dem PC, der die Hand gespielt hat.
+In co-op everyone plays their own hands, Jokers and shop. The team works toward a
+single Blind target, while scoring stays with vanilla Balatro on the PC that
+played the hand.
 
-## Auf einen Blick
+## At a glance
 
-| Koop für 2–4 | Memory Poker für 2 | Technik |
+| Co-op for 2–4 | Memory Poker for 2 | Under the hood |
 | --- | --- | --- |
-| Eigene Hände, Abwürfe, Geld und Shops. Gemeinsames Blind-Ziel, Teamjoker, Transfers und einstimmige Entscheidungen. | Beide prägen sich dasselbe 4×4-Raster ein und kombinieren zwei verdeckte Karten mit drei Bankkarten. Best-of-Runden und Allzeitbilanz. | Native Wertung auf jedem Client, Host nur als Abrechnung. Steam-Transport ohne eigenen Server, Checkpoints und Live-Vorschau der Mitspieler. |
+| Own hands, discards, money and shops. One shared Blind target, team Jokers, transfers and unanimous decisions. | Both players memorise the same 4×4 grid and combine two hidden cards with three bank cards. Best-of rounds and an all-time record. | Native scoring on every client, the host only keeps the books. Steam transport without a dedicated server, checkpoints and live teammate previews. |
 
-## Spielmodi
+## Game modes
 
-Der Host wählt den Modus in der Lobby. Deck und Einsatz kommen aus dem
-Original; die Koop-Leiter wird pro Deck und Konto geführt. Die 24 Trinity-Joker
-liegen in jedem Koop-Modus im Pool — der Modus **Trinity** ergänzt 16 Chains,
-sechs Team-Boss-Blinds und die Shop-Steuer.
+The host picks the mode in the lobby. Decks and Stakes come from the base game;
+the co-op ladder is tracked per Deck and account. All 24 Trinity Jokers sit in
+every co-op mode's pool — **Trinity** adds 16 Chains, six team Boss Blinds and
+the shop tax.
 
-| Modus | Charakter |
+| Mode | What it is |
 | --- | --- |
-| **Classic** | Koop auf den Originalinhalten: persönliche Hände, Shops und Geld, ein gemeinsames Ziel. |
-| **Trinity** | Zusätzlich Chains, Team-Boss-Blinds und Shop-Steuer für erfahrene Gruppen. |
-| **Hardcore** | Härtere Skalierung: Teamziel ×1,25 und kein Kartenverschenken. |
-| **Endless** | Kein Abschluss nach Ante 8 — das Team spielt weiter, solange es besteht. |
-| **Quick Run** | Sieg nach Ante 4 für eine kurze gemeinsame Runde. |
+| **Classic** | Co-op on the original content: personal hands, shops and money, one shared target. |
+| **Trinity** | Adds Chains, team Boss Blinds and the shop tax for experienced groups. |
+| **Hardcore** | Tighter scaling: team target ×1.25 and no gifting cards. |
+| **Endless** | No finish after Ante 8 — the team keeps going while it lasts. |
+| **Quick Run** | Win after Ante 4 for a short session. |
 
-Das Teamziel skaliert mit der Sitzzahl: **2,1×** bei zwei, **3,3×** bei drei und
-**4,6×** bei vier Spielern. Balatros Boss-, Deck- und Einsatzregeln bleiben
-unverändert. Details: [Koop-Runs und Balance](docs/RUNS_AND_SKINS.md).
+The team target scales with the number of seats: **2.1×** at two, **3.3×** at
+three and **4.6×** at four players. Balatro's Boss, Deck and Stake rules stay
+untouched. Details: [Co-op runs and balance](docs/RUNS_AND_SKINS.md).
 
 ## Memory Poker
 
-Ein eigenständiges Duell in derselben Lobby: Beide sehen dasselbe Raster, wählen
-gleichzeitig und decken erst nach der Bestätigung des anderen auf. Die stärkere
-Pokerhand gewinnt die Runde; Gleichstände werden neu ausgeteilt.
+A stand-alone duel inside the same lobby: both players see the same grid, pick at
+the same time and only reveal once the other side confirms. The stronger poker
+hand takes the round; ties are redealt.
 
 <a href="docs/screenshots/memory-poker.png">
-  <img src="docs/screenshots/memory-poker.png" alt="Memory Poker mit verdecktem 4×4-Raster, Bankkarten und Markierungen beider Spieler" width="100%">
+  <img src="docs/screenshots/memory-poker.png" alt="Memory Poker with a hidden 4×4 grid, bank cards and both players' marks" width="100%">
 </a>
 
 ## Installation
 
-| Download | Verwendung |
+| Download | Use |
 | --- | --- |
-| `TRINITY-Setup.exe` | Automatische Installation und Updates unter Windows. |
-| `TRINITY-Setup-macOS.zip` | Nativer Installer für Apple Silicon und Intel ab macOS 13. |
-| `TRINITY-<Version>.zip` | Manuelle Installation ohne Setup. |
-| `SHA256SUMS.txt` | Prüfsummen für alle Downloads. |
+| `TRINITY-Setup.exe` | Automatic install and updates on Windows. |
+| `TRINITY-Setup-macOS.zip` | Native installer for Apple Silicon and Intel on macOS 13+. |
+| `TRINITY-<version>.zip` | Manual install without the Setup. |
+| `SHA256SUMS.txt` | Checksums for every download. |
 
-Alle Downloads liegen im [aktuellen Release](https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest).
-Das Repository ist privat — zum Herunterladen ist eine GitHub-Anmeldung mit
-Repository-Zugriff nötig.
+All downloads live in the [latest release](https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest).
+The repository is private — downloading needs a GitHub account with access.
 
-**In drei Schritten**
+**Three steps**
 
-1. Setup oder Mod-ZIP installieren und Balatro starten.
-2. Im Hauptmenü **Co-op → Host → Lobby erstellen**, Deck und Modus wählen.
-3. Freunde einladen — über die Steam-Freundesliste oder mit dem sechsstelligen Code.
+1. Install the Setup or the mod ZIP and launch Balatro.
+2. In the main menu open **Co-op → Host → Create lobby**, then pick a Deck and mode.
+3. Invite friends — through the Steam friends list or with the six-character code.
 
-Ein eigener Server ist nicht nötig: Die Verbindung läuft über Steam.
+No dedicated server is needed: the connection runs through Steam.
 
-**Voraussetzungen**
+**Requirements**
 
-- Balatro über Steam (App 2379780), auf jedem Rechner eine eigene Kopie.
-- Windows 10/11 x64 oder macOS 13+ auf Apple Silicon oder Intel.
-- Bei allen Mitspielern derselbe TRINITY-Build.
-- Das Setup ist unsigniert. Meldet Windows einen unbekannten Herausgeber, nimm
-  das Mod-ZIP — [Hinweise zu SmartScreen](INSTALL_WINDOWS_STEAM.md#windows-meldet-einen-unbekannten-herausgeber-oder-eine-bedrohung).
+- Balatro on Steam (app 2379780), one copy per PC.
+- Windows 10/11 x64 or macOS 13+ on Apple Silicon or Intel.
+- The same TRINITY build on every PC.
+- The Setup is unsigned. If Windows reports an unknown publisher, use the mod
+  ZIP — [notes on SmartScreen](INSTALL_WINDOWS_STEAM.md#windows-meldet-einen-unbekannten-herausgeber-oder-eine-bedrohung).
 
-## Stand
+## Status
 
-TRINITY ist ein Entwicklungsstand (`0.4.14-dev`, keine Stable-Freigabe). 164
-lokale Prüfungen bestehen; die vollständige Abnahme mit getrennten Steam-Clients
-steht aus. Was geprüft ist und was nicht, steht im [Testbericht](TEST_REPORT.md)
-und in den [bekannten Grenzen](KNOWN_ISSUES.md).
+TRINITY is in development (`0.4.14-dev`, no stable release). 164 local checks
+pass; the full acceptance run with separate Steam clients is still open. What is
+covered and what is not: [test report](TEST_REPORT.md) and
+[known limits](KNOWN_ISSUES.md).
 
-Die Screenshots stammen aus der lokalen Ingame-QA.
+The screenshots come from local in-game QA.
 
-## Mitwirken und Dokumentation
+## Contributing and documentation
 
-[Entwicklungsablauf](CONTRIBUTING.md) · [Architektur](docs/ARCHITECTURE.md) ·
-[Projektplan](docs/PROJECT_PLAN.md) · [Aktueller Stand](docs/STATUS.md) ·
-[Kompatibilität](docs/COMPATIBILITY.md) · [Checkpoints](docs/SAVE_FORMAT.md) ·
-[Sicherheitsmeldungen](SECURITY.md)
+[Development workflow](CONTRIBUTING.md) · [Architecture](docs/ARCHITECTURE.md) ·
+[Project plan](docs/PROJECT_PLAN.md) · [Current status](docs/STATUS.md) ·
+[Compatibility](docs/COMPATIBILITY.md) · [Checkpoints](docs/SAVE_FORMAT.md) ·
+[Security reports](SECURITY.md)
 
-## Lizenz
+## Licence
 
-GNU GPL v3. Der Steam-Transport leitet von Dallowin ab (GPL-3.0, siehe
-[Trinity/CREDITS.md](Trinity/CREDITS.md)). Balatro und alle Originalinhalte
-gehören ihren Rechteinhabern; TRINITY ist kein offizielles Produkt von
-LocalThunk oder Playstack.
+GNU GPL v3. The Steam transport derives from Dallowin's GPL-3.0 code (see
+[Trinity/CREDITS.md](Trinity/CREDITS.md)). Balatro and all original content
+belong to their rights holders; TRINITY is not an official LocalThunk or
+Playstack product.
