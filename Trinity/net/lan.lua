@@ -20,7 +20,6 @@ if is_windows then
   ffi.cdef [[
     typedef unsigned long long tr_socket;
     int WSAStartup(unsigned short version, void *data);
-    int WSAPoll(void *fds, unsigned long count, int timeout);
     tr_socket socket(int domain, int type, int protocol);
     int ioctlsocket(tr_socket s, long cmd, unsigned long *argp);
     int bind(tr_socket s, const void *name, int len);
@@ -34,7 +33,6 @@ if is_windows then
     int setsockopt(tr_socket s, int level, int name, const char *value, int len);
     int closesocket(tr_socket s);
     unsigned short htons(unsigned short value);
-    typedef struct { tr_socket fd; short events; short revents; } tr_pollfd;
   ]]
 elseif ok_ffi then
   ffi.cdef [[
@@ -52,8 +50,6 @@ elseif ok_ffi then
     int setsockopt(tr_socket s, int level, int name, const void *value, unsigned int len);
     int close(tr_socket s);
     unsigned short htons(unsigned short value);
-    int poll(void *fds, unsigned long count, int timeout);
-    typedef struct { tr_socket fd; short events; short revents; } tr_pollfd;
   ]]
 end
 
@@ -67,7 +63,6 @@ else
 end
 
 local AF_INET, SOCK_STREAM, SOCK_DGRAM = 2, 1, 2
-local POLLIN, POLLERR, POLLHUP = 1, 8, 16
 local FIONBIO = 0x8004667e
 local O_NONBLOCK = is_linux and 0x800 or 0x4
 local F_GETFL, F_SETFL = 3, 4
@@ -122,15 +117,9 @@ end
 
 local function write_frame(sock, text)
   local data = text .. '\n'
-  local sent, offset = 0, 0
+  local offset = 0
   while offset < #data do
-    local n
-    if is_windows then
-      n = lib.send(sock, data:sub(offset + 1), #data - offset, 0)
-    else
-      n = lib.send(sock, data:sub(offset + 1), #data - offset, 0)
-    end
-    n = tonumber(n)
+    local n = tonumber(lib.send(sock, data:sub(offset + 1), #data - offset, 0))
     if not n or n <= 0 then return false end
     offset = offset + n
   end
@@ -143,9 +132,6 @@ local function new_id()
   if #value < 17 then value = value .. string.rep('0', 17 - #value) end
   return value:sub(1, 17)
 end
-
-local Peer = {}
-Peer.__index = Peer
 
 local Transport = {}
 Transport.__index = Transport
@@ -253,7 +239,7 @@ end
 
 -- Guest: broadcast the code, connect to the first matching host.
 function Transport:directory_find(code, done)
-  self.find = { code = code, done = done, at = now(), next_send = 0, sent = 0 }
+  self.find = { code = code, done = done, at = now(), next_send = 0 }
   if not self.udp then
     self.udp = self:start_udp(0)
     if not self.udp then self.find = nil; done(nil, 'LAN discovery unavailable'); return end
@@ -270,7 +256,6 @@ function Transport:send_query()
     lib.sendto(self.udp, text, #text, 0, sockaddr(ip, self.udp_port), 16)
   end
   job.next_send = now() + 0.5
-  job.sent = job.sent + 1
 end
 
 function Transport:poll_discovery()
@@ -330,12 +315,8 @@ function Transport:send_frame(sock, value)
   return true
 end
 
-function Transport:peer(id)
-  return self.peers[id]
-end
-
 function Transport:add_peer(id, sock, name)
-  local peer = setmetatable({ id = id, sock = sock, name = name or 'LAN player', buffer = '' }, Peer)
+  local peer = { id = id, sock = sock, name = name or 'LAN player' }
   self.peers[id] = peer
   return peer
 end
@@ -605,15 +586,22 @@ function M.saved_id()
   return id
 end
 
+-- The session sees one table. Only these names are forwarded to the live
+-- transport; anything else stays nil, exactly like before.
+local API = {}
 for _, name in ipairs({ 'available', 'failure_code', 'my_id', 'my_name', 'send', 'receive',
   'is_friend', 'friend_name', 'friends_in_game', 'accept', 'close', 'connection_state',
   'directory_host', 'directory_find', 'directory_set_open', 'directory_cancel_find',
   'directory_close', 'directory_update', 'invite_dialog', 'set_connect', 'launch_line',
-  'friend_connect', 'on_join_requested', 'on_session_requested' }) do
-  M[name] = function(...)
+  'friend_connect', 'on_join_requested', 'on_session_requested' }) do API[name] = true end
+setmetatable(M, { __index = function(_, name)
+  if not API[name] then return nil end
+  local fn = function(...)
     if not instance then return nil end
     return instance[name](instance, ...)
   end
-end
+  rawset(M, name, fn)
+  return fn
+end })
 
 return M

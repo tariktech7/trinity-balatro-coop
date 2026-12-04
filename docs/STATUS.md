@@ -11,7 +11,10 @@ Lobby, doppelte Spieler-IDs und weiterlaufende Nachrichten nach dem Schliessen
 der Lobby ab. Die Spieler-ID liegt jetzt dauerhaft in
 `Trinity/lan-id`, damit Fortschritt und Checkpoints einen Neustart ueberleben. Auf einem Telefon wurde der Transport noch nicht ausgefuehrt;
 iOS-Build, Local-Network-Berechtigung und echtes WLAN sind offen. Details:
-docs/MOBILE.md.
+docs/MOBILE.md. Der Transport wurde anschliessend entschlackt: ungenutzte
+Poll-Deklarationen, die Peer-Klasse, doppelte Plattformzweige und die
+Weiterleitungsschleife sind entfernt, ohne das Verhalten zu aendern; die
+Socket-Tests bleiben gruen.
 
 # In-Game-Updater - 4. Dezember 2026
 
