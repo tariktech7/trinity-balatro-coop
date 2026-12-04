@@ -87,9 +87,9 @@ The repository is private — downloading needs a GitHub account with access.
 
 No dedicated server is needed: the connection runs through Steam.
 
-**Phones:** the mod ships an opt-in LAN transport (`lan.json`) so Android and iOS
-builds without a Steam client can host and join with the same six-character code
-on one network. The transport is tested over loopback, but no phone build has
+**Phones:** the mod ships an opt-in LAN transport (`lan.json`), so a host and
+guests without a Steam client exchange the same six-character code on one
+network. The transport is tested over loopback, but no phone build has
 been run yet; [docs/MOBILE.md](docs/MOBILE.md) covers the build steps and the
 limits, and internet play plus host handover stay desktop-only.
 

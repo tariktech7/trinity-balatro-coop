@@ -387,7 +387,8 @@ function Transport:receive()
 end
 
 function Transport:pump()
-  if not self.open then return end
+  -- `open` only controls admission and discovery answers. Existing peers must
+  -- keep talking after the lobby closes for the run (session.lua does that).
   self:poll_discovery()
   if self.role == 'host' then self:pump_host() else self:pump_guest() end
 end

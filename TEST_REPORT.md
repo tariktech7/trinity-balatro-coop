@@ -2,12 +2,12 @@
 
 ## LAN co-op, 4 December 2026
 
-187 local checks pass, including six LAN cases over real loopback sockets on
+188 local checks pass, including seven LAN cases over real loopback sockets on
 Windows: a guest finds the host by its six-character code, messages flow in both
 directions, a guest message reaches another guest through the host relay, an
 unknown code reports "no LAN lobby" instead of hanging, a closed lobby is no
-longer offered, and a duplicate player id is rejected without disturbing the
-original guest.
+longer offered, a duplicate player id is rejected without disturbing the
+original guest, and messages keep flowing after the lobby closes for a run.
 
 Not executed: two real phones, a real Wi-Fi network, the Android/iOS app build,
 the iOS local-network permission and touch input. The transport is the same
