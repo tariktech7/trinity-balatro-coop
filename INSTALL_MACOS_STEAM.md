@@ -1,58 +1,55 @@
-# Installation auf macOS mit Steam
+# Installing on macOS with Steam
 
-**Voraussetzungen** sind macOS 13 oder neuer, Steam und eine über Steam
-installierte Kopie von Balatro. Das Setup läuft auf Apple Silicon und Intel.
-Benötigt die Steam-Version auf einem Apple-Silicon-Mac Rosetta, folge beim
-Start der Aufforderung von macOS.
+**Requirements** are macOS 13 or newer, Steam and a copy of Balatro installed
+through Steam. The Setup runs on Apple Silicon and Intel. If the Steam version
+needs Rosetta on an Apple Silicon Mac, follow the macOS prompt on launch.
 
-1. Lade **TRINITY-Setup-macOS.zip** aus dem
-   [aktuellen Release](https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest).
-   Entpacke das Archiv und öffne **TRINITY Setup**.
-2. Bei privaten Releases wähle **Mit GitHub anmelden**. Bestätige den
-   angezeigten Einmalcode im Browser mit einem Konto mit Repository-Zugriff.
-3. Schließe Balatro. Prüfe den erkannten Spielordner oder wähle über
-   **Auswählen** den Steam-Ordner mit **Balatro.app**. Steam zeigt ihn unter
-   **Verwalten → Lokale Dateien durchsuchen**.
-4. Wähle das Anime-Kartenpaket bei Bedarf ab und klicke **Installieren /
-   Aktualisieren**. Setup prüft die Downloads und installiert TRINITY,
-   Steamodded und die passende Lovely-Bibliothek. Vorhandene Versionen werden
-   unter **Backups** gesichert.
-5. Klicke **Steam-Startoption kopieren** und füge den Text einmal in Steam
-   unter **Balatro → Eigenschaften → Allgemein → Startoptionen** ein. Wenn
-   dort eigene Startoptionen stehen, sichere sie zuvor. Starte Balatro mit
-   **Spielen** in Steam. Im Hauptmenü öffnest du **Koop**.
+1. Download **TRINITY-Setup-macOS.zip** from the
+   [current release](https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest).
+   Unpack the archive and open **TRINITY Setup**.
+2. For private releases, choose **Sign in with GitHub**. Confirm the displayed
+   one-time code in the browser with an account that has repository access.
+3. Close Balatro. Check the detected game folder or use **Choose** to select the
+   Steam folder containing **Balatro.app**. Steam shows it under
+   **Manage → Browse local files**.
+4. Untick the anime card pack if you do not want it and click **Install /
+   Update**. Setup verifies the downloads and installs TRINITY, Steamodded and
+   the matching Lovely library. Existing versions are backed up under
+   **Backups**.
+5. Click **Copy Steam launch option** and paste the text once into Steam under
+   **Balatro → Properties → General → Launch Options**. Back up your own launch
+   options first if you have any. Start Balatro with **Play** in Steam. Open
+   **Co-op** in the main menu.
 
-Für Updates schließt du Balatro und öffnest dasselbe Setup. Laufende Koop-Runs
-brauchen weiterhin denselben Mod-Build und dieselbe Steamodded-Version bei
-allen Mitspielern. Ein gemeinsamer Testlauf mit separaten Steam-Clients unter
-macOS und Windows steht noch aus.
+For updates, close Balatro and open the same Setup. Running co-op sessions still
+need the same mod build and the same Steamodded version on every player's PC. A
+joint test run with separate Steam clients on macOS and Windows is still open.
 
-## Wenn Koop keine Steam-Verbindung bekommt
+## When co-op gets no Steam connection
 
-Beende Balatro, installiere mit dem aktuellen Setup und starte das Spiel über
-die Steam-Bibliothek. Falls das Koop-Menü weiterhin eine Meldung zeigt, gib
-den angezeigten Code und die TRINITY-Version an. Die Codes unterscheiden den
-Spielkontext (STEAM-APP), die Bibliothek (STEAM-LIB), das Nutzerkonto (STEAM-USER)
-und die Netzwerkfunktionen (STEAM-NET).
+Close Balatro, install with the current Setup and start the game from the Steam
+library. If the co-op menu still shows a message, report the displayed code and
+the TRINITY version. The codes distinguish the game context (STEAM-APP), the
+library (STEAM-LIB), the user account (STEAM-USER) and the network functions
+(STEAM-NET).
 
-## Wenn macOS das Setup meldet
+## When macOS flags the Setup
 
-Die App trägt eine lokale Codesignatur und ist nicht von Apple notarisiert.
-macOS kann deshalb beim ersten Start eine Warnung zeigen. Vergleiche die
-SHA-256-Prüfsumme des ZIP mit **SHA256SUMS.txt** im selben Release.
-Apple beschreibt die Freigabe einer geprüften App in
-[Datenschutz & Sicherheit](https://support.apple.com/de-de/102445).
+The app carries a local code signature and is not notarized by Apple. macOS may
+therefore show a warning on first launch. Compare the SHA-256 checksum of the ZIP
+with **SHA256SUMS.txt** in the same release. Apple describes how to allow a
+verified app in
+[Privacy & Security](https://support.apple.com/102445).
 
-## Backups und Rückbau
+## Backups and removal
 
-Setup öffnet seine Sicherungen über **Backups**. Die TRINITY-Mod liegt in
-`~/Library/Application Support/Balatro/Mods/Trinity`. Die Lovely-Bibliothek
-`liblovely.dylib` und die beiden Dateien `trinity-launch.sh` und
-`trinity-architecture.txt` liegen neben **Balatro.app**. Das Spiel-Bundle,
-Solo-Saves und fremde Mod-Ordner bleiben erhalten.
+Setup opens its backups through **Backups**. The TRINITY mod lives in
+`~/Library/Application Support/Balatro/Mods/Trinity`. The Lovely library
+`liblovely.dylib` and the two files `trinity-launch.sh` and
+`trinity-architecture.txt` sit next to **Balatro.app**. The game bundle, solo
+saves and other mod folders stay untouched.
 
-Für den Rückbau zuerst Balatro schließen und die TRINITY-Startoption aus Steam
-entfernen. Entferne den TRINITY-Modordner und die beiden TRINITY-Startdateien.
-Wenn Lovely oder Steamodded schon vorher für andere Mods genutzt wurden,
-stelle die ursprünglichen Dateien aus dem Backup wieder her. Spiele danach
-wieder über Steam.
+To remove everything, close Balatro first and delete the TRINITY launch option
+from Steam. Remove the TRINITY mod folder and the two TRINITY launch files. If
+Lovely or Steamodded were already used for other mods, restore the original files
+from the backup. Then play through Steam again.

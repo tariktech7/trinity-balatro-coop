@@ -1,97 +1,98 @@
-# Installation unter Windows mit Steam
+# Installing on Windows with Steam
 
-Für einen Download ohne TRINITY-Setup wähle das Mod-ZIP im [aktuellen Release](https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest) und folge der [manuellen Installation](#manuelle-installation). Wenn Lovely und Steamodded bereits eingerichtet sind, genügt der Austausch des Ordners `Trinity`.
+For a download without the TRINITY Setup, take the mod ZIP from the
+[current release](https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest)
+and follow the [manual installation](#manual-installation). If Lovely and
+Steamodded are already in place, replacing the `Trinity` folder is enough.
 
-## Installer / Updater
+## Setup / updater
 
-[TRINITY-Setup.exe aus dem aktuellen Release](https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest) per Doppelklick starten: normale
-Windows-App, keine PowerShell-Skripte oder PowerShell-Laufzeit. Spielordner pruefen und
-Installieren / Aktualisieren waehlen. Fehlt Steam/Balatro, fuehrt der Installer
-zur offiziellen Steam-Einrichtung; Anmeldung und ein gueltiger Spielkauf erfolgen
-bei Steam. Lovely, Steamodded und Trinity werden danach geprueft installiert.
-Oeffentliche Releases brauchen keinen GitHub-Login. Fuer das derzeit private Repo:
-**Mit GitHub anmelden** anklicken. Die App oeffnet den Browser und kopiert den
-angezeigten Einmalcode. Auf GitHub bestaetigen; die App erkennt den Abschluss und
-kehrt zur Installation zurueck. Anmeldung bleibt fuer Updates gespeichert.
-Nur Konten mit Repository-Zugriff koennen private Releases laden.
+Double-click [TRINITY-Setup.exe from the current release](https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest):
+a regular Windows app, no PowerShell scripts and no PowerShell runtime. Check the
+game folder and choose Install / Update. If Steam or Balatro is missing, the
+installer leads to the official Steam setup; signing in and buying the game happen
+at Steam. Lovely, Steamodded and Trinity are then installed and verified.
+Public releases need no GitHub login. For the current private repository, click
+**Sign in with GitHub**. The app opens the browser and copies the displayed
+one-time code. Confirm it on GitHub; the app detects completion and returns to
+the installation. The login is remembered for updates. Only accounts with
+repository access can download private releases.
 
-Balatro muss fuer Updates geschlossen sein. Solo-Saves und fremde Mods bleiben
-unveraendert; alte Modordner/Loader liegen im lokalen Installer-Backup. Koop-
-Checkpoints sind quellstandgebunden: laufende Runs vor Updates beenden, alte
-Zwischenstaende ggf. mit dem gesicherten alten Build fortsetzen. Der Installer
-und das Mod-ZIP liegen im selben Release mit einer SHA-256-Liste.
+Balatro must be closed for updates. Solo saves and other mods stay untouched;
+old mod folders and loaders go to the local installer backup. Co-op checkpoints
+are bound to the source build: finish running runs before updating and continue
+old intermediate states with the backed-up old build if needed. The installer
+and the mod ZIP ship in the same release with a SHA-256 list.
 
-## Windows meldet einen unbekannten Herausgeber oder eine Bedrohung
+## Windows reports an unknown publisher or a threat
 
-**„Wird häufig nicht heruntergeladen“** ist eine SmartScreen-Rufwarnung.
-Die Bewertung berücksichtigt den Downloadverlauf, die Datei und den Herausgeber.
-Die Release-Seite nennt den Signaturstatus. Verwende bei dieser Meldung das
-[Mod-ZIP](#manuelle-installation). Auch bei einer gültigen Signatur kann eine
-neue Datei zunächst eine Rufwarnung auslösen.
-[Microsoft zu SmartScreen und Signaturen](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation).
+**"This file isn't commonly downloaded"** is a SmartScreen reputation warning.
+The rating considers download history, the file and the publisher. The release
+page states the signature status. When you see this message, use the
+[mod ZIP](#manual-installation). Even a valid signature can trigger a reputation
+warning for a new file.
+[Microsoft on SmartScreen and signatures](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation).
 
-Eine Viruserkennung zeigt einen Erkennungsnamen und die betroffene Datei im
-Windows-Schutzverlauf an. Eine Meldung zu `winmm.dll` betrifft den separat
-bezogenen Lovely-Loader. Bei einer konkreten Erkennung den Dateinamen, die
-Versionsnummer und den Erkennungsnamen für die Prüfung festhalten. Mögliche
-Fehlalarme kann der Herausgeber bei [Microsoft Security Intelligence](https://www.microsoft.com/en-us/wdsi/filesubmission)
-prüfen lassen. Die Prüfsummen im Release zeigen, ob der Download zur
-veröffentlichten Datei passt.
+A virus detection shows a detection name and the affected file in Windows
+protection history. A report about `winmm.dll` concerns the separately obtained
+Lovely loader. For a concrete detection, note the filename, the version number
+and the detection name for the review. The publisher can have possible false
+positives checked at [Microsoft Security Intelligence](https://www.microsoft.com/en-us/wdsi/filesubmission).
+The checksums in the release show whether the download matches the published file.
 
-## Manuelle Installation
+## Manual installation
 
-Das versionierte Mod-ZIP aus dem [aktuellen Release](https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest)
-enthält den Ordner `Trinity/`.
+The versioned mod ZIP from the [current release](https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest)
+contains the `Trinity/` folder.
 
-Diese Anleitung setzt eine eigene Steam-Installation von Balatro voraus.
-Lovely, Steamodded und Trinity muessen auf jedem Rechner separat eingerichtet
-werden. Eine heruntergeladene Quellcodekopie installiert die Mod nicht automatisch.
-Die Online-Gesamtabnahme steht aus.
-Vor Tests `%APPDATA%/Balatro` sichern; alle Teilnehmer brauchen ihre eigene legitime
-Balatro-Kopie und ihr eigenes Steam-Konto. Balatro gibt es im Steam-Shop als App 2379780.
+This guide assumes your own Steam installation of Balatro. Lovely, Steamodded and
+Trinity must be set up separately on every PC. A downloaded copy of the source
+does not install the mod by itself. The full online acceptance run is still open.
+Back up `%APPDATA%/Balatro` before testing; every participant needs their own
+legitimate Balatro copy and their own Steam account. Balatro is app 2379780 in the
+Steam store.
 
-1. Lovely **v0.10.0** von der offiziellen Veröffentlichung laden:
+1. Download Lovely **v0.10.0** from the official release:
    https://github.com/ethangreen-dev/lovely-injector/releases/tag/v0.10.0
-   Die Windows-x64-`winmm.dll` neben das echte Steam-`Balatro.exe` legen.
-   Standard: `C:/Program Files (x86)/Steam/steamapps/common/Balatro/`.
-   Balatro.exe nicht ersetzen; keine Sicherheitssoftware deaktivieren.
-2. Gepinntes Steamodded-Quellarchiv:
+   Place the Windows x64 `winmm.dll` next to the real Steam `Balatro.exe`.
+   Default: `C:/Program Files (x86)/Steam/steamapps/common/Balatro/`.
+   Do not replace Balatro.exe and do not disable security software.
+2. Pinned Steamodded source archive:
    https://github.com/Steamodded/smods/archive/6916f1e5cebcd39c2bf7689c765026ae88753594.zip
-   Nach `%APPDATA%/Balatro/Mods/Steamodded/` entpacken. `lovely/` und `version.lua`
-   müssen direkt darin liegen. Gemeldete Laufzeit: `26.1104.0~dev-c`.
-3. Aus diesem Paket nur den Ordner **Trinity/** nach
-   `%APPDATA%/Balatro/Mods/Trinity/` kopieren. `Trinity.json`, `main.lua` und
-   `lovely.toml` direkt darin, keine doppelte Ordner-Schachtelung.
-4. Getestete Baseline: nur gepinntes Steamodded + Trinity. Andere Multiplayer-
-   und Big-Number-Mods vorher gesichert deaktivieren; siehe COMPATIBILITY.md.
-   Es gibt keinen zusätzlichen Netzwerkserver oder separat zu installierende
-   Steam-Bibliothek: der Transport nutzt die Steam-DLL des gekauften Spiels.
-5. Steam angemeldet lassen, **Balatro in Steam starten → Co-op → Host oder Join**.
-   Allein den Expertenmodus unter Host → Weitere Optionen aktivieren und unter
-   Inhalte ausprobieren → Solo-Contenttest starten.
-   Keine Mitspieler werden simuliert.
-   Im Originalmenü Spielen läuft weiterhin normales Solo.
-6. Unter Host → Lobby erstellen eine Lobby öffnen. Game Mode wählt den Modus,
-   Spielregeln öffnet die passenden Einstellungen. Unter Spieler einladen sind
-   der Lobby-Code und Steam-Einladungen. Der sechsstellige Code lässt sich auch
-   direkt in der Lobby-Kopfzeile anklicken. Gäste fügen den Code unter Join ein.
-   Code-Beitritt setzt keine Steam-Freundschaft voraus, aber eigenes Steam-Balatro.
-   Identischer Source-/Mod-Fingerprint ist Pflicht. Gäste Bereit; Host startet
-   mit 2–4 verbundenen Spielern. Einladung/Join über getrennte Clients UNVERIFIED.
-7. Normale Balatro-Hände spielen, echte Wertungen zum Team-Chipziel beitragen.
-   Select/Skip einstimmig; Shop Next Round toggelt Bereit/Nicht bereit. Team-Menü
-   für angenommene Transfers, Regeln/Chains für Effekte und Grenzen.
+   Extract it to `%APPDATA%/Balatro/Mods/Steamodded/`. `lovely/` and `version.lua`
+   must sit directly inside it. Reported runtime: `26.1104.0~dev-c`.
+3. From this package, copy only the **Trinity/** folder to
+   `%APPDATA%/Balatro/Mods/Trinity/`. `Trinity.json`, `main.lua` and
+   `lovely.toml` sit directly inside it, without a second nested folder.
+4. Tested baseline: only the pinned Steamodded plus Trinity. Back up and disable
+   other multiplayer and big-number mods first; see COMPATIBILITY.md.
+   There is no additional network server and no separately installed Steam
+   library: the transport uses the Steam DLL of the game you bought.
+5. Keep Steam signed in, **launch Balatro from Steam → Co-op → Host or Join**.
+   To check the mod alone, enable expert mode under Host → More options and use
+   Try content → Start solo content test. No teammates are simulated.
+   Play in the original menu still runs normal solo.
+6. Under Host → Create lobby, open a lobby. Game Mode picks the mode, Game rules
+   opens the matching settings. Invite players shows the lobby code and Steam
+   invites. The six-character code can also be clicked directly in the lobby
+   header. Guests enter the code under Join. Joining by code needs no Steam
+   friendship, but does need your own Steam Balatro. An identical source/mod
+   fingerprint is mandatory. Guests choose Ready; the host starts with 2–4
+   connected players. Invite/join across separate clients is UNVERIFIED.
+7. Play normal Balatro hands and contribute real scores to the team chip target.
+   Select/Skip unanimously; Shop Next Round toggles Ready/Not ready. The team menu
+   holds accepted transfers; Rules/Chains shows effects and limits.
 
-Die lokale Datei Balatro.exe im Arbeitsordner und frühere Standalone-Prototypen
-gehören nicht zu dieser Installation. Es gibt keinen Trinity-Launcher/EXE.
-ZIP enthält Quellcode, Anleitungen und GPL-Lizenz, keine Original-Spielassets.
+The local Balatro.exe in the working folder and earlier standalone prototypes are
+not part of this installation. There is no Trinity launcher or EXE. The ZIP
+contains source code, guides and the GPL licence, no original game assets.
 
-Wiederherstellung: Co-op → Host oder Join → Spielstand wiederherstellen.
-Originalhost und Gäste müssen passende lokale Saves unter den ursprünglichen
-Steam-Konten laden. Details/Limitierungen in docs/SAVE_FORMAT.md; gemeinsamer
-Recovery-Test noch offen. Solo wird nicht mit einem Koop-Checkpoint überschrieben.
+Recovery: Co-op → Host or Join → Restore save. The original host and the guests
+must load matching local saves under the original Steam accounts. Details and
+limits in docs/SAVE_FORMAT.md; a shared recovery test is still open. Solo is not
+overwritten by a co-op checkpoint.
 
-Deinstallation bei geschlossenem Balatro: nur den Trinity-Modordner entfernen.
-`Balatro/Trinity`-Checkpoints/Backups bei Bedarf aufbewahren. Lovely/Steamodded können
-für andere Mods bleiben. Bei Lovely-Deinstallation nur die hinzugefügte Proxy-DLL
-entfernen, keine Spiel- oder Steam-DLLs. Solo-Saves gehören nicht zum Modpaket.
+Uninstalling with Balatro closed: remove only the Trinity mod folder. Keep
+`Balatro/Trinity` checkpoints and backups if needed. Lovely and Steamodded can
+stay for other mods. When removing Lovely, delete only the added proxy DLL, never
+game or Steam DLLs. Solo saves are not part of the mod package.

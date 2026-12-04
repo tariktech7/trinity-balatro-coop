@@ -131,9 +131,9 @@ jobs:
           $signature = Get-AuthenticodeSignature -LiteralPath dist/TRINITY-Setup.exe
           if ($env:SIGNING_ENABLED -eq 'true') {
             if ($signature.Status -ne 'Valid' -or !$signature.TimeStamperCertificate) { throw 'Installer signature or timestamp missing.' }
-            $status = "Windows-Installer signiert. Herausgeber: $($signature.SignerCertificate.Subject)."
+            $status = "The Windows installer is signed. Publisher: $($signature.SignerCertificate.Subject)."
           } else {
-            $status = 'Windows-Setup ist unsigniert. Edge kann wegen geringer Download-Reputation warnen. Verwende in diesem Fall das Mod-ZIP.'
+            $status = 'The Windows Setup is unsigned. Edge may warn about low download reputation; use the mod ZIP in that case.'
           }
           $assets = @('TRINITY-Setup.exe', $package, 'TRINITY-release.json')
           $mac = 'TRINITY-Setup-macOS.zip'
@@ -150,23 +150,23 @@ jobs:
           $notes = @(
             '## Download'
             ''
-            "- **[Mod-ZIP herunterladen]($download/$package)** · [Manuelle Installation](${guide}#manuelle-installation) ohne TRINITY-Setup."
-            "- [Windows-Setup herunterladen]($download/TRINITY-Setup.exe) · Automatische Installation und Updates."
-            if ($hasMac) { "- [macOS-Setup herunterladen]($download/$mac) · [Anleitung und Steam-Startoption]($macGuide) für Apple Silicon und Intel." }
-            "- [SHA-256-Prüfsummen]($download/SHA256SUMS.txt). TRINITY-release.json wird vom Updater verwendet."
+            "- **[Download the mod ZIP]($download/$package)** · [Manual installation](${guide}#manual-installation) without the TRINITY Setup."
+            "- [Download the Windows Setup]($download/TRINITY-Setup.exe) · automatic install and updates."
+            if ($hasMac) { "- [Download the macOS Setup]($download/$mac) · [guide and Steam launch option]($macGuide) for Apple Silicon and Intel." }
+            "- [SHA-256 checksums]($download/SHA256SUMS.txt). TRINITY-release.json is used by the updater."
             ''
-            "$status [Hinweise zu Edge und Defender](${guide}#windows-meldet-einen-unbekannten-herausgeber-oder-eine-bedrohung)."
+            "$status [Notes on Edge and Defender](${guide}#windows-reports-an-unknown-publisher-or-a-threat)."
             ''
-            'Die Downloads sind für GitHub-Konten mit Zugriff auf das private Repository verfügbar.'
-            'Koop benötigt auf allen PCs dieselbe Mod-Version. Ältere Koop-Spielstände bleiben an ihren ursprünglichen Build gebunden.'
-            'Bei einem Build mit -dev im Namen steht die vollständige Online-Abnahme mit getrennten Steam-Clients aus.'
+            'Downloads are available to GitHub accounts with access to this private repository.'
+            'Co-op needs the same mod version on every PC. Older co-op saves stay bound to their original build.'
+            'A build with -dev in its name still waits for the full online acceptance run with separate Steam clients.'
             ''
-            "[Installationsanleitung](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:RELEASE_TAG/INSTALL_WINDOWS_STEAM.md) · [Änderungen](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:RELEASE_TAG/CHANGELOG.md)"
+            "[Installation guide](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:RELEASE_TAG/INSTALL_WINDOWS_STEAM.md) · [Changes](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:RELEASE_TAG/CHANGELOG.md)"
           )
           $changelog = Get-Content -LiteralPath CHANGELOG.md -Raw -Encoding utf8
           $heading = '## ' + [regex]::Escape($env:MOD_VERSION) + ' - [^\r\n]+'
           $current = [regex]::Match($changelog, '(?ms)^' + $heading + '\r?\n(.*?)(?=^## |\z)')
-          if ($current.Success) { $notes += @('', '## Änderungen', '', $current.Groups[1].Value.Trim()) }
+          if ($current.Success) { $notes += @('', '## Changes', '', $current.Groups[1].Value.Trim()) }
           $notes | Set-Content -LiteralPath dist/release-notes.md -Encoding utf8
       - name: Publish the verified download files
         shell: pwsh

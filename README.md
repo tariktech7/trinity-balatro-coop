@@ -47,7 +47,7 @@ the shop tax.
 
 | Mode | What it is |
 | --- | --- |
-| **Classic** | Co-op on the original content: personal hands, shops and money, one shared target. |
+| **Classic** | Base rules with personal hands, shops and money; no Chains, team Boss Blinds or shop tax. |
 | **Trinity** | Adds Chains, team Boss Blinds and the shop tax for experienced groups. |
 | **Hardcore** | Tighter scaling: team target ×1.25 and no gifting cards. |
 | **Endless** | No finish after Ante 8 — the team keeps going while it lasts. |
@@ -93,7 +93,7 @@ No dedicated server is needed: the connection runs through Steam.
 - Windows 10/11 x64 or macOS 13+ on Apple Silicon or Intel.
 - The same TRINITY build on every PC.
 - The Setup is unsigned. If Windows reports an unknown publisher, use the mod
-  ZIP — [notes on SmartScreen](INSTALL_WINDOWS_STEAM.md#windows-meldet-einen-unbekannten-herausgeber-oder-eine-bedrohung).
+  ZIP — [notes on SmartScreen](INSTALL_WINDOWS_STEAM.md#windows-reports-an-unknown-publisher-or-a-threat).
 
 ## Status
 
