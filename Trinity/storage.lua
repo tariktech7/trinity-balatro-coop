@@ -49,7 +49,7 @@ function T.restore_checkpoint(previous)
   local data,err=P.load(previous and P.path()..'.bak' or nil)
   if not data then return T.error('Checkpoint could not be loaded: '..tostring(err)) end
   if data.phase_unsafe then return T.error('Checkpoint is mid-resolution. Use the previous stable backup.') end
-  if not T.STEAMNET.available() or T.STEAMNET.my_id()~=data.me then return T.error('Resume requires the original Steam identity') end
+  if not T.STEAMNET.available() or T.STEAMNET.my_id()~=data.me then return T.error('Resume requires the same player identity') end
   T.me=data.me;T.host=data.host;T.lobby=data.lobby;T.run_id=data.run;T.options=data.options
   T.restored=data;T.resuming=true;T.members=data.members
   for id,m in pairs(T.members) do m.connected=id==T.me;m.ready=id==T.me;m.seen=0 end

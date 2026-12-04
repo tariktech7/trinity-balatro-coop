@@ -157,7 +157,7 @@ function T.join_code(code)
   end)
 end
 function T.hand_over(target)
-  if not H or not T.is_host() or not T.lobby or T.in_run or T.run_id then
+  if T.STEAMNET.kind == 'lan' or not H or not T.is_host() or not T.lobby or T.in_run or T.run_id then
     T.status=T.loc('hand_over_unavailable');return
   end
   if type(target)~='string' or target==T.me or not T.members[target] or not T.members[target].connected then
@@ -173,7 +173,7 @@ function T.hand_over(target)
 end
 function T.leave()
   if T.host and T.is_host() and not T.handed_over and H and H.successor
-    and not T.in_run and not T.run_id then
+    and T.STEAMNET.kind ~= 'lan' and not T.in_run and not T.run_id then
     local successor=H.successor(T.members,T.me)
     if successor then return T.hand_over(successor) end
   end

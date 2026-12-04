@@ -87,10 +87,11 @@ The repository is private — downloading needs a GitHub account with access.
 
 No dedicated server is needed: the connection runs through Steam.
 
-**Phones:** on the same Wi-Fi, Android and iOS builds can play over the LAN with
-the same six-character code and no Steam client. Building the app from your own
-Steam copy and enabling `lan.json` is described in [docs/MOBILE.md](docs/MOBILE.md);
-internet play and host handover stay desktop-only.
+**Phones:** the mod ships an opt-in LAN transport (`lan.json`) so Android and iOS
+builds without a Steam client can host and join with the same six-character code
+on one network. The transport is tested over loopback, but no phone build has
+been run yet; [docs/MOBILE.md](docs/MOBILE.md) covers the build steps and the
+limits, and internet play plus host handover stay desktop-only.
 
 After the first install, **Co-op → Check for updates** installs new versions
 without opening the Setup. Balatro closes for the update and reopens through

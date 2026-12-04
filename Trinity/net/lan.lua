@@ -149,11 +149,13 @@ Peer.__index = Peer
 
 local Transport = {}
 Transport.__index = Transport
+M.kind = 'lan'
 
 function M.new(settings)
   settings = settings or {}
   local self = setmetatable({}, Transport)
   self.settings = settings
+  self.kind = 'lan'
   self.name = settings.name or 'TRINITY player'
   self.code = settings.code
   self.id = settings.id or new_id()
@@ -421,7 +423,7 @@ function Transport:handle_line(source, text)
     if self.role == 'host' then
       self.pending_remove = self.pending_remove or {}
       self.pending_remove[tostring(source)] = true
-      if self.open == false then close_socket(source); return end
+      if self.open == false or self.peers[value.id] then close_socket(source); return end
       local peer = self:add_peer(value.id, source, value.name)
       self.peer_of[tostring(source)] = value.id
       self:welcome(peer)
@@ -584,8 +586,22 @@ function M.enabled()
   local data = M.settings()
   if not data or data.enabled ~= true then return false end
   instance = M.new({ name = data.name, port = data.port, udp_port = data.discovery_port,
-                     id = data.id, loopback = data.loopback == true })
+                     id = data.id or M.saved_id(), loopback = data.loopback == true })
   return true
+end
+
+-- Co-op progress and checkpoints are keyed by the player id, so it has to
+-- survive a restart. The save directory is writable on every platform.
+function M.saved_id()
+  local fs = love and love.filesystem
+  local text = fs and fs.read and fs.read('Trinity/lan-id')
+  if type(text) == 'string' and #text == 17 and text:match('^%d+$') then return text end
+  local id = new_id()
+  if fs and fs.write then
+    if fs.createDirectory then pcall(fs.createDirectory, 'Trinity') end
+    pcall(fs.write, 'Trinity/lan-id', id)
+  end
+  return id
 end
 
 for _, name in ipairs({ 'available', 'failure_code', 'my_id', 'my_name', 'send', 'receive',
