@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest"><img alt="Download" src="https://img.shields.io/badge/Download-Release-2ea44f?style=flat-square"></a>
-  <a href="CHANGELOG.md"><img alt="Version" src="https://img.shields.io/badge/Version-0.4.14--dev-3b82f6?style=flat-square"></a>
+  <a href="CHANGELOG.md"><img alt="Version" src="https://img.shields.io/badge/Version-0.4.16--dev-3b82f6?style=flat-square"></a>
   <img alt="Balatro 1.0.1o" src="https://img.shields.io/badge/Balatro-1.0.1o-ef4444?style=flat-square">
   <a href="INSTALL_WINDOWS_STEAM.md"><img alt="Windows and macOS" src="https://img.shields.io/badge/Windows%20%7C%20macOS-Steam-8b5cf6?style=flat-square"></a>
   <a href="LICENSES.md"><img alt="GPL-3.0 license" src="https://img.shields.io/badge/License-GPL--3.0-6b7280?style=flat-square"></a>
@@ -86,6 +86,11 @@ The repository is private — downloading needs a GitHub account with access.
 3. Invite friends — through the Steam friends list or with the six-character code.
 
 No dedicated server is needed: the connection runs through Steam.
+
+**Phones:** on the same Wi-Fi, Android and iOS builds can play over the LAN with
+the same six-character code and no Steam client. Building the app from your own
+Steam copy and enabling `lan.json` is described in [docs/MOBILE.md](docs/MOBILE.md);
+internet play and host handover stay desktop-only.
 
 After the first install, **Co-op → Check for updates** installs new versions
 without opening the Setup. Balatro closes for the update and reopens through

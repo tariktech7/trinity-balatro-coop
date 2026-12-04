@@ -1,3 +1,16 @@
+# LAN-Koop fuer Handys - 4. Dezember 2026
+
+Handys haben keinen Steam-Client, deshalb gibt es jetzt einen zweiten Transport:
+`net/lan.lua` spielt im selben Netzwerk ueber TCP. Der Host oeffnet eine Lobby,
+Gäste finden sie per UDP-Broadcast des sechsstelligen Codes, und der Host leitet
+Nachrichten zwischen Gaesten weiter. Aktiviert wird er nur durch eine
+`lan.json` im Mod-Ordner; ohne sie bleibt Steam der Standard und der
+Desktop-Koop unveraendert. Fuenf echte Socket-Tests auf Loopback decken
+Erkennung, beide Richtungen, Gast-Relay, Zeitueberschreitung und geschlossene
+Lobby ab. Auf einem Telefon wurde der Transport noch nicht ausgefuehrt;
+iOS-Build, Local-Network-Berechtigung und echtes WLAN sind offen. Details:
+docs/MOBILE.md.
+
 # In-Game-Updater - 4. Dezember 2026
 
 Im Koop-Menue gibt es **Nach Updates suchen**. Die Mod startet den installierten

@@ -1,4 +1,17 @@
-# Known limits — 0.4.15-dev
+# Known limits — 0.4.16-dev
+
+## LAN co-op — 4 December 2026
+
+- **Same network only:** discovery and play use the local network. Guest Wi-Fi
+  and networks that isolate clients block them; there is no relay or internet
+  play.
+- **The host is the hub:** if the host leaves, the LAN lobby ends. Steam's host
+  handover only works without `lan.json`.
+- **Unverified on phones:** the transport passes loopback tests on Windows, but
+  no Android/iOS device, real Wi-Fi round trip, touch layout or mobile app build
+  was executed here. The POSIX socket branches are untested on this host.
+- **iOS permission and firewall:** iOS needs `NSLocalNetworkUsageDescription` in
+  the built app; Windows asks once to allow the game on private networks.
 
 ## In-game updater — 4 December 2026
 

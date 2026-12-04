@@ -1,4 +1,17 @@
-# Actual test report - native 0.4.15-dev
+# Actual test report - native 0.4.16-dev
+
+## LAN co-op, 4 December 2026
+
+186 local checks pass, including five LAN cases over real loopback sockets on
+Windows: a guest finds the host by its six-character code, messages flow in both
+directions, a guest message reaches another guest through the host relay, an
+unknown code reports "no LAN lobby" instead of hanging, and a closed lobby is no
+longer offered.
+
+Not executed: two real phones, a real Wi-Fi network, the Android/iOS app build,
+the iOS local-network permission and touch input. The transport is the same
+LuaJIT FFI socket code on all platforms, but the POSIX branches (Android, iOS,
+macOS) were not run on this Windows host. See docs/MOBILE.md.
 
 ## In-game updater, 4 December 2026
 

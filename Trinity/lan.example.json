@@ -1,0 +1,6 @@
+{
+  "enabled": true,
+  "name": "Player",
+  "port": 47830,
+  "discovery_port": 47831
+}

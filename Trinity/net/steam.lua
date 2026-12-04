@@ -574,3 +574,8 @@ function SN.directory_update()
     end
   end
 end
+
+-- Phones have no Steam client. A `lan.json` in the mod folder switches the
+-- same session logic onto the LAN transport; nothing changes without it.
+local lan_ok, lan = pcall(require, 'net.lan')
+if lan_ok and lan.enabled and lan.enabled() then TRINITY.STEAMNET = lan end

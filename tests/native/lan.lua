@@ -1,0 +1,112 @@
+-- LAN transport: real sockets over loopback, no Balatro required.
+-- The host runner is the game's LuaJIT, so FFI sockets are the same ones the
+-- phone build uses. JSON comes from the installed Steamodded library.
+return function(test)
+  local json_path = (os.getenv('APPDATA') or '') .. '/Balatro/Mods/Steamodded/libs/json/json.lua'
+  local json_file = io.open(json_path, 'rb')
+  if not json_file then
+    print('SKIP LAN tests: Steamodded json.lua not found')
+    return
+  end
+  json_file:close()
+  local saved = { G = G, love = love, json = package.loaded.json, TRINITY = TRINITY }
+  package.loaded.json = assert(loadfile(json_path))()
+  G = { TIMERS = { REAL = 0 } }
+  love = { math = { random = math.random } }
+  local M = assert(loadfile('Trinity/net/lan.lua'))()
+
+  local function pump(...)
+    local list = { ... }
+    for _ = 1, 60 do
+      G.TIMERS.REAL = G.TIMERS.REAL + 0.05
+      for _, item in ipairs(list) do item:directory_update() end
+    end
+  end
+  local function wait_for(predicate, ...)
+    local list = { ... }
+    for _ = 1, 120 do
+      G.TIMERS.REAL = G.TIMERS.REAL + 0.05
+      for _, item in ipairs(list) do item:directory_update() end
+      if predicate() then return true end
+    end
+    return false
+  end
+  local function pair(port)
+    local host = M.new({ role = 'host', port = port, udp_port = port + 1, loopback = true })
+    local hosted
+    host:directory_host('ABC123', string.rep('a', 32), 'fp', function(info, err) hosted = info or err end)
+    assert(type(hosted) == 'table', tostring(hosted))
+    local guest = M.new({ role = 'guest', port = port, udp_port = port + 1, loopback = true })
+    local found
+    guest:directory_find('ABC123', function(info, err) found = info or err end)
+    assert(wait_for(function() return found ~= nil end, host, guest), 'discovery timed out')
+    assert(type(found) == 'table', tostring(found))
+    pump(host, guest)
+    return host, guest
+  end
+  local function close_all(...)
+    for _, item in ipairs({ ... }) do pcall(function() item:directory_close() end) end
+  end
+  local function recv(item, kind)
+    for _, message in ipairs(item:receive()) do
+      if message.msg and message.msg.kind == kind then return message end
+    end
+  end
+
+  test('LAN guest finds the host by its six-character code', function()
+    local host, guest = pair(49300)
+    assert(host:is_friend(guest:my_id()))
+    assert(guest:my_id():match('^%d+$') and #guest:my_id() == 17)
+    close_all(host, guest)
+  end)
+
+  test('LAN delivers messages in both directions', function()
+    local host, guest = pair(49310)
+    local gid = guest:my_id()
+    assert(host:send(gid, { kind = 'state' }))
+    assert(wait_for(function() return recv(guest, 'state') ~= nil end, guest, host), 'host message lost')
+    assert(guest:send(host:my_id(), { kind = 'join' }))
+    assert(wait_for(function() return recv(host, 'join') ~= nil end, host, guest), 'guest message lost')
+    close_all(host, guest)
+  end)
+
+  test('LAN relays a guest message to another guest through the host', function()
+    local host, first = pair(49320)
+    local second = M.new({ role = 'guest', port = 49320, udp_port = 49321, loopback = true })
+    local found
+    second:directory_find('ABC123', function(info, err) found = info or err end)
+    assert(wait_for(function() return found ~= nil end, host, second), 'second discovery timed out')
+    assert(type(found) == 'table', tostring(found))
+    pump(host, second)
+    assert(second:send(first:my_id(), { kind = 'relay', value = 7 }))
+    local relayed
+    assert(wait_for(function() relayed = recv(first, 'relay') or relayed; return relayed ~= nil end, host, first), 'relay lost')
+    assert(relayed.from == second:my_id() and relayed.msg.value == 7)
+    close_all(host, first, second)
+  end)
+
+  test('LAN reports an unknown code instead of hanging', function()
+    local host = M.new({ role = 'host', port = 49330, udp_port = 49331, loopback = true })
+    host:directory_host('ABCDEF', string.rep('b', 32), 'fp', function() end)
+    local guest = M.new({ role = 'guest', port = 49330, udp_port = 49331, loopback = true })
+    local found
+    guest:directory_find('ZZZZZZ', function(info, err) found = err or info end)
+    assert(wait_for(function() return found ~= nil end, host, guest), 'no timeout')
+    assert(type(found) == 'string' and found:lower():find('no lan lobby'), tostring(found))
+    close_all(host, guest)
+  end)
+
+  test('LAN hides a closed lobby from new guests', function()
+    local host, guest = pair(49340)
+    host:directory_set_open(false)
+    local late = M.new({ role = 'guest', port = 49340, udp_port = 49341, loopback = true })
+    local found
+    late:directory_find('ABC123', function(info, err) found = err or info end)
+    assert(wait_for(function() return found ~= nil end, host, late), 'no answer')
+    assert(type(found) == 'string', 'closed lobby was offered')
+    close_all(host, guest, late)
+  end)
+
+  package.loaded.json = saved.json
+  G, love, TRINITY = saved.G, saved.love, saved.TRINITY
+end

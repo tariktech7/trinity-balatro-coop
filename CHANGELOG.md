@@ -1,5 +1,12 @@
 # Changes
 
+## 0.4.16-dev - LAN co-op for phones
+
+- Add a LAN transport. On one network, a host opens a lobby and everyone joins with the six-character code; the host relays messages between guests. It needs no Steam client, which is what Android and iOS Balatro builds lack.
+- Discovery broadcasts the code on the local network and falls back to a clear "no LAN lobby found" instead of hanging.
+- It is opt-in through `lan.json` in the mod folder. Steam stays the default, and desktop online co-op is unchanged.
+- Mobile install notes in `docs/MOBILE.md`. Device builds are not part of this repository; the mod still needs the game from the player's own Steam copy.
+
 ## 0.4.15-dev - In-game updater
 
 - Add **Check for updates** to the co-op menu. The mod starts the installed TRINITY Setup headlessly, shows the available version and installs it without opening the installer by hand.
