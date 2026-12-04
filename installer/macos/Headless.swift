@@ -58,10 +58,12 @@ enum Headless {
                     if waited > 600 { throw SetupError("Balatro wurde nicht beendet.") }
                     Thread.sleep(forTimeInterval: 0.5); waited += 0.5
                 }
-                guard let game = installer.detectGame() ?? value("--game").map({ URL(fileURLWithPath: $0) }) else {
+                guard let game = value("--game").map({ URL(fileURLWithPath: $0) }) ?? installer.detectGame() else {
                     throw SetupError("Balatro fehlt. Über Steam installieren.")
                 }
-                let message = try installer.install(game, includeAnime: value("--include-anime") != "false", task: task) { text in
+                let animeArg = value("--include-anime")
+                let anime = animeArg == nil ? installer.animeDefault : animeArg != "false"
+                let message = try installer.install(game, includeAnime: anime, task: task) { text in
                     write(["schema": 1, "ok": false, "state": "running", "message": text])
                 }
                 write(["schema": 1, "ok": true, "state": "installed", "message": message])
@@ -71,6 +73,10 @@ enum Headless {
                 return 1
             }
         } catch {
+            // The mod quits before an apply, so never leave the player outside the game.
+            if mode == "--apply-update" {
+                NSWorkspace.shared.open(URL(string: "steam://rungameid/\(Installer.appID)")!)
+            }
             write(["schema": 1, "ok": false, "state": "error", "error": error.localizedDescription])
             return 1
         }

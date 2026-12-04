@@ -18,7 +18,7 @@ iconutil -c icns "$work/Trinity.iconset" -o "$app/Contents/Resources/Trinity.icn
 sdk="$(xcrun --sdk macosx --show-sdk-path)"
 for arch in arm64 x86_64; do
     xcrun swiftc -sdk "$sdk" -target "$arch-apple-macos13.0" -O \
-        installer/macos/{Installer,Setup,SelfTest}.swift -o "$work/setup-$arch"
+        installer/macos/{Installer,Setup,SelfTest,Headless}.swift -o "$work/setup-$arch"
 done
 lipo -create "$work/setup-arm64" "$work/setup-x86_64" -output "$app/Contents/MacOS/TRINITY Setup"
 lipo "$app/Contents/MacOS/TRINITY Setup" -verify_arch arm64 x86_64

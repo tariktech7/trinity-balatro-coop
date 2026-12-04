@@ -45,4 +45,5 @@ stay in place as a fallback.
 - **Verified locally:** the Windows check mode against the live release, the
   helper's command construction and the result handling in the Lua suite.
   **Not verified:** the in-game buttons on a running Balatro, and the macOS
-  headless modes, which are compiled by CI but were not executed here.
+  headless modes. The macOS build script compiles the headless sources, but the
+  app was not built or run here.

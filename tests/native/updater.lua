@@ -21,6 +21,7 @@ return function(test)
     return '{'..table.concat(parts,',')..'}'
   end
   package.loaded.json={decode=json_decode,encode=json_encode}
+  local real_open=io.open
   local function fixture(os_name)
     local files={['Trinity/updater.json']=json_encode({schema=1,helper=helper,tag='v0.4.14-dev',version='0.4.14-dev'})}
     local commands={}
@@ -37,7 +38,7 @@ return function(test)
         },
         event={quit=function() quit=true end},
       },
-      io={open=function(path) if path==helper then return {close=function() end} end return nil end},
+      io={open=function(path) if path==helper then return {close=function() end} end return real_open(path) end},
     }
     local previous_os=os.execute
     os.execute=function(command) commands[#commands+1]=command;return true end
@@ -168,5 +169,38 @@ return function(test)
     U.update(0)
     assert(U.state=='error' and U.reason=='timeout')
     restore()
+  end)
+
+  test('check progress is not mistaken for an installation',function()
+    local U,files,_,_,restore=fixture()
+    assert(U.check())
+    files['Trinity/update-result.json']=json_encode({schema=1,ok=false,state='running',message='Checking'})
+    U.update(0)
+    assert(U.state=='checking' and U.message=='Checking')
+    restore()
+  end)
+
+  test('the browser login is not cut off by the short check timeout',function()
+    local U,_,_,_,restore=fixture()
+    G.TIMERS.REAL=0
+    assert(U.login())
+    G.TIMERS.REAL=300
+    U.update(0)
+    assert(U.state=='login')
+    G.TIMERS.REAL=961
+    U.update(0)
+    assert(U.state=='error' and U.reason=='timeout')
+    restore()
+  end)
+
+  test('every status string exists in all fifteen locales',function()
+    local keys={'update_menu','update_idle','update_check','update_checking','update_current',
+      'update_available','update_login_needed','update_login','update_login_code','update_login_wait',
+      'update_install','update_installing','update_unavailable','update_no_shell','update_timeout','update_error'}
+    for _,lang in ipairs({'en-us','de','es_419','es_ES','fr','id','it','ja','ko','nl','pl','pt_BR','ru','zh_CN','zh_TW'}) do
+      local file=assert(io.open('Trinity/localization/'..lang..'.lua'))
+      local text=file:read('*a');file:close()
+      for _,key in ipairs(keys) do assert(text:find('trinity_'..key..'=',1,true),lang..' missing '..key) end
+    end
   end)
 end

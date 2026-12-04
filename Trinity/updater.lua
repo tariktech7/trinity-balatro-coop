@@ -70,7 +70,7 @@ function U.clear_result()
   end
 end
 function U.check()
-  U.data=nil;U.message='';U.code=nil;U.clear_result()
+  U.message='';U.code=nil;U.clear_result()
   local ok,reason=U.launch('--check-update')
   U.state=ok and 'checking' or 'error'
   U.reason=reason
@@ -98,10 +98,14 @@ function U.install()
 end
 local function apply(data)
   if type(data)~='table' then return end
-  U.data=data
   if data.code then U.code=tostring(data.code);U.state='login' end
   if data.needsLogin then U.state='login_needed';return end
-  if data.state=='running' then U.state='installing';U.message=data.message or '';return end
+  if data.state=='running' then
+    -- Progress from a check or login must not be labelled as an installation.
+    U.message=data.message or ''
+    if U.state~='checking' and U.state~='login' and U.state~='installing' then U.state='installing' end
+    return
+  end
   if data.error or data.state=='error' then U.state='error';U.message=tostring(data.error or '');return end
   if data.ok==true then
     if data.available~=nil then
@@ -115,7 +119,9 @@ local function apply(data)
 end
 function U.update(dt)
   if U.state~='checking' and U.state~='login' and U.state~='installing' then return end
-  if now()-U.started>45 then
+  -- A check is quick, but the browser login needs room for the user.
+  local limit=(U.state=='login' or U.state=='installing') and 960 or 45
+  if now()-U.started>limit then
     U.state='error';U.reason='timeout';return
   end
   local text=love and love.filesystem and love.filesystem.read and love.filesystem.read('Trinity/update-result.json')

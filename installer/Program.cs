@@ -67,7 +67,10 @@ namespace TrinityInstaller {
                 }
                 bool wait = Array.IndexOf(args, "--wait-exit") >= 0;
                 string game = Value(args, "--game");
-                bool anime = Value(args, "--include-anime") != "false";
+                string animeArg = Value(args, "--include-anime");
+                bool anime = animeArg == null
+                    ? Installer.IncludeAnimeByDefault(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Balatro", "Mods", "Trinity"))
+                    : animeArg != "false";
                 var watch = Stopwatch.StartNew();
                 while (wait && Process.GetProcessesByName("Balatro").Length != 0) {
                     if (watch.Elapsed > TimeSpan.FromMinutes(10)) throw new Exception("Balatro wurde nicht beendet. Das Update startet beim nächsten Versuch.");
@@ -84,6 +87,10 @@ namespace TrinityInstaller {
                 try { Process.Start(new ProcessStartInfo("steam://rungameid/2379780") { UseShellExecute = true }); } catch { }
                 return 0;
             } catch (Exception e) {
+                // The mod quits before an apply, so never leave the player outside the game.
+                if (mode == "--apply-update") {
+                    try { Process.Start(new ProcessStartInfo("steam://rungameid/2379780") { UseShellExecute = true }); } catch { }
+                }
                 WriteResult(output, new Dictionary<string, object> { { "schema", 1 }, { "ok", false }, { "state", "error" }, { "error", e.Message } });
                 return 1;
             }
