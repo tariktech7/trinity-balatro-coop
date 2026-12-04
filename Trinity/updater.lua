@@ -4,7 +4,7 @@ local json=require('json')
 -- owns login, checksums, backups and the atomic replace, and writes one JSON
 -- result into Balatro's save directory. Public releases need no login; the helper
 -- tries anonymous access first and only falls back to the stored GitHub login.
-local U={state='idle',data=nil,message='',started=0,code=nil}
+local U={state='idle',message='',started=0,code=nil}
 T.updater=U
 
 local function now() return (G and G.TIMERS and G.TIMERS.REAL) or os.time() end
@@ -100,6 +100,24 @@ function U.install()
   if ok and love and love.event and love.event.quit then love.event.quit() end
   return ok
 end
+local function version_numbers(text)
+  local base=tostring(text or ''):gsub('^v','')
+  base=base:match('^([^-+]*)') or base
+  local out={}
+  for part in base:gmatch('%d+') do out[#out+1]=tonumber(part) end
+  return out
+end
+-- A release older than the running build must never be offered as an update.
+local function newer_than_local(release)
+  local left=version_numbers(release)
+  local right=version_numbers(TRINITY and TRINITY.version)
+  if #right==0 then return true end
+  for i=1,3 do
+    local a,b=left[i] or 0,right[i] or 0
+    if a~=b then return a>b end
+  end
+  return false
+end
 local function apply(data)
   if type(data)~='table' then return end
   if data.code then U.code=tostring(data.code);U.state='login' end
@@ -113,8 +131,13 @@ local function apply(data)
   if data.error or data.state=='error' then U.state='error';U.message=tostring(data.error or '');return end
   if data.ok==true then
     if data.available~=nil then
-      U.state=data.available and 'available' or 'current'
-      U.remote_version=data.release;U.local_version=data.installed
+      U.remote_version=data.release
+      U.local_version=data.installed or (TRINITY and TRINITY.version)
+      if data.available and data.release and not newer_than_local(data.release) then
+        U.state='current';U.local_version=TRINITY and TRINITY.version or U.local_version
+      else
+        U.state=data.available and 'available' or 'current'
+      end
     else
       -- A completed login or install returns ok; offer a fresh check.
       U.state='idle';U.code=nil

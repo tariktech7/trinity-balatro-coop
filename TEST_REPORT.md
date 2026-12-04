@@ -2,9 +2,10 @@
 
 ## In-game updater, 4 December 2026
 
-180 local LuaJIT checks pass, including sixteen updater cases: helper lookup,
+181 local LuaJIT checks pass, including seventeen updater cases: helper lookup,
 Windows and macOS command construction, refusal without a helper or shell, an
-available release carrying both versions, the up-to-date case, the login request
+available release carrying both versions, the up-to-date case, a release older
+than the running build that must not be offered, the login request
 for private releases, device-code display and completion, progress that is not
 mistaken for an installation, verbatim helper errors, the install guard, the
 short check timeout, the longer browser-login timeout, a failed background

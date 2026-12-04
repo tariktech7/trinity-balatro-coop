@@ -27,7 +27,7 @@ return function(test)
     local commands={}
     local quit=false
     local env={
-      TRINITY={loc=function(key,...) local text=key;if select('#',...)>0 then text=text..'('..table.concat({...},',')..')' end;return text end},
+      TRINITY={version='0.4.15-dev',loc=function(key,...) local text=key;if select('#',...)>0 then text=text..'('..table.concat({...},',')..')' end;return text end},
       G={TIMERS={REAL=0}},
       love={
         system={getOS=function() return os_name or 'Windows' end},
@@ -93,10 +93,19 @@ return function(test)
   test('an available release carries both versions',function()
     local U,files,_,_,restore=fixture()
     assert(U.check())
-    files['Trinity/update-result.json']=json_encode({schema=1,ok=true,available=true,release='v0.4.15-dev',installed='v0.4.14-dev'})
+    files['Trinity/update-result.json']=json_encode({schema=1,ok=true,available=true,release='v0.4.16-dev',installed='v0.4.14-dev'})
     U.update(0)
-    assert(U.state=='available' and U.remote_version=='v0.4.15-dev' and U.local_version=='v0.4.14-dev')
+    assert(U.state=='available' and U.remote_version=='v0.4.16-dev' and U.local_version=='v0.4.14-dev')
     assert(U.status_text():find('update_available',1,true))
+    restore()
+  end)
+
+  test('a release older than the running build is not offered',function()
+    local U,files,_,_,restore=fixture()
+    assert(U.check())
+    files['Trinity/update-result.json']=json_encode({schema=1,ok=true,available=true,release='v0.4.14-dev',installed='v0.4.13-dev'})
+    U.update(0)
+    assert(U.state=='current')
     restore()
   end)
 
@@ -151,7 +160,7 @@ return function(test)
   test('installing launches the waiting helper and quits the game',function()
     local U,files,commands,quit,restore=fixture()
     assert(U.check())
-    files['Trinity/update-result.json']=json_encode({schema=1,ok=true,available=true,release='v0.4.15-dev',installed='v0.4.14-dev'})
+    files['Trinity/update-result.json']=json_encode({schema=1,ok=true,available=true,release='v0.4.16-dev',installed='v0.4.14-dev'})
     U.update(0)
     assert(U.install())
     local apply
