@@ -66,9 +66,10 @@ local AF_INET, SOCK_STREAM, SOCK_DGRAM = 2, 1, 2
 local FIONBIO = 0x8004667e
 local O_NONBLOCK = is_linux and 0x800 or 0x4
 local F_GETFL, F_SETFL = 3, 4
-local SOL_SOCKET = is_windows and 0xffff or (is_linux and 1 or 0xffff)
-local SO_REUSEADDR = is_windows and 0x0004 or (is_linux and 2 or 0x0004)
-local SO_BROADCAST = is_windows and 0x0020 or (is_linux and 6 or 0x0020)
+local PLATFORM = is_windows and { socket = 0xffff, reuse = 0x0004, broadcast = 0x0020 }
+  or (is_linux and { socket = 1, reuse = 2, broadcast = 6 }
+  or { socket = 0xffff, reuse = 0x0004, broadcast = 0x0020 })
+local SOL_SOCKET, SO_REUSEADDR, SO_BROADCAST = PLATFORM.socket, PLATFORM.reuse, PLATFORM.broadcast
 local TCP_PORT, UDP_PORT = 47830, 47831
 local DISCOVERY_MS = 3000
 
@@ -111,10 +112,6 @@ local function bad_socket(sock)
   return value == nil or value < 0 or value == 18446744073709551615
 end
 
-local function read_once(sock, buffer, size)
-  return tonumber(lib.recv(sock, buffer, size, 0))
-end
-
 local function write_frame(sock, text)
   local data = text .. '\n'
   local offset = 0
@@ -140,7 +137,6 @@ M.kind = 'lan'
 function M.new(settings)
   settings = settings or {}
   local self = setmetatable({}, Transport)
-  self.settings = settings
   self.name = settings.name or 'TRINITY player'
   self.code = settings.code
   self.id = settings.id or new_id()
@@ -432,7 +428,7 @@ end
 function Transport:read_socket(sock, source_id)
   local buffer = ffi.new('char[8192]')
   while true do
-    local n = read_once(sock, buffer, 8192)
+    local n = tonumber(lib.recv(sock, buffer, 8192, 0))
     if not n or n <= 0 then break end
     local key = source_id or tostring(sock)
     local pending = (self.buffers[key] or '') .. ffi.string(buffer, n)
@@ -588,6 +584,7 @@ for _, name in ipairs({ 'available', 'failure_code', 'my_id', 'my_name', 'send',
   'directory_host', 'directory_find', 'directory_set_open', 'directory_cancel_find',
   'directory_close', 'directory_update', 'invite_dialog', 'set_connect', 'launch_line',
   'friend_connect', 'on_join_requested', 'on_session_requested' }) do API[name] = true end
+for name in pairs(API) do assert(Transport[name], 'LAN facade is missing ' .. name) end
 setmetatable(M, { __index = function(_, name)
   if not API[name] then return nil end
   local fn = function(...)
