@@ -1,5 +1,18 @@
 return {
   misc={dictionary={
+    trinity_update_menu="업데이트 확인",
+    trinity_update_idle="아직 확인하지 않았습니다.",
+    trinity_update_check="지금 확인",
+    trinity_update_checking="업데이트 확인 중…",
+    trinity_update_current="최신 버전입니다(%s).",
+    trinity_update_available="업데이트 있음: %s",
+    trinity_update_login_needed="이 비공개 릴리스에는 GitHub 로그인이 필요합니다.",
+    trinity_update_login="GitHub로 로그인",
+    trinity_update_login_code="코드: %s — 브라우저에서 확인하세요.",
+    trinity_update_install="설치 후 재시작",
+    trinity_update_installing="설치 중… Balatro가 자동으로 종료되고 다시 열립니다.",
+    trinity_update_unavailable="업데이터가 없습니다. TRINITY Setup을 한 번 실행하세요.",
+    trinity_update_error="업데이트 실패.",
     trinity_more_options="추가 옵션",
     trinity_expert_menu="전문가 모드",
     trinity_expert_on="전문가 모드 켜짐",

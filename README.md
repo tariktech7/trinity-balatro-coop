@@ -87,6 +87,10 @@ The repository is private — downloading needs a GitHub account with access.
 
 No dedicated server is needed: the connection runs through Steam.
 
+After the first install, **Co-op → Check for updates** installs new versions
+without opening the Setup. Balatro closes for the update and reopens through
+Steam; a GitHub login is only needed while the releases stay private.
+
 **Requirements**
 
 - Balatro on Steam (app 2379780), one copy per PC.

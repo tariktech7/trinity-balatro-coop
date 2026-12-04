@@ -1,3 +1,16 @@
+# In-Game-Updater - 4. Dezember 2026
+
+Im Koop-Menue gibt es **Nach Updates suchen**. Die Mod startet den installierten
+TRINITY-Setup unsichtbar mit einem neuen Headless-Modus, zeigt die verfuegbare
+Version und installiert sie auf Wunsch. Fuer die derzeit privaten Releases wird
+die GitHub-Anmeldung im Browser nur dann verlangt, wenn der anonyme Zugriff
+scheitert; wird das Repository oeffentlich, entfaellt der Login ohne Aenderung an
+der Mod. Der Helfer prueft alle SHA-256-Werte, behaelt Backup und atomare
+Ersetzung, wartet auf das Ende von Balatro, installiert und startet das Spiel
+ueber Steam neu. Windows und macOS sind implementiert; der Windows-Check lief
+live gegen v0.4.14-dev, die Buttons im laufenden Spiel und die macOS-Modi sind
+noch nicht ausgefuehrt. Details: docs/UPDATER.md.
+
 # Hostwechsel in der Lobby - 4. Dezember 2026
 
 Der Host kann die Lobby im Menue an einen verbundenen Spieler uebergeben. Der

@@ -1,5 +1,18 @@
 return {
   misc={dictionary={
+    trinity_update_menu="Cerca aggiornamenti",
+    trinity_update_idle="Non ancora verificato.",
+    trinity_update_check="Verifica ora",
+    trinity_update_checking="Ricerca aggiornamenti…",
+    trinity_update_current="Aggiornato (%s).",
+    trinity_update_available="Aggiornamento disponibile: %s",
+    trinity_update_login_needed="Questa release privata richiede l'accesso a GitHub.",
+    trinity_update_login="Accedi con GitHub",
+    trinity_update_login_code="Codice: %s — confermalo nel browser.",
+    trinity_update_install="Installa e riavvia",
+    trinity_update_installing="Installazione… Balatro si chiude e si riapre automaticamente.",
+    trinity_update_unavailable="Updater non installato. Esegui TRINITY Setup una volta.",
+    trinity_update_error="Aggiornamento non riuscito.",
     trinity_more_options="Altre opzioni",
     trinity_expert_menu="Modalità esperto",
     trinity_expert_on="Modalità esperto attiva",

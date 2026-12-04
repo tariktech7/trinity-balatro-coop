@@ -1,5 +1,18 @@
 return {
   misc={dictionary={
+    trinity_update_menu="アップデートを確認",
+    trinity_update_idle="まだ確認していません。",
+    trinity_update_check="今すぐ確認",
+    trinity_update_checking="アップデートを確認中…",
+    trinity_update_current="最新です（%s）。",
+    trinity_update_available="アップデートがあります: %s",
+    trinity_update_login_needed="この非公開リリースには GitHub ログインが必要です。",
+    trinity_update_login="GitHub でサインイン",
+    trinity_update_login_code="コード: %s — ブラウザで確認してください。",
+    trinity_update_install="インストールして再起動",
+    trinity_update_installing="インストール中… Balatro は自動で終了・再起動します。",
+    trinity_update_unavailable="アップデータ未導入です。TRINITY Setup を一度実行してください。",
+    trinity_update_error="アップデートに失敗しました。",
     trinity_more_options="その他のオプション",
     trinity_expert_menu="上級者モード",
     trinity_expert_on="上級者モード：オン",

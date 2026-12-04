@@ -1,4 +1,18 @@
-# Known limits — 0.4.14-dev
+# Known limits — 0.4.15-dev
+
+## In-game updater — 4 December 2026
+
+- **Setup install required:** The menu reads `Trinity/updater.json`, which only
+  TRINITY Setup writes. A hand-copied mod folder shows "updater not installed".
+- **The game closes:** Files cannot be replaced while Balatro runs, so installing
+  quits the game; the helper waits for the process to end, installs and restarts
+  through Steam. A failed install keeps the backup and the previous version.
+- **Unverified surface:** The Windows check mode ran live against the private
+  release and the Lua bridge is covered by local checks. The menu buttons inside
+  a running game, the browser login started from the game, a real apply and both
+  macOS headless modes are not executed yet.
+- **Public switch:** Anonymous access is tried first; the login only appears for
+  private releases and needs no change when the repository becomes public.
 
 **Memory Poker:** A real duel across two Steam clients is still open. If one
 participant loses the connection, the duel ends. There is no saved mid-duel

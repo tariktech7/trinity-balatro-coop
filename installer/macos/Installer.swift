@@ -477,6 +477,14 @@ extension Installer {
             try checkClosed(game)
             try task.check()
             try commit(targets)
+            // The mod reads this file from Balatro's save directory to launch the updater.
+            let updaterFolder = support.appendingPathComponent("Balatro/Trinity")
+            try? fm.createDirectory(at: updaterFolder, withIntermediateDirectories: true)
+            let updater: [String: Any] = ["schema": 1, "helper": Bundle.main.executableURL?.path ?? "",
+                                          "tag": release.tag_name, "version": manifest.modVersion, "repository": Self.repo]
+            if let data = try? JSONSerialization.data(withJSONObject: updater, options: [.sortedKeys]) {
+                try? data.write(to: updaterFolder.appendingPathComponent("updater.json"), options: .atomic)
+            }
             let rosetta = arch != Self.hostArchitecture ? " Intel-Spielversion: macOS benötigt dafür Rosetta." : ""
             return "TRINITY \(manifest.modVersion) installiert.\(rosetta) Steam-Startoption übernehmen und in Steam starten."
         }

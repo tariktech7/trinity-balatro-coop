@@ -1,5 +1,18 @@
 return {
   misc={dictionary={
+    trinity_update_menu="Nach Updates suchen",
+    trinity_update_idle="Noch nicht geprüft.",
+    trinity_update_check="Jetzt prüfen",
+    trinity_update_checking="Suche nach Updates…",
+    trinity_update_current="Aktuell (%s).",
+    trinity_update_available="Update verfügbar: %s",
+    trinity_update_login_needed="Für dieses private Release ist eine GitHub-Anmeldung nötig.",
+    trinity_update_login="Mit GitHub anmelden",
+    trinity_update_login_code="Code: %s — im Browser bestätigen.",
+    trinity_update_install="Installieren und neu starten",
+    trinity_update_installing="Installiere… Balatro wird beendet und automatisch neu geöffnet.",
+    trinity_update_unavailable="Updater nicht installiert. Einmal TRINITY Setup ausführen.",
+    trinity_update_error="Update fehlgeschlagen.",
     trinity_more_options="Weitere Optionen",
     trinity_expert_menu="Expertenmodus",
     trinity_expert_on="Expertenmodus: An",

@@ -242,6 +242,33 @@ namespace TrinityInstaller {
             string state = Path.Combine(Home, "installed.json"); if (File.Exists(state)) { try { installed = S(Parse(File.ReadAllText(state)), "tag"); } catch { } }
             return "Verfügbar: " + S(release, "tag_name") + " · Installiert: " + installed;
         }
+        // Structured result for the in-game updater. Anonymous access is tried first so a
+        // public repository needs no login at all; private access is simply the fallback.
+        public Dictionary<string, object> CheckInfo(bool privateAccess, CancellationToken ct) {
+            var release = Latest(privateAccess, ct);
+            string installed = "";
+            string state = Path.Combine(Home, "installed.json");
+            if (File.Exists(state)) { try { installed = S(Parse(File.ReadAllText(state)), "tag"); } catch { } }
+            string latest = S(release, "tag_name");
+            var info = new Dictionary<string, object>();
+            info["schema"] = 1; info["release"] = latest; info["installed"] = installed;
+            info["available"] = installed != latest; info["private"] = privateAccess;
+            return info;
+        }
+        // The mod reads this file from Balatro's save directory to find the updater.
+        // A missing or locked save folder must never fail an otherwise good install.
+        internal void RecordUpdater(string balatro, string helper, string tag, string version) {
+            if (String.IsNullOrWhiteSpace(helper) || String.IsNullOrWhiteSpace(balatro)) return;
+            try {
+                string folder = Path.Combine(balatro, "Trinity"); Directory.CreateDirectory(folder);
+                var info = new Dictionary<string, object>();
+                info["schema"] = 1; info["helper"] = helper; info["tag"] = tag; info["version"] = version;
+                info["repository"] = Repository; info["updatedUtc"] = DateTime.UtcNow.ToString("o");
+                string target = Path.Combine(folder, "updater.json"), temp = target + ".tmp";
+                File.WriteAllText(temp, Serialize(info));
+                if (File.Exists(target)) File.Replace(temp, target, null); else File.Move(temp, target);
+            } catch (Exception error) { report("Updater-Eintrag konnte nicht geschrieben werden: " + error.Message); }
+        }
         internal static readonly string[] AnimeFiles = {
             "assets/1x/anime_faces.png", "assets/1x/anime_faces_hc.png",
             "assets/2x/anime_faces.png", "assets/2x/anime_faces_hc.png"
@@ -253,7 +280,7 @@ namespace TrinityInstaller {
             if (includeAnime) return;
             foreach (string path in AnimeFiles) File.Delete(Child(trinity, path));
         }
-        public string Install(string game, bool privateAccess, CancellationToken ct, bool includeAnime = true) {
+        public string Install(string game, bool privateAccess, CancellationToken ct, bool includeAnime = true, string helper = null) {
             if (!Environment.Is64BitOperatingSystem) throw new Exception("TRINITY Setup benötigt Windows x64.");
             if (String.IsNullOrWhiteSpace(game)) game = FindBalatro();
             if (String.IsNullOrWhiteSpace(game) || !File.Exists(Path.Combine(game, "Balatro.exe"))) throw new Exception("Balatro fehlt. Über Steam installieren oder den richtigen Ordner auswählen.");
@@ -287,6 +314,7 @@ namespace TrinityInstaller {
                     string state = Serialize(new { schema = 1, tag = S(release, "tag_name"), version = S(manifest, "modVersion"), game = game, backup = backup, updatedUtc = DateTime.UtcNow.ToString("o") });
                     string statePath = Path.Combine(Home, "installed.json"), temp = statePath + ".tmp";
                     File.WriteAllText(temp, state); if (File.Exists(statePath)) File.Replace(temp, statePath, null); else File.Move(temp, statePath);
+                    RecordUpdater(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Balatro"), helper, S(release, "tag_name"), S(manifest, "modVersion"));
                     return "Installiert: " + S(release, "tag_name") + ". Balatro jetzt über Steam starten. Backup erstellt.";
                 } finally {
                     try { if (work != null) CleanupTree(Path.Combine(Home, "cache"), work); }

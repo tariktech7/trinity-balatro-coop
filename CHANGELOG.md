@@ -1,5 +1,12 @@
 # Changes
 
+## 0.4.15-dev - In-game updater
+
+- Add **Check for updates** to the co-op menu. The mod starts the installed TRINITY Setup headlessly, shows the available version and installs it without opening the installer by hand.
+- Use the same browser GitHub login as the installer, only when the current private releases need it. Anonymous access is tried first, so a public repository needs no account and the login path simply stops appearing.
+- The helper keeps checksum verification, backups and the atomic replace. It waits for Balatro to close, installs and restarts the game through Steam.
+- Windows and macOS helpers implement the same three modes. The in-game buttons and the macOS modes are not exercised yet; the Windows check mode and the Lua bridge are covered locally.
+
 ## 0.4.14-dev - Lobby host handover
 
 - Hand the lobby to a connected player from the host menu; the successor keeps the seats and settings and publishes a fresh short code.

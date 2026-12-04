@@ -9,6 +9,9 @@ struct SetupApp: App {
         if args.count == 4, args[1] == "--verify-package" {
             exit(SelfTest.verifyPackage(args[2], args[3]))
         }
+        if args.count >= 3, ["--check-update", "--login-update", "--apply-update"].contains(args[1]) {
+            exit(Headless.run(args))
+        }
     }
 
     var body: some Scene {

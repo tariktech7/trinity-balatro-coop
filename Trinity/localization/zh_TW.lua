@@ -1,5 +1,18 @@
 return {
   misc={dictionary={
+    trinity_update_menu="檢查更新",
+    trinity_update_idle="尚未檢查。",
+    trinity_update_check="立即檢查",
+    trinity_update_checking="正在檢查更新…",
+    trinity_update_current="已是最新（%s）。",
+    trinity_update_available="有可用更新：%s",
+    trinity_update_login_needed="此私人版本需要 GitHub 登入。",
+    trinity_update_login="使用 GitHub 登入",
+    trinity_update_login_code="代碼：%s — 請在瀏覽器中確認。",
+    trinity_update_install="安裝並重新啟動",
+    trinity_update_installing="安裝中… Balatro 將自動關閉並重新開啟。",
+    trinity_update_unavailable="未安裝更新器。請執行一次 TRINITY Setup。",
+    trinity_update_error="更新失敗。",
     trinity_more_options="更多選項",
     trinity_expert_menu="專家模式",
     trinity_expert_on="專家模式已開啟",

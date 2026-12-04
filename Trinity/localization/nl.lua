@@ -1,5 +1,18 @@
 return {
   misc={dictionary={
+    trinity_update_menu="Controleren op updates",
+    trinity_update_idle="Nog niet gecontroleerd.",
+    trinity_update_check="Nu controleren",
+    trinity_update_checking="Updates zoeken…",
+    trinity_update_current="Bijgewerkt (%s).",
+    trinity_update_available="Update beschikbaar: %s",
+    trinity_update_login_needed="Deze privérelease vereist een GitHub-login.",
+    trinity_update_login="Inloggen met GitHub",
+    trinity_update_login_code="Code: %s — bevestig in de browser.",
+    trinity_update_install="Installeren en herstarten",
+    trinity_update_installing="Installeren… Balatro sluit en opent automatisch opnieuw.",
+    trinity_update_unavailable="Updater niet geïnstalleerd. Voer TRINITY Setup één keer uit.",
+    trinity_update_error="Update mislukt.",
     trinity_more_options="Meer opties",
     trinity_expert_menu="Expertmodus",
     trinity_expert_on="Expertmodus aan",

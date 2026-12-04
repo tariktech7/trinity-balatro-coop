@@ -54,7 +54,8 @@ local function menu_signature()
   for _,id in ipairs(T.ids()) do local m=T.members[id];parts[#parts+1]=id..tostring(m.ready)..tostring(m.connected) end
   for id in pairs(T.invites) do parts[#parts+1]='invite:'..id end
   for id in pairs(T.friend_requests or {}) do parts[#parts+1]='request:'..id end
-  if T.menu_page=='friends' or (T.menu_page=='invite' and (expert() or T.invite_fallback)) then
+    if T.updater then parts[#parts+1]='update:'..T.updater.signature() end
+    if T.menu_page=='friends' or (T.menu_page=='invite' and (expert() or T.invite_fallback)) then
     for _,friend in ipairs(T.steam_friends or {}) do
       parts[#parts+1]='friend:'..friend.id..':'..friend.name
     end
@@ -73,6 +74,16 @@ function T.menu(page)
   if page=='root' then
     nodes[#nodes+1]=btn('trinity_host_menu',T.loc('host'))
     nodes[#nodes+1]=btn('trinity_join_menu',T.loc('join'))
+    nodes[#nodes+1]=btn('trinity_update_menu',T.loc('update_menu'),G.C.GREY)
+  elseif page=='update' then
+    nodes[#nodes+1]=row({text(T.loc('update_menu'),.45)})
+    for _,line in ipairs(T.ui_lines(T.updater.status_text(),54)) do nodes[#nodes+1]=row({text(line,.32)}) end
+    local state=T.updater.state
+    if state~='checking' and state~='installing' and state~='login' then
+      nodes[#nodes+1]=btn('trinity_update_check',T.loc('update_check'))
+    end
+    if state=='login_needed' or state=='login' then nodes[#nodes+1]=btn('trinity_update_login',T.loc('update_login'),G.C.ORANGE) end
+    if state=='available' then nodes[#nodes+1]=btn('trinity_update_install',T.loc('update_install'),G.C.GREEN) end
   elseif page=='host' then
     nodes[#nodes+1]=row({text(T.loc('host'),.45)})
     nodes[#nodes+1]=btn('trinity_create',T.loc('create'),G.C.GREEN)
@@ -644,6 +655,10 @@ G.FUNCS.trinity_invite=function()
     T.menu('invite')
   end
 end
+G.FUNCS.trinity_update_menu=function() T.menu('update') end
+G.FUNCS.trinity_update_check=function() T.updater.check();T.menu('update') end
+G.FUNCS.trinity_update_login=function() T.updater.login();T.menu('update') end
+G.FUNCS.trinity_update_install=function() T.updater.install() end
 G.FUNCS.trinity_leave=function()
   if T.active() then save_run();G.FUNCS.go_to_menu();return end
   T.leave();T.menu()
@@ -681,7 +696,7 @@ end
 local update=Game.update
 function Game:update(dt)
   update(self,dt)
-  T.session_update();T.gameplay_update();T.ui_update()
+  T.session_update();T.gameplay_update();T.ui_update();T.updater.update(dt)
   T.preview_ui_update(T.qa and T.qa.fixture);T.preview_reserve_space()
   if T.memory_update then T.memory_update() end
   T.qa_update(dt)

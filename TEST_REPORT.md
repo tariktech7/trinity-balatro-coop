@@ -1,4 +1,21 @@
-# Actual test report - native 0.4.14-dev
+# Actual test report - native 0.4.15-dev
+
+## In-game updater, 4 December 2026
+
+176 local LuaJIT checks pass, including twelve updater cases: helper lookup,
+Windows and macOS command construction, refusal without a helper or shell, an
+available release carrying both versions, the up-to-date case, the login request
+for private releases, device-code display and completion, verbatim helper errors,
+the install guard and the timed-out helper.
+
+Executed on Windows x64: `TRINITY-Setup.exe --check-update <json>` against the
+live private release returned
+`{"ok":true,"release":"v0.4.14-dev","installed":"v0.4.13-dev","available":true,"private":true,"needsLogin":false}`.
+The installer still compiles and packages the mod with the new modes.
+
+Not executed: the in-game buttons inside a running Balatro, the login flow from
+the game, a real apply (it would replace the installed mod and restart the game)
+and both macOS headless modes, which are compiled by CI but were not run here.
 
 ## Lobby host handover, 4 December 2026
 

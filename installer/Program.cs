@@ -1,5 +1,6 @@
 // TRINITY Windows installer. GPL-3.0; no PowerShell host or scripts at runtime.
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Diagnostics;
 using System.Drawing;
@@ -22,6 +23,7 @@ namespace TrinityInstaller {
                 if (args.Length == 2 && args[0] == "--self-test") return SelfTests.Run(args[1]);
                 if (args.Length == 2 && args[0] == "--network-test") return SelfTests.Network(args[1]);
                 if (args.Length == 3 && args[0] == "--install-test") return SelfTests.Install(args[1], args[2]);
+                if (args.Length >= 2 && (args[0] == "--check-update" || args[0] == "--login-update" || args[0] == "--apply-update")) return Headless(args);
                 bool created;
                 using (var mutex = new Mutex(true, "Local\\TrinityInstallerWindow", out created)) {
                     if (!created) { MessageBox.Show("TRINITY Setup ist bereits geöffnet.", "TRINITY"); return 1; }
@@ -41,6 +43,60 @@ namespace TrinityInstaller {
                 }
                 return 0;
             } catch (Exception e) { MessageBox.Show(e.Message, "TRINITY Setup", MessageBoxButtons.OK, MessageBoxIcon.Error); return 1; }
+        }
+        // Headless modes for the in-game updater. They write one JSON result file that
+        // the mod reads from Balatro's save directory; no window is created.
+        static int Headless(string[] args) {
+            string mode = args[0], output = args[1];
+            var engine = new Installer(delegate(string text) { WriteResult(output, new Dictionary<string, object> { { "schema", 1 }, { "ok", false }, { "state", "running" }, { "message", text } }); });
+            try {
+                if (mode == "--check-update") {
+                    bool loggedIn = File.Exists(Path.Combine(engine.Home, "github-enabled"));
+                    Dictionary<string, object> info;
+                    try { info = engine.CheckInfo(false, CancellationToken.None); }
+                    catch (Exception) {
+                        if (!loggedIn) { WriteResult(output, new Dictionary<string, object> { { "schema", 1 }, { "ok", false }, { "needsLogin", true } }); return 2; }
+                        info = engine.CheckInfo(true, CancellationToken.None);
+                    }
+                    info["ok"] = true; info["needsLogin"] = false;
+                    WriteResult(output, info); return 0;
+                }
+                if (mode == "--login-update") {
+                    engine.Login(delegate(string code) { WriteResult(output, new Dictionary<string, object> { { "schema", 1 }, { "ok", false }, { "state", "login" }, { "code", code } }); }, CancellationToken.None);
+                    WriteResult(output, new Dictionary<string, object> { { "schema", 1 }, { "ok", true } }); return 0;
+                }
+                bool wait = Array.IndexOf(args, "--wait-exit") >= 0;
+                string game = Value(args, "--game");
+                bool anime = Value(args, "--include-anime") != "false";
+                var watch = Stopwatch.StartNew();
+                while (wait && Process.GetProcessesByName("Balatro").Length != 0) {
+                    if (watch.Elapsed > TimeSpan.FromMinutes(10)) throw new Exception("Balatro wurde nicht beendet. Das Update startet beim nächsten Versuch.");
+                    Thread.Sleep(500);
+                }
+                string message;
+                bool authenticated = File.Exists(Path.Combine(engine.Home, "github-enabled"));
+                try { message = engine.Install(game, false, CancellationToken.None, anime, Application.ExecutablePath); }
+                catch (Exception) {
+                    if (!authenticated) throw;
+                    message = engine.Install(game, true, CancellationToken.None, anime, Application.ExecutablePath);
+                }
+                WriteResult(output, new Dictionary<string, object> { { "schema", 1 }, { "ok", true }, { "state", "installed" }, { "message", message } });
+                try { Process.Start(new ProcessStartInfo("steam://rungameid/2379780") { UseShellExecute = true }); } catch { }
+                return 0;
+            } catch (Exception e) {
+                WriteResult(output, new Dictionary<string, object> { { "schema", 1 }, { "ok", false }, { "state", "error" }, { "error", e.Message } });
+                return 1;
+            }
+        }
+        static string Value(string[] args, string name) {
+            int index = Array.IndexOf(args, name);
+            return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
+        }
+        static void WriteResult(string path, object value) {
+            try {
+                string temp = path + ".tmp"; File.WriteAllText(temp, Installer.Serialize(value));
+                if (File.Exists(path)) File.Replace(temp, path, null); else File.Move(temp, path);
+            } catch (IOException) { }
         }
     }
 
@@ -140,7 +196,7 @@ namespace TrinityInstaller {
             path.Text = Installer.FindBalatro();
             browse.Click += delegate { using (var dialog = new FolderBrowserDialog { Description = "Ordner mit Balatro.exe auswählen", SelectedPath = path.Text }) if (dialog.ShowDialog(this) == DialogResult.OK) path.Text = dialog.SelectedPath; };
             check.Click += async delegate { await Run(delegate(CancellationToken ct) { return engine.Check(loggedIn, ct); }); };
-            install.Click += async delegate { string game = path.Text; bool includeAnime = anime.Checked; await Run(delegate(CancellationToken ct) { return engine.Install(game, loggedIn, ct, includeAnime); }); };
+            install.Click += async delegate { string game = path.Text; bool includeAnime = anime.Checked; await Run(delegate(CancellationToken ct) { return engine.Install(game, loggedIn, ct, includeAnime, Application.ExecutablePath); }); };
             login.Click += async delegate {
                 bool completed = false;
                 await Run(delegate(CancellationToken ct) {

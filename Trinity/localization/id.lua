@@ -1,5 +1,18 @@
 return {
   misc={dictionary={
+    trinity_update_menu="Periksa pembaruan",
+    trinity_update_idle="Belum diperiksa.",
+    trinity_update_check="Periksa sekarang",
+    trinity_update_checking="Mencari pembaruan…",
+    trinity_update_current="Sudah terbaru (%s).",
+    trinity_update_available="Pembaruan tersedia: %s",
+    trinity_update_login_needed="Rilis privat ini memerlukan login GitHub.",
+    trinity_update_login="Masuk dengan GitHub",
+    trinity_update_login_code="Kode: %s — konfirmasi di browser.",
+    trinity_update_install="Pasang dan mulai ulang",
+    trinity_update_installing="Memasang… Balatro ditutup dan dibuka otomatis.",
+    trinity_update_unavailable="Updater belum terpasang. Jalankan TRINITY Setup sekali.",
+    trinity_update_error="Pembaruan gagal.",
     trinity_more_options="Opsi lainnya",
     trinity_expert_menu="Mode ahli",
     trinity_expert_on="Mode ahli aktif",
