@@ -5,9 +5,10 @@ worden, weil hier kein iPhone/iPad und kein Crash-Log vorliegen. Die bekannten
 Fehlerpfade sind jetzt defensiv: Der Fingerprint liest keine 52 Mod-Dateien
 mehr, sondern nutzt auf allen Plattformen die installierten Versionen und die
 Mod-Liste; `T.create` laeuft in `xpcall`, der Create-Button ebenfalls, und die
-Kurzcode-/Socket-Erstellung in `pcall`. Ein Lua-Fehler setzt Lobby, Host,
-Mitglieder und Authority zurueck und zeigt den Fehler auf der Host-Seite, statt
-die App zu beenden. iOS-Hosts starten nur den TCP-Listener; UDP-Broadcast wird
+Kurzcode-/Socket-Erstellung in `pcall`; auch der spaetere Code-Callback und der
+Frame-Loop (LAN-Pump, Paketempfang, Host-Publish) sind abgesichert. Ein
+Lua-Fehler setzt Lobby, Host, Mitglieder und Authority zurueck und zeigt den
+Fehler auf der Host-Seite, statt die App zu beenden. iOS-Hosts starten nur den TCP-Listener; UDP-Broadcast wird
 wegen des fehlenden Multicast-Entitlements uebersprungen. Ohne `lan.json` zeigt
 ein Telefon eine klare LAN-Meldung, statt den nicht verfuegbaren Steam-Transport
 zu versuchen. Der Selbstinstaller erkennt die neue Version 0.4.17, ersetzt alte

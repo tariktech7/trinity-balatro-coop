@@ -2,7 +2,7 @@
 
 ## LAN co-op, 4 December 2026
 
-194 local checks pass, including ten LAN cases on Windows: nine over real
+196 local checks pass, including ten LAN cases on Windows: nine over real
 loopback sockets (eight broadcast/discovery cases and one unicast host-IP
 case) and one pure Darwin `sockaddr` layout check. A guest finds the
 host by its six-character code, messages flow in both directions, a guest
@@ -24,16 +24,20 @@ only by the pure byte test above. See docs/MOBILE.md.
 
 ## Host create hardening, 4 December 2026
 
-Two native checks now cover the host path that crashed on the phone. The
+Four native checks now cover the host path that crashed on the phone. The
 fingerprint fixture proves that creating a host no longer reads any mod file:
 the compatibility value is built from the Balatro, Steamodded and TRINITY
 versions plus the enabled mod list, so a partial nativefs install cannot abort
 the app and a desktop host accepts a phone with the identical build. The UI
 fixture injects a host-side error and proves that the Create lobby button catches
 it, shows `Lobby ...`, and returns to the Host page instead of leaving a broken
-lobby or letting the error escape. `T.create` itself runs behind `xpcall`, and
-short-code/socket setup runs behind `pcall`; a failure resets lobby, host,
-members and authority before showing the error.
+lobby or letting the error escape. A late short-code callback fixture proves the
+same reset when the listener answers after `T.create` returned, and a
+`session_update` fixture makes both the LAN pump and packet receive throw; the
+frame survives, records the error and keeps the game loop running. `T.create`
+itself runs behind `xpcall`, short-code/socket setup behind `pcall`, and the
+per-frame pump/receive/host-publish calls behind guarded calls; a failure resets
+lobby, host, members and authority before showing the error.
 
 iOS hosts skip the UDP broadcast socket (the multicast entitlement is not
 available to free sideloads) and keep the TCP listener plus unicast host-IP

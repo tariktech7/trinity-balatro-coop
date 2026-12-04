@@ -3,8 +3,11 @@
 ## 0.4.17-dev - Host crash hardening and one-command iOS builds
 
 - **Host → Create lobby** no longer aborts on an unreadable phone mod file:
-  fingerprint reads use `pcall`, and the lobby, host menu and code setup run
-  behind `xpcall`/`pcall` with a visible error instead of taking the app down.
+  the lobby, host menu and code setup run behind `xpcall`/`pcall` with a visible
+  error instead of taking the app down. A late code failure now clears the
+  half-created lobby and returns to the Host page, and the per-frame LAN pump,
+  packet receive and host publish are guarded so an error cannot escape the
+  game update loop.
 - Every platform now uses the installed game/mod versions and mod list as the
   compatibility fingerprint. This avoids the 52 host-only source reads that
   could trigger an early iOS nativefs failure and lets a desktop host accept a

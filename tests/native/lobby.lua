@@ -38,6 +38,43 @@ test('phone fingerprint uses versions without touching the phone filesystem', fu
   TRINITY=savedT;G=savedG;SMODS=savedSMODS;love=savedLove;package.loaded.json=savedJson
 end)
 
+test('a no-code host failure clears the lobby and returns to the Host page', function()
+  local savedT,savedG,savedLove,preload,loaded=TRINITY,G,love,package.preload.json,package.loaded.json
+  package.preload.json=function()return {}end;package.loaded.json=nil
+  local menus,closed=0,0
+  local t={lobby_code={generate=function()return 'ABC123' end},message=function(s)return s end,debug=function()end,
+    fingerprint=function()return 'same'end,publish=function()error('publish failed')end,
+    menu=function(page)assert(page=='host');menus=menus+1 end,
+    STEAMNET={available=function()return true end,my_id=function()return 'host'end,my_name=function()return 'Host'end,
+      set_connect=function()return true end,directory_close=function()closed=closed+1 end,
+      directory_host=function(code,token,fp,fn)fn({code=code}) end}}
+  TRINITY=t;G={TIMERS={REAL=10}}
+  love={math={random=function()return 1 end},timer={getTime=function()return 1 end},
+    data={hash=function()return string.rep('#',32)end}}
+  assert(loadfile('Trinity/session.lua'))()
+  t.create()
+  assert(t.lobby==nil and t.host==nil and not next(t.members) and t.status:find('Lobby code failed',1,true))
+  assert(t.code_creating==false and closed==1 and menus==1)
+  TRINITY=savedT;G=savedG;love=savedLove;package.preload.json=preload;package.loaded.json=loaded
+end)
+
+test('a throwing transport pump does not escape the game update loop', function()
+  local savedT,savedG,preload,loaded=TRINITY,G,package.preload.json,package.loaded.json
+  package.preload.json=function()return {}end;package.loaded.json=nil
+  local errors=0
+  local t={me='host',registered_session_request=true,registered_join=true,members={},pending_connections={},
+    last_scan=10,active=function()return false end,message=function(s)return s end,debug=function()end,
+    error=function(msg)errors=errors+1;t.status=msg end,
+    STEAMNET={available=function()return true end,my_id=function()return 'host'end,
+      directory_update=function()error('pump failed')end,receive=function()error('receive failed')end,
+      friends_in_game=function()return {}end,accept=function()end,send=function()return true end}}
+  TRINITY=t;G={TIMERS={REAL=10}};assert(loadfile('Trinity/session.lua'))()
+  t.error=function(msg)errors=errors+1;t.status=msg end
+  assert(pcall(t.session_update))
+  assert(t.loop_error:find('receive failed',1,true) and errors==2 and t.status:find('Session update failed',1,true))
+  TRINITY=savedT;G=savedG;package.preload.json=preload;package.loaded.json=loaded
+end)
+
 test('host admits a nonfriend only with code opt-in, exact token, matching fingerprint and space',function()
   local savedT,savedG,preload,loaded=TRINITY,G,package.preload.json,package.loaded.json
   package.preload.json=function()return {}end;package.loaded.json=nil

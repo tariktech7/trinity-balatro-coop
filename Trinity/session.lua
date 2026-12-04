@@ -5,7 +5,6 @@ local H=T.elect
 local function now() return G.TIMERS and G.TIMERS.REAL or 0 end
 function T.digest(s) return (love.data.hash('sha256',s):gsub('.',function(c) return string.format('%02x',c:byte()) end)) end
 function T.fingerprint()
-  T.fingerprint_error=nil
   -- Use the installed versions and mod list on every platform. Reading all 52
   -- source files was the first host-only failure path on iOS and also made a
   -- desktop host reject a phone with an identical build. A version bump is the
@@ -38,6 +37,16 @@ end
 local function steam_unavailable()
   return T.error('Steam networking unavailable. Launch Balatro through logged-in Steam.', SN.failure_code and SN.failure_code())
 end
+local function host_abort(message)
+  -- A late listener callback must not leave the lobby page pointing at a host
+  -- that has no code. Clear the same lifecycle fields as the initial catch and
+  -- return to the safe Host page.
+  T.lobby=nil;T.host=nil;T.members={};T.authority=nil;T.view=nil;T.run_id=nil
+  T.code_creating=false;T.short_code=nil;T.join_by_code=false
+  if SN.directory_close then pcall(SN.directory_close) end
+  T.error(message)
+  if T.menu then pcall(T.menu,'host') end
+end
 function T.ensure_short_code()
   if not T.is_host() or not T.lobby or T.code_creating then return end
   local token=T.lobby;T.code_creating=true;T.short_code=nil
@@ -52,18 +61,10 @@ function T.ensure_short_code()
         T.code_creating=false
         if info then T.short_code=info.code;T.status='';T.publish() else T.error(reason) end
       end)
-      if not handled then
-        T.code_creating=false
-        if not T.short_code and SN.directory_close then pcall(SN.directory_close) end
-        T.error('Lobby code failed: '..tostring(late_err))
-      end
+      if not handled then host_abort('Lobby code failed: '..tostring(late_err)) end
     end)
   end)
-  if not ok then
-    T.code_creating=false
-    if not T.short_code and SN.directory_close then pcall(SN.directory_close) end
-    T.error('Lobby code failed: '..tostring(err))
-  end
+  if not ok then host_abort('Lobby code failed: '..tostring(err)) end
 end
 function T.cancel_code_search()
   T.code_lookup_pending=false;T.code_search_generation=(T.code_search_generation or 0)+1
@@ -120,11 +121,7 @@ function T.create()
   end
   local ok,err=xpcall(create_lobby,debug.traceback)
   if not ok then
-    -- Never leave a half-created host behind; the normal Host page is safe.
-    T.lobby=nil;T.host=nil;T.members={};T.authority=nil;T.view=nil;T.run_id=nil
-    T.code_creating=false;T.short_code=nil
-    if SN.directory_close then pcall(SN.directory_close) end
-    T.error('Lobby creation failed: '..tostring(err))
+    host_abort('Lobby creation failed: '..tostring(err))
     return nil
   end
 end
@@ -565,6 +562,17 @@ function T.handle(from,m)
     return host_action(from,kind,d)
   end
 end
+local function session_guard(label, fn)
+  local ok,err=pcall(fn)
+  if ok then return true end
+  local text=label..': '..tostring(err)
+  if T.loop_error~=text then
+    T.loop_error=text
+    if T.debug then T.debug('Session update failed: %s',text) end
+    T.error('Session update failed: '..label)
+  end
+  return false
+end
 function T.session_update()
   if not SN.available() then return end
   T.me=T.me or SN.my_id()
@@ -596,7 +604,7 @@ function T.session_update()
       T.callback_error=tostring(err);T.debug('Steam callback dispatch failed: %s',T.callback_error)
     elseif ok then T.callback_error=nil end
   end
-  if SN.directory_update then SN.directory_update() end
+  if SN.directory_update then session_guard('LAN polling',SN.directory_update) end
   local t=now()
   if T.friend_request and t-T.friend_request.at>=request_lifetime then
     T.friend_request=nil;T.status=T.loc('friend_request_expired')
@@ -614,8 +622,11 @@ function T.session_update()
     for _,f in ipairs(T.steam_friends) do SN.accept(f.id) end
     if T.host and T.host~=T.me then SN.accept(T.host) end
   end
-  for _,p in ipairs(SN.receive()) do
-    local ok,err=pcall(T.handle,p.from,p.msg);if not ok then T.error('Rejected session packet: '..tostring(err)) end
+  local received
+  if session_guard('packet receive',function() received=SN.receive() end) then
+    for _,p in ipairs(received or {}) do
+      local ok,err=pcall(T.handle,p.from,p.msg);if not ok then T.error('Rejected session packet: '..tostring(err)) end
+    end
   end
   if T.active() and not T.recovering and t-(T.preview_sent_at or -10)>=T.preview.interval then
     T.preview_sent_at=t;T.preview_serial=(T.preview_serial or 0)+1
@@ -651,7 +662,7 @@ function T.session_update()
         if m.connected and T.authority then T.A.reset_hand_ready(T.authority) end
         m.connected=false
       end end
-      T.publish()
+      session_guard('host publish',T.publish)
     else
       T.send(T.host,'heartbeat')
       if not T.in_run and not T.pending_run and not T.joining and not T.recovering and t-(T.host_seen or t)>12 then
@@ -664,7 +675,7 @@ function T.session_update()
             T.short_code=nil;T.ensure_short_code()
             T.broadcast('host_change',{host=T.me,prev=previous})
             if previous then T.members[previous]=nil end
-            T.publish()
+            session_guard('host publish',T.publish)
             T.status=T.loc('host_taken_over')
           end
         elseif T.host_lost then
