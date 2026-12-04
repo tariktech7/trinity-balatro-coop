@@ -141,7 +141,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/Build-IosIpa.ps1 `
 
 Both forms require Python 3 and the release `dist/TRINITY-iOS-mods.zip` (or a
 path passed with `-ModsZip`). The helper keeps temporary files out of the
-repository and removes them afterwards.
+repository and removes them afterwards. Verify the three iOS files from inside
+`dist/` with `sha256sum -c TRINITY-iOS-SHA256SUMS.txt`; the manifest uses bare
+filenames, so running it from the repository root reports missing files.
 
 Maintainers refreshing the mods ZIP from a reviewed Steamodded tree can run
 `python tools/Pack-IosMods.py`; it replaces every old `Trinity/` entry with the

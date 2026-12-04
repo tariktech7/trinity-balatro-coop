@@ -565,17 +565,6 @@ function T.handle(from,m)
     return host_action(from,kind,d)
   end
 end
-local function session_guard(label, fn)
-  local ok,err=pcall(fn)
-  if ok then return true end
-  local text=label..': '..tostring(err)
-  if T.loop_error~=text then
-    T.loop_error=text
-    if T.debug then T.debug('Session update failed: %s',text) end
-    T.error('Session update failed: '..label)
-  end
-  return false
-end
 function T.session_update()
   local ok,err=xpcall(function()
   if not SN.available() then return end
@@ -608,7 +597,7 @@ function T.session_update()
       T.callback_error=tostring(err);T.debug('Steam callback dispatch failed: %s',T.callback_error)
     elseif ok then T.callback_error=nil end
   end
-  if SN.directory_update then session_guard('LAN polling',SN.directory_update) end
+  if SN.directory_update then SN.directory_update() end
   local t=now()
   if T.friend_request and t-T.friend_request.at>=request_lifetime then
     T.friend_request=nil;T.status=T.loc('friend_request_expired')
@@ -626,11 +615,8 @@ function T.session_update()
     for _,f in ipairs(T.steam_friends) do SN.accept(f.id) end
     if T.host and T.host~=T.me then SN.accept(T.host) end
   end
-  local received
-  if session_guard('packet receive',function() received=SN.receive() end) then
-    for _,p in ipairs(received or {}) do
-      local ok,err=pcall(T.handle,p.from,p.msg);if not ok then T.error('Rejected session packet: '..tostring(err)) end
-    end
+  for _,p in ipairs(SN.receive()) do
+    local ok,err=pcall(T.handle,p.from,p.msg);if not ok then T.error('Rejected session packet: '..tostring(err)) end
   end
   if T.active() and not T.recovering and t-(T.preview_sent_at or -10)>=T.preview.interval then
     T.preview_sent_at=t;T.preview_serial=(T.preview_serial or 0)+1
@@ -666,7 +652,7 @@ function T.session_update()
         if m.connected and T.authority then T.A.reset_hand_ready(T.authority) end
         m.connected=false
       end end
-      session_guard('host publish',T.publish)
+      T.publish()
     else
       T.send(T.host,'heartbeat')
       if not T.in_run and not T.pending_run and not T.joining and not T.recovering and t-(T.host_seen or t)>12 then
@@ -679,7 +665,7 @@ function T.session_update()
             T.short_code=nil;T.ensure_short_code()
             T.broadcast('host_change',{host=T.me,prev=previous})
             if previous then T.members[previous]=nil end
-            session_guard('host publish',T.publish)
+            T.publish()
             T.status=T.loc('host_taken_over')
           end
         elseif T.host_lost then

@@ -11,5 +11,7 @@ the documented Lovely proxy DLL beside the original executable.
 
 Supported test baseline is only the pinned framework plus Trinity. Other multiplayer
 mods, Talisman and Cryptid are declared conflicts. Full scoring mod compatibility
-and other operating systems are not established. Mismatched Trinity source/dependency/
-mod-list fingerprints block admission; this does not independently prove asset integrity.
+and other operating systems are not established. Mismatched Trinity version and
+enabled mod-list fingerprints block admission; two source builds that keep the
+same version and mod list are treated as compatible, so this is not an asset
+integrity proof. A version bump is required for source changes that must not mix.

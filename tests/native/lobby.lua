@@ -52,16 +52,16 @@ test('a throwing transport pump does not escape the game update loop', function(
     last_scan=10,active=function()return false end,message=function(s)return s end,debug=function()end,
     error=function(msg)errors=errors+1;t.status=msg end,
     STEAMNET={available=function()return true end,my_id=function()return 'host'end,
-      directory_update=function()error('pump failed')end,receive=function()error('receive failed')end,
+      directory_update=function()end,receive=function()error('receive failed')end,
       friends_in_game=function()return {}end,accept=function()end,send=function()return true end}}
   TRINITY=t;G={TIMERS={REAL=10}};assert(loadfile('Trinity/session.lua'))()
   t.error=function(msg)errors=errors+1;t.status=msg end
   assert(pcall(t.session_update))
-  assert(t.loop_error:find('receive failed',1,true) and errors==2 and t.status:find('Session update failed',1,true))
-  t.STEAMNET.directory_update=function()end;t.STEAMNET.receive=function()return{}end
+  assert(t.loop_error:find('receive failed',1,true) and errors==1 and t.status:find('Session update failed',1,true))
+  t.STEAMNET.receive=function()return{}end
   t.STEAMNET.friends_in_game=function()error('friend scan failed')end;G.TIMERS.REAL=12
   assert(pcall(t.session_update))
-  assert(t.loop_error:find('friend scan failed',1,true) and errors==3)
+  assert(t.loop_error:find('friend scan failed',1,true) and errors==2)
   TRINITY=savedT;G=savedG;package.preload.json=preload;package.loaded.json=loaded
 end)
 

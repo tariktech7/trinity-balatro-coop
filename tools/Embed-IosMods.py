@@ -103,6 +103,10 @@ local function trinity_mods_ready(root)
     if expected and installed ~= expected then
         return false
     end
+    if love.filesystem.getInfo("bootstrap/Mods/Trinity/lan.json")
+        and not love.filesystem.getInfo(root .. "/Trinity/lan.json") then
+        return false
+    end
     local ui = love.filesystem.read(root .. "/smods/src/ui.lua")
     return ui ~= nil and string.find(ui, "local scale = (G and G.CANV_SCALE) or 1", 1, true) ~= nil
 end

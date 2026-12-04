@@ -20,7 +20,7 @@ Solo content/QA: `%APPDATA%/Balatro/TrinityQA/checkpoint.jkr`.
 Native Solo remains `%APPDATA%/Balatro/<profile>/save.jkr`.
 
 Outer envelope: schema=2, packed payload, SHA-256 checksum. Payload: exact Trinity
-version and full source/dependency fingerprint, native table, run/host/player/lobby
+version and version/mod-list compatibility fingerprint, native table, run/host/player/lobby
 IDs, members, options, host authority (host only) and owner-specific view. Authority
 contains accepted action receipts, hand reservations, Chains, pending effects,
 offers, mail serials/readiness and team statistics. Applied mail IDs and action

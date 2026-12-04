@@ -51,6 +51,9 @@ return function(test)
     assert(files['Mods/smods/src/ui.lua']==ui_marker)
     assert(files['Mods/TRINITY-bootstrap.txt']:find('copied=4',1,true))
     assert(bootstrap()==false)
+    files['Mods/Trinity/lan.json']=nil
+    assert(bootstrap()==true)
+    assert(files['Mods/Trinity/lan.json']:find('"enabled":true',1,true))
     love=savedLove
   end)
 end

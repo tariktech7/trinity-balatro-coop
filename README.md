@@ -78,6 +78,8 @@ hand takes the round; ties are redealt.
 
 All downloads live in the [latest release](https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest).
 The repository is private — downloading needs a GitHub account with access.
+Verify the files from the folder that contains them with
+`sha256sum -c SHA256SUMS.txt` (on Windows use `Get-FileHash`).
 
 **Three steps**
 

@@ -91,10 +91,8 @@ one, so updating the IPA replaces 0.4.16 mods with 0.4.17, preserves an existing
 `lan.json`, and keeps the 275 embedded files (including a fresh generic
 `lan.json`) consistent with `MODS-COUNT.txt`. A native fixture executes the
 extracted bootstrap against a virtual filesystem and checks the upgrade,
-preservation and second-launch no-op; the generated IPA itself was still not
-run on a phone. A LuaJIT stub copied
-a nested `bootstrap/Mods` tree, verified both marker files, and confirmed the
-second invocation is a no-op. The self-install build also writes
+preservation, LAN-config repair and second-launch no-op; the generated IPA
+itself was still not run on a phone. The self-install build also writes
 `game/Mods/TRINITY-bootstrap.txt` with the save directory, target, copied-file
 count and marker result for device diagnosis, then quits itself so the next
 launch is a real restart. After the first frame it writes

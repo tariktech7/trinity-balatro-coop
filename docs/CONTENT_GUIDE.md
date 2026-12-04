@@ -23,7 +23,7 @@ Gross-/Kleinschreibung, Leerzeichen und Bindestriche werden normalisiert. Die Su
 nutzt das Steam-Lobbyverzeichnis; es braucht keinen separat betriebenen Server.
 Der Eintrag ist ueber Steam suchbar und kein Freunde-/Passwortschutz. Nur mit
 gewuenschten Mitspielern teilen. Code-Beitritt braucht
-keine Freundschaft, aber weiterhin Steam und identische Moddateien. Ein neuer Host
+keine Freundschaft, aber weiterhin Steam und identische Trinity-/Framework-Versionen und Modliste. Ein neuer Host
 bzw. eine neu erstellte Lobby bekommt einen neuen Code. Nach 25 Sekunden ohne
 Antwort wird ein Beitrittsversuch beendet und kann erneut gestartet werden.
 Bei voller oder gestarteter Lobby wird der Such-Eintrag geschlossen. Schliessen

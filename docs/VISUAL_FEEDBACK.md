@@ -92,5 +92,5 @@ Real-client latency, per-effect timing, long campaigns and all special combinati
 are still UNVERIFIED. Native fixtures and CI do not establish online acceptance.
 
 The user authorized this source to main and an installer Release. Older co-op
-checkpoints remain source-fingerprint bound: preserve them and the old build if
+checkpoints remain version-fingerprint bound: preserve them and the old build if
 an unfinished run must be resumed; the updater never rewrites those saves.
