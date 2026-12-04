@@ -11,6 +11,7 @@ return function(test)
   json_file:close()
   local saved = { G = G, love = love, json = package.loaded.json, TRINITY = TRINITY }
   package.loaded.json = assert(loadfile(json_path))()
+  local json = package.loaded.json
   G = { TIMERS = { REAL = 0 } }
   love = { math = { random = math.random } }
   local M = assert(loadfile('Trinity/net/lan.lua'))()
@@ -128,6 +129,38 @@ return function(test)
     assert(wait_for(function() return found ~= nil end, host, late), 'no answer')
     assert(type(found) == 'string', 'closed lobby was offered')
     close_all(host, guest, late)
+  end)
+
+  test('the module facade drives the transport the game uses', function()
+    local savedT = TRINITY
+    TRINITY = { mod = { path = '' } }
+    local config = json.encode({ enabled = true, name = 'Facade', port = 49370, discovery_port = 49371,
+                                 loopback = true, id = '12345678901234567' })
+    local file = assert(io.open('lan.json', 'wb')); file:write(config); file:close()
+    local ok, err = pcall(function()
+      assert(M.enabled())
+      assert(M.kind == 'lan' and M.available())
+      assert(M.my_id() == '12345678901234567')
+      assert(M.unknown_name == nil)
+      local hosted
+      M.directory_host('FACADE', string.rep('c', 32), 'fp', function(info, reason) hosted = info or reason end)
+      assert(type(hosted) == 'table', tostring(hosted))
+      local guest = M.new({ role = 'guest', port = 49370, udp_port = 49371, loopback = true })
+      local found
+      guest:directory_find('FACADE', function(info, reason) found = info or reason end)
+      assert(wait_for(function() return found ~= nil end, guest, M), 'discovery timed out')
+      assert(type(found) == 'table', tostring(found))
+      pump(M, guest)
+      assert(M.send(guest:my_id(), { kind = 'facade' }))
+      assert(wait_for(function() return recv(guest, 'facade') ~= nil end, guest), 'facade send failed')
+      assert(guest:send(M.my_id(), { kind = 'facade-back' }))
+      local back
+      assert(wait_for(function() back = recv(M, 'facade-back') or back; return back ~= nil end, guest, M), 'facade receive failed')
+      M.directory_close()
+    end)
+    os.remove('lan.json')
+    TRINITY = savedT
+    assert(ok, err)
   end)
 
   package.loaded.json = saved.json

@@ -5,10 +5,10 @@ Handys haben keinen Steam-Client, deshalb gibt es jetzt einen zweiten Transport:
 Gäste finden sie per UDP-Broadcast des sechsstelligen Codes, und der Host leitet
 Nachrichten zwischen Gaesten weiter. Aktiviert wird er nur durch eine
 `lan.json` im Mod-Ordner; ohne sie bleibt Steam der Standard und der
-Desktop-Koop unveraendert. Sieben echte Socket-Tests auf Loopback decken
+Desktop-Koop unveraendert. Acht echte Socket-Tests auf Loopback decken
 Erkennung, beide Richtungen, Gast-Relay, Zeitueberschreitung, geschlossene
-Lobby, doppelte Spieler-IDs und weiterlaufende Nachrichten nach dem Schliessen
-der Lobby ab. Die Spieler-ID liegt jetzt dauerhaft in
+Lobby, doppelte Spieler-IDs, weiterlaufende Nachrichten nach dem Schliessen der
+Lobby und die Modul-Fassade ab, ueber die das Spiel den Transport laedt. Die Spieler-ID liegt jetzt dauerhaft in
 `Trinity/lan-id`, damit Fortschritt und Checkpoints einen Neustart ueberleben. Auf einem Telefon wurde der Transport noch nicht ausgefuehrt;
 iOS-Build, Local-Network-Berechtigung und echtes WLAN sind offen. Details:
 docs/MOBILE.md. Der Transport wurde anschliessend entschlackt: ungenutzte

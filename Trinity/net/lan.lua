@@ -141,7 +141,6 @@ function M.new(settings)
   settings = settings or {}
   local self = setmetatable({}, Transport)
   self.settings = settings
-  self.kind = 'lan'
   self.name = settings.name or 'TRINITY player'
   self.code = settings.code
   self.id = settings.id or new_id()
@@ -153,10 +152,7 @@ function M.new(settings)
   self.inbox = {}
   self.buffers = {}
   self.open = true
-  self.host_ip = settings.host_ip
   self.host_id = settings.host_id
-  self.host_token = settings.token
-  self.host_fingerprint = settings.fingerprint
   self.find = nil
   self.advert = nil
   self.listener = nil
@@ -276,8 +272,7 @@ function Transport:poll_discovery()
       if not self:connect(ip, reply.port, reply.host) then
         job.done(nil, 'LAN host did not accept the connection')
       else
-        self.host_id, self.host_token, self.host_fingerprint = reply.host, reply.token, reply.fingerprint
-        self.short_code = reply.code
+        self.host_id = reply.host
         job.done({ host = reply.host, token = reply.token, fingerprint = reply.fingerprint, name = reply.name })
       end
       return
@@ -301,7 +296,6 @@ function Transport:connect(ip, port, host_id)
   if bad_socket(sock) then return false end
   if lib.connect(sock, sockaddr(ip, port), 16) ~= 0 then close_socket(sock); return false end
   set_nonblocking(sock)
-  self.host_ip = ip
   self.host_socket = sock
   self.host_id = host_id or self.host_id
   self:send_frame(sock, { t = 'hello', id = self.id, name = self.name })
