@@ -39,8 +39,9 @@ Team-Tags/Voucher und Steam-Avatare. Eigene generierte Anime-Kartenillustratione
 jetzt als optionale native Deck-Skins vorhanden. Die bisherigen
 persoenlichen Haende mit angenommenen Transfers ersetzen den flexiblen Modus nicht.
 Neue Team-Tags/Voucher sind in der grossen Spezifikation erwaehnt, haben aber noch
-keinen konkreten Effektkatalog und keine eigene Umsetzung. Kein nahtloser Hostwechsel
-und kein verteiltes Commit-Journal vorhanden; diese Grenzen bleiben dokumentiert.
+keinen konkreten Effektkatalog und keine eigene Umsetzung. Ein Hostwechsel ist jetzt
+in der Lobby ohne laufenden Run moeglich; kein Hostwechsel mitten im Run und kein
+verteiltes Commit-Journal vorhanden. Diese Grenzen bleiben dokumentiert.
 
 Noch zu pruefen: umfassende Solo-/Profilregression, Controller/kleine Aufloesungen,
 Quick-/Endless-Langlaeufe und Balance. Danach echte Einladungen, gleichzeitige

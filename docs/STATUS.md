@@ -1,3 +1,23 @@
+# Hostwechsel in der Lobby - 4. Dezember 2026
+
+Der Host kann die Lobby im Menue an einen verbundenen Spieler uebergeben. Der
+Nachfolger uebernimmt Sitze und Einstellungen und veroeffentlicht einen neuen
+sechsstelligen Code; die bestehenden Steamsitzungen laufen weiter. Verlaesst der
+Host die Lobby ueber Verlassen, wird sie automatisch uebergeben statt fuer alle
+geschlossen, solange kein Run laeuft. Bleibt der Host stumm, uebernimmt nach zwoelf Sekunden Erkennung und
+vier Sekunden Bestaetigung der verbundene Spieler mit der niedrigsten Steam-ID;
+die uebrigen Gaeste folgen ausschliesslich diesem gewaehlten Nachfolger. Ohne
+Uebernahme verlaesst ein wartender Gast die Lobby nach weiteren sechzehn Sekunden
+mit einer Meldung.
+
+Die Uebergabe gilt nur fuer Lobbys ohne laufenden Run. Die massgebliche
+Wertungsabrechnung liegt beim Host; ein laufender Run laesst sich nicht uebergeben
+und braucht weiterhin passende lokale Checkpoints. Es gibt keinen Schutz gegen ein
+geteiltes Lobby-Bild, wenn ein als stumm erklaerter Host zurueckkehrt; dann hilft
+nur ein neuer Beitritt. Lokal bestehen 164 Pruefungen, darunter elf neue Wahl-,
+Uebergabe- und Timeout-Faelle. In-Game und mit echten Steam-Clients ist der
+Hostwechsel noch nicht abgenommen.
+
 # macOS-Installer
 
 Das native Setup sucht Balatro in Steam-Bibliotheken, installiert Lovely passend

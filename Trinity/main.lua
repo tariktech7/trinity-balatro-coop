@@ -1,4 +1,4 @@
-TRINITY={mod=SMODS.current_mod,version='0.4.13-dev',status='',members={},invites={},in_run=false}
+TRINITY={mod=SMODS.current_mod,version='0.4.14-dev',status='',members={},invites={},in_run=false}
 TRINITY.id=TRINITY.mod.id
 local T=TRINITY
 T.fs=require('SMODS.nativefs')
@@ -28,6 +28,7 @@ function T.chain_name(name)
   end
   return name
 end
+T.elect=T.load('handover.lua')
 T.load('net/steam.lua')
 T.load('session.lua')
 T.storage=T.load('storage.lua')

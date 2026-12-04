@@ -1,12 +1,13 @@
 local T=TRINITY
 local SN=T.STEAMNET
 local json=require('json')
+local H=T.elect
 local function now() return G.TIMERS and G.TIMERS.REAL or 0 end
 function T.digest(s) return (love.data.hash('sha256',s):gsub('.',function(c) return string.format('%02x',c:byte()) end)) end
 function T.fingerprint()
   local mods={G.VERSION,SMODS.version,T.version}
   for _,m in ipairs(SMODS.mod_list or {}) do if not m.disabled then mods[#mods+1]=m.id..':'..tostring(m.version) end end
-  for _,file in ipairs({'authority.lua','synergy.lua','transactions.lua','storage.lua','scaling.lua','progression.lua','run_progress.lua','flow.lua','preview.lua','preview_ui.lua','lobby_code.lua','messages.lua','content.lua','blinds.lua','skins.lua','main.lua','session.lua','gameplay.lua','ui.lua','qa.lua','net/steam.lua','lovely.toml','Trinity.json','DEPENDENCIES.lock'}) do
+  for _,file in ipairs({'authority.lua','synergy.lua','transactions.lua','storage.lua','scaling.lua','progression.lua','run_progress.lua','flow.lua','preview.lua','preview_ui.lua','lobby_code.lua','messages.lua','content.lua','blinds.lua','skins.lua','main.lua','session.lua','gameplay.lua','ui.lua','qa.lua','net/steam.lua','handover.lua','lovely.toml','Trinity.json','DEPENDENCIES.lock'}) do
     mods[#mods+1]=(assert(T.fs.read(T.mod.path..file)):gsub('\r\n','\n'))
   end
   for _,file in ipairs({'visual.lua','sequence.lua','presentation.lua','coop.lua','coop_solo.lua','coop_runtime.lua','coop_ui.lua'})do mods[#mods+1]=(assert(T.fs.read(T.mod.path..file)):gsub('\r\n','\n'))end
@@ -155,12 +156,36 @@ function T.join_code(code)
     if T.menu then T.menu(T.joining and 'lobby' or 'join') end
   end)
 end
+function T.hand_over(target)
+  if not H or not T.is_host() or not T.lobby or T.in_run or T.run_id then
+    T.status=T.loc('hand_over_unavailable');return
+  end
+  if type(target)~='string' or target==T.me or not T.members[target] or not T.members[target].connected then
+    T.status=T.loc('hand_over_unavailable');return
+  end
+  if not T.send(target,'handover',{lobby=T.lobby,members=T.members,settings=T.settings,prev=T.me}) then
+    T.status=T.loc('hand_over_failed');return
+  end
+  T.broadcast('host_change',{host=target,prev=T.me})
+  T.handed_over=true
+  T.leave()
+  return true
+end
 function T.leave()
+  if T.host and T.is_host() and not T.handed_over and H and H.successor
+    and not T.in_run and not T.run_id then
+    local successor=H.successor(T.members,T.me)
+    if successor then return T.hand_over(successor) end
+  end
   if T.clear_visuals then T.clear_visuals() end
   T.cancel_code_search();if SN.directory_close then SN.directory_close() end
   T.short_code=nil;T.code_creating=false;T.friend_request=nil;T.friend_requests={}
   T.invite_fallback=nil
-  if T.host then if T.is_host() then T.broadcast('close') else T.send(T.host,'leave') end end
+  if T.host then
+    if T.is_host() then
+      if not T.handed_over then T.broadcast('close') end
+    else T.send(T.host,'leave') end
+  end
   -- Reliable sends are queued. Closing an admitted peer immediately can drop
   -- the final close/leave packet and strand them in a lobby that no longer exists.
   -- Steam expires idle peer sessions on its own.
@@ -175,6 +200,7 @@ function T.leave()
   for id in pairs(T.pending_connections or {}) do SN.close(id) end
   T.pending_connections={};T.code_join_enabled=false;T.join_by_code=false;T.join_started=nil;T.menu_page='root'
   T.solo_content=false;T.resuming=false;T.loading_resume=false;T.native_mods=nil;T.hand_context=nil
+  T.handed_over=nil;T.host_lost=nil
   T.waiting_offer=nil;T.waiting_transfer=nil;T.granted=nil;T.local_scoring=false
   T.restored=nil;T.pending_run=nil;T.recovering=false;T.save_deferred=false;T.last_croupier=nil
   T.boss_pending=nil;T.boss_granted=nil;T.boss_queue=nil;T.rendered_plan=nil
@@ -358,6 +384,37 @@ function T.handle(from,m)
     end
     return
   end
+  if kind=='handover' and from==T.host and T.lobby and not T.is_host() then
+    local ok,err=H and H.adopt(T,d,from)
+    if not ok then T.send(from,'error',{reason='Host handover rejected: '..tostring(err)});return end
+    T.ensure_short_code()
+    T.status=T.loc('host_taken_over')
+    T.publish()
+    return
+  end
+  if kind=='host_change' and type(d.host)=='string' then
+    if T.in_run then return end
+    local prev=T.host
+    local expected=H and prev and H.successor(T.members or {},prev)
+    -- Only the current host may redirect at will; an elected successor may
+    -- claim the lobby only after the current host has actually gone silent.
+    local silent=prev and (now()-(T.host_seen or 0))>12
+    if d.host~=T.me and prev and (from==prev or (silent and from==expected and from==d.host and d.prev==prev)) then
+      local was_host=T.is_host()
+      T.host=d.host;T.host_seen=now();T.host_lost=nil;T.recovering=false
+      if T.members[d.host] then T.members[d.host].connected=true;T.members[d.host].seen=now() end
+      SN.accept(d.host)
+      if was_host and from~=prev then
+        -- A host that was already replaced must not keep a second, stale lobby.
+        T.leave()
+        T.status=T.loc('host_taken_over')
+        if T.menu then T.menu('join') end
+        return
+      end
+      T.status=T.loc('host_handed_over',(T.members[d.host] and T.members[d.host].name) or d.host)
+    end
+    return
+  end
   if kind=='join' and T.is_host() then
     if not SN.is_friend(from) and not (T.code_join_enabled and d.by_code==true) then return end
     if d.fingerprint~=T.fingerprint() then T.send(from,'error',{reason='Version/mod fingerprint mismatch'});return end
@@ -448,6 +505,7 @@ function T.handle(from,m)
     if kind=='state' then
       if type(d.members)~='table' or not d.members[T.me] then return end
       if T.joining then T.status='';T.join_started=nil end
+      T.host_lost=nil
       T.members=d.members;T.joining=false;T.recovering=false;T.settings=d.settings or T.settings
       if T.invites then T.invites[from]=nil end
       if d.short_code and T.lobby_code then T.short_code=T.lobby_code.normalize(d.short_code) end
@@ -563,9 +621,25 @@ function T.session_update()
     else
       T.send(T.host,'heartbeat')
       if not T.in_run and not T.pending_run and not T.joining and not T.recovering and t-(T.host_seen or t)>12 then
-        T.leave()
-        T.error('Host disconnected. Join a new lobby.')
-        if T.menu then T.menu('join') end
+        local successor=T.host and H and H.successor(T.members or {},T.host)
+        if successor==T.me and T.lobby then
+          if not T.host_lost then T.host_lost=t
+          elseif t-T.host_lost>4 then
+            local previous=T.host
+            T.host=T.me;T.host_seen=t;T.recovering=false;T.host_lost=nil
+            T.short_code=nil;T.ensure_short_code()
+            T.broadcast('host_change',{host=T.me,prev=previous})
+            if previous then T.members[previous]=nil end
+            T.publish()
+            T.status=T.loc('host_taken_over')
+          end
+        elseif T.host_lost then
+          if t-T.host_lost>16 then
+            T.leave()
+            T.error('Host disconnected. Join a new lobby.')
+            if T.menu then T.menu('join') end
+          end
+        else T.host_lost=t end
       elseif T.in_run and not T.recovering and t-(T.host_seen or t)>12 then
         T.recovering=true;T.error('Host connection lost; transitions and input paused')
         if T.menu then T.menu('lobby') end

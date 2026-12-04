@@ -80,6 +80,17 @@ previous valid backup, exact version/fingerprint checks. Mid-score/offer saves a
 deferred. Recovery requires matching checkpoints and original seats/host; no host
 migration or distributed durable event journal is claimed. See SAVE_FORMAT.md.
 
+handover.lua elects a deterministic successor: the connected member with the lowest
+Steam ID that is not the leaving host. A lobby handover sends seats, settings and the
+previous host identity to that successor; session.lua redirects the other guests only
+after the current host or that elected successor announces the change, then the new
+host publishes a fresh short code and the old host leaves without a close broadcast.
+A successor may claim the lobby only after twelve seconds without a host heartbeat; the
+current host may redirect at any time, and a host that was already replaced leaves
+cleanly instead of keeping a second lobby. Only lobbies without an active run are
+transferable: the authoritative ledger is never copied, so a mid-run loss still requires
+matching checkpoints.
+
 ui.lua adds native menus, a compact HUD, Team actions, Chain browser and native
 solo content test. qa.lua is inert without local qa.request. It drives the actual
 Steam game for fixtures and guards the user's save/profile. Ledger fixtures are

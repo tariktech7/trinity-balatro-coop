@@ -43,8 +43,9 @@ Recovery procedure (implemented; coordinated real-client test UNVERIFIED):
 
 Transient loss blocks new hands/shared transitions; existing accepted scores can
 resolve. A still-running guest may reconnect to its preserved slot. Full process
-loss uses the explicit recovery lobby. Original host identity is required; there is
-no seamless host migration. Independent native autosaves do not form a distributed
+loss uses the explicit recovery lobby. Original host identity is required for these
+checkpoints; a lobby without an active run can hand over its host separately, but a
+live ledger is never migrated. Independent native autosaves do not form a distributed
 commit journal, so arbitrary mismatched checkpoints cannot be merged. Host-loss
 mid-payout and real coordinated recovery remain final online acceptance cases.
 

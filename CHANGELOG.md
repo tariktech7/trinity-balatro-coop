@@ -1,5 +1,12 @@
 # Changes
 
+## 0.4.14-dev - Lobby host handover
+
+- Hand the lobby to a connected player from the host menu; the successor keeps the seats and settings and publishes a fresh short code.
+- Leaving as host now transfers the lobby instead of closing it for everyone. A silent host is replaced by the connected player with the lowest Steam ID after a short grace window; other guests only follow that elected successor.
+- Handover covers lobbies without an active run. The authoritative score ledger stays with the host, so mid-run loss still needs matching checkpoints.
+- Local suite: 164 checks, including 11 new election, handover and timeout cases. No in-game or real-client run.
+
 ## 0.4.13-dev - macOS Steam connection
 
 - Locate the Steam library alongside Balatro's native Lua module, support the Steam interface versions shipped with different builds, and retry when the session is still initializing.

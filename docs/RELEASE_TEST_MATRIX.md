@@ -22,6 +22,7 @@ observed evidence; they do not sign off an unexecuted release gate.
 | Shared Boss/tag plan and serialized reroll | four state-machine unit cases | unit PASS; network/native reroll OPEN |
 | Atomic checkpoint, checksum, Unicode, backup | actual local save/fault-injection | local PASS |
 | Recovery lobby and original matching seats | implemented validation | coordinated clients UNVERIFIED |
+| Lobby host handover and silent-host takeover | 11 local election/session/timeout cases | unit PASS; real clients UNVERIFIED |
 | Invitation/join with two separate Steam clients | unavailable second account | UNVERIFIED |
 | Six-character code / Host-Join menus / clearer Joker text | 6 input/admission/lookup/text checks; native menus, Steam directory publication and own-code lookup | local/service PASS; remote code join UNVERIFIED |
 | Three-client eight-Ante run / four-client multi-Blind | not executed | UNVERIFIED |

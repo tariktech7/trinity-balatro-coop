@@ -67,7 +67,7 @@ function T.menu(page)
   local mode=T.settings and T.settings.mode or 'classic'
   local nodes={row({text('TRINITY',0.6)})}
   local back=({root='exit_overlay_menu',more='trinity_host_menu',expert='trinity_more_menu',
-    tests='trinity_expert_menu',code='trinity_invite_menu',invite='trinity_lobby_menu',
+    tests='trinity_expert_menu',code='trinity_invite_menu',invite='trinity_lobby_menu',handover='trinity_lobby_menu',
     friends='trinity_join_menu',requests='trinity_invite_menu',invitations='trinity_join_menu'})[page] or 'trinity_root_menu'
   local steam=T.STEAMNET.available()
   if page=='root' then
@@ -181,6 +181,16 @@ function T.menu(page)
         end
       end
     end
+  elseif page=='handover' and T.lobby then
+    nodes[#nodes+1]=row({text(T.loc('hand_over'),.45)})
+    local elect=T.elect
+    for _,id in ipairs(elect and elect.members(T.members) or {}) do
+      if id~=T.me then
+        local fn='trinity_hand_over_'..id
+        G.FUNCS[fn]=function() T.hand_over(id);G.FUNCS.exit_overlay_menu() end
+        nodes[#nodes+1]=btn(fn,T.members[id].name,G.C.GREY)
+      end
+    end
   elseif page=='lobby' and T.lobby then
     local connected=T.preview.count(T.members)
     local code=T.loc('lobby_code')..': '..(T.short_code or '...')
@@ -216,6 +226,9 @@ function T.menu(page)
         for _ in pairs(T.friend_requests or {}) do pending=pending+1 end
         local invites=pending>0 and T.loc('invite_players')..' ('..pending..')' or T.loc('invite_players')
         nodes[#nodes+1]=btn('trinity_invite_menu',invites,G.C.PURPLE)
+        if T.elect and not T.run_id and T.elect.successor(T.members,T.me) then
+          nodes[#nodes+1]=btn('trinity_handover_menu',T.loc('hand_over'),G.C.GREY)
+        end
       else
         nodes[#nodes+1]=btn('trinity_ready',T.loc(T.members[T.me] and T.members[T.me].ready and 'mark_unready' or 'mark_ready'),G.C.GREEN)
       end
@@ -269,6 +282,7 @@ G.FUNCS.trinity_next_friends=function()
 end
 G.FUNCS.trinity_requests_menu=function() T.menu('requests') end
 G.FUNCS.trinity_lobby_menu=function() T.menu('lobby') end
+G.FUNCS.trinity_handover_menu=function() T.menu('handover') end
 G.FUNCS.trinity_content_menu=function() T.menu('tests') end
 G.FUNCS.trinity_recovery_menu=function() T.recovery_back=T.menu_page;T.menu('recovery') end
 G.FUNCS.trinity_invite_menu=function() T.menu('invite') end

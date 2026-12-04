@@ -1,4 +1,4 @@
-# Bekannte Grenzen - 0.4.1-dev
+# Bekannte Grenzen - 0.4.14-dev
 
 **Memory Poker:** Ein echtes Duell über zwei Steam-Clients steht aus. Verliert
 ein Teilnehmer die Verbindung, wird das Duell beendet. Es gibt für diesen
@@ -9,6 +9,20 @@ aber keine Partnerhaende oder Partnerjoker erfinden. Seine Vorschau erklaert
 diese Grenze. Die 24 regulären Trinity-Joker haben eigene Motive. Sie erscheinen als
 Zufallsangebote im Shop.
 Das separate Drei-Karten-Teamangebot ist dagegen bis zum Einmalkauf garantiert.
+
+## Hostwechsel - 4. Dezember 2026
+
+- **Nur Lobby:** Der Host kann die Lobby an einen verbundenen Spieler uebergeben;
+  Verlassen uebergibt automatisch, solange kein Run laeuft. Ein stummer Host wird nach kurzer Frist durch
+  den verbundenen Spieler mit der niedrigsten Steam-ID ersetzt. Ein laufender Run
+  ist nicht uebertragbar, weil die Wertungsabrechnung beim Host liegt; dort gelten
+  weiterhin die passenden lokalen Checkpoints.
+- **Geteiltes Lobby-Bild:** Kehrt ein bereits ersetzter Host zurueck, koennen zwei
+  Lobbys nebeneinander bestehen. Gaeste muessen dann neu beitreten; der Mod kann
+  das ohne verteiltes Journal nicht aufloesen.
+- **Abnahme:** Elf lokale Wahl-/Uebergabe-/Timeout-Pruefungen bestehen. Der
+  Wechsel zwischen zwei echten Steam-Clients und die Menuefuehrung im Spiel sind
+  noch nicht abgenommen.
 
 ## Gemeinsame Joker
 
@@ -110,7 +124,8 @@ the user was playing during preparation. No automatic QA request remains install
 - **Wiederherstellung:** Implementiert, aber nur lokale atomare Speicherung,
   PrÃ¼fsumme, Unicode-Pfad und Backup-Fallback nativ geprÃ¼ft. Nach Prozessverlust
   braucht jeder Teilnehmer einen passenden lokalen Checkpoint und das ursprÃ¼ngliche
-  Host-Konto. Kein nahtloser Hostwechsel, kein verteiltes Commit-Journal und keine
+  Host-Konto. Ein Hostwechsel ist nur in der Lobby ohne laufenden Run moeglich;
+  kein Hostwechsel mitten im Run, kein verteiltes Commit-Journal und keine
   Garantie, jeden unterschiedlichen Autosave-Stand zusammenfÃ¼hren zu kÃ¶nnen.
 - **Vertrauen:** Fremde native Wertungen werden nicht auf dem Host neu berechnet.
   IdentitÃ¤t, Runde, Aktion, Handbudget und Wiederholungen werden geprÃ¼ft; kein

@@ -1,4 +1,20 @@
-# Actual test report - native 0.4.1-dev
+# Actual test report - native 0.4.14-dev
+
+## Lobby host handover, 4 December 2026
+
+164 local LuaJIT checks pass. The eleven new cases cover the deterministic successor
+among connected seats, rejection of foreign lobbies, active runs, invalid seat
+counts and settings, adoption that drops the previous host and requires a fresh
+code, the host snapshot plus member redirect without a close broadcast, refusal
+without a lobby or during a run, rejection of invalid handover packets, guest
+redirect only from the host or an elected successor after twelve seconds of host
+silence, the silent-host takeover after the grace window including its announcement,
+a returning host stepping down cleanly, and a non-friend joining the adopted
+host through its fresh code.
+
+Not executed: an actual Steam session, the in-game menu entry and a handover
+between two real clients. The .NET-hosted suite still faults intermittently
+during cleanup; the counted run completed without that fault.
 
 ## All languages and regular Joker art, 20 November 2026
 

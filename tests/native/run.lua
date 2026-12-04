@@ -15,7 +15,7 @@ local function score(s,id,action,n,hands)
   return A.score(s,id,{run=s.run,round=s.round,action=action,score=n,hands=hands or 3,fingerprint=string.rep('a',64),category='Pair'})
 end
 test('all mod Lua files parse under actual Balatro LuaJIT',function()
-  for _,f in ipairs({'main.lua','authority.lua','synergy.lua','transactions.lua','storage.lua','scaling.lua','progression.lua','run_progress.lua','flow.lua','preview.lua','preview_ui.lua','visual.lua','sequence.lua','presentation.lua','lobby_code.lua','messages.lua','content.lua','blinds.lua','skins.lua','session.lua','gameplay.lua','ui.lua','qa.lua','net/steam.lua','localization/en-us.lua','localization/de.lua'}) do assert(loadfile('Trinity/'..f)) end
+  for _,f in ipairs({'main.lua','authority.lua','synergy.lua','transactions.lua','storage.lua','scaling.lua','progression.lua','run_progress.lua','flow.lua','preview.lua','preview_ui.lua','visual.lua','sequence.lua','presentation.lua','lobby_code.lua','messages.lua','content.lua','blinds.lua','skins.lua','session.lua','gameplay.lua','ui.lua','qa.lua','net/steam.lua','handover.lua','coop.lua','coop_qa.lua','coop_runtime.lua','coop_solo.lua','coop_ui.lua','memory.lua','memory_history.lua','memory_qa.lua','memory_runtime.lua','memory_ui.lua','shop_supply_qa.lua','localization/en-us.lua','localization/de.lua','localization/es_419.lua','localization/es_ES.lua','localization/fr.lua','localization/id.lua','localization/it.lua','localization/ja.lua','localization/ko.lua','localization/nl.lua','localization/pl.lua','localization/pt_BR.lua','localization/ru.lua','localization/zh_CN.lua','localization/zh_TW.lua'}) do assert(loadfile('Trinity/'..f)) end
 end)
 test('2/3/4 personal native hand allowances and shared scores',function()
   for n=2,4 do local s,ids=setup(n)
@@ -80,4 +80,5 @@ assert(loadfile('tests/native/visual.lua'))()(test)
 assert(loadfile('tests/native/coop.lua'))()(test)
 assert(loadfile('tests/native/coop_solo.lua'))()(test)
 assert(loadfile('tests/native/memory.lua'))()(test)
+assert(loadfile('tests/native/handover.lua'))()(test)
 print('ALL OK: '..count..' native-mod syntax/ledger/content tests. Not Steam or in-game scoring tests.')
