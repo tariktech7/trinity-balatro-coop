@@ -80,6 +80,14 @@ Alle Downloads liegen im [aktuellen Release](https://github.com/JoyBoyra/trinity
 Das Repository ist privat — zum Herunterladen ist eine GitHub-Anmeldung mit
 Repository-Zugriff nötig.
 
+**In drei Schritten**
+
+1. Setup oder Mod-ZIP installieren und Balatro starten.
+2. Im Hauptmenü **Co-op → Host → Lobby erstellen**, Deck und Modus wählen.
+3. Freunde einladen — über die Steam-Freundesliste oder mit dem sechsstelligen Code.
+
+Ein eigener Server ist nicht nötig: Die Verbindung läuft über Steam.
+
 **Voraussetzungen**
 
 - Balatro über Steam (App 2379780), auf jedem Rechner eine eigene Kopie.
@@ -91,7 +99,7 @@ Repository-Zugriff nötig.
 ## Stand
 
 TRINITY ist ein Entwicklungsstand (`0.4.14-dev`, keine Stable-Freigabe). 164
-lokale Prüfungen laufen; die vollständige Abnahme mit getrennten Steam-Clients
+lokale Prüfungen bestehen; die vollständige Abnahme mit getrennten Steam-Clients
 steht aus. Was geprüft ist und was nicht, steht im [Testbericht](TEST_REPORT.md)
 und in den [bekannten Grenzen](KNOWN_ISSUES.md).
 
