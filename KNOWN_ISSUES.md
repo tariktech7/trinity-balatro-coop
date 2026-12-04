@@ -1,172 +1,170 @@
-# Bekannte Grenzen - 0.4.14-dev
+# Known limits — 0.4.14-dev
 
-**Memory Poker:** Ein echtes Duell über zwei Steam-Clients steht aus. Verliert
-ein Teilnehmer die Verbindung, wird das Duell beendet. Es gibt für diesen
-Matchtyp keinen gespeicherten Neustart mitten im Duell.
+**Memory Poker:** A real duel across two Steam clients is still open. If one
+participant loses the connection, the duel ends. There is no saved mid-duel
+restart for this match type.
 
-Der Solo-Contenttest bietet den Teamjoker zum regulaeren eigenen Anteil an, kann
-aber keine Partnerhaende oder Partnerjoker erfinden. Seine Vorschau erklaert
-diese Grenze. Die 24 regulären Trinity-Joker haben eigene Motive. Sie erscheinen als
-Zufallsangebote im Shop.
-Das separate Drei-Karten-Teamangebot ist dagegen bis zum Einmalkauf garantiert.
+The solo content test offers the team Joker for the regular own share, but cannot
+invent partner hands or partner Jokers. Its preview explains this limit. The 24
+regular Trinity Jokers have their own art. They appear as random shop offers,
+while the separate three-card team offer is guaranteed until the one-time purchase.
 
-## Hostwechsel - 4. Dezember 2026
+## Host handover — 4 December 2026
 
-- **Nur Lobby:** Der Host kann die Lobby an einen verbundenen Spieler uebergeben;
-  Verlassen uebergibt automatisch, solange kein Run laeuft. Ein stummer Host wird nach kurzer Frist durch
-  den verbundenen Spieler mit der niedrigsten Steam-ID ersetzt. Ein laufender Run
-  ist nicht uebertragbar, weil die Wertungsabrechnung beim Host liegt; dort gelten
-  weiterhin die passenden lokalen Checkpoints.
-- **Geteiltes Lobby-Bild:** Kehrt ein bereits ersetzter Host zurueck, koennen zwei
-  Lobbys nebeneinander bestehen. Gaeste muessen dann neu beitreten; der Mod kann
-  das ohne verteiltes Journal nicht aufloesen.
-- **Abnahme:** Elf lokale Wahl-/Uebergabe-/Timeout-Pruefungen bestehen. Der
-  Wechsel zwischen zwei echten Steam-Clients und die Menuefuehrung im Spiel sind
-  noch nicht abgenommen.
+- **Lobby only:** The host can hand the lobby to a connected player; leaving
+  transfers it automatically while no run is active. A silent host is replaced
+  after a short grace window by the connected player with the lowest Steam ID.
+  A running run cannot be transferred because the score ledger lives on the host;
+  the matching local checkpoints still apply there.
+- **Split lobby view:** If a host that was already replaced comes back, two
+  lobbies can exist side by side. Guests then have to join again; without a
+  distributed journal the mod cannot resolve that.
+- **Acceptance:** Eleven local election/handover/timeout checks pass. Switching
+  between two real Steam clients and the in-game menu flow are not yet accepted.
 
-## Gemeinsame Joker
+## Shared Jokers
 
-Lokale native Wertungen und Protokoll-Fixtures sind geprueft; echte 2/3/4-PC-Runs,
-Reconnect waehrend einer Teamtransaktion und vollstaendige Balance-Kampagnen stehen
-noch aus. Keine Behauptung einer hundertprozentigen Crashfreiheit. Versionswechsel
-braucht neue Koop-Runs und identische Builds auf allen PCs.
+Local native scoring and protocol fixtures are checked; real 2/3/4-PC runs,
+reconnects during a team transaction and complete balance campaigns are still
+open. No claim of crash-free operation. A version change needs new co-op runs and
+identical builds on every PC.
 
-Handschlag wertet ausgespielte Kartenboni, keine weiteren Jokerketten, Geld- oder
-Zerstoerungseffekte und keine Resthand. Normale Joker wie Four Fingers/Oops wirken
-nicht auf diese Zusatzwertung. Jokermania leiht Wertungsverhalten; permanente
-Inventar-/Shop-/Blindstart-Effekte werden nicht nachtraeglich ausgeliehen. Originale
-Partnerjoker behalten ihre Werte. Finale Balance braucht echte gemeinsame Runs.
-Bei unerwarteten nativen Fehlern pausiert die Teamwertung mit einer Fehlermeldung;
-es wird kein Ersatzscore erfunden. Neuartige Handtypen anderer Mods fallen auf die
-vollstaendige native Suche zurueck (bis 15.504 Kandidaten, verteilt ueber Frames).
+Handshake scores played card bonuses, not further Joker chains, money or
+destruction effects, and no remaining hand. Regular Jokers such as Four Fingers
+or Oops do not affect this extra scoring. Jokermania borrows scoring behavior;
+permanent inventory, shop and Blind-start effects are not borrowed afterwards.
+Original partner Jokers keep their values. Final balance needs real shared runs.
+On unexpected native errors the team scoring pauses with an error message; no
+substitute score is invented. Unusual hand types from other mods fall back to the
+full native search (up to 15,504 candidates, spread across frames).
 
 ## Installer
 
-Setup 2.0: Windows 10/11 x64 mit eingebautem .NET Framework; keine PowerShell-
-Laufzeit/Skripte. Die Setup-EXE ist unsigniert;
-Pruefsummen und Quellcode liegen im Release. Netz-/Proxy-/Schreibrechte koennen
-Installationen verhindern; Fehler werden angezeigt und Backups behalten. GitHub-
-und Steam-Anmeldung erfordern den Nutzer im offiziellen Browser/Client. Private
-Releases bleiben nur fuer berechtigte Konten zugaenglich; GitHub-Device-Login
-mit Einmalcode im Browser, keine eigene TRINITY-OAuth-App. Oeffentliche brauchen
-keinen Login. Alte Koop-Checkpoints bleiben quellstandgebunden. Neue Framework-
-Pins erfordern ein aktualisiertes Setup. Kein Nachweis auf einem zweiten frischen
-Windows-System oder fuer alle Drittanbieter-Modkombinationen.
+Setup 2.0: Windows 10/11 x64 with the built-in .NET Framework; no PowerShell
+runtime or scripts. The Setup EXE is unsigned; checksums and source ship in the
+release. Network, proxy or write permissions can block installations; errors are
+shown and backups kept. GitHub and Steam sign-in require the user in the official
+browser or client. Private releases stay accessible only to permitted accounts;
+GitHub device login with a one-time code in the browser, no separate TRINITY OAuth
+app. Public releases need no login. Old co-op checkpoints stay bound to their
+source build. New framework pins require an updated Setup. No evidence from a
+second clean Windows system or for all third-party mod combinations.
 
-## 0.3.1-dev: aktueller Visual-Fix
+## 0.3.1-dev: current visual fix
 
-Die alte parallele Spotlight-Anzeige und ihre per-Frame-Objektanhaeufung sind
-ersetzt. Native Einzelhaende mit Zuschauerbestaetigung, danach Koop-Uebersicht.
-Lokale native Messungen sind stabil; Zwei-PC-FPS, exaktes Remote-Timing und
-Langlaeufe muessen beide Spieler nachtesten. Standard-Displayereignisse sind auf
-512 pro Hand und 32 Joker begrenzt; fremde Mod-Callbacks werden nie fern ausgefuehrt.
-Alte Full/Short/Off-Show und deren historische Screenshots gelten nicht mehr als
-aktuelle Funktionsbeschreibung. Neue Version erfordert identische Dateien und
-neue Lobby; alte Koop-Checkpoints bleiben an ihren alten Quellstand gebunden.
+The old parallel spotlight display and its per-frame object accumulation are
+replaced. Native single hands with viewer confirmation, then the co-op overview.
+Local native measurements are stable; two-PC FPS, exact remote timing and long
+runs still need both players to retest. Standard display events are capped at 512
+per hand and 32 Jokers; foreign mod callbacks are never executed remotely. The old
+full/short/off show and its historical screenshots no longer describe current
+behavior. A new version needs identical files and a new lobby; old co-op
+checkpoints stay bound to their old source build.
 
 ## Menu feedback fix, 17 November
 
 Old submenu errors and repeated overlay entrance are fixed in source. Navigation
 or a new attempt dismisses stale feedback; passive refresh retains current errors.
-103 local LuaJIT checks passed; actual menu/controller retest is still open because
-the user was playing during preparation. No automatic QA request remains installed.
+103 local LuaJIT checks passed; the actual menu and controller retest is still
+open because the user was playing during preparation. No automatic QA request
+remains installed.
 
-- **Show/Abstimmungen #14:** Beide implementiert; lokale/nativ abgetrennte
-  Fixtures vorhanden. Echte gemeinsame Animationen, Stimmen nach Reconnect und
-  Signalverzoegerungen noch nachtesten. Details: docs/VISUAL_FEEDBACK.md.
-- **Ausspiel-Show #14:** Feste Sitzreihenfolge ersetzt das widerspruechliche
-  "Partner zuerst auf jedem Client". Team-Endwert stammt aus Authority, nicht
-  aus dem persoenlichen native_score. Wird das native Sperrfenster kuerzer, endet
-  auch die Show, ohne neue Sperre. Einzelne Joker-Effektbeitraege werden nicht
-  geraten; die native Auswertung bleibt auf dem verantwortlichen Client.
+- **Show/votes #14:** Both implemented; local and detached native fixtures exist.
+  Real shared animations, voices after reconnect and signal delays still need
+  retesting. Details: docs/VISUAL_FEEDBACK.md.
+- **Play show #14:** A fixed seat order replaces the contradictory "partner first
+  on every client". The team final value comes from the authority, not from the
+  personal native_score. If the native lock window ends sooner, the show ends
+  without a new lock. Individual Joker effect contributions are not guessed; the
+  native evaluation stays on the responsible client.
 
-- **Shop-Crash #11:** Mehrfach eingeplantes natives Shop-Schliessen korrigiert.
-  Lokaler echter Shop-Ausgang und verzÃ¶gerte Callback-Regression bestanden;
-  naechste gemeinsame Shop-Runde mit identischem Fix auf beiden PCs nachtesten.
-- **Symbolfarben #12:** Anime-Eckzeichen werden zur Laufzeit an Original-Inkfarben
-  angepasst, nativ fuer normale/hohe Kontraste und 1x/2x geprueft. Keine Aenderung
-  der Charakterillustrationen oder mitgelieferten PNGs; andere Grafikmods ungeprueft.
+- **Shop crash #11:** Repeatedly scheduled native shop closing corrected. A local
+  real shop exit and a delayed callback regression passed; the next shared shop
+  round with the same fix on both PCs still needs a retest.
+- **Symbol colors #12:** Anime corner marks are matched to the original ink
+  colors at runtime, checked natively for normal and high contrast and 1x/2x. No
+  change to the character illustrations or the shipped PNGs; other graphics mods
+  untested.
 
-- **Team-Anzeige #9:** Code-Beitritt mit zwei Konten jetzt bestaetigt;
-  Karten fehlten laut Nutzer auch waehrend der Blind. Aussenanker des Team-HUD
-  durch Integration in die sichtbare Seitenleiste ersetzt; beide Namen/Bereitschaft,
-  Team-Chips/Aktionen und begrenzte Karten-Layouts ergaenzt.
-  Nachtest auf beiden Rechnern bleibt offen; lokale UI-Fixtures ersetzen ihn nicht.
+- **Team display #9:** Code join with two accounts now confirmed; cards were
+  missing according to the user even during the Blind. The team HUD's outer anchor
+  was replaced by integration into the visible sidebar; both names/readiness, team
+  chips/actions and bounded card layouts were added. A retest on both machines is
+  still open; local UI fixtures do not replace it.
 
-- **Historischer Nachtest #6/#8:** Zwei echte Clients haben per Steam-Einladung
-  verbunden. Nil-Blind-Startcrash, Owner-Abfrage vor Steam-Mitgliedschaft und
-  wiederholte Hostverlustmeldung sind im Code korrigiert (86 lokale Checks).
-  Code-Join, gemeinsames Spielen und Hostverlust-Ausstieg nach dem Fix weiterhin
-  UNVERIFIED. Beide brauchen identischen Quellstand; docs/COOP_JOIN_FIX.md.
+- **Historical retest #6/#8:** Two real clients connected through a Steam invite.
+  The nil Blind start crash, the owner query before Steam membership and the
+  repeated host-loss message are corrected in code (86 local checks). Code join,
+  shared play and host-loss exit after the fix remain UNVERIFIED. Both need an
+  identical source build; docs/COOP_JOIN_FIX.md.
 
-- **Online-Gesamtabnahme UNVERIFIED:** Zwei Konten haben per Einladung verbunden;
-  der anschliessende Start crashte vor dem aktuellen Fix. Simultane Haende,
-  2/3/4-Client-Runs und Netzwerkrandfaelle sind noch nicht abgenommen. Lokale
-  Pruefungen und ein Lobbybeitritt ersetzen keine erfolgreiche gemeinsame Runde.
-- **Code-Join:** Sechs Zeichen, echte Steam-Verzeichnisveroeffentlichung/-suche,
-  Zulassung und Callback-Registrierung geprueft; noch kein echter Nichtfreund
-  beigetreten. Steam-Suchverzeichnis ist kein Freunde-/Passwortschutz. Offline/LAN
-  ohne Steam nicht enthalten. Kollisionen werden abgewiesen; Host muss dann neu
-  erstellen. Gleiche Moddateien erforderlich; kein externer eigener Server noetig.
-- **Gemeinsame Abgabe:** Logische Host-Barriere implementiert und lokal geprueft.
-  Kein Nachweis fuer framegenau gleiche Animationen ueber verschiedene Netzwerke.
-  Vor Freigabe kann Bereitschaft zurueckgenommen werden; danach sind die Haende
-  angenommen und werden fertig gewertet. Gruppen- und Reconnect-Abnahme mit
-  echten Clients steht aus; Solo bleibt sofortiges Ausspielen.
-- **Liveansicht:** Lokale Protokoll- und native Layout-Fixtures fuer 2/3/4 Plaetze
-  vorhanden; keine echte Rechner-zu-Rechner-Abnahme. Maximal zehn Updates/Sekunde,
-  keine Video-/Pixeluebertragung. Handkarten bleiben verdeckt; Miniaturen zeigen
-  nach dem Ausspielen native Werte/Farben und Grund-Enhancements, derzeit keine
-  Editions-/Siegelshader oder vollstaendige Wertungsanimationen. Kurze Vorschau-
-  Umdrehanimation, Ergebnis-Haltezeit und Einzelansicht sind vorhanden. Boss-verdeckte
-  Karten bleiben verdeckt. Obergrenze 128 Handkarten/5 ausgespielte Karten;
-  beliebig grosse modifizierte Haende werden nicht vollstaendig dargestellt.
-- **Wiederherstellung:** Implementiert, aber nur lokale atomare Speicherung,
-  PrÃ¼fsumme, Unicode-Pfad und Backup-Fallback nativ geprÃ¼ft. Nach Prozessverlust
-  braucht jeder Teilnehmer einen passenden lokalen Checkpoint und das ursprÃ¼ngliche
-  Host-Konto. Ein Hostwechsel ist nur in der Lobby ohne laufenden Run moeglich;
-  kein Hostwechsel mitten im Run, kein verteiltes Commit-Journal und keine
-  Garantie, jeden unterschiedlichen Autosave-Stand zusammenfÃ¼hren zu kÃ¶nnen.
-- **Vertrauen:** Fremde native Wertungen werden nicht auf dem Host neu berechnet.
-  IdentitÃ¤t, Runde, Aktion, Handbudget und Wiederholungen werden geprÃ¼ft; kein
-  Anti-Cheat, kein vertrauenswÃ¼rdiges Ranglistenformat.
-- **KompatibilitÃ¤t:** Baseline ist nur originales Balatro plus die gepinnten
-  Lovely/Steamodded-Versionen und Trinity auf Windows x64. Andere Multiplayer-,
-  Talisman-, Cryptid- und Big-Number-Mods werden nicht unterstÃ¼tzt. NaN/Unendlich
-  werden abgelehnt; native endliche Doubles sind das Zahlenformat.
-- **Testumfang:** Die 28 Vanilla-Boss-Tests prÃ¼fen je einen nativen Wertungsfall,
-  keine vollstÃ¤ndigen Boss-Runs. Joker-Fixtures und zehn RandfÃ¤lle decken nicht
-  sÃ¤mtliche Kopier-, Pack-, Tag-, Voucher-, Geld- oder Multiplayer-Kombinationen ab.
-- **Solo-Contenttest:** Keine kÃ¼nstlichen Teammitglieder. TeamabhÃ¤ngige Joker und
-  Chains benÃ¶tigen echte Mitspieler. Der gewÃ¤hlte Joker und Boss sind nativ testbar,
-  nicht automatisch ihre gesamte Koop-Wirkung. TestlÃ¤ufe sind ungewertet/isoliert.
-- **Balance:** 2,1/3,3/4,6 und Hardcore zusÃ¤tzlich 1,25 sind Ausgangswerte. Noch keine
-  echte Drei-Spieler-Kampagne oder menschliche Balance-Stichprobe. Quick Run nutzt
-  legales Red-/gewÃ¤hltes Deck, normalen Start und Sieg nach Ante 4, kein eigenes Spiel.
-- **Einsatz-Aufstieg:** Separate Koop-Leiter pro Konto/Profil, Solo-Unlocks als
-  verfuegbare Grundlage, acht Farben und native Deckbedingungen implementiert.
-  Zufallsruns zaehlen trotz intern gemeinsamem Seed; eigene Seeds/Quick/Tests nicht.
-  Lokale Sieg-/Replay-/Shop-Race-Fixtures bestanden. Noch kein echtes Team durch
-  Ante 8 mit gemeinsamem Sieg und anschliessendem Neustart gespielt.
-- **Anime-Skins:** Zwoelf generierte Hofkarten, normale/kontrastreiche 1x/2x-Atlanten.
-  Native Zuordnung fuer alle 52 Karten in beiden Paletten geprueft. Keine neuen
-  Logos auf Zahlenkarten/Assen. Nicht auf anderen Grafikmods oder Konsolen getestet.
-- **Sprache/UI:** HauptmenÃ¼s, Karten, Blinds und Ã¶ffentliche Meldungen Deutsch/Englisch; rohe
-  Fehlerdetails und Steam-/Dateisystemdiagnosen kÃ¶nnen Englisch bleiben. Noch keine vollstÃ¤ndige
-  Controller-, kleine-AuflÃ¶sung- oder Sonderzeichen-Abnahme. Avatare nicht ergÃ¤nzt.
-- **Optionale Extras:** Flexible Shared Hands, neue Team-Tags/Voucher und eigene
-  Grafiken sind nicht enthalten. PersÃ¶nliche HÃ¤nde mit angenommenen Transfers sind
-  implementiert. Die Zusatzkarten referenzieren vorhandene native Atlanten.
-- **Framework:** Gepinntes Steamodded ist eine Entwicklungsversion; dessen unverÃ¤nderte
-  back.lua-Patchwarnung blieb bestehen. Die protokollierten nativen Tests liefen.
+- **Full online acceptance UNVERIFIED:** Two accounts connected by invite; the
+  following start crashed before the current fix. Simultaneous hands, 2/3/4-client
+  runs and network edge cases are not yet accepted. Local checks and one lobby join
+  do not replace a successful shared round.
+- **Code join:** Six characters, real Steam directory publication and lookup,
+  admission and callback registration checked; no real non-friend has joined yet.
+  The Steam search directory is not a friend or password protection. Offline/LAN
+  without Steam is not included. Collisions are rejected; the host then has to
+  create a new lobby. Identical mod files required; no external own server needed.
+- **Shared play:** A logical host barrier is implemented and locally checked. No
+  evidence for frame-exact identical animations across different networks.
+  Readiness can be withdrawn before release; afterwards the hands are accepted and
+  scored to completion. Group and reconnect acceptance with real clients is still
+  open; solo stays an immediate play.
+- **Live view:** Local protocol and native layout fixtures for 2/3/4 seats exist; no
+  real machine-to-machine acceptance. At most ten updates per second, no video or
+  pixel transfer. Hand cards stay hidden; miniatures show native values, suits and
+  basic enhancements after playing, currently no edition or seal shaders and no
+  complete scoring animations. A short preview flip, result hold and single view
+  exist. Boss-hidden cards stay hidden. Upper bound 128 hand cards and 5 played
+  cards; arbitrarily large modified hands are not displayed in full.
+- **Recovery:** Implemented, but only local atomic storage, checksum, Unicode path
+  and backup fallback are checked natively. After a process loss every participant
+  needs a matching local checkpoint and the original host account. A host handover
+  is only possible in the lobby without a running run; no mid-run host change, no
+  distributed commit journal and no guarantee of merging every differing autosave.
+- **Trust:** Foreign native scores are not recomputed on the host. Identity, round,
+  action, hand budget and repetitions are checked; no anti-cheat and no trusted
+  ranking format.
+- **Compatibility:** The baseline is only original Balatro plus the pinned
+  Lovely/Steamodded versions and Trinity on Windows x64. Other multiplayer,
+  Talisman, Cryptid and big-number mods are not supported. NaN and infinity are
+  rejected; native finite doubles are the number format.
+- **Test scope:** The 28 vanilla Boss tests check one native scoring case each, not
+  complete Boss runs. Joker fixtures and ten edge cases do not cover all copy, pack,
+  tag, voucher, money or multiplayer combinations.
+- **Solo content test:** No artificial teammates. Team-dependent Jokers and Chains
+  need real players. The chosen Joker and Boss are natively testable, not
+  automatically their full co-op effect. Test runs are unranked and isolated.
+- **Balance:** 2.1/3.3/4.6 and Hardcore additionally 1.25 are starting values. No
+  real three-player campaign or human balance sample yet. Quick Run uses a legal
+  Red or chosen Deck, a normal start and a win after Ante 4, not a separate game.
+- **Stake progression:** Separate co-op ladder per account and profile, solo
+  unlocks as an available base, eight colors and native Deck conditions
+  implemented. Random runs count despite an internally shared seed; own seeds,
+  Quick and tests do not. Local victory, replay and shop-race fixtures passed. No
+  real team has played through Ante 8 with a shared win and a following restart yet.
+- **Anime skins:** Twelve generated court cards, normal and high-contrast 1x/2x
+  atlases. Native mapping checked for all 52 cards in both palettes. No new logos
+  on number cards or Aces. Not tested with other graphics mods or on consoles.
+- **Language/UI:** Main menus, cards, Blinds and public messages German and
+  English; raw error details and Steam or filesystem diagnostics may stay English.
+  No complete controller, small-resolution or special-character acceptance yet.
+  Avatars not added.
+- **Optional extras:** Flexible shared hands, new team tags/vouchers and own
+  graphics are not included. Personal hands with accepted transfers are
+  implemented. The extra cards reference existing native atlases.
+- **Framework:** The pinned Steamodded is a development version; its unchanged
+  back.lua patch warning remains. The logged native tests ran.
 
-Keine Stable-/Complete-Aussage. Online wird gemÃ¤ÃŸ Nutzeranweisung zuletzt getestet.
+No stable or complete claim. Online play is tested last per user instruction.
 
 ## Anime enhancement fix, 17 November
 
-- **Anime-Verstaerkungen:** Deckendes Papier der eigenen Frontgrafik zur Laufzeit
-  transparent gemacht. 89 lokale Checks und 180 echte native Menue-Karten mit
-  Witcher-Vergleich bestanden (normal + acht Enhancements, 1x/2x, lc/hc).
-  White-Art-Details bleiben eingeschlossen erhalten. Keine neue Scoring-Pipeline;
-  Edition-/Siegel-Kombinationen und ein gemeinsamer Run nach dem Fix sind nicht
-  gesondert abgenommen. Opt-in Grafiktest wird nicht automatisch ausgeliefert.
+- **Anime enhancements:** Opaque paper of the own front art made transparent at
+  runtime. 89 local checks and 180 real native menu cards with a Witcher reference
+  passed (normal plus eight enhancements, 1x/2x, lc/hc). White art details stay
+  enclosed and preserved. No new scoring pipeline; edition and seal combinations
+  and a shared run after the fix are not separately accepted. The opt-in graphics
+  test is not shipped automatically.

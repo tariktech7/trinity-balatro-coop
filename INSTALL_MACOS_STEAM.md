@@ -12,7 +12,7 @@ needs Rosetta on an Apple Silicon Mac, follow the macOS prompt on launch.
 3. Close Balatro. Check the detected game folder or use **Choose** to select the
    Steam folder containing **Balatro.app**. Steam shows it under
    **Manage → Browse local files**.
-4. Untick the anime card pack if you do not want it and click **Install /
+4. Uncheck the anime card pack if you do not want it and click **Install /
    Update**. Setup verifies the downloads and installs TRINITY, Steamodded and
    the matching Lovely library. Existing versions are backed up under
    **Backups**.

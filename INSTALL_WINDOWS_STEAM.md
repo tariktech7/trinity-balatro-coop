@@ -71,7 +71,7 @@ Steam store.
 5. Keep Steam signed in, **launch Balatro from Steam → Co-op → Host or Join**.
    To check the mod alone, enable expert mode under Host → More options and use
    Try content → Start solo content test. No teammates are simulated.
-   Play in the original menu still runs normal solo.
+   Normal solo play stays available from the original Play menu.
 6. Under Host → Create lobby, open a lobby. Game Mode picks the mode, Game rules
    opens the matching settings. Invite players shows the lobby code and Steam
    invites. The six-character code can also be clicked directly in the lobby
@@ -85,7 +85,7 @@ Steam store.
 
 The local Balatro.exe in the working folder and earlier standalone prototypes are
 not part of this installation. There is no Trinity launcher or EXE. The ZIP
-contains source code, guides and the GPL licence, no original game assets.
+contains source code, guides and the GPL license, no original game assets.
 
 Recovery: Co-op → Host or Join → Restore save. The original host and the guests
 must load matching local saves under the original Steam accounts. Details and

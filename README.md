@@ -13,7 +13,7 @@
   <a href="CHANGELOG.md"><img alt="Version" src="https://img.shields.io/badge/Version-0.4.14--dev-3b82f6?style=flat-square"></a>
   <img alt="Balatro 1.0.1o" src="https://img.shields.io/badge/Balatro-1.0.1o-ef4444?style=flat-square">
   <a href="INSTALL_WINDOWS_STEAM.md"><img alt="Windows and macOS" src="https://img.shields.io/badge/Windows%20%7C%20macOS-Steam-8b5cf6?style=flat-square"></a>
-  <a href="LICENSES.md"><img alt="GPL-3.0 licence" src="https://img.shields.io/badge/Licence-GPL--3.0-6b7280?style=flat-square"></a>
+  <a href="LICENSES.md"><img alt="GPL-3.0 license" src="https://img.shields.io/badge/License-GPL--3.0-6b7280?style=flat-square"></a>
 </p>
 
 <p align="center">
@@ -36,7 +36,7 @@ played the hand.
 
 | Co-op for 2–4 | Memory Poker for 2 | Under the hood |
 | --- | --- | --- |
-| Own hands, discards, money and shops. One shared Blind target, team Jokers, transfers and unanimous decisions. | Both players memorise the same 4×4 grid and combine two hidden cards with three bank cards. Best-of rounds and an all-time record. | Native scoring on every client, the host only keeps the books. Steam transport without a dedicated server, checkpoints and live teammate previews. |
+| Own hands, discards, money and shops. One shared Blind target, team Jokers, transfers and unanimous decisions. | Both players memorize the same 4×4 grid and combine two hidden cards with three bank cards. Best-of rounds and an all-time record. | Native scoring on every client, the host only keeps the books. Steam transport without a dedicated server, checkpoints and live teammate previews. |
 
 ## Game modes
 
@@ -49,7 +49,7 @@ the shop tax.
 | --- | --- |
 | **Classic** | Base rules with personal hands, shops and money; no Chains, team Boss Blinds or shop tax. |
 | **Trinity** | Adds Chains, team Boss Blinds and the shop tax for experienced groups. |
-| **Hardcore** | Tighter scaling: team target ×1.25 and no gifting cards. |
+| **Hardcore** | Tighter scaling: team target ×1.25 and no gifting hands. |
 | **Endless** | No finish after Ante 8 — the team keeps going while it lasts. |
 | **Quick Run** | Win after Ante 4 for a short session. |
 
@@ -111,7 +111,7 @@ The screenshots come from local in-game QA.
 [Compatibility](docs/COMPATIBILITY.md) · [Checkpoints](docs/SAVE_FORMAT.md) ·
 [Security reports](SECURITY.md)
 
-## Licence
+## License
 
 GNU GPL v3. The Steam transport derives from Dallowin's GPL-3.0 code (see
 [Trinity/CREDITS.md](Trinity/CREDITS.md)). Balatro and all original content
