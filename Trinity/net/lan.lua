@@ -191,8 +191,6 @@ end
 function Transport:directory_host(code, token, fingerprint, done)
   self.role = 'host'
   self.code = code
-  self.token = token
-  self.fingerprint = fingerprint
   self.listener = lib.socket(AF_INET, SOCK_STREAM, 0)
   if bad_socket(self.listener) then
     done(nil, 'LAN listener unavailable'); return
