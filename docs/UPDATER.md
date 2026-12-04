@@ -36,7 +36,10 @@ stay in place as a fallback.
 ## Limits
 
 - **Setup install required.** A hand-copied `Trinity` folder has no
-  `updater.json`; the menu then says the updater is not installed.
+  `updater.json`; the menu then says the updater is not installed. The installer
+  copies itself to a stable per-user folder (`%LOCALAPPDATA%\TRINITY Setup` or
+  `~/Library/Application Support/TRINITY Setup`), so deleting the download does
+  not break updates.
 - **The game closes.** The installer refuses to replace files while Balatro runs,
   so installing quits the game and the helper restarts it. A failed install
   leaves the backup and the old version in place.

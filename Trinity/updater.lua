@@ -33,8 +33,11 @@ end
 -- Returns the helper description written by the installer, or nil when the mod
 -- was copied by hand and no updater is available.
 function U.info()
-  if U.cached ~= nil then return U.cached or nil end
-  U.cached=false
+  if U.cached then return U.cached end
+  -- Retry a missing helper every couple of seconds instead of caching the miss
+  -- for the whole session; a re-run setup must be picked up without a restart.
+  if U.cached==false and now()-(U.info_at or 0)<2 then return nil end
+  U.info_at=now();U.cached=false
   local text=love and love.filesystem and love.filesystem.read and love.filesystem.read('Trinity/updater.json')
   if not text then return nil end
   local ok,data=pcall(json.decode,text)
@@ -70,7 +73,7 @@ function U.clear_result()
   end
 end
 function U.check()
-  U.message='';U.code=nil;U.clear_result()
+  U.message='';U.code=nil;U.polled=nil;U.clear_result()
   local ok,reason=U.launch('--check-update')
   U.state=ok and 'checking' or 'error'
   U.reason=reason
@@ -78,7 +81,7 @@ function U.check()
   return ok
 end
 function U.login()
-  U.clear_result();U.code=nil
+  U.clear_result();U.code=nil;U.polled=nil
   local ok,reason=U.launch('--login-update')
   U.state=ok and 'login' or 'error'
   U.reason=reason
@@ -89,6 +92,7 @@ end
 -- Steam. The mod quits immediately so the files are not in use.
 function U.install()
   if U.state~='available' then return false end
+  U.polled=nil
   local ok,reason=U.launch('--apply-update','--wait-exit')
   U.state=ok and 'installing' or 'error'
   U.reason=reason
@@ -124,6 +128,9 @@ function U.update(dt)
   if now()-U.started>limit then
     U.state='error';U.reason='timeout';return
   end
+  -- The helper writes a few kilobytes; four reads a second are plenty.
+  if U.polled and now()-U.polled<0.25 then return end
+  U.polled=now()
   local text=love and love.filesystem and love.filesystem.read and love.filesystem.read('Trinity/update-result.json')
   if not text then return end
   local ok,data=pcall(json.decode,text)
@@ -153,4 +160,16 @@ function U.status_text()
   end
   return T.loc('update_idle')
 end
+-- A helper that failed after the game quit wrote its error before relaunching.
+-- Show it once on the next start instead of silently keeping the old version.
+function U.resume()
+  local text=love and love.filesystem and love.filesystem.read and love.filesystem.read('Trinity/update-result.json')
+  if not text then return end
+  local ok,data=pcall(json.decode,text)
+  if ok and type(data)=='table' and (data.error or data.state=='error') then
+    U.state='error';U.message=tostring(data.error or '')
+  end
+  U.clear_result()
+end
+U.resume()
 return U

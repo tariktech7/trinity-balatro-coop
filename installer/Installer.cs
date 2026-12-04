@@ -252,12 +252,39 @@ namespace TrinityInstaller {
             string latest = S(release, "tag_name");
             var info = new Dictionary<string, object>();
             info["schema"] = 1; info["release"] = latest; info["installed"] = installed;
-            info["available"] = installed != latest; info["private"] = privateAccess;
+            info["available"] = IsNewer(latest, installed); info["private"] = privateAccess;
             return info;
+        }
+        // Updates must not depend on the download staying in place after setup.
+        internal static string PersistHelper(string helper) {
+            try {
+                if (String.IsNullOrWhiteSpace(helper) || !File.Exists(helper)) return helper;
+                string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TRINITY Setup");
+                string target = Path.Combine(folder, "TRINITY-Setup.exe");
+                if (String.Equals(Path.GetFullPath(helper), Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase)) return target;
+                Directory.CreateDirectory(folder);
+                File.Copy(helper, target, true);
+                return File.Exists(target) ? target : helper;
+            } catch { return helper; }
+        }
+        static bool IsNewer(string latest, string installed) {
+            if (String.IsNullOrWhiteSpace(installed)) return true;
+            string a = (latest ?? "").Trim().TrimStart('v', 'V'), b = installed.Trim().TrimStart('v', 'V');
+            int cut = a.IndexOf('-'); if (cut >= 0) a = a.Substring(0, cut);
+            cut = b.IndexOf('-'); if (cut >= 0) b = b.Substring(0, cut);
+            string[] left = a.Split('.'), right = b.Split('.');
+            for (int i = 0; i < 3; i++) {
+                int x, y;
+                Int32.TryParse(i < left.Length ? left[i] : "0", out x);
+                Int32.TryParse(i < right.Length ? right[i] : "0", out y);
+                if (x != y) return x > y;
+            }
+            return false;
         }
         // The mod reads this file from Balatro's save directory to find the updater.
         // A missing or locked save folder must never fail an otherwise good install.
         internal void RecordUpdater(string balatro, string helper, string tag, string version) {
+            helper = PersistHelper(helper);
             if (String.IsNullOrWhiteSpace(helper) || String.IsNullOrWhiteSpace(balatro)) return;
             try {
                 string folder = Path.Combine(balatro, "Trinity"); Directory.CreateDirectory(folder);

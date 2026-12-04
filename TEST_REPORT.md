@@ -2,13 +2,14 @@
 
 ## In-game updater, 4 December 2026
 
-179 local LuaJIT checks pass, including fifteen updater cases: helper lookup,
+180 local LuaJIT checks pass, including sixteen updater cases: helper lookup,
 Windows and macOS command construction, refusal without a helper or shell, an
 available release carrying both versions, the up-to-date case, the login request
 for private releases, device-code display and completion, progress that is not
 mistaken for an installation, verbatim helper errors, the install guard, the
-short check timeout, the longer browser-login timeout, and every status string
-present in all fifteen locales.
+short check timeout, the longer browser-login timeout, a failed background
+install resurfacing on the next start, and every status string present in all
+fifteen locales.
 
 Executed on Windows x64: `TRINITY-Setup.exe --check-update <json>` against the
 live private release returned

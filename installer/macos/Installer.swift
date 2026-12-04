@@ -421,6 +421,20 @@ extension Installer {
         if active { throw SetupError("Bitte Balatro schließen und erneut versuchen.") }
     }
 
+    // Updates must not depend on the unzipped setup staying where the user left it.
+    func persistHelper() -> String {
+        guard let source = Bundle.main.executableURL else { return "" }
+        let folder = support.appendingPathComponent("TRINITY Setup")
+        let target = folder.appendingPathComponent("TRINITY Setup")
+        if source.path == target.path { return target.path }
+        do {
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            if FileManager.default.fileExists(atPath: target.path) { try FileManager.default.removeItem(at: target) }
+            try FileManager.default.copyItem(at: source, to: target)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: target.path)
+            return target.path
+        } catch { return source.path }
+    }
     func install(_ game: URL, includeAnime: Bool, task: SetupTask, progress: (String) -> Void) throws -> String {
         try withWorkspace { workspace in
             try checkClosed(game)
@@ -480,7 +494,7 @@ extension Installer {
             // The mod reads this file from Balatro's save directory to launch the updater.
             let updaterFolder = support.appendingPathComponent("Balatro/Trinity")
             try? fm.createDirectory(at: updaterFolder, withIntermediateDirectories: true)
-            let updater: [String: Any] = ["schema": 1, "helper": Bundle.main.executableURL?.path ?? "",
+            let updater: [String: Any] = ["schema": 1, "helper": persistHelper(),
                                           "tag": release.tag_name, "version": manifest.modVersion, "repository": Self.repo]
             if let data = try? JSONSerialization.data(withJSONObject: updater, options: [.sortedKeys]) {
                 try? data.write(to: updaterFolder.appendingPathComponent("updater.json"), options: .atomic)

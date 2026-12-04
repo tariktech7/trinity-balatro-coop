@@ -125,6 +125,7 @@ return function(test)
     files['Trinity/update-result.json']=json_encode({schema=1,ok=false,state='login',code='ABCD-1234'})
     U.update(0)
     assert(U.state=='login' and U.code=='ABCD-1234')
+    G.TIMERS.REAL=1
     files['Trinity/update-result.json']=json_encode({schema=1,ok=true,state='login'})
     U.update(0)
     assert(U.state=='idle' and not U.code)
@@ -190,6 +191,15 @@ return function(test)
     G.TIMERS.REAL=961
     U.update(0)
     assert(U.state=='error' and U.reason=='timeout')
+    restore()
+  end)
+
+  test('a failed background install is shown on the next start',function()
+    local U,files,_,_,restore=fixture()
+    files['Trinity/update-result.json']=json_encode({schema=1,ok=false,state='error',error='Download abgebrochen'})
+    U.resume()
+    assert(U.state=='error' and U.message=='Download abgebrochen')
+    assert(files['Trinity/update-result.json']==nil)
     restore()
   end)
 

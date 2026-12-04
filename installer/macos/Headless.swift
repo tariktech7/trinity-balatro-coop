@@ -7,6 +7,20 @@ enum Headless {
     static func run(_ args: [String]) -> Int32 {
         guard args.count >= 3 else { return 1 }
         let mode = args[1], output = URL(fileURLWithPath: args[2])
+        func newer(_ latest: String, _ installed: String) -> Bool {
+            func numbers(_ text: String) -> [Int] {
+                var base = text.hasPrefix("v") ? String(text.dropFirst()) : text
+                if let dash = base.firstIndex(of: "-") { base = String(base[..<dash]) }
+                return base.split(separator: ".").map { Int($0) ?? 0 }
+            }
+            let left = numbers(latest), right = numbers(installed)
+            for index in 0..<3 {
+                let a = index < left.count ? left[index] : 0
+                let b = index < right.count ? right[index] : 0
+                if a != b { return a > b }
+            }
+            return false
+        }
         let installer = Installer()
         let task = SetupTask()
         func write(_ value: [String: Any]) {
@@ -44,7 +58,7 @@ enum Headless {
                 let installed = installer.installedVersion
                 let latest = release.tag_name
                 write(["schema": 1, "ok": true, "needsLogin": false, "release": latest, "installed": installed,
-                       "available": latest != "v" + installed, "private": privateAccess])
+                       "available": newer(latest, installed), "private": privateAccess])
                 return 0
             case "--login-update":
                 try installer.login(task: task, deviceCode: { code in
