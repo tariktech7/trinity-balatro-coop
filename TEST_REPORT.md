@@ -24,7 +24,7 @@ only by the pure byte test above. See docs/MOBILE.md.
 
 ## Host create hardening, 4 December 2026
 
-Four native checks now cover the host path that crashed on the phone. The
+Five native checks now cover the host path that crashed on the phone. The
 fingerprint fixture proves that creating a host no longer reads any mod file:
 the compatibility value is built from the Balatro, Steamodded and TRINITY
 versions plus the enabled mod list, so a partial nativefs install cannot abort
@@ -33,8 +33,12 @@ fixture injects a host-side error and proves that the Create lobby button catche
 it, shows `Lobby ...`, and returns to the Host page instead of leaving a broken
 lobby or letting the error escape. A late short-code callback fixture proves the
 same reset when the listener answers after `T.create` returned, and a
-`session_update` fixture makes both the LAN pump and packet receive throw; the
-frame survives, records the error and keeps the game loop running. `T.create`
+`session_update` fixture makes the LAN pump, packet receive and friend scan
+throw; the frame survives each failure, records the error and keeps the game
+loop running. A fifth fixture executes the generated self-installer bootstrap
+with a virtual filesystem: old 0.4.16 mods are replaced by 0.4.17, the existing
+user `lan.json` is preserved, the Steamodded marker survives, the copied count
+matches, and a second call is a no-op. `T.create`
 itself runs behind `xpcall`, short-code/socket setup behind `pcall`, and the
 per-frame pump/receive/host-publish calls behind guarded calls; a failure resets
 lobby, host, members and authority before showing the error.
@@ -85,7 +89,10 @@ old unpatched `smods` is replaced and a failed copy quits instead of launching
 the crashing copy. It compares the bundled TRINITY version with the installed
 one, so updating the IPA replaces 0.4.16 mods with 0.4.17, preserves an existing
 `lan.json`, and keeps the 275 embedded files (including a fresh generic
-`lan.json`) consistent with `MODS-COUNT.txt`. A LuaJIT stub copied
+`lan.json`) consistent with `MODS-COUNT.txt`. A native fixture executes the
+extracted bootstrap against a virtual filesystem and checks the upgrade,
+preservation and second-launch no-op; the generated IPA itself was still not
+run on a phone. A LuaJIT stub copied
 a nested `bootstrap/Mods` tree, verified both marker files, and confirmed the
 second invocation is a no-op. The self-install build also writes
 `game/Mods/TRINITY-bootstrap.txt` with the save directory, target, copied-file

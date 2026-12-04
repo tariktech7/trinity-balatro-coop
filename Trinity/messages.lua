@@ -1,5 +1,6 @@
 -- English reason strings also travel on the wire. Translate at the receiving UI.
 local messages={
+  ["LAN is not enabled."]="trinity_notice_lan_not_enabled",
   ["A player is recovering"]="trinity_notice_a_player_is_recovering",
   ["A player must return to the shop with enough money"]="trinity_notice_a_player_must_return_to_the_shop_with_enough_money",
   ["All players must be ready and connected"]="trinity_notice_all_players_must_be_ready_and_connected",
@@ -122,6 +123,11 @@ local messages={
   ["wrong Blind/member"]="trinity_notice_wrong_blind_member",
 }
 local prefixes={
+  ["LAN is not enabled. "]="trinity_notice_lan_not_enabled",
+  ["Lobby creation failed: "]="trinity_notice_lobby_creation_failed",
+  ["Lobby code failed: "]="trinity_notice_lobby_code_failed",
+  ["Join failed: "]="trinity_notice_join_failed",
+  ["Session update failed: "]="trinity_notice_session_update_failed",
   ["Checkpoint could not be loaded: "]="trinity_notice_checkpoint_could_not_be_loaded",
   ["Co-op checkpoint failed: "]="trinity_notice_co_op_checkpoint_failed",
   ["Co-op progress could not be saved: "]="trinity_notice_co_op_progress_could_not_be_saved",

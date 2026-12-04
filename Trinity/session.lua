@@ -42,7 +42,10 @@ local function host_abort(message)
   -- that has no code. Clear the same lifecycle fields as the initial catch and
   -- return to the safe Host page.
   T.lobby=nil;T.host=nil;T.members={};T.authority=nil;T.view=nil;T.run_id=nil
-  T.code_creating=false;T.short_code=nil;T.join_by_code=false
+  T.code_creating=false;T.short_code=nil;T.join_by_code=false;T.joining=false
+  T.code_lookup_pending=false;T.pending_connections={};T.friend_request=nil;T.friend_requests={}
+  T.join_started=nil;T.last_join=nil;T.recovering=nil;T.host_lost=nil;T.handed_over=nil
+  T.previews={};T.preview_epochs={};T.preview_serial=0;T.preview_sent_at=nil
   if SN.directory_close then pcall(SN.directory_close) end
   T.error(message)
   if T.menu then pcall(T.menu,'host') end
@@ -101,7 +104,7 @@ local function mobile_lan_required()
   local os_name=love and love.system and love.system.getOS and love.system.getOS()
   if os_name~='iOS' and os_name~='Android' then return false end
   if T.STEAMNET and T.STEAMNET.kind=='lan' then return false end
-  T.error('LAN is not enabled. Copy Trinity/lan.json and restart Balatro.')
+  T.error('LAN is not enabled.')
   return true
 end
 function T.create()
@@ -574,6 +577,7 @@ local function session_guard(label, fn)
   return false
 end
 function T.session_update()
+  local ok,err=xpcall(function()
   if not SN.available() then return end
   T.me=T.me or SN.my_id()
   if not T.registered_session_request and SN.on_session_requested then
@@ -689,6 +693,15 @@ function T.session_update()
         T.recovering=true;T.error('Host connection lost; transitions and input paused')
         if T.menu then T.menu('lobby') end
       end
+    end
+  end
+  end,debug.traceback)
+  if not ok then
+    local text='session update: '..tostring(err)
+    if T.loop_error~=text then
+      T.loop_error=text
+      if T.debug then pcall(T.debug,'Session update failed: %s',text) end
+      pcall(T.error,'Session update failed: '..tostring(err))
     end
   end
 end

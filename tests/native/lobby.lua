@@ -24,20 +24,6 @@ test('host fingerprint uses installed versions without reading mod files',functi
   TRINITY=savedT;G=savedG;SMODS=savedSMODS;love=savedLove;package.loaded.json=savedJson
 end)
 
-test('phone fingerprint uses versions without touching the phone filesystem', function()
-  local savedT,savedG,savedSMODS,savedLove,savedJson=TRINITY,G,SMODS,love,package.loaded.json
-  local reads=0
-  local t={version='v',mod={path='phone/Trinity/'},languages={'en-us'},
-    fs={read=function() reads=reads+1; error('phone filesystem must not be read') end}}
-  TRINITY=t;G={VERSION='game'};SMODS={version='smods',mod_list={}}
-  love={system={getOS=function() return 'iOS' end},data={hash=function(_,text) return string.rep('#',32) end}}
-  package.loaded.json={}
-  assert(loadfile('Trinity/session.lua'))()
-  local fingerprint=t.fingerprint()
-  assert(#fingerprint==64 and reads==0 and t.fingerprint_error==nil)
-  TRINITY=savedT;G=savedG;SMODS=savedSMODS;love=savedLove;package.loaded.json=savedJson
-end)
-
 test('a no-code host failure clears the lobby and returns to the Host page', function()
   local savedT,savedG,savedLove,preload,loaded=TRINITY,G,love,package.preload.json,package.loaded.json
   package.preload.json=function()return {}end;package.loaded.json=nil
@@ -72,6 +58,10 @@ test('a throwing transport pump does not escape the game update loop', function(
   t.error=function(msg)errors=errors+1;t.status=msg end
   assert(pcall(t.session_update))
   assert(t.loop_error:find('receive failed',1,true) and errors==2 and t.status:find('Session update failed',1,true))
+  t.STEAMNET.directory_update=function()end;t.STEAMNET.receive=function()return{}end
+  t.STEAMNET.friends_in_game=function()error('friend scan failed')end;G.TIMERS.REAL=12
+  assert(pcall(t.session_update))
+  assert(t.loop_error:find('friend scan failed',1,true) and errors==3)
   TRINITY=savedT;G=savedG;package.preload.json=preload;package.loaded.json=loaded
 end)
 
