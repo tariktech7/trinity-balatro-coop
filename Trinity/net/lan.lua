@@ -16,6 +16,11 @@ if not ok_ffi then return M end
 
 local is_windows = ffi.os == 'Windows'
 local is_linux = ffi.os == 'Linux' or ffi.os == 'Android'
+local is_ios = love and love.system and love.system.getOS and love.system.getOS() == 'iOS'
+-- Darwin and iOS use sockaddr_in with sin_len at byte 0 and sin_family at
+-- byte 1. Writing a 16-bit family there makes bind/connect/sendto fail, so the
+-- layout has to be explicit instead of assuming the Linux/Windows struct.
+local is_darwin = ffi.os == 'OSX' or ffi.os == 'iOS'
 if is_windows then
   ffi.cdef [[
     typedef unsigned long long tr_socket;
@@ -32,7 +37,6 @@ if is_windows then
     int sendto(tr_socket s, const char *buf, int len, int flags, const void *to, int tolen);
     int setsockopt(tr_socket s, int level, int name, const char *value, int len);
     int closesocket(tr_socket s);
-    unsigned short htons(unsigned short value);
   ]]
 elseif ok_ffi then
   ffi.cdef [[
@@ -49,7 +53,6 @@ elseif ok_ffi then
     long sendto(tr_socket s, const char *buf, unsigned long len, int flags, const void *to, unsigned int tolen);
     int setsockopt(tr_socket s, int level, int name, const void *value, unsigned int len);
     int close(tr_socket s);
-    unsigned short htons(unsigned short value);
   ]]
 end
 
@@ -78,12 +81,26 @@ local function now()
   return os.clock()
 end
 
+-- Pure byte layout so the Darwin branch can be checked on any test host.
+-- Non-Darwin: [family low, family high, port high, port low, a, b, c, d].
+-- Darwin:     [sin_len=16, sin_family, port high, port low, a, b, c, d].
+local function address_bytes(ip, port, darwin)
+  local a, b, c, d = tostring(ip):match('^(%d+)%.(%d+)%.(%d+)%.(%d+)$')
+  port = port % 65536
+  return {
+    darwin and 16 or AF_INET,
+    darwin and AF_INET or 0,
+    math.floor(port / 256), port % 256,
+    tonumber(a), tonumber(b), tonumber(c), tonumber(d),
+  }
+end
+M._address_bytes = address_bytes
+
 local function sockaddr(ip, port)
   local addr = ffi.new('unsigned char[16]')
-  ffi.cast('unsigned short*', addr)[0] = AF_INET
-  ffi.cast('unsigned short*', addr + 2)[0] = lib.htons(port)
-  local a, b, c, d = tostring(ip):match('^(%d+)%.(%d+)%.(%d+)%.(%d+)$')
-  addr[4], addr[5], addr[6], addr[7] = tonumber(a), tonumber(b), tonumber(c), tonumber(d)
+  local bytes = address_bytes(ip, port, is_darwin)
+  -- The remaining eight bytes are the zero padding of sockaddr_in.
+  for i = 1, #bytes do addr[i - 1] = bytes[i] end
   return addr
 end
 
@@ -143,6 +160,11 @@ function M.new(settings)
   self.role = settings.role or 'guest'
   self.tcp_port = settings.port or TCP_PORT
   self.udp_port = settings.udp_port or (settings.port and settings.port + 1) or UDP_PORT
+  -- Optional unicast fallback: the guest connects straight to this host IP.
+  -- iOS needs Apple's multicast entitlement for UDP broadcast, so this path is
+  -- the one that works with a plain free-Apple-ID sideload.
+  self.direct_host = settings.host
+  if self.direct_host == '' then self.direct_host = nil end
   self.peers = {}
   self.peer_of = {}
   self.inbox = {}
@@ -176,6 +198,10 @@ end
 -- ---------------------------------------------------------------- discovery
 
 function Transport:start_udp(port)
+  -- iOS 16+ gates UDP broadcast behind Apple's multicast entitlement. A free
+  -- sideload does not have it and some iOS builds terminate on the attempt.
+  -- TCP is sufficient for the documented unicast host-IP path.
+  if is_ios then return nil end
   local sock = lib.socket(AF_INET, SOCK_DGRAM, 0)
   if bad_socket(sock) then return nil end
   local yes = ffi.new('int[1]', 1)
@@ -202,10 +228,9 @@ function Transport:directory_host(code, token, fingerprint, done)
   end
   lib.listen(self.listener, 8)
   set_nonblocking(self.listener)
+  -- Discovery is optional. iOS can refuse broadcast without Apple's multicast
+  -- entitlement, but the TCP listener still works for a direct guest.
   self.udp = self:start_udp(self.udp_port)
-  if not self.udp then
-    close_socket(self.listener); self.listener = nil; done(nil, 'LAN discovery port is busy'); return
-  end
   self.advert = { t = 'trinity-lan', code = code, host = self.id, token = token,
                   fingerprint = fingerprint, port = self.tcp_port, name = self.name }
   done({ code = code })
@@ -230,6 +255,24 @@ end
 -- Guest: broadcast the code, connect to the first matching host.
 function Transport:directory_find(code, done)
   self.find = { code = code, done = done, at = now(), next_send = 0 }
+  if self.direct_host then
+    if type(self.direct_host) ~= 'string' or not self.direct_host:match('^%d+%.%d+%.%d+%.%d+$') then
+      self.find = nil; done(nil, 'LAN host address is invalid'); return
+    end
+    local sock = lib.socket(AF_INET, SOCK_STREAM, 0)
+    if bad_socket(sock) then self.find = nil; done(nil, 'LAN socket unavailable'); return end
+    if lib.connect(sock, sockaddr(self.direct_host, self.tcp_port), 16) ~= 0 then
+      close_socket(sock); self.find = nil; done(nil, 'LAN host did not accept the connection'); return
+    end
+    set_nonblocking(sock)
+    self.find.direct = true
+    self.host_socket = sock
+    if not self:send_frame(sock, { t = 'trinity-lan-lookup', code = code }) then
+      close_socket(sock); self.host_socket = nil; self.find = nil
+      done(nil, 'LAN host did not accept the lookup'); return
+    end
+    return
+  end
   if not self.udp then
     self.udp = self:start_udp(0)
     if not self.udp then self.find = nil; done(nil, 'LAN discovery unavailable'); return end
@@ -251,6 +294,16 @@ end
 function Transport:poll_discovery()
   local job = self.find
   if not job then return end
+  if job.direct then
+    if now() - job.at > DISCOVERY_MS / 1000 then
+      local sock = self.host_socket
+      self.host_socket = nil
+      if sock then close_socket(sock) end
+      self.find = nil
+      job.done(nil, 'No answer from the configured LAN host')
+    end
+    return
+  end
   if now() >= job.next_send then self:send_query() end
   local buffer = ffi.new('char[2048]')
   while true do
@@ -389,6 +442,33 @@ end
 function Transport:handle_line(source, text)
   local ok, value = pcall(json.decode, text)
   if not ok or type(value) ~= 'table' then return end
+  -- Unicast lookup: the guest already knows the host address and only needs
+  -- the lobby token/fingerprint that UDP discovery would normally provide.
+  if value.t == 'trinity-lan-lookup' and self.role == 'host' then
+    if self.advert and value.code == self.advert.code and self.open ~= false then
+      self:send_frame(source, { t = 'trinity-lan-info', code = self.advert.code,
+        host = self.id, token = self.advert.token,
+        fingerprint = self.advert.fingerprint, name = self.name })
+    end
+    return
+  end
+  if self.role == 'guest' and self.find and self.find.direct and value.t == 'trinity-lan-info' then
+    local job = self.find
+    local host, token, fingerprint = value.host, value.token, value.fingerprint
+    if value.code ~= job.code or type(host) ~= 'string' or #host ~= 17 or not host:match('^%d+$')
+      or type(token) ~= 'string' or #token ~= 32 or not token:match('^%x+$')
+      or type(fingerprint) ~= 'string' or #fingerprint ~= 64 or not fingerprint:match('^%x+$') then
+      return
+    end
+    self.find = nil
+    self.host_id = host
+    if not self:send_frame(self.host_socket, { t = 'hello', id = self.id, name = self.name }) then
+      close_socket(self.host_socket); self.host_socket = nil
+      job.done(nil, 'LAN handshake failed'); return
+    end
+    job.done({ host = host, token = token, fingerprint = fingerprint, name = value.name })
+    return
+  end
   if value.t == 'hello' and type(value.id) == 'string' then
     if self.role == 'host' then
       self.pending_remove = self.pending_remove or {}
@@ -466,6 +546,9 @@ end
 function Transport:directory_cancel_find()
   if self.find then
     local done = self.find.done
+    if self.find.direct and self.host_socket then
+      close_socket(self.host_socket); self.host_socket = nil
+    end
     self:close_discovery()
     self.find = nil
     done(nil, 'LAN search cancelled')
@@ -556,7 +639,7 @@ function M.enabled()
   local data = M.settings()
   if not data or data.enabled ~= true then return false end
   instance = M.new({ name = data.name, port = data.port, udp_port = data.discovery_port,
-                     id = data.id or M.saved_id(), loopback = data.loopback == true })
+                     host = data.host, id = data.id or M.saved_id(), loopback = data.loopback == true })
   return true
 end
 

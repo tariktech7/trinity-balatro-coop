@@ -25,10 +25,16 @@ exactly as Steamodded's mobile guide describes.
    Xcode using your own Apple ID; on Android, install the APK.
 4. Install **Steamodded** in the app's Mods folder:
    - Android: `ASET/Mods`
-   - iOS: `Documents/Mods` through the Files app
+   - iOS: `Documents/game/Mods` through the Files app
+     (**On My iPhone → Balatro → game → Mods**)
 5. Copy the `Trinity` folder from the release ZIP into the same Mods folder.
+   On iOS, Steamodded itself is the `smods` folder; keep both folders directly
+   inside `Mods`, not one level deeper.
 6. In `Trinity/lan.json`, set your player name. Start Balatro once after the
-   first copy so the mod list is rebuilt.
+   first copy so the mod list is rebuilt. If `lan.json` is missing on a phone,
+   **Host → Create lobby** now stops with a clear LAN message instead of trying
+   the unavailable Steam transport; copy `Trinity/lan.example.json` to
+   `Trinity/lan.json` and restart the app.
 
 ## Play on one network
 
@@ -38,27 +44,193 @@ exactly as Steamodded's mobile guide describes.
 3. The others choose **Join** and enter that code. The mod broadcasts the code on
    the network and connects to the host it finds.
 4. The host relays messages between guests; no router port forwarding is needed.
+5. On iOS, allow the local-network prompt on first use. Without it the sockets
+   are blocked even though both phones are on the same Wi-Fi. The iOS host
+   deliberately starts only the TCP listener; UDP broadcast is skipped because
+   it needs Apple's multicast entitlement. Guests should therefore use the
+   `host` field below instead of relying on discovery.
+
+### iOS: join by host IP (works without Apple's multicast entitlement)
+
+iOS 16 and later require Apple's restricted `com.apple.developer.networking.multicast`
+entitlement for UDP broadcast. A build signed with a free Apple ID does not have
+it, so code discovery can fail even though both phones are on the same Wi-Fi.
+The host still starts normally and listens on TCP. On the **guest** phone, put
+the host's Wi-Fi address in `Trinity/lan.json`:
+
+```json
+{
+  "enabled": true,
+  "name": "Guest iPhone",
+  "host": "192.168.1.42",
+  "port": 47830,
+  "discovery_port": 47831
+}
+```
+
+Then start Balatro, choose **Join**, and enter the host's six-character code.
+The guest connects straight to that address over TCP; no broadcast and no
+entitlement are used. The host IP is shown in iOS under **Settings → Wi-Fi → ⓘ**
+(or in the router's client list). Give both phones the same `port`. If the host
+address changes, update the guest's `lan.json`.
+
+This path also works over the internet when the host's TCP port is reachable
+(port forwarding or a public server); no relay is involved yet.
 
 `lan.json` is only read when it exists. Without it the mod keeps using Steam, so
 the same ZIP serves desktop and phones.
 
+## Self-installing iOS test IPA
+
+The manual route above is easy to get wrong: iOS Files creates a wrapper folder
+when it unpacks a ZIP, and `smods`/`Trinity` must sit directly in
+`Balatro/game/Mods`, not one level deeper. `dist/TRINITY-iOS-selfinstall.ipa`
+removes that step. It contains the same unsigned game plus both mod folders
+under `bootstrap/Mods`. On the first launch its game code copies them to
+`Documents/game/Mods`, shows a restart notice and draws a short on-screen
+reminder, then closes itself. Open Balatro again: Lovely loads Steamodded
+and TRINITY on the second launch. An existing unpatched `smods` copy is
+replaced; if the copy fails, the app reports it and quits instead of starting
+the old crashing copy. If no valid `smods`/`Trinity` pair was
+present, that first launch is vanilla because Lovely initializes before the
+game's `love.load`; the self-install build then quits itself so a background
+and reopen cannot accidentally count as the second launch. If both markers
+were already there, the copy and quit are skipped and the game can load them
+immediately.
+
+The self-installing IPA also writes a fresh `Trinity/lan.json` with the name
+`Player`; edit it later through Files. An existing `lan.json` is preserved
+during an update, and a bundled version newer than the installed mods is
+recopied. Use the self-installing IPA for a device test; the separate
+`TRINITY-iOS-mods.zip` remains the manual/desktop handoff and deliberately has
+no `lan.json`. Do not copy the manual folders as well. If the second launch still shows vanilla Balatro,
+the remaining suspects are signing/JIT, a stale install or Lovely's log; send
+the app's `game/Mods/lovely/log` and `game/Mods/TRINITY-bootstrap.txt` (or a
+screenshot of the `Mods` folder) instead of re-copying files blindly. The
+bootstrap log records the real save directory, the target path, how many files
+were copied and whether both marker files exist. `game/Mods/TRINITY-loaded.txt`
+is written after the first game frame and records whether the globals `SMODS`
+and `TRINITY` actually loaded; false/false after a successful copy points at
+the loader rather than the file path.
+
+## One-command iOS build for your own Steam copy
+
+Windows users do not need to run the three patch helpers by hand. Clone
+[balatro-portrait-mobile](https://github.com/LoreanXavier/balatro-portrait-mobile)
+next to this repository, then run from the repository root:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/Build-IosIpa.ps1 `
+  -SteamBalatro "C:\Program Files (x86)\Steam\steamapps\common\Balatro\Balatro.exe" `
+  -BuilderDirectory "C:\Tools\balatro-portrait-mobile"
+```
+
+The wrapper calls the external builder with your Steam copy, adds the landscape,
+Steamodded and local-network fixes, and embeds the reviewed mods. It writes
+`dist/TRINITY-iOS-selfinstall.ipa` and prints its SHA-256. It never downloads or
+commits game files, and it does not sign the app: sign it with AltStore,
+Sideloadly or Xcode and your own Apple ID. On first launch the mods are copied
+and the app closes; open it again. No Apple Developer account is included.
+
+If the external builder already produced `balatro-portrait.ipa`, skip that step:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/Build-IosIpa.ps1 `
+  -SkipBuilder -BuilderIpa "C:\path\to\balatro-portrait.ipa"
+```
+
+Both forms require Python 3 and the release `dist/TRINITY-iOS-mods.zip` (or a
+path passed with `-ModsZip`). The helper keeps temporary files out of the
+repository and removes them afterwards.
+
+Maintainers refreshing the mods ZIP from a reviewed Steamodded tree can run
+`python tools/Pack-IosMods.py`; it replaces every old `Trinity/` entry with the
+current repository files and leaves `smods/` intact.
+
+## Reproducing the iOS test build manually
+
+The unsigned IPA used for device testing was produced without a Mac, with
+[balatro-portrait-mobile](https://github.com/LoreanXavier/balatro-portrait-mobile)
+and the game files from the tester's own Steam copy:
+
+```sh
+python build.py --keep-crt --no-readabletro --ios --skip-apk \
+  --balatro "<Steam>/steamapps/common/Balatro/Balatro.exe"
+```
+
+The output is `balatro-portrait.ipa`. The shell already contains
+`lovely-injector`; the build output's "Lovely is Android-only" line is stale.
+After building, reapply the repository helpers as shown below; they add
+`NSLocalNetworkUsageDescription`, file sharing and the landscape fixes, then
+re-zip the `Payload` folder as an `.ipa`. When repacking, preserve Unix modes: use `zip -r` or a Python
+`ZipInfo` with `create_system = 3`; a plain archive tool can strip the
+`+x` bit from the app binary and the signed app will not launch. The IPA is
+intentionally unsigned and must be signed with the tester's own Apple ID by
+Sideloadly or AltStore. The game files and the IPA are not committed to this
+repository.
+
+### iOS landscape and Steamodded startup (fixed in the test IPA)
+
+The stock portrait builder can crash with
+`functions/common_events.lua:1302: attempt to perform arithmetic on field
+'real_window_w'` when iOS starts or resizes the app in landscape. Its mobile
+landscape branch returned before setting `G.CANV_SCALE`, so Steamodded's
+resize hook (`smods/src/ui.lua:76`) multiplied the real window size by nil.
+
+The test IPA now patches both layers:
+
+- `main.lua` initializes `G.CANV_SCALE` before any resize, removes the forced
+  portrait flag and uses the normal windowed layout for landscape instead of
+  the old early-return branch.
+- `game.lua` initializes `real_window_w/h`, and `update_canvas_juice` falls back
+  to `love.graphics.getWidth/Height` while a resize is settling.
+- `Info.plist` allows portrait plus both landscape orientations on iPhone and
+  all four on iPad.
+- `smods/src/ui.lua` uses a `G.CANV_SCALE or 1` and real-window-size fallback,
+  so an early Steamodded resize cannot crash the title screen.
+
+These are game and mod-file patches, not repository files. A rebuild from the
+external builder must reapply them with
+`python tools/Patch-IosLandscape.py [path/to/unsigned.ipa]` (default:
+`dist/TRINITY-iOS-unsigned.ipa`) and
+`python tools/Patch-IosSteamodded.py [path/to/TRINITY-iOS-mods.zip]`. Both
+helpers are idempotent, preserve archive metadata and executable mode, and
+check their markers. The patched Lua parses under Balatro's LuaJIT; a runtime
+harness exercises the resize path in both orientations with an empty
+`WINDOWTRANS`, and the Steamodded hook with `CANV_SCALE = nil`. Actual iPad
+Stage Manager, external-display and landscape-launch tests were not executed
+here. The landscape view uses the normal Balatro windowed layout (centred room
+with black side areas), not a separately designed mobile landscape UI.
+
 ## Limits
 
-- **Same network only.** There is no internet play and no relay server. Networks
-  that isolate clients (guest Wi-Fi, some university APs) block discovery and
-  the connection.
+- **Discovery is broadcast-based.** On iOS 16+ UDP broadcast needs Apple's
+  multicast entitlement, which free sideloads lack. Use the `host` IP field
+  above; it uses unicast TCP only. Guest Wi-Fi and some university APs can still
+  block direct client-to-client traffic.
+- **Internet needs a reachable host.** There is no relay server yet. Port
+  forwarding to TCP 47830 can work with the `host` field, but CGNAT and mobile
+  networks usually block it. The planned self-hosted relay, its protocol and the
+  remaining steps are described in `docs/ONLINE.md`.
 - **The host is the hub.** If the host leaves, the lobby ends on LAN; Steam's host
   handover cannot move the connections to another phone. On desktop, leave
   `lan.json` out to keep handover.
 - **iOS local network permission.** The built app needs
-  `NSLocalNetworkUsageDescription` in its `Info.plist`, otherwise iOS blocks the
-  sockets. Add it before signing if Lovely Mobile Maker's template lacks it.
+  `NSLocalNetworkUsageDescription` in its `Info.plist`, otherwise iOS blocks
+  the sockets. `tools/Patch-IosLandscape.py` and `tools/Build-IosIpa.ps1` add
+  the key before signing. The test build has it; iOS asks once on the first
+  host or join and the answer must be **Allow**. iOS hosts skip UDP broadcast
+  because the multicast entitlement is unavailable to free sideloads; use the
+  guest's `host` field.
 - **Firewall.** The first LAN lobby on Windows asks to allow the game on private
   networks.
 - **Not verified on a phone here.** The transport is covered by loopback tests in
-  the native suite (discovery, both directions, guest relay, timeout, closed
-  lobby). The mobile app builds, touch layout and a real Wi-Fi round trip still
-  need a device test; see `TEST_REPORT.md`.
+  the native suite (broadcast discovery, unicast host-IP join, both directions,
+  guest relay, timeout, closed lobby) plus a pure Darwin `sockaddr` layout test.
+  Compatibility fingerprints use the installed versions and mod list on every
+  platform instead of reading the 52 source files. The mobile app builds, touch
+  layout, the patched landscape path and a real Wi-Fi round trip still need a
+  device test; see `TEST_REPORT.md`.
 
 ## AltStore
 

@@ -1,3 +1,71 @@
+# Host-Create-Absturz - 5. Dezember 2026
+
+Der Absturz bei **Host → Create lobby** ist auf dem Geraet nicht reproduziert
+worden, weil hier kein iPhone/iPad und kein Crash-Log vorliegen. Die bekannten
+Fehlerpfade sind jetzt defensiv: Der Fingerprint liest keine 52 Mod-Dateien
+mehr, sondern nutzt auf allen Plattformen die installierten Versionen und die
+Mod-Liste; `T.create` laeuft in `xpcall`, der Create-Button ebenfalls, und die
+Kurzcode-/Socket-Erstellung in `pcall`. Ein Lua-Fehler setzt Lobby, Host,
+Mitglieder und Authority zurueck und zeigt den Fehler auf der Host-Seite, statt
+die App zu beenden. iOS-Hosts starten nur den TCP-Listener; UDP-Broadcast wird
+wegen des fehlenden Multicast-Entitlements uebersprungen. Ohne `lan.json` zeigt
+ein Telefon eine klare LAN-Meldung, statt den nicht verfuegbaren Steam-Transport
+zu versuchen. Der Selbstinstaller erkennt die neue Version 0.4.17, ersetzt alte
+Mods, behaelt eine vorhandene `lan.json` und legt bei einer Neuinstallation eine
+generische an. Ein echter Geraetetest, die Local-Network-Berechtigung, Signierung
+und ein WLAN-Roundtrip bleiben offen. Details: `TEST_REPORT.md`, `KNOWN_ISSUES.md`.
+
+# iOS-Testbuild fuer Balatro - 4. Dezember 2026
+
+Fuer den Geraetetest wurde mit dem externen Builder
+`balatro-portrait-mobile` eine unsigned iOS-IPA aus der eigenen Steam-Kopie
+erzeugt (rund 59 MB). Der Builder laeuft ohne Mac und Xcode: Er setzt die
+vorgefertigte LOVE-Huelle mit `lovely-injector` und das lokal gebaute
+`game.love` zusammen. Der Build wurde mit `--ios --keep-crt --no-readabletro
+--skip-apk` ausgefuehrt, damit keine interaktiven Fragen und kein Android-Teil
+noetig sind. Anschliessend wurde `NSLocalNetworkUsageDescription` in die
+`Info.plist` eingesetzt; ohne diesen Schluessel blockiert iOS die LAN-Sockets.
+Die Datei-Freigabe (`UIFileSharingEnabled`, `LSSupportsOpeningDocumentsInPlace`)
+war in der Huelle bereits aktiv, sodass Mods ueber die Dateien-App nach
+`Documents/game/Mods` kopiert werden koennen. Fuer den Test liegt daneben ein
+ZIP mit `smods` (Steamodded 26.1002.0) und `Trinity`; die Mod-Ordner muessen direkt in `Mods` liegen. Auf iOS 16+
+braucht UDP-Broadcast Apples multicast-Entitlement; der Gast kann deshalb die
+Host-IP als `host` in `lan.json` eintragen und unicast beitreten.
+
+Im `game.love` des Testbuilds sind ausserdem der iOS-Landscape-Absturz und der
+Steamodded-Startabsturz gepatcht: `main.lua` initialisiert `CANV_SCALE` vor
+jedem Resize und benutzt im Querformat das normale Fensterlayout,
+`game.lua` initialisiert `real_window_w/h`, `update_canvas_juice` faellt auf die
+aktuellen Grafikmasse zurueck, und `smods/src/ui.lua` faellt ebenfalls auf
+`CANV_SCALE or 1` und die echten Fenstermasse zurueck. `Info.plist` erlaubt
+Portrait und beide Landscape-Richtungen (iPad zusaetzlich umgekehrt). Vorher
+brach der Start mit `attempt to perform arithmetic on field 'CANV_SCALE'` ab.
+Die game-Dateien sind nicht Teil dieses Repositories; ein neuer Build mit dem
+externen Builder muss die Stellen mit `tools/Patch-IosLandscape.py` und
+`tools/Patch-IosSteamodded.py` erneut patchen. Geprueft sind nur
+LuaJIT-Parsing und Runtime-Harnesses fuer beide Resize-Richtungen, kein echtes
+iPad/iPhone.
+
+Fuer den Mod-Test gibt es zusaetzlich `dist/TRINITY-iOS-selfinstall.ipa`:
+Sie enthaelt Steamodded und Trinity unter `bootstrap/Mods` und kopiert beide
+beim ersten Start nach `Documents/game/Mods`. Danach zeigt sie einen
+Neustart-Hinweis und beendet sich selbst; erst der zweite Start laedt die Mods. Damit entfaellt der
+haeufige Fehler, das ZIP samt Wrapper-Ordner eine Ebene zu tief abzulegen.
+Der Kopierpfad ist mit einem LuaJIT-Stub getestet, nicht auf echter Hardware.
+
+Die IPA wurde hier weder signiert noch auf einem iPhone installiert oder
+gestartet. Signierung, der erste Start, die iOS-Netzwerkfreigabe, die
+Landscape-Pruefung und der echte WLAN-Roundtrip sind offen; ein kostenloser
+Apple-Account muss die App alle sieben Tage neu signieren. Spieledateien und IPA
+werden nicht ins Repository gelegt.
+
+Fuer Online-Koop bleibt LAN der einzige freigeschaltete Weg. Die Empfehlung ist
+ein selbst gehosteter Relay: Host und Gast verbinden sich ausgehend zum Relay,
+der sie ueber den Lobby-Code paart und die vorhandenen Frames weiterleitet.
+Damit funktionieren auch Mobilfunk und CGNAT, und der Host bleibt autoritativ.
+Architektur, Protokoll, Sicherheit und die offenen Schritte stehen in
+`docs/ONLINE.md`; implementiert ist der Relay noch nicht.
+
 # LAN-Koop fuer Handys - 4. Dezember 2026
 
 Handys haben keinen Steam-Client, deshalb gibt es jetzt einen zweiten Transport:
@@ -5,10 +73,17 @@ Handys haben keinen Steam-Client, deshalb gibt es jetzt einen zweiten Transport:
 Gäste finden sie per UDP-Broadcast des sechsstelligen Codes, und der Host leitet
 Nachrichten zwischen Gaesten weiter. Aktiviert wird er nur durch eine
 `lan.json` im Mod-Ordner; ohne sie bleibt Steam der Standard und der
-Desktop-Koop unveraendert. Acht echte Socket-Tests auf Loopback decken
-Erkennung, beide Richtungen, Gast-Relay, Zeitueberschreitung, geschlossene
-Lobby, doppelte Spieler-IDs, weiterlaufende Nachrichten nach dem Schliessen der
-Lobby und die Modul-Fassade ab, ueber die das Spiel den Transport laedt. Die Spieler-ID liegt jetzt dauerhaft in
+Desktop-Koop unveraendert. Zehn LAN-Tests decken Broadcast-Erkennung, den unicast-Beitritt per Host-IP,
+beide Richtungen, Gast-Relay, Zeitueberschreitung, geschlossene Lobby, doppelte
+Spieler-IDs, weiterlaufende Nachrichten nach dem Schliessen der Lobby und die
+Modul-Fassade ab; neun davon laufen ueber echte Loopback-Sockets, der zehnte
+prueft das Darwin-`sockaddr`-Layout. Der unicast-Weg ist wichtig fuer iOS 16+:
+UDP-Broadcast verlangt Apples multicast-Entitlement, das ein freier
+Sideload nicht bekommt; der Gast traegt stattdessen die Host-IP als `host` in
+`lan.json` ein und verbindet sich direkt per TCP. Das Layout war auf iOS/macOS falsch
+(16-Bit-Familie statt `sin_len`/`sin_family`), wodurch `bind`, `connect` und
+`sendto` dort scheitern konnten; der Fix ist lokal geprueft, aber noch nicht
+auf einem Apple-Geraet ausgefuehrt. Die Spieler-ID liegt jetzt dauerhaft in
 `Trinity/lan-id`, damit Fortschritt und Checkpoints einen Neustart ueberleben. Auf einem Telefon wurde der Transport noch nicht ausgefuehrt;
 iOS-Build, Local-Network-Berechtigung und echtes WLAN sind offen. Details:
 docs/MOBILE.md. Der Transport wurde anschliessend entschlackt: ungenutzte

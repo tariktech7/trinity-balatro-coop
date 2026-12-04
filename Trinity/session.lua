@@ -5,20 +5,15 @@ local H=T.elect
 local function now() return G.TIMERS and G.TIMERS.REAL or 0 end
 function T.digest(s) return (love.data.hash('sha256',s):gsub('.',function(c) return string.format('%02x',c:byte()) end)) end
 function T.fingerprint()
-  local mods={G.VERSION,SMODS.version,T.version}
+  T.fingerprint_error=nil
+  -- Use the installed versions and mod list on every platform. Reading all 52
+  -- source files was the first host-only failure path on iOS and also made a
+  -- desktop host reject a phone with an identical build. A version bump is the
+  -- supported compatibility boundary.
+  local mods={tostring(G.VERSION),tostring(SMODS.version),T.version}
   for _,m in ipairs(SMODS.mod_list or {}) do if not m.disabled then mods[#mods+1]=m.id..':'..tostring(m.version) end end
-  for _,file in ipairs({'authority.lua','synergy.lua','transactions.lua','storage.lua','scaling.lua','progression.lua','run_progress.lua','flow.lua','preview.lua','preview_ui.lua','lobby_code.lua','messages.lua','content.lua','blinds.lua','skins.lua','main.lua','session.lua','gameplay.lua','ui.lua','qa.lua','net/steam.lua','net/lan.lua','handover.lua','lovely.toml','Trinity.json','DEPENDENCIES.lock'}) do
-    mods[#mods+1]=(assert(T.fs.read(T.mod.path..file)):gsub('\r\n','\n'))
-  end
-  for _,file in ipairs({'visual.lua','sequence.lua','presentation.lua','coop.lua','coop_solo.lua','coop_runtime.lua','coop_ui.lua'})do mods[#mods+1]=(assert(T.fs.read(T.mod.path..file)):gsub('\r\n','\n'))end
-  for _,file in ipairs({'memory.lua','memory_runtime.lua','memory_ui.lua','memory_history.lua'}) do
-    mods[#mods+1]=(assert(T.fs.read(T.mod.path..file)):gsub('\r\n','\n'))
-  end
-  for _,language in ipairs(T.languages) do
-    local file='localization/'..language..'.lua'
-    mods[#mods+1]=(assert(T.fs.read(T.mod.path..file)):gsub('\r\n','\n'))
-  end
-  table.sort(mods);return T.digest(table.concat(mods,'\n'))
+  table.sort(mods)
+  return T.digest(table.concat(mods,'\n'))
 end
 local function uid() return T.digest(tostring(love.math.random())..tostring(love.timer.getTime())..tostring(os.time())..tostring(SN.my_id())):sub(1,32) end
 function T.ids()
@@ -46,12 +41,29 @@ end
 function T.ensure_short_code()
   if not T.is_host() or not T.lobby or T.code_creating then return end
   local token=T.lobby;T.code_creating=true;T.short_code=nil
-  local code=T.lobby_code.generate(uid())
-  SN.directory_host(code,token,T.fingerprint(),function(info,err)
-    if T.lobby~=token then return end
-    T.code_creating=false
-    if info then T.short_code=info.code;T.status='';T.publish() else T.error(err) end
+  local ok,err=pcall(function()
+    local code=T.lobby_code.generate(uid())
+    SN.directory_host(code,token,T.fingerprint(),function(info,reason)
+      -- The listener answers from a later poll. T.publish() is the first code
+      -- that reads the lobby state after that callback, so keep it inside the
+      -- same guard instead of letting a late error escape the UI loop.
+      local handled,late_err=pcall(function()
+        if T.lobby~=token then return end
+        T.code_creating=false
+        if info then T.short_code=info.code;T.status='';T.publish() else T.error(reason) end
+      end)
+      if not handled then
+        T.code_creating=false
+        if not T.short_code and SN.directory_close then pcall(SN.directory_close) end
+        T.error('Lobby code failed: '..tostring(late_err))
+      end
+    end)
   end)
+  if not ok then
+    T.code_creating=false
+    if not T.short_code and SN.directory_close then pcall(SN.directory_close) end
+    T.error('Lobby code failed: '..tostring(err))
+  end
 end
 function T.cancel_code_search()
   T.code_lookup_pending=false;T.code_search_generation=(T.code_search_generation or 0)+1
@@ -84,19 +96,40 @@ end
 function T.lobby_capacity()
   return T.settings and T.settings.mode=='memory' and 2 or 4
 end
+local function mobile_lan_required()
+  local os_name=love and love.system and love.system.getOS and love.system.getOS()
+  if os_name~='iOS' and os_name~='Android' then return false end
+  if T.STEAMNET and T.STEAMNET.kind=='lan' then return false end
+  T.error('LAN is not enabled. Copy Trinity/lan.json and restart Balatro.')
+  return true
+end
 function T.create()
-  if T.clear_visuals then T.clear_visuals() end
-  T.previews={};T.preview_epochs={};T.preview_serial=0;T.preview_sent_at=nil
-  if not SN.available() then return steam_unavailable() end
-  T.me=SN.my_id();T.host=T.me;T.lobby=uid();T.run_id=nil;T.authority=nil;T.view=nil;T.members={};T.votes={};T.choice=nil;T.shop_go=nil
-  T.members[T.me]={name=SN.my_name() or 'Host',ready=true,connected=true,seen=now()}
-  T.code_join_enabled=true;T.pending_connections={};T.join_by_code=false
-  T.status=''
-  T.settings=T.settings or {mode='classic',deck='b_red',stake=1,seed=''}
-  SN.set_connect('+trinity_join '..T.me..' '..T.lobby)
-  T.ensure_short_code()
+  local function create_lobby()
+    if mobile_lan_required() then return end
+    if T.clear_visuals then T.clear_visuals() end
+    T.previews={};T.preview_epochs={};T.preview_serial=0;T.preview_sent_at=nil
+    if not SN.available() then return steam_unavailable() end
+    T.me=SN.my_id();T.host=T.me;T.lobby=uid();T.run_id=nil;T.authority=nil;T.view=nil;T.members={};T.votes={};T.choice=nil;T.shop_go=nil
+    T.members[T.me]={name=SN.my_name() or 'Host',ready=true,connected=true,seen=now()}
+    T.code_join_enabled=true;T.pending_connections={};T.join_by_code=false
+    T.status=''
+    T.settings=T.settings or {mode='classic',deck='b_red',stake=1,seed=''}
+    SN.set_connect('+trinity_join '..T.me..' '..T.lobby)
+    T.ensure_short_code()
+    return true
+  end
+  local ok,err=xpcall(create_lobby,debug.traceback)
+  if not ok then
+    -- Never leave a half-created host behind; the normal Host page is safe.
+    T.lobby=nil;T.host=nil;T.members={};T.authority=nil;T.view=nil;T.run_id=nil
+    T.code_creating=false;T.short_code=nil
+    if SN.directory_close then pcall(SN.directory_close) end
+    T.error('Lobby creation failed: '..tostring(err))
+    return nil
+  end
 end
 function T.join(host,token,by_code)
+  if mobile_lan_required() then return end
   if not SN.available() then return steam_unavailable() end
   if T.in_run then return T.error('Leave the current run before joining another lobby.') end
   if T.lobby then
@@ -139,6 +172,7 @@ function T.answer_friend_join(id,approve)
   T.friend_requests[id]=nil
 end
 function T.join_code(code)
+  if mobile_lan_required() then return end
   local normalized,err=T.lobby_code.normalize(code)
   if not normalized then return T.error(err) end
   if normalized==T.short_code and T.is_host() then return T.error('This is your own lobby code') end

@@ -1,4 +1,4 @@
-# Known limits — 0.4.16-dev
+# Known limits — 0.4.17-dev
 
 ## LAN co-op — 4 December 2026
 
@@ -12,6 +12,23 @@
   was executed here. The POSIX socket branches are untested on this host.
 - **iOS permission and firewall:** iOS needs `NSLocalNetworkUsageDescription` in
   the built app; Windows asks once to allow the game on private networks.
+- **iOS broadcast entitlement:** UDP discovery needs Apple's restricted
+  `com.apple.developer.networking.multicast` on iOS 16+, which a free sideload
+  does not get. Use `"host"` in the guest's `lan.json` for unicast TCP instead.
+- **Darwin socket layout:** the iOS/macOS `sockaddr_in` layout is now built
+  explicitly (`sin_len`/`sin_family`) and covered by a pure layout test. Actual
+  socket calls on an Apple device or Mac were still not executed here.
+- **Host create on a phone was not re-tested on hardware:** 0.4.17 removes the
+  pre-menu source reads, catches lobby/code errors and skips iOS UDP broadcast,
+  but no iPhone/iPad or crash log was available. If Create lobby still exits,
+  send the latest `TRINITY-bootstrap.txt`, `TRINITY-loaded.txt` and Lovely log
+  before replacing files blindly.
+- **iOS landscape:** the test IPA patches `main.lua` and `game.lua`, allows
+  portrait plus both landscape orientations in `Info.plist`, and patches
+  Steamodded's resize hook against the nil `CANV_SCALE` crash. Landscape uses
+  the normal windowed Balatro layout, not a separately designed mobile
+  landscape UI. A real iPhone/iPad test is still open; a rebuild from the
+  external builder must reapply the game-file and mod patches.
 
 ## In-game updater — 4 December 2026
 

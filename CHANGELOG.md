@@ -1,11 +1,33 @@
 # Changes
 
+## 0.4.17-dev - Host crash hardening and one-command iOS builds
+
+- **Host → Create lobby** no longer aborts on an unreadable phone mod file:
+  fingerprint reads use `pcall`, and the lobby, host menu and code setup run
+  behind `xpcall`/`pcall` with a visible error instead of taking the app down.
+- Every platform now uses the installed game/mod versions and mod list as the
+  compatibility fingerprint. This avoids the 52 host-only source reads that
+  could trigger an early iOS nativefs failure and lets a desktop host accept a
+  phone with the identical build.
+- iOS hosts skip UDP broadcast (Apple multicast entitlement) and use the TCP
+  listener plus the documented host-IP join. Mobile host/join without
+  `lan.json` now show a clear LAN message instead of attempting Steam.
+- The self-installer preserves an existing `Trinity/lan.json`, replaces old
+  mods when the bundled version changes, and ships 0.4.17-dev.
+- Added `tools/Build-IosIpa.ps1`, `tools/Pack-IosMods.py` and local-network/file
+  sharing keys in `tools/Patch-IosLandscape.py` for the one-command build from
+  a user's own Steam copy.
+
 ## 0.4.16-dev - LAN co-op for phones
 
 - Add a LAN transport. On one network, a host opens a lobby and everyone joins with the six-character code; the host relays messages between guests. It needs no Steam client, which is what Android and iOS Balatro builds lack.
 - Discovery broadcasts the code on the local network and falls back to a clear "no LAN lobby found" instead of hanging.
 - It is opt-in through `lan.json` in the mod folder. Steam stays the default, and desktop online co-op is unchanged.
 - Mobile install notes in `docs/MOBILE.md`. Device builds are not part of this repository; the mod still needs the game from the player's own Steam copy.
+- Fix the LAN socket layout on Apple platforms. Darwin's `sockaddr_in` stores `sin_len` at byte 0 and `sin_family` at byte 1; the previous 16-bit family write made `bind`, `connect` and `sendto` fail on iOS and macOS. A pure byte-layout test now pins both the Darwin and the Windows/Linux form.
+- Add a unicast join path for phones: a guest can set `"host"` in `lan.json` and connect straight to the host's TCP port, without UDP broadcast. This is the path that works on iOS 16+, where broadcast requires Apple's restricted multicast entitlement. Local suite: 191 checks.
+- Fix the iOS Steamodded startup crash and enable landscape: `main.lua` initializes `CANV_SCALE` before any resize, uses the normal windowed layout for landscape and no longer forces portrait; `Info.plist` allows both landscape orientations; `game.lua` keeps the real window size initialized; and `smods/src/ui.lua` falls back to `CANV_SCALE or 1` and the real window dimensions. `tools/Patch-IosLandscape.py` and `tools/Patch-IosSteamodded.py` reapply and verify the patches after a rebuild from the external builder.
+- Add `TRINITY-iOS-selfinstall.ipa`: it embeds Steamodded and Trinity and copies them to `Documents/game/Mods` on first launch, avoiding the common wrapper-folder install mistake. The first launch copies them, shows a restart notice and quits itself; an old unpatched `smods` is replaced, and a failed copy quits instead of launching it. The second launch loads the mods. It also writes `TRINITY-bootstrap.txt` and `TRINITY-loaded.txt` for diagnosis. `tools/Embed-IosMods.py` rebuilds the variant.
 
 ## 0.4.15-dev - In-game updater
 

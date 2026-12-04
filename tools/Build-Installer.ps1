@@ -27,5 +27,5 @@ try{
 $manifest=@{schema=1;modVersion=$version;installerVersion='2.2.1';packageAsset=(Split-Path $package -Leaf);sha256=(Get-FileHash -LiteralPath $package).Hash.ToLowerInvariant();files=$files;dependencies=@{lovely=$dependencies.lovely;steamodded=$dependencies.steamodded}}
 [IO.File]::WriteAllText((Join-Path $output 'TRINITY-release.json'),($manifest|ConvertTo-Json -Depth 8))
 $sums=@();foreach($name in @('TRINITY-Setup.exe',"TRINITY-$version.zip",'TRINITY-release.json')){$sums+=((Get-FileHash -LiteralPath (Join-Path $output $name)).Hash.ToLowerInvariant()+'  '+$name)}
-[IO.File]::WriteAllLines((Join-Path $output 'SHA256SUMS.txt'),$sums)
+[IO.File]::WriteAllText((Join-Path $output 'SHA256SUMS.txt'),(($sums -join "`n")+"`n"))
 Write-Output "Installer built: $exe"

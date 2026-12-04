@@ -10,6 +10,34 @@ end)
 test('short code input rejects missing characters, symbols and oversized clipboard data',function()
   for _,code in ipairs({'','ABC','ABCDEFG','ABC@EF',string.rep('x',129)}) do assert(not C.normalize(code))end
 end)
+test('host fingerprint uses installed versions without reading mod files',function()
+  local savedT,savedG,savedSMODS,savedLove,savedJson=TRINITY,G,SMODS,love,package.loaded.json
+  local reads=0
+  local t={version='v',mod={path='phone/Trinity/'},languages={'en-us'},
+    fs={read=function() reads=reads+1; error('host must not read mod files') end}}
+  TRINITY=t;G={VERSION='game'};SMODS={version='smods',mod_list={}}
+  love={data={hash=function(_,text) return string.rep('#',32) end}}
+  package.loaded.json={}
+  assert(loadfile('Trinity/session.lua'))()
+  local fingerprint=t.fingerprint()
+  assert(#fingerprint==64 and reads==0 and t.fingerprint_error==nil)
+  TRINITY=savedT;G=savedG;SMODS=savedSMODS;love=savedLove;package.loaded.json=savedJson
+end)
+
+test('phone fingerprint uses versions without touching the phone filesystem', function()
+  local savedT,savedG,savedSMODS,savedLove,savedJson=TRINITY,G,SMODS,love,package.loaded.json
+  local reads=0
+  local t={version='v',mod={path='phone/Trinity/'},languages={'en-us'},
+    fs={read=function() reads=reads+1; error('phone filesystem must not be read') end}}
+  TRINITY=t;G={VERSION='game'};SMODS={version='smods',mod_list={}}
+  love={system={getOS=function() return 'iOS' end},data={hash=function(_,text) return string.rep('#',32) end}}
+  package.loaded.json={}
+  assert(loadfile('Trinity/session.lua'))()
+  local fingerprint=t.fingerprint()
+  assert(#fingerprint==64 and reads==0 and t.fingerprint_error==nil)
+  TRINITY=savedT;G=savedG;SMODS=savedSMODS;love=savedLove;package.loaded.json=savedJson
+end)
+
 test('host admits a nonfriend only with code opt-in, exact token, matching fingerprint and space',function()
   local savedT,savedG,preload,loaded=TRINITY,G,package.preload.json,package.loaded.json
   package.preload.json=function()return {}end;package.loaded.json=nil
@@ -140,6 +168,14 @@ local function menu_fixture()
   local chunk=assert(loadfile('Trinity/ui.lua'));setfenv(chunk,env);chunk()
   return t,g,env.love
 end
+
+test('create-lobby button catches a host error and returns to the Host page',function()
+  local t,g=menu_fixture()
+  t.create=function() error('simulated host failure') end
+  g.FUNCS.trinity_host_menu()
+  g.FUNCS.trinity_create()
+  assert(t.menu_page=='host' and t.status:find('Lobby',1,true))
+end)
 
 test('menu errors dismiss on navigation/reopen but survive failed actions and passive refresh',function()
   local t,g=menu_fixture();g.FUNCS.trinity_open_coop();g.FUNCS.trinity_join_menu()

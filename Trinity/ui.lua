@@ -322,8 +322,25 @@ function love.keypressed(key,...)
   end
   return native_keypressed(key,...)
 end
-G.FUNCS.trinity_join_code=function() T.join_code(T.join_input.code);T.menu(T.joining and 'lobby' or 'join') end
-G.FUNCS.trinity_create=function() T.create();T.menu(T.lobby and 'lobby' or 'host') end
+G.FUNCS.trinity_join_code=function()
+  local ok,err=pcall(function() T.join_code(T.join_input.code);T.menu(T.joining and 'lobby' or 'join') end)
+  if not ok then
+    T.error('Join failed: '..tostring(err))
+    pcall(function() T.menu('join') end)
+  end
+end
+G.FUNCS.trinity_create=function()
+  local ok,err=xpcall(function()
+    T.create();T.menu(T.lobby and 'lobby' or 'host')
+  end,debug.traceback)
+  if not ok then
+    T.lobby=nil;T.host=nil;T.members={};T.authority=nil;T.view=nil;T.run_id=nil
+    T.code_creating=false;T.short_code=nil
+    if T.STEAMNET and T.STEAMNET.directory_close then pcall(T.STEAMNET.directory_close) end
+    T.error('Lobby menu failed: '..tostring(err))
+    pcall(function() T.menu('host') end)
+  end
+end
 G.FUNCS.trinity_resume=function() T.restore_checkpoint();T.menu(T.lobby and 'lobby' or 'recovery') end
 G.FUNCS.trinity_resume_previous=function() T.restore_checkpoint(true);T.menu(T.lobby and 'lobby' or 'expert') end
 G.FUNCS.trinity_test_joker=function() T.test_joker=(T.test_joker or 1)%#T.catalog+1;T.menu() end

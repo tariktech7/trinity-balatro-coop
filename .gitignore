@@ -20,6 +20,11 @@
 !/tools/Test.ps1
 !/tools/Test-Native.ps1
 !/tools/Package-Native.ps1
+!/tools/Patch-IosLandscape.py
+!/tools/Patch-IosSteamodded.py
+!/tools/Embed-IosMods.py
+!/tools/Pack-IosMods.py
+!/tools/Build-IosIpa.ps1
 !/tools/Check-Repository.ps1
 **/qa.request
 **/qa-request.json

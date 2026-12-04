@@ -54,6 +54,16 @@ return function(test)
     end
   end
 
+  test('LAN writes the Darwin sockaddr layout', function()
+    local darwin = M._address_bytes('192.168.1.7', 47830, true)
+    assert(darwin[1] == 16 and darwin[2] == 2, 'sin_len/sin_family')
+    assert(darwin[3] == 0xBA and darwin[4] == 0xD6, 'network-order port')
+    assert(darwin[5] == 192 and darwin[8] == 7, 'address bytes')
+    local windows = M._address_bytes('10.0.0.2', 47830, false)
+    assert(windows[1] == 2 and windows[2] == 0, 'little-endian family')
+    assert(windows[3] == 0xBA and windows[4] == 0xD6, 'network-order port')
+  end)
+
   test('LAN guest finds the host by its six-character code', function()
     local host, guest = pair(49300)
     assert(host:is_friend(guest:my_id()))
@@ -84,6 +94,26 @@ return function(test)
     assert(wait_for(function() relayed = recv(first, 'relay') or relayed; return relayed ~= nil end, host, first), 'relay lost')
     assert(relayed.from == second:my_id() and relayed.msg.value == 7)
     close_all(host, first, second)
+  end)
+
+  test('LAN joins a host by configured IP without UDP discovery', function()
+    local token, fingerprint = string.rep('c', 32), string.rep('d', 64)
+    local host = M.new({ role = 'host', port = 49370, udp_port = 49371, loopback = true })
+    local hosted
+    host:directory_host('ABC123', token, fingerprint, function(info, err) hosted = info or err end)
+    assert(type(hosted) == 'table', tostring(hosted))
+    local guest = M.new({ role = 'guest', port = 49370, udp_port = 49371, loopback = true,
+                          host = '127.0.0.1' })
+    local found
+    guest:directory_find('ABC123', function(info, err) found = info or err end)
+    assert(wait_for(function() return found ~= nil end, host, guest), 'unicast join timed out')
+    assert(type(found) == 'table', tostring(found))
+    assert(found.host == host:my_id() and found.token == token and found.fingerprint == fingerprint)
+    pump(host, guest)
+    assert(host:is_friend(guest:my_id()))
+    assert(guest:send(host:my_id(), { kind = 'unicast' }))
+    assert(wait_for(function() return recv(host, 'unicast') ~= nil end, host, guest), 'unicast message lost')
+    close_all(host, guest)
   end)
 
   test('LAN reports an unknown code instead of hanging', function()

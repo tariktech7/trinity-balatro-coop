@@ -1,20 +1,95 @@
-# Actual test report - native 0.4.16-dev
+# Actual test report - native 0.4.17-dev
 
 ## LAN co-op, 4 December 2026
 
-189 local checks pass, including eight LAN cases over real loopback sockets on
-Windows: a guest finds the host by its six-character code, messages flow in both
-directions, a guest message reaches another guest through the host relay, an
-unknown code reports "no LAN lobby" instead of hanging, a closed lobby is no
-longer offered, a duplicate player id is rejected without disturbing the
-original guest, messages keep flowing after the lobby closes for a run, and the
-module facade the game loads forwards the public API while unknown names stay
-nil.
+194 local checks pass, including ten LAN cases on Windows: nine over real
+loopback sockets (eight broadcast/discovery cases and one unicast host-IP
+case) and one pure Darwin `sockaddr` layout check. A guest finds the
+host by its six-character code, messages flow in both directions, a guest
+message reaches another guest through the host relay, an unknown code reports
+"no LAN lobby" instead of hanging, a closed lobby is no longer offered, a
+duplicate player id is rejected without disturbing the original guest, messages
+keep flowing after the lobby closes for a run, and the module facade the game
+loads forwards the public API while unknown names stay nil. The layout check
+pins `sin_len`/`sin_family` at bytes 0/1 and the network-order port for Darwin,
+where the old 16-bit family write would make `bind` and `sendto` fail. The
+unicast case joins a host with `host = '127.0.0.1'` and no discovery reply, then
+sends a message in both directions.
 
 Not executed: two real phones, a real Wi-Fi network, the Android/iOS app build,
 the iOS local-network permission and touch input. The transport is the same
 LuaJIT FFI socket code on all platforms, but the POSIX branches (Android, iOS,
-macOS) were not run on this Windows host. See docs/MOBILE.md.
+macOS) were not run on this Windows host; the Darwin address layout is covered
+only by the pure byte test above. See docs/MOBILE.md.
+
+## Host create hardening, 4 December 2026
+
+Two native checks now cover the host path that crashed on the phone. The
+fingerprint fixture proves that creating a host no longer reads any mod file:
+the compatibility value is built from the Balatro, Steamodded and TRINITY
+versions plus the enabled mod list, so a partial nativefs install cannot abort
+the app and a desktop host accepts a phone with the identical build. The UI
+fixture injects a host-side error and proves that the Create lobby button catches
+it, shows `Lobby ...`, and returns to the Host page instead of leaving a broken
+lobby or letting the error escape. `T.create` itself runs behind `xpcall`, and
+short-code/socket setup runs behind `pcall`; a failure resets lobby, host,
+members and authority before showing the error.
+
+iOS hosts skip the UDP broadcast socket (the multicast entitlement is not
+available to free sideloads) and keep the TCP listener plus unicast host-IP
+join. A phone without `lan.json` stops at a clear LAN message instead of trying
+the absent Steam transport. Not executed: a real iPhone/iPad, a device crash log,
+the iOS local-network prompt, signing, a landscape launch and a real Wi-Fi
+round trip. The actual cause of the device termination is therefore not proven;
+these changes remove the known pre-menu failure paths but are not a device
+reproduction.
+
+## iOS landscape and Steamodded crash fix, 4 December 2026
+
+The iOS `game.love` was patched against the landscape crash
+(`common_events.lua:1302`) and the Steamodded title crash
+(`smods/src/ui.lua:76: attempt to perform arithmetic on field 'CANV_SCALE'`):
+`main.lua` initializes `CANV_SCALE` before every resize, uses the normal
+windowed layout in landscape and no longer forces portrait, `game.lua`
+initializes `real_window_w/h`, and `update_canvas_juice` falls back to the
+current graphics size. `smods/src/ui.lua` separately falls back to
+`CANV_SCALE or 1` and the real window dimensions, so an early Steamodded resize
+is safe. `Info.plist` now allows portrait plus both landscape orientations on
+iPhone and all four on iPad.
+
+The patched files parse under Balatro's LuaJIT. A runtime harness with
+`WINDOWTRANS = {}` exercises `update_canvas_juice` without nil arithmetic; a
+second harness calls the patched resize path at 874x402 and 402x874 and checks
+`F_PORTRAIT`, `CANV_SCALE`, `WINDOWTRANS` and the canvas dimensions; a third
+calls the patched Steamodded hook with `G.CANV_SCALE = nil` and `G.WINDOWTRANS
+= nil`. The rebuilt IPA has 20 entries and a clean ZIP check, `game.love` has
+295 entries, the executable keeps mode 0755 and `create_system=3`. Not
+executed: signing, installation, a real iPhone/iPad, a true landscape launch,
+iPad Stage Manager, an external display or touch input. Landscape uses the
+normal Balatro windowed layout (centred room with side areas), not a separate
+mobile landscape UI.
+
+## Self-installing iOS IPA, 4 December 2026
+
+`TRINITY-iOS-selfinstall.ipa` embeds `smods` and `Trinity` under
+`bootstrap/Mods`. Its patched `main.lua` copies the tree to the LÖVE save
+directory's `game/Mods`, shows a restart notice and draws an on-screen reminder;
+the second launch is the one where Lovely can load the mods. The embedded
+archive has 601 `game.love` entries and a clean ZIP check. The bootstrap embeds a
+mod count and treats a read/write failure or a count mismatch as fatal, so an
+old unpatched `smods` is replaced and a failed copy quits instead of launching
+the crashing copy. It compares the bundled TRINITY version with the installed
+one, so updating the IPA replaces 0.4.16 mods with 0.4.17, preserves an existing
+`lan.json`, and keeps the 275 embedded files (including a fresh generic
+`lan.json`) consistent with `MODS-COUNT.txt`. A LuaJIT stub copied
+a nested `bootstrap/Mods` tree, verified both marker files, and confirmed the
+second invocation is a no-op. The self-install build also writes
+`game/Mods/TRINITY-bootstrap.txt` with the save directory, target, copied-file
+count and marker result for device diagnosis, then quits itself so the next
+launch is a real restart. After the first frame it writes
+`game/Mods/TRINITY-loaded.txt` with the `SMODS`/`TRINITY` global state. Not executed: signing,
+installation, first launch on iOS, the write into the real Documents container
+and the second launch.
 
 ## In-game updater, 4 December 2026
 
