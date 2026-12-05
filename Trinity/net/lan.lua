@@ -336,6 +336,11 @@ end
 -- Host: answer code queries on the LAN with the address and token of this lobby.
 function Transport:directory_host(code, token, fingerprint, done)
   trace('lan:host:start')
+  -- One host, one listener: a repeated call must not orphan the previous
+  -- socket, which would keep accepting connections nobody polls.
+  if self.listener then close_socket(self.listener); self.listener = nil end
+  if self.host_socket then close_socket(self.host_socket); self.host_socket = nil end
+  if self.udp then close_socket(self.udp); self.udp = nil end
   self.role = 'host'
   self.code = code
   self.listener = open_socket(AF_INET, SOCK_STREAM)
@@ -359,8 +364,8 @@ function Transport:directory_host(code, token, fingerprint, done)
   trace(self.udp and 'lan:host:udp' or 'lan:host:no-udp')
   self.advert = { t = 'trinity-lan', code = code, host = self.id, token = token,
                   fingerprint = fingerprint, port = self.tcp_port, name = self.name }
-  done({ code = code })
   trace('lan:host:done')
+  done({ code = code })
 end
 
 function Transport:answer_queries()

@@ -721,6 +721,9 @@ function T.session_update()
   if T.trace_frame then T.trace_frame=nil;T.trace('frame:end') end
   end,debug.traceback)
   if not ok then
+    -- A throwing frame must not leave the one-shot trace armed: it would
+    -- rewrite the file every frame for the rest of the session.
+    T.trace_frame=nil
     local text='session update: '..tostring(err)
     if T.loop_error~=text then
       T.loop_error=text

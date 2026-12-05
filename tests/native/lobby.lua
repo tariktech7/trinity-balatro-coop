@@ -223,6 +223,30 @@ test('create opens the LAN listener on the next frame, not inside the click',fun
   TRINITY=savedT;G=savedG;SMODS=savedS;love=savedLove;package.preload.json=preload;package.loaded.json=loaded
 end)
 
+test('a throwing frame disarms the one-shot trace',function()
+  local savedT,savedG,savedLove,preload,loaded=TRINITY,G,love,package.preload.json,package.loaded.json
+  package.preload.json=function()return {}end;package.loaded.json=nil
+  local writes=0
+  local t={me='host',host='host',lobby='token',version='0.4.19-dev',registered_join=true,
+    registered_session_request=true,message=function(s)return s end,debug=function()end,
+    error=function(msg)t.status=msg end,active=function()return false end,
+    STEAMNET={available=function()return true end,my_id=function()return 'host'end,
+      directory_update=function()error('pump exploded')end}}
+  TRINITY=t;G={TIMERS={REAL=10}}
+  love={math={random=function()return 1 end},timer={getTime=function()return 1 end},
+    data={hash=function()return string.rep('#',32)end},system={getOS=function()return 'iOS' end},
+    filesystem={write=function()writes=writes+1;return true end,createDirectory=function()return true end}}
+  assert(loadfile('Trinity/session.lua'))()
+  t.trace_frame=true
+  t.session_update()
+  assert(t.trace_frame==nil,'the trace stayed armed after a throwing frame')
+  assert(t.status and t.status:find('Session update failed',1,true),'failure was not reported')
+  local before=writes
+  t.session_update()
+  assert(writes==before,'a later frame wrote the trace again')
+  TRINITY=savedT;G=savedG;love=savedLove;package.preload.json=preload;package.loaded.json=loaded
+end)
+
 test('create-lobby tracing records the last step and survives a failing disk',function()
   local savedT,savedG,savedLove,preload,loaded=TRINITY,G,love,package.preload.json,package.loaded.json
   package.preload.json=function()return {}end;package.loaded.json=nil

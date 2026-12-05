@@ -18,7 +18,8 @@
 - The co-op menu header shows the running version, so a device report can be
   matched to the build that is actually installed.
 - New native checks: the trace file content, a failing write, kernel readiness
-  before `accept`, and the deferred listener. Local suite: 206 checks.
+  before `accept`, the deferred listener, and a throwing frame disarming the
+  trace. Local suite: 207 checks.
 
 ## 0.4.18-dev - Create Lobby no longer freezes
 

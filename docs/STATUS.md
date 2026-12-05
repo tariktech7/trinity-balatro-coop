@@ -9,7 +9,7 @@ Winsock braucht `POLLRDNORM` (0x0100); ein rohes 1 ist dort `POLLERR` und laesst
 `Trinity/lan-trace.txt` mit Version, OS und dem letzten abgeschlossenen Schritt;
 die Koop-Menuezeile zeigt die laufende Version. Bleibt es haengen, nennt die
 Datei den Schritt. Trace-Schreibfehler werden geschluckt und schalten die
-Diagnose ab. Suite: 204 Checks.
+Diagnose ab. Suite: 207 Checks.
 
 # Create-Lobby-Freeze - 5. Dezember 2026
 

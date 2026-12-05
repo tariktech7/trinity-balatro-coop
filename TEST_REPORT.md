@@ -17,7 +17,7 @@ names the step: `click:create`, `create:start`, `create:lan-ok`,
 Tracing is pcall-wrapped and disables itself on the first failing write.
 
 New check: the trace file carries the version and the steps in order, and a
-failing write neither raises nor leaves tracing enabled. Suite: 204 checks.
+failing write neither raises nor leaves tracing enabled. Suite: 207 checks.
 
 Not executed: an iPhone/iPad. The poll guard and the trace are reasoned from the
 WinSock/POSIX ABI and exercised over real loopback sockets on Windows; the device
@@ -59,9 +59,10 @@ the ABI and the LuaJIT vararg rule, not observed on an Apple device.
 
 ## LAN co-op, 4 December 2026
 
-206 local checks pass, including seventeen transport cases: sixteen over real
+207 local checks pass, including eighteen transport cases: fifteen over real
 loopback sockets (discovery, relay, unicast join, timeouts, readiness, connect
-retry, buffered frames) and one pure Darwin `sockaddr` layout check. A guest finds the
+retry, buffered frames) and three pure checks (Darwin `sockaddr` layout, the
+variadic-call source guard and the pinned platform constants). A guest finds the
 host by its six-character code, messages flow in both directions, a guest
 message reaches another guest through the host relay, an unknown code reports
 "no LAN lobby" instead of hanging, a closed lobby is no longer offered, a
