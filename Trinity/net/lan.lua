@@ -183,21 +183,22 @@ local function set_nonblocking_mode(sock)
   if is_windows then
     local flag = ffi.new('unsigned long[1]', 1)
     -- FIONBIO has the high bit set; LuaJIT must see it as a signed 32-bit long.
-    local called, result = pcall(lib.ioctlsocket, sock, bit.tobit(FIONBIO), flag)
+    -- The symbol lookup stays inside the closure: a missing declaration must
+    -- degrade, not raise.
+    local called, result = pcall(function() return lib.ioctlsocket(sock, bit.tobit(FIONBIO), flag) end)
     if called and result == 0 then return 'ioctlsocket' end
     return nil
   end
   -- Both calls are variadic, so the flag must be a cdata value: a plain Lua
   -- number would be passed as a double and arrive as garbage.
   local flag = ffi.new('int[1]', 1)
-  local called, result = pcall(lib.ioctl, sock, FIONBIO, flag)
+  local called, result = pcall(function() return lib.ioctl(sock, FIONBIO, flag) end)
   if called and result == 0 then return 'ioctl' end
   local flags = ffi.new('int', O_NONBLOCK)
-  called, result = pcall(lib.fcntl, sock, F_SETFL, flags)
+  called, result = pcall(function() return lib.fcntl(sock, F_SETFL, flags) end)
   if called and result ~= -1 then return 'fcntl' end
   return nil
 end
-M._nonblocking_mode = set_nonblocking_mode
 
 local function set_nonblocking(sock)
   return set_nonblocking_mode(sock) ~= nil
@@ -222,10 +223,21 @@ end
 -- switch stays usable: reads wait for the poll guard and sends pass
 -- MSG_DONTWAIT, so a refused flag is a traced degradation instead of a lobby
 -- that cannot start (the "LAN socket setup failed" report).
+local function last_error()
+  if is_windows then return tonumber(lib.WSAGetLastError()) end
+  return ffi.errno()
+end
+
+local socket_error
 local function open_socket(domain, kind)
-  local called, sock = pcall(lib.socket, domain, kind, 0)
+  local called, sock = pcall(function() return lib.socket(domain, kind, 0) end)
   if not called then trace('lan:socket:missing'); return nil end
-  if bad_socket(sock) then trace('lan:socket:failed'); return nil end
+  if bad_socket(sock) then
+    -- Read the errno at the failing call, before any trace write can clobber it.
+    socket_error = last_error()
+    trace('lan:socket:failed')
+    return nil
+  end
   local mode = set_nonblocking_mode(sock)
   if mode then
     if mode ~= 'ioctl' and mode ~= 'ioctlsocket' and not nonblock_reported then
@@ -236,11 +248,6 @@ local function open_socket(domain, kind)
     if not nonblock_reported then nonblock_reported = true;trace('lan:nonblock:off') end
   end
   return sock
-end
-
-local function last_error()
-  if is_windows then return tonumber(lib.WSAGetLastError()) end
-  return ffi.errno()
 end
 
 -- connect() never blocks here: it either completes, is retried next frame or
@@ -289,7 +296,13 @@ local function readable(sock)
   -- No poll on this host, or the call failed (unsupported handle, closed
   -- socket): fall back to the non-blocking flag rather than starving the
   -- socket, and say so once so the trace never hides a missing guard.
-  if not ok or n == nil or n < 0 then poll_warning(); return true end
+  if not ok or n == nil or n < 0 then
+    poll_warning()
+    -- A socket whose non-blocking flag was refused must never reach accept() or
+    -- recv() on an unanswerable poll: that is the original freeze.
+    if blocking[tostring(sock)] then return false end
+    return true
+  end
   return n ~= 0
 end
 M._readable = readable
@@ -423,7 +436,7 @@ function Transport:directory_host(code, token, fingerprint, done)
   self.listener = open_socket(AF_INET, SOCK_STREAM)
   if not self.listener then
     trace('lan:host:no-socket')
-    done(nil, 'LAN socket setup failed (errno '..tostring(last_error())..')'); return
+    done(nil, 'LAN socket setup failed (errno '..tostring(socket_error or last_error())..')'); return
   end
   trace('lan:host:socket')
   local yes = ffi.new('int[1]', 1)
@@ -702,12 +715,16 @@ function Transport:accept_peers()
     local sock = lib.accept(self.listener, nil, nil)
     if bad_socket(sock) then break end
     accepted = accepted + 1
-    -- Darwin does not inherit O_NONBLOCK across accept().
-    if not set_nonblocking(sock) then close_socket(sock) else
-      -- The greeting carries the id; the peer is registered then.
-      self.pending = self.pending or {}
-      self.pending[#self.pending + 1] = sock
+    -- Darwin does not inherit O_NONBLOCK across accept(). A refused flag must
+    -- not drop the guest: the socket is kept, reads stay poll-guarded and sends
+    -- pass MSG_DONTWAIT, so only connect has to stay refused on it.
+    if not set_nonblocking(sock) then
+      blocking[tostring(sock)] = true
+      if not nonblock_reported then nonblock_reported = true;trace('lan:nonblock:off') end
     end
+    -- The greeting carries the id; the peer is registered then.
+    self.pending = self.pending or {}
+    self.pending[#self.pending + 1] = sock
   end
 end
 

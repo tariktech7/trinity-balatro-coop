@@ -192,20 +192,27 @@ return function(test)
     assert(source:find('open_socket', 1, true), 'no single socket factory')
   end)
 
-  test('LAN hosts even when the platform refuses the non-blocking flag', function()
+  test('LAN opens and accepts even when the non-blocking flag is refused', function()
     M._simulate_blocking(true)
     local host = M.new({ role = 'host', port = 49460, udp_port = 49461, loopback = true })
     local opened
     host:directory_host('BLOCK1', string.rep('d', 32), string.rep('e', 64), function(info) opened = info end)
-    assert(opened and opened.code == 'BLOCK1', 'lobby refused when the flag failed')
-    assert(host.listener, 'listener missing')
-    host:accept_peers() -- must return: the poll guard refuses an idle listener
+    local listener_ok = host.listener ~= nil
+    -- The idle listener must never reach accept(): the poll guard refuses it.
+    if listener_ok then host:accept_peers() end
     M._simulate_blocking(false)
+    assert(opened and opened.code == 'BLOCK1' and listener_ok, 'lobby refused when the flag failed')
     local guest = M.new({ role = 'guest', port = 49460, udp_port = 49461, loopback = true, host = '127.0.0.1' })
-    guest:directory_find('BLOCK1', function() end)
+    local found
+    guest:directory_find('BLOCK1', function(info, err) found = info or err end)
+    -- Accept while the flag is still refused: the accepted socket must be kept
+    -- and served through the poll guard instead of being dropped.
+    M._simulate_blocking(true)
     local accepted = wait_for(function() return next(host.peers) ~= nil end, host, guest)
+    M._simulate_blocking(false)
     host:directory_close(); guest:directory_close()
     assert(accepted, 'poll-guarded accept did not admit the guest')
+    assert(type(found) == 'table', 'direct join did not finish: ' .. tostring(found))
   end)
 
   test('LAN pins the platform socket constants', function()

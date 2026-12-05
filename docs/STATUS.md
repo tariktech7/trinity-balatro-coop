@@ -9,9 +9,11 @@ einem Register, das der Kernel nicht liest. FIONBIO schlug also still fehl, der
 Socket blieb blockierend, und der Fail-Closed-Pfad hat den Socket geschlossen.
 
 0.4.20 deklariert `ioctl` und `fcntl` variadisch und uebergibt die Flags als
-cdata. Schlaegt beides fehl, bleibt der Socket nutzbar: Lesen wartet auf den
-Poll-Guard, `send` setzt `MSG_DONTWAIT`, und `accept` laeuft nie auf einem
-leeren Listener. Die Meldung nennt jetzt die errno des gescheiterten
+cdata. Schlaegt beides fehl, bleiben Listener und angenommene Peers nutzbar:
+Lesen wartet auf den Poll-Guard (ein nicht beantwortbarer Poll meldet auf so
+einem Socket "nicht bereit"), `send` setzt `MSG_DONTWAIT`, und `accept` laeuft nie
+auf einem leeren Listener. Nur `connect` wird auf einem solchen Socket
+abgelehnt. Die Meldung nennt jetzt die errno des gescheiterten
 `socket()`; die Trace-Datei schreibt `lan:nonblock:ioctl|fcntl|off` und
 `lan:connect:blocking`. Suite: 208 Checks.
 

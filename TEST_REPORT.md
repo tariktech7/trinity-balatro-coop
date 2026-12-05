@@ -1,5 +1,28 @@
 # Actual test report - native 0.4.20-dev
 
+## The arm64 variadic socket flag, 5 December 2026
+
+The phone's next report was `LAN socket setup failed`, not a freeze. The socket
+was created but the flag never applied: `ioctl(FIONBIO)` was declared with three
+fixed parameters, and a variadic callee on arm64 Darwin reads its unnamed
+arguments from the stack, so the pointer never reached the kernel. Windows
+(`ioctlsocket`) and register-based 32-bit ABIs were unaffected.
+
+0.4.20 declares `ioctl` and `fcntl` variadically and passes cdata flags; when
+`ioctl(FIONBIO)` fails it tries `fcntl(F_SETFL, O_NONBLOCK)`. A refused flag no
+longer closes the socket, and that includes an accepted peer: reads stay
+poll-guarded, `send` passes `MSG_DONTWAIT`, `accept` runs only on a readable
+listener, and an unanswerable poll on such a socket reports "not ready" instead
+of entering `accept`/`recv`. `connect` is refused on such a socket (traced as
+`lan:connect:blocking`), and a real `socket()` failure reports its errno in
+`LAN socket setup failed (errno N)`.
+
+Two checks cover it: the source guard requires the variadic declarations and
+cdata flags, and a simulated refusal opens a lobby, keeps the listener, admits a
+real loopback guest through the poll guard and finishes the direct join.
+Not executed: an iPhone/iPad and the Darwin `ioctl` call itself; the ABI
+statement is Apple's arm64 rule, not a device observation.
+
 ## Freeze diagnostics and the poll guard, 5 December 2026
 
 Every socket read path now asks the kernel whether data is waiting before it
@@ -7,7 +30,9 @@ calls `accept`/`recv`: a zero-timeout `poll` (POSIX) or `WSAPoll` (Windows),
 capped at 8 accepts, 32 datagrams and 64 stream reads per frame. A raw `1` as
 WSAPoll's event mask is `POLLERR`, not `POLLIN`, and made WSAPoll reject the
 request; the guard uses `POLLRDNORM` (0x0100) there and `POLLIN` (1) on POSIX.
-A poll error falls back to the non-blocking flag instead of starving a socket.
+A poll error falls back to the non-blocking flag instead of starving a socket;
+for a socket whose flag was refused, an unanswerable poll reports "not ready"
+so `accept`/`recv` never run blind.
 
 Create lobby, the short-code setup and the LAN listener write
 `Trinity/lan-trace.txt` with the build version, the OS and the last completed
@@ -34,17 +59,18 @@ is the frozen game on iOS and macOS. Windows was unaffected because it uses
 `ioctlsocket`.
 
 Every socket now uses `ioctl(FIONBIO)` with an `int[1]` pointer, which LuaJIT
-passes exactly. `set_nonblocking` must return true before the listener, the UDP
-discovery socket, a direct guest connection, a relay connection or an accepted
-peer is used; otherwise the socket is closed and the lobby reports `LAN socket
-setup failed` instead of running with a socket that can stall the frame. iOS is
+passes exactly. In 0.4.18/0.4.19 `set_nonblocking` had to return true before the
+listener, the UDP discovery socket, a direct guest connection, a relay
+connection or an accepted peer was used; otherwise the socket was closed and
+the lobby reported `LAN socket setup failed`. 0.4.20 keeps the socket and
+protects it with the poll guard instead (see the section above). iOS is
 detected through `ffi.os` as well as `love.system.getOS()`, so a port that only
 reports the kernel still skips the entitlement-gated UDP broadcast.
 
 Seven checks in the 0.4.18 pass (203 at the time). A real loopback listener must return
 from `accept_peers()` immediately and `_set_nonblocking` must report success, a
-source guard fails if the variadic file-control call (or any `fcntl` spelling)
-returns and requires the single `open_socket` factory, the platform `FIONBIO`
+source guard requires the variadic `ioctl`/`fcntl` declarations with cdata flags
+and the single `open_socket` factory, the platform `FIONBIO`
 and `EISCONN` values are pinned per kernel, and a direct join to TEST-NET-1
 (`192.0.2.1`) must return from `directory_find` in under half a second and then
 fail with a message. The last one is the join-side freeze: the handshake is

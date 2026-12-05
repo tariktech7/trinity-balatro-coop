@@ -10,16 +10,19 @@
   `fcntl` are now declared variadic and called with cdata arguments.
 - **A refused flag is a degradation, not a failure.** If neither
   `ioctl(FIONBIO)` nor `fcntl(F_SETFL, O_NONBLOCK)` takes effect, the socket is
-  kept: every read waits for the zero-timeout poll guard and `send` passes
-  `MSG_DONTWAIT`, so an idle listener never reaches `accept()`. Create lobby no
-  longer needs the flag to succeed.
+  kept — the listener and every accepted peer. Reads wait for the zero-timeout
+  poll guard (an unanswerable poll reports "not ready" on such a socket),
+  `send` passes `MSG_DONTWAIT` and an idle listener never reaches `accept()`.
+  Create lobby no longer needs the flag to succeed.
 - The trace records `lan:nonblock:ioctl|fcntl|off`, `lan:connect:blocking` and a
   failed `socket()` with its errno; the status text is now
   `LAN socket setup failed (errno N)`.
 - The POSIX cdef block falls back to per-symbol declarations, so a mod that
   already declares one of these symbols differently cannot disable the
   transport.
-- Local suite: 208 checks.
+- Local suite: 208 checks, including a simulated-refusal case that opens a
+  lobby, admits a real loopback guest through the poll guard and finishes the
+  direct join.
 
 ## 0.4.19-dev - Never wait in a socket call, and record where it stops
 
