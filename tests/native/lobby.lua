@@ -204,7 +204,7 @@ test('create opens the LAN listener on the next frame, not inside the click',fun
   local hosted=0
   local t={me='host',registered_session_request=true,registered_join=true,members={},pending_connections={},
     lobby='token',host='host',last_scan=10,active=function()return false end,message=function(s)return s end,
-    debug=function()end,error=function(msg)t.status=msg end,version='0.4.19-dev',
+    debug=function()end,error=function(msg)t.status=msg end,version='0.4.20-dev',
     lobby_code={generate=function()return 'ABC123' end},
     publish=function()end,
     STEAMNET={available=function()return true end,my_id=function()return 'host'end,my_name=function()return 'Host'end,
@@ -230,7 +230,7 @@ test('a throwing frame disarms the one-shot trace',function()
   local savedT,savedG,savedLove,preload,loaded=TRINITY,G,love,package.preload.json,package.loaded.json
   package.preload.json=function()return {}end;package.loaded.json=nil
   local writes=0
-  local t={me='host',host='host',lobby='token',version='0.4.19-dev',registered_join=true,
+  local t={me='host',host='host',lobby='token',version='0.4.20-dev',registered_join=true,
     registered_session_request=true,message=function(s)return s end,debug=function()end,
     error=function(msg)t.status=msg end,active=function()return false end,
     STEAMNET={available=function()return true end,my_id=function()return 'host'end,

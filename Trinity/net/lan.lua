@@ -45,10 +45,16 @@ if is_windows then
     int closesocket(tr_socket s);
   ]]
 elseif ok_ffi then
-  ffi.cdef [[
+  -- ioctl/fcntl are variadic C functions. On arm64 Darwin (iOS) a variadic
+  -- callee reads its unnamed arguments from the stack, so a fixed three-argument
+  -- declaration hands the flag pointer over in a register the kernel never
+  -- reads: FIONBIO silently failed there and the lobby reported "LAN socket
+  -- setup failed". Declare them variadic, exactly like the real headers.
+  local cdef = [[
     typedef int tr_socket;
     tr_socket socket(int domain, int type, int protocol);
-    int ioctl(int fd, unsigned long request, void *arg);
+    int ioctl(int fd, unsigned long request, ...);
+    int fcntl(int fd, int cmd, ...);
     typedef struct { int fd; short events; short revents; } trinity_pollfd;
     int poll(trinity_pollfd *fds, unsigned long nfds, int timeout);
     int bind(tr_socket s, const void *name, unsigned int len);
@@ -62,6 +68,29 @@ elseif ok_ffi then
     int setsockopt(tr_socket s, int level, int name, const void *value, unsigned int len);
     int close(tr_socket s);
   ]]
+  if not pcall(ffi.cdef, cdef) then
+    -- Another mod may already declare one of these symbols differently. That
+    -- must not disable the transport, so define what still can be defined.
+    local pieces = {
+      'typedef int tr_socket;',
+      'tr_socket socket(int domain, int type, int protocol);',
+      'int ioctl(int fd, unsigned long request, ...);',
+      'int fcntl(int fd, int cmd, ...);',
+      'typedef struct { int fd; short events; short revents; } trinity_pollfd;',
+      'int poll(trinity_pollfd *fds, unsigned long nfds, int timeout);',
+      'int bind(tr_socket s, const void *name, unsigned int len);',
+      'int listen(tr_socket s, int backlog);',
+      'tr_socket accept(tr_socket s, void *name, int *len);',
+      'int connect(tr_socket s, const void *name, unsigned int len);',
+      'long send(tr_socket s, const char *buf, unsigned long len, int flags);',
+      'long recv(tr_socket s, char *buf, unsigned long len, int flags);',
+      'long recvfrom(tr_socket s, char *buf, unsigned long len, int flags, void *from, unsigned int *fromlen);',
+      'long sendto(tr_socket s, const char *buf, unsigned long len, int flags, const void *to, unsigned int tolen);',
+      'int setsockopt(tr_socket s, int level, int name, const void *value, unsigned int len);',
+      'int close(tr_socket s);',
+    }
+    for _, sig in ipairs(pieces) do pcall(ffi.cdef, sig) end
+  end
 end
 
 local lib
@@ -76,6 +105,12 @@ end
 local AF_INET, SOCK_STREAM, SOCK_DGRAM = 2, 1, 2
 -- FIONBIO differs per kernel; the Darwin value has the high bit set.
 local FIONBIO = is_linux and 0x5421 or 0x8004667e
+-- Fallback when the file-control request does not take effect.
+local F_SETFL = 4
+local O_NONBLOCK = is_linux and 0x0800 or 0x0004
+-- send() must never wait for buffer space, even on a socket whose non-blocking
+-- flag could not be set: MSG_DONTWAIT is fixed-argument and ABI-safe.
+local SEND_FLAGS = is_windows and 0 or (is_linux and 0x40 or 0x80)
 -- A non-blocking connect() reports "still in progress" through the platform
 -- error code. Anything else is a real refusal and must not be retried forever.
 local CONNECT_DONE = is_windows and 10056 or (is_linux and 106 or 56)
@@ -135,25 +170,46 @@ end
 -- Must never return true for a socket that can still block. A blocking
 -- accept()/recv() freezes the whole game inside Game:update, which is exactly
 -- what "Create Lobby" did on iOS and macOS.
-local function set_nonblocking(sock)
+local blocking = {}
+local nonblock_reported = false
+local simulate_blocking = false
+-- Test seam: pretend the platform refuses the non-blocking flag, so the
+-- degraded path (poll-guarded reads, MSG_DONTWAIT sends) stays covered.
+function M._simulate_blocking(value) simulate_blocking = value == true end
+
+-- Returns the mechanism that worked ('ioctl', 'fcntl', 'ioctlsocket') or nil.
+local function set_nonblocking_mode(sock)
+  if simulate_blocking then return nil end
   if is_windows then
     local flag = ffi.new('unsigned long[1]', 1)
     -- FIONBIO has the high bit set; LuaJIT must see it as a signed 32-bit long.
-    return lib.ioctlsocket(sock, bit.tobit(FIONBIO), flag) == 0
+    local called, result = pcall(lib.ioctlsocket, sock, bit.tobit(FIONBIO), flag)
+    if called and result == 0 then return 'ioctlsocket' end
+    return nil
   end
-  -- Do not use the variadic file-control call here: LuaJIT passes a plain Lua
-  -- number in a vararg slot as a double, so the flag argument arrived as
-  -- garbage and the socket stayed blocking. ioctl takes a pointer and is exact.
+  -- Both calls are variadic, so the flag must be a cdata value: a plain Lua
+  -- number would be passed as a double and arrive as garbage.
   local flag = ffi.new('int[1]', 1)
-  return lib.ioctl(sock, FIONBIO, flag) == 0
+  local called, result = pcall(lib.ioctl, sock, FIONBIO, flag)
+  if called and result == 0 then return 'ioctl' end
+  local flags = ffi.new('int', O_NONBLOCK)
+  called, result = pcall(lib.fcntl, sock, F_SETFL, flags)
+  if called and result ~= -1 then return 'fcntl' end
+  return nil
+end
+M._nonblocking_mode = set_nonblocking_mode
+
+local function set_nonblocking(sock)
+  return set_nonblocking_mode(sock) ~= nil
 end
 M._set_nonblocking = set_nonblocking
 
--- Frames waiting for room in a non-blocking socket, keyed by the socket.
+-- Frames waiting for room in a socket, keyed by the socket.
 local outbox = {}
 local function close_socket(sock)
   if not sock then return end
-  outbox[tostring(sock)] = nil
+  local key = tostring(sock)
+  outbox[key] = nil;blocking[key] = nil
   if is_windows then lib.closesocket(sock) else lib.close(sock) end
 end
 
@@ -162,13 +218,23 @@ local function bad_socket(sock)
   return value == nil or value < 0 or value == 18446744073709551615
 end
 
--- The only way this module creates a socket: non-blocking from the start, or
--- closed. A blocking accept()/recv() freezes Game:update (the Create Lobby
--- bug), so no call site may create one by hand.
+-- The only way this module creates a socket. A socket the platform refuses to
+-- switch stays usable: reads wait for the poll guard and sends pass
+-- MSG_DONTWAIT, so a refused flag is a traced degradation instead of a lobby
+-- that cannot start (the "LAN socket setup failed" report).
 local function open_socket(domain, kind)
-  local sock = lib.socket(domain, kind, 0)
-  if bad_socket(sock) then return nil end
-  if not set_nonblocking(sock) then close_socket(sock); return nil end
+  local called, sock = pcall(lib.socket, domain, kind, 0)
+  if not called then trace('lan:socket:missing'); return nil end
+  if bad_socket(sock) then trace('lan:socket:failed'); return nil end
+  local mode = set_nonblocking_mode(sock)
+  if mode then
+    if mode ~= 'ioctl' and mode ~= 'ioctlsocket' and not nonblock_reported then
+      nonblock_reported = true;trace('lan:nonblock:'..mode)
+    end
+  else
+    blocking[tostring(sock)] = true
+    if not nonblock_reported then nonblock_reported = true;trace('lan:nonblock:off') end
+  end
   return sock
 end
 
@@ -180,6 +246,12 @@ end
 -- connect() never blocks here: it either completes, is retried next frame or
 -- fails. Used for the direct host-IP join where the address may be wrong.
 local function start_connect(sock, ip, port)
+  if blocking[tostring(sock)] then
+    -- Without the non-blocking flag a connect() to a silent address would hold
+    -- the frame loop for the kernel timeout.
+    trace('lan:connect:blocking')
+    return 'failed'
+  end
   if lib.connect(sock, sockaddr(ip, port), 16) == 0 then return 'connected' end
   local err = last_error()
   if err == CONNECT_DONE then return 'connected' end
@@ -244,7 +316,7 @@ local function flush_socket(sock)
   local entry = outbox[key]
   if not entry or #entry.text == 0 then outbox[key] = nil; return true end
   while #entry.text > 0 do
-    local n = tonumber(lib.send(sock, entry.text, #entry.text, 0))
+    local n = tonumber(lib.send(sock, entry.text, #entry.text, SEND_FLAGS))
     if not n then return false end
     if n <= 0 then
       if SEND_PENDING[last_error()] then return true end
@@ -329,7 +401,7 @@ function Transport:start_udp(port)
   -- TCP is sufficient for the documented unicast host-IP path.
   if is_ios then return nil end
   local sock = open_socket(AF_INET, SOCK_DGRAM)
-  if not sock then return nil end
+  if not sock then trace('lan:udp:no-socket'); return nil end
   local yes = ffi.new('int[1]', 1)
   lib.setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, ffi.cast('const char*', yes), ffi.sizeof(yes))
   lib.setsockopt(sock, SOL_SOCKET, SO_BROADCAST, ffi.cast('const char*', yes), ffi.sizeof(yes))
@@ -351,7 +423,7 @@ function Transport:directory_host(code, token, fingerprint, done)
   self.listener = open_socket(AF_INET, SOCK_STREAM)
   if not self.listener then
     trace('lan:host:no-socket')
-    done(nil, 'LAN socket setup failed'); return
+    done(nil, 'LAN socket setup failed (errno '..tostring(last_error())..')'); return
   end
   trace('lan:host:socket')
   local yes = ffi.new('int[1]', 1)

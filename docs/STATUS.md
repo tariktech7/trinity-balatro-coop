@@ -1,3 +1,20 @@
+# "LAN socket setup failed" auf iOS - 5. Dezember 2026
+
+0.4.18/0.4.19 haben den Freeze zwar aus dem Klick herausgenommen, aber auf dem
+Geraet kam statt der Lobby die Meldung **LAN socket setup failed**. Ursache ist
+die FFI-Deklaration, nicht die Lobby: `ioctl(FIONBIO)` war mit drei festen
+Parametern deklariert. Eine variadische C-Funktion liest ihre unbenannten
+Argumente auf arm64-Darwin (iOS) vom Stack; der Zeiger auf das Flag landete in
+einem Register, das der Kernel nicht liest. FIONBIO schlug also still fehl, der
+Socket blieb blockierend, und der Fail-Closed-Pfad hat den Socket geschlossen.
+
+0.4.20 deklariert `ioctl` und `fcntl` variadisch und uebergibt die Flags als
+cdata. Schlaegt beides fehl, bleibt der Socket nutzbar: Lesen wartet auf den
+Poll-Guard, `send` setzt `MSG_DONTWAIT`, und `accept` laeuft nie auf einem
+leeren Listener. Die Meldung nennt jetzt die errno des gescheiterten
+`socket()`; die Trace-Datei schreibt `lan:nonblock:ioctl|fcntl|off` und
+`lan:connect:blocking`. Suite: 208 Checks.
+
 # Freeze-Diagnose und Poll-Guard - 5. Dezember 2026
 
 Der Freeze auf dem Geraet ist hier weiterhin nicht reproduzierbar. Deshalb zwei
@@ -9,7 +26,7 @@ Winsock braucht `POLLRDNORM` (0x0100); ein rohes 1 ist dort `POLLERR` und laesst
 `Trinity/lan-trace.txt` mit Version, OS und dem letzten abgeschlossenen Schritt;
 die Koop-Menuezeile zeigt die laufende Version. Bleibt es haengen, nennt die
 Datei den Schritt. Trace-Schreibfehler werden geschluckt und schalten die
-Diagnose ab. Suite: 207 Checks.
+Diagnose ab. Suite: 208 Checks.
 
 # Create-Lobby-Freeze - 5. Dezember 2026
 

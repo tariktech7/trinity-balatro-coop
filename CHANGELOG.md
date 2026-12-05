@@ -1,5 +1,26 @@
 # Changes
 
+## 0.4.20-dev - The socket flag survives arm64, and a refused flag no longer blocks the lobby
+
+- **Why 0.4.18/0.4.19 still failed on the phone: the variadic declaration.**
+  `ioctl(FIONBIO)` was declared with three fixed parameters. A variadic callee
+  on arm64 Darwin reads its unnamed arguments from the stack, so the flag
+  pointer never reached the kernel, the socket stayed blocking and the
+  fail-closed path refused the lobby with `LAN socket setup failed`. `ioctl` and
+  `fcntl` are now declared variadic and called with cdata arguments.
+- **A refused flag is a degradation, not a failure.** If neither
+  `ioctl(FIONBIO)` nor `fcntl(F_SETFL, O_NONBLOCK)` takes effect, the socket is
+  kept: every read waits for the zero-timeout poll guard and `send` passes
+  `MSG_DONTWAIT`, so an idle listener never reaches `accept()`. Create lobby no
+  longer needs the flag to succeed.
+- The trace records `lan:nonblock:ioctl|fcntl|off`, `lan:connect:blocking` and a
+  failed `socket()` with its errno; the status text is now
+  `LAN socket setup failed (errno N)`.
+- The POSIX cdef block falls back to per-symbol declarations, so a mod that
+  already declares one of these symbols differently cannot disable the
+  transport.
+- Local suite: 208 checks.
+
 ## 0.4.19-dev - Never wait in a socket call, and record where it stops
 
 - Every `accept`, `recv` and `recvfrom` is now preceded by a zero-timeout

@@ -1,4 +1,4 @@
-# Actual test report - native 0.4.19-dev
+# Actual test report - native 0.4.20-dev
 
 ## Freeze diagnostics and the poll guard, 5 December 2026
 
@@ -17,7 +17,7 @@ names the step: `click:create`, `create:start`, `create:lan-ok`,
 Tracing is pcall-wrapped and disables itself on the first failing write.
 
 New check: the trace file carries the version and the steps in order, and a
-failing write neither raises nor leaves tracing enabled. Suite: 207 checks.
+failing write neither raises nor leaves tracing enabled. Suite: 208 checks.
 
 Not executed: an iPhone/iPad. The poll guard and the trace are reasoned from the
 WinSock/POSIX ABI and exercised over real loopback sockets on Windows; the device
@@ -59,7 +59,7 @@ the ABI and the LuaJIT vararg rule, not observed on an Apple device.
 
 ## LAN co-op, 4 December 2026
 
-207 local checks pass, including eighteen transport cases: fifteen over real
+208 local checks pass, including nineteen transport cases: sixteen over real
 loopback sockets (discovery, relay, unicast join, timeouts, readiness, connect
 retry, buffered frames) and three pure checks (Darwin `sockaddr` layout, the
 variadic-call source guard and the pinned platform constants). A guest finds the

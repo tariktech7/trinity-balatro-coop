@@ -109,7 +109,7 @@ Steam; a GitHub login is only needed while the releases stay private.
 
 ## Status
 
-TRINITY is in development (`0.4.19-dev`, no stable release). 207 local checks
+TRINITY is in development (`0.4.20-dev`, no stable release). 208 local checks
 pass; the full acceptance run with separate Steam clients is still open. What is
 covered and what is not: [test report](TEST_REPORT.md) and
 [known limits](KNOWN_ISSUES.md).

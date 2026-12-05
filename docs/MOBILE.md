@@ -226,12 +226,15 @@ with black side areas), not a separately designed mobile landscape UI.
   guest's `host` field.
 - **Firewall.** The first LAN lobby on Windows asks to allow the game on private
   networks.
-- **Host or join appears stuck.** 0.4.18 removed the blocking socket calls that
-  froze the game behind Create lobby and the host-IP join. A menu that shows
-  `LAN socket setup failed` means the OS refused the non-blocking setup or TCP
-  47830 is already in use: close a second Balatro instance, allow the app on the
-  local network and retry. An unreachable `host` address now reports the failure
-  within about six seconds instead of hanging. 0.4.19 also writes
+- **Host or join appears stuck.** 0.4.18/0.4.19 moved every socket call to a
+  non-blocking path, but on iOS the variadic `ioctl(FIONBIO)` declaration was
+  wrong, so the flag never took effect and 0.4.19 refused the lobby with
+  `LAN socket setup failed`. 0.4.20 declares the call correctly, keeps the
+  socket when the flag cannot be set (poll-guarded reads, `MSG_DONTWAIT` sends)
+  and reports the errno only when the OS refuses the socket itself - for
+  example TCP 47830 is already in use, so close a second Balatro instance and
+  retry. An unreachable `host` address now reports the failure within about six
+  seconds instead of hanging. The build also writes
   `Trinity/lan-trace.txt` in the save folder (Files app) with the last completed
   Create-lobby step, and the co-op menu header shows the running version. If it
   still freezes, send that file, `Mods/TRINITY-bootstrap.txt`,

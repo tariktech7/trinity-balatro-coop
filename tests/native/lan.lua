@@ -172,18 +172,40 @@ return function(test)
     host:directory_close()
   end)
 
-  test('LAN never passes a Lua number to a variadic FFI socket call', function()
-    -- LuaJIT passes a plain Lua number in a vararg slot as a double. The
-    -- previous file-control call therefore received garbage flags, left every
-    -- POSIX socket blocking and froze the game in accept() right after
-    -- "Create Lobby". ioctl(FIONBIO) takes a pointer and is ABI-exact.
+  test('LAN declares the variadic socket flags variadically', function()
+    -- On arm64 Darwin a variadic callee reads unnamed arguments from the stack.
+    -- A fixed three-argument ioctl declaration therefore never delivered the
+    -- FIONBIO pointer: the flag stayed off and the phone reported "LAN socket
+    -- setup failed". Both calls must stay variadic and the flags must be cdata
+    -- (a plain Lua number would travel as a double).
     local handle = assert(io.open('Trinity/net/lan.lua', 'rb'))
     local source = handle:read('*a')
     handle:close()
-    assert(not source:find('fcntl', 1, true), 'variadic file-control call returned')
+    assert(source:find('int ioctl(int fd, unsigned long request, ...)', 1, true),
+      'ioctl is not declared variadic')
+    assert(not source:find('unsigned long request, void *arg', 1, true),
+      'fixed ioctl declaration returned')
+    assert(source:find("ffi.new('int[1]'", 1, true) and source:find("ffi.new('int', O_NONBLOCK)", 1, true),
+      'socket flags are not cdata')
     assert(source:find('lib.ioctl', 1, true) and source:find('FIONBIO', 1, true),
       'ioctl(FIONBIO) setup missing')
-    assert(source:find('open_socket', 1, true), 'no single non-blocking socket factory')
+    assert(source:find('open_socket', 1, true), 'no single socket factory')
+  end)
+
+  test('LAN hosts even when the platform refuses the non-blocking flag', function()
+    M._simulate_blocking(true)
+    local host = M.new({ role = 'host', port = 49460, udp_port = 49461, loopback = true })
+    local opened
+    host:directory_host('BLOCK1', string.rep('d', 32), string.rep('e', 64), function(info) opened = info end)
+    assert(opened and opened.code == 'BLOCK1', 'lobby refused when the flag failed')
+    assert(host.listener, 'listener missing')
+    host:accept_peers() -- must return: the poll guard refuses an idle listener
+    M._simulate_blocking(false)
+    local guest = M.new({ role = 'guest', port = 49460, udp_port = 49461, loopback = true, host = '127.0.0.1' })
+    guest:directory_find('BLOCK1', function() end)
+    local accepted = wait_for(function() return next(host.peers) ~= nil end, host, guest)
+    host:directory_close(); guest:directory_close()
+    assert(accepted, 'poll-guarded accept did not admit the guest')
   end)
 
   test('LAN pins the platform socket constants', function()
