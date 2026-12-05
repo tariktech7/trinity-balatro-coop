@@ -20,16 +20,18 @@ before `live()` and only then appends the slot. `Game:delete_run` also calls
 `T.coop_remove()` before the native delete, so the team slot, borrowed Jokers
 and worker cards are gone before the destructive pass. `T.coop_slot_area()`
 and `T.coop_slot_card()` are now the only readers of the slot's card list;
-buy/sell mail, Mania, row alignment, presentation targeting and replay, and
-the solo test go through them.
+buy/sell mail, Mania, row alignment, presentation targeting and replay, the
+solo test and both QA galleries (`coop_qa.lua`, `shop_supply_qa.lua`) go
+through them.
 
-New checks (244 total): a fixture loads `coop_runtime.lua`, gives
+New checks (245 total): a fixture loads `coop_runtime.lua`, gives
 `get_card_areas` a cleared/removed slot (no crash), a live slot (still
 listed), the same slot during its own evaluation (hidden) and outside a co-op
 view (hidden), and checks both accessors; it also removes a stub Area whose
 `remove()` nils `cards` and asks for Joker areas inside that call, which must
 not find the slot; a gameplay fixture asserts `delete_run` calls the team
-cleanup before the native delete. Not executed: an iPhone/iPad run; the crash site
+cleanup before the native delete; a static check rejects direct
+`coop_slot.cards` reads in the shipped modules. Not executed: an iPhone/iPad run; the crash site
 comes from the shipped Lua and the reported traceback.
 
 ## Game-speed crash on iOS, 5 December 2026

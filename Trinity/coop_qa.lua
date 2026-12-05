@@ -231,11 +231,12 @@ function T.coop_qa_update(dt)
     T.view.coop.pending=false;T.view.players[T.me].mail={};q.step=8;q.clock=0
   elseif q.step==8 and q.clock>.4 then
     local names={'handshake','trader','mania'};local name=names[q.gallery];T.view.coop.owned={key=name,share=50};T.coop_slot_update()
-    local area=T.coop_slot;check(#area.cards==1 and area.T.x+area.T.w<G.ROOM.T.w,'Dedicated Joker slot out of bounds')
+    local area=assert(T.coop_slot_area(),'Dedicated Joker slot missing')
+    check(#area.cards==1 and area.T.x+area.T.w<G.ROOM.T.w,'Dedicated Joker slot out of bounds')
     q.gallery_name=name;q.step=14;q.clock=0
   elseif q.step==14 and q.clock>.5 then
-    local name=q.gallery_name;local c=assert(T.coop_slot.cards[1])
-    check(c.states.visible and c.children.center.VT.w>0 and c.VT.x>=T.coop_slot.T.x-.2,'Team Joker sprite is not visible in its native slot')
+    local name=q.gallery_name;local c=assert(T.coop_slot_card(),'Team Joker sprite is missing');local area=assert(T.coop_slot_area())
+    check(c.states.visible and c.children.center.VT.w>0 and c.VT.x>=area.T.x-.2,'Team Joker sprite is not visible in its native slot')
     love.graphics.captureScreenshot(function(data)T.fs.write(q.request.output..'/native-'..name..'.png',data:encode('png'):getString())end)
     q.gallery=q.gallery+1;q.clock=0;q.step=8
     if q.gallery>3 then q.step=15;q.layout_index=1;q.clock=0 end
@@ -245,11 +246,11 @@ function T.coop_qa_update(dt)
     for _=1,count do local c=Card(0,0,G.CARD_W,G.CARD_H,nil,G.P_CENTERS.j_joker,{bypass_discovery_center=true});G.jokers:emplace(c)end
     q.layout_count=count;q.step=16;q.clock=0
   elseif q.step==16 and q.clock>.7 then
-    local c=assert(T.coop_slot.cards[1]);local normal=assert(G.jokers.cards[1]);local count=q.layout_count
+    local c=assert(T.coop_slot_card(),'Team Joker sprite is missing');local area=assert(T.coop_slot_area());local normal=assert(G.jokers.cards[1]);local count=q.layout_count
     check(c.T.w==normal.T.w and c.T.h==normal.T.h,'Team Joker has a different native size/aspect ratio')
     check(G.jokers.config.card_limit==5 and G.jokers.config.card_count==count,'Team Joker consumed a normal slot or changed its counter')
     check(c.T.x+ c.T.w<=G.jokers.T.x+G.jokers.T.w+.2 and c.T.x>normal.T.x,'Native row overflowed into the consumable area')
-    check(not T.coop_slot.children.area_uibox and T.coop_label.config.major==c,'Separate Team UI box or incorrectly anchored COOP label')
+    check(not area.children.area_uibox and T.coop_label.config.major==c,'Separate Team UI box or incorrectly anchored COOP label')
     love.graphics.captureScreenshot(function(data)T.fs.write(q.request.output..'/native-row-'..count..'.png',data:encode('png'):getString())end)
     q.layout_index=q.layout_index+1
     if q.layout_index<=4 then q.step=15 else
@@ -267,7 +268,7 @@ function T.coop_qa_update(dt)
     local c=Card(0,0,G.CARD_W,G.CARD_H,nil,G.P_CENTERS.j_joker,{bypass_discovery_center=true});c:set_edition({polychrome=true},true,true);G.jokers:emplace(c)
     T.view.coop.owned={key='mania',share=75,edition='polychrome'};T.coop_slot_update();q.step=18;q.clock=0
   elseif q.step==18 and q.clock>.7 then
-    check(T.coop_slot.cards[1].edition.polychrome and G.jokers.cards[1].edition.polychrome,'Native edition comparison is not like-for-like')
+    check(assert(T.coop_slot_card(),'Team Joker sprite is missing').edition.polychrome and G.jokers.cards[1].edition.polychrome,'Native edition comparison is not like-for-like')
     love.graphics.captureScreenshot(function(data)T.fs.write(q.request.output..'/native-edition-comparison.png',data:encode('png'):getString())end)
     q.step=9;q.frames=0;q.objects=#G.I.MOVEABLE;q.clock=0
   elseif q.step==9 then

@@ -38,6 +38,14 @@ test('Joker lookups ignore a coop slot whose CardArea was already cleared',funct
   assert(#SMODS.get_card_areas('jokers')==0,'the coop slot appeared outside a co-op view')
 end)
 
+test('no shipped module reads the team slot card list directly',function()
+  for _,name in ipairs({'Trinity/coop_qa.lua','Trinity/shop_supply_qa.lua','Trinity/coop_solo.lua',
+    'Trinity/presentation.lua','Trinity/gameplay.lua'})do
+    local f=assert(io.open(name,'r'));local body=f:read('*a');f:close()
+    assert(not body:find('coop_slot.cards',1,true),name..' reads coop_slot.cards directly; use coop_slot_card/coop_slot_area')
+  end
+end)
+
 test('removing the team slot cannot recurse into its cleared area',function()
   local t,G,SMODS=runtime_fixture()
   local area={cards={{ability={},config={center={key='j_trinity_coop_handshake'}},remove=function()end}}}

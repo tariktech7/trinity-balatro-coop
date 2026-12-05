@@ -41,7 +41,8 @@ function T.shop_supply_qa_update(dt)
     G.FUNCS.cash_out(cash_button());q.step=4;q.clock=0
   elseif q.step==4 and G.STATE==G.STATES.SHOP and G.shop and not G.CONTROLLER.locked and q.clock>2 then
     T.coop_slot_update();local s=assert(T.coop_solo_state());local co=T.coop_view().coop
-    check(co.offer and not co.spent and #T.coop_slot.cards==1,'Guaranteed team offer missing from real local test shop')
+    local area=assert(T.coop_slot_area(),'Guaranteed team offer has no team area')
+    check(co.offer and not co.spent and #area.cards==1,'Guaranteed team offer missing from real local test shop')
     check(G.jokers.config.card_limit==5 and #G.jokers.cards==1,'Team offer consumed a normal owned Joker slot')
     check(#G.shop_jokers.cards==G.shop_jokers.config.card_limit,'Team offer replaced a normal native shop item: '..#G.shop_jokers.cards..' / '..tostring(G.shop_jokers.config.card_limit))
     if not q.first_offer then

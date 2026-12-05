@@ -10,7 +10,7 @@
   nil-sicher.
 - Test: `coop_runtime`-Fixture mit geleertem/entferntem Slot, lebendem Slot,
   eigener Auswertung und ohne Koop-Ansicht; Loesch-Wrapper-Reihenfolge;
-  244 Checks. Nicht auf Geraet geprueft.
+  245 Checks. Nicht auf Geraet geprueft.
 
 # GAMESPEED-Absturz - 5. Dezember 2026
 

@@ -15,13 +15,15 @@
   native delete, instead of leaving them to be swept up afterwards.
 - **One accessor owns the slot:** `T.coop_slot_area()`/`T.coop_slot_card()`
   return the team slot only while it still has a live `cards` list.
-  Purchase/sale mail, Mania, row alignment, presentation targeting/replay and
-  the local solo test ask through it instead of indexing a cleared area.
-- **Tests:** 244 checks, all green. New: a `coop_runtime` fixture offers a
+  Purchase/sale mail, Mania, row alignment, presentation targeting/replay, the
+  local solo test and both QA galleries (`coop_qa.lua`, `shop_supply_qa.lua`)
+  ask through it instead of indexing a cleared area.
+- **Tests:** 245 checks, all green. New: a `coop_runtime` fixture offers a
   cleared/removed slot to Joker lookups without crashing, keeps a live slot in
   the list, hides it during its own evaluation and outside co-op; a gameplay
   fixture asserts the delete wrapper removes team objects before the native
-  pass.
+  pass; a static check rejects direct `coop_slot.cards` reads in shipped
+  modules.
 
 ## 0.4.25-dev - The game-speed setting stays Balatro's
 
