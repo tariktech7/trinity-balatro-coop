@@ -1,4 +1,27 @@
-# Actual test report - native 0.4.18-dev
+# Actual test report - native 0.4.19-dev
+
+## Freeze diagnostics and the poll guard, 5 December 2026
+
+Every socket read path now asks the kernel whether data is waiting before it
+calls `accept`/`recv`: a zero-timeout `poll` (POSIX) or `WSAPoll` (Windows),
+capped at 8 accepts, 32 datagrams and 64 stream reads per frame. A raw `1` as
+WSAPoll's event mask is `POLLERR`, not `POLLIN`, and made WSAPoll reject the
+request; the guard uses `POLLRDNORM` (0x0100) there and `POLLIN` (1) on POSIX.
+A poll error falls back to the non-blocking flag instead of starving a socket.
+
+Create lobby, the short-code setup and the LAN listener write
+`Trinity/lan-trace.txt` with the build version, the OS and the last completed
+step, and the co-op menu header shows that version. If the app freezes, the file
+names the step: `click:create`, `create:start`, `create:lan-ok`,
+`code:directory-host`, `lan:host:bound`, `lan:host:done`, `menu:lobby:done`.
+Tracing is pcall-wrapped and disables itself on the first failing write.
+
+New check: the trace file carries the version and the steps in order, and a
+failing write neither raises nor leaves tracing enabled. Suite: 204 checks.
+
+Not executed: an iPhone/iPad. The poll guard and the trace are reasoned from the
+WinSock/POSIX ABI and exercised over real loopback sockets on Windows; the device
+freeze itself is still unreproduced here.
 
 ## Create Lobby freeze, 5 December 2026
 
@@ -18,7 +41,7 @@ setup failed` instead of running with a socket that can stall the frame. iOS is
 detected through `ffi.os` as well as `love.system.getOS()`, so a port that only
 reports the kernel still skips the entitlement-gated UDP broadcast.
 
-Seven new checks bring the suite to 203. A real loopback listener must return
+Seven checks in the 0.4.18 pass (203 at the time). A real loopback listener must return
 from `accept_peers()` immediately and `_set_nonblocking` must report success, a
 source guard fails if the variadic file-control call (or any `fcntl` spelling)
 returns and requires the single `open_socket` factory, the platform `FIONBIO`
@@ -36,7 +59,7 @@ the ABI and the LuaJIT vararg rule, not observed on an Apple device.
 
 ## LAN co-op, 4 December 2026
 
-203 local checks pass, including ten LAN cases on Windows: nine over real
+204 local checks pass, including ten LAN cases on Windows: nine over real
 loopback sockets (eight broadcast/discovery cases and one unicast host-IP
 case) and one pure Darwin `sockaddr` layout check. A guest finds the
 host by its six-character code, messages flow in both directions, a guest

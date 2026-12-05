@@ -1,4 +1,4 @@
-# Known limits — 0.4.18-dev
+# Known limits — 0.4.19-dev
 
 ## LAN co-op — 4 December 2026
 
@@ -11,6 +11,11 @@
   seconds instead of blocking. A
   real-socket listener check, a source guard and an unreachable-address join
   cover this on Windows; the iOS/macOS calls still need a device run.
+- **If Create lobby still freezes on 0.4.19:** the co-op menu header must read
+  `TRINITY 0.4.19-dev`. If it shows an older version, the old mods are still
+  installed and the freeze is the known 0.4.17 bug. On the right build,
+  `Trinity/lan-trace.txt` names the last completed step;
+  send it with `TRINITY-loaded.txt`, the Lovely log and the `lan.json` used.
 - **Same network only:** discovery and play use the local network. Guest Wi-Fi
   and networks that isolate clients block them; there is no relay or internet
   play.

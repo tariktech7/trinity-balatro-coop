@@ -24,6 +24,7 @@ local function btn(fn,label,c,width)
   return UIBox_button({button=fn,id=fn,col=width~=nil,label={label},minw=width or 4.6,minh=width and .46 or .55,
     scale=width and .29 or .35,colour=c or G.C.BLUE})
 end
+local function trace(step) if T.trace then T.trace(step) end end
 local function expert()
   return T.mod and T.mod.config and T.mod.config.expert_menu==true
 end
@@ -64,9 +65,13 @@ local function menu_signature()
 end
 function T.menu(page)
   page=page or T.menu_page or 'root';T.menu_page=page
+  local traced=T.trace_page~=page
+  if traced then T.trace_page=page;trace('menu:'..page..':start') end
   T.menu_buttons={};T.building_menu=true
   local mode=T.settings and T.settings.mode or 'classic'
-  local nodes={row({text('TRINITY',0.6)})}
+  -- The version is visible on purpose: a device report can be matched to a build
+  -- without guessing which mods folder is actually loaded.
+  local nodes={row({text('TRINITY'..(T.version and ' '..T.version or ''),0.6)})}
   local back=({root='exit_overlay_menu',more='trinity_host_menu',expert='trinity_more_menu',
     tests='trinity_expert_menu',code='trinity_invite_menu',invite='trinity_lobby_menu',handover='trinity_lobby_menu',
     friends='trinity_join_menu',requests='trinity_invite_menu',invitations='trinity_join_menu'})[page] or 'trinity_root_menu'
@@ -260,6 +265,7 @@ function T.menu(page)
   T.menu_overlay({definition=create_UIBox_generic_options({back_func=back,contents=nodes})})
   T.menu_open=true;T.menu_refresh=G.TIMERS.REAL
   T.menu_box=G.OVERLAY_MENU;T.menu_signature=menu_signature()
+  if traced then trace('menu:'..page..':done') end
 end
 G.FUNCS.trinity_menu=function() T.menu() end
 G.FUNCS.trinity_open_coop=function() T.menu('root') end
@@ -330,6 +336,7 @@ G.FUNCS.trinity_join_code=function()
   end
 end
 G.FUNCS.trinity_create=function()
+  trace('click:create')
   local ok,err=xpcall(function()
     T.create();T.menu(T.lobby and 'lobby' or 'host')
   end,debug.traceback)

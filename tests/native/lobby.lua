@@ -196,6 +196,28 @@ local function menu_fixture()
   return t,g,env.love
 end
 
+test('create-lobby tracing records the last step and survives a failing disk',function()
+  local savedT,savedG,savedLove,preload,loaded=TRINITY,G,love,package.preload.json,package.loaded.json
+  package.preload.json=function()return {}end;package.loaded.json=nil
+  local files={}
+  local t={version='0.0-test'}
+  TRINITY=t;G={TIMERS={REAL=10}}
+  love={timer={getTime=function()return 12.5 end},system={getOS=function()return 'iOS' end},
+    filesystem={write=function(path,data)files[path]=data;return true end,
+      createDirectory=function()return true end}}
+  assert(loadfile('Trinity/session.lua'))()
+  t.trace('create:start');t.trace('create:members')
+  local text=files['Trinity/lan-trace.txt']
+  assert(type(text)=='string','trace file missing')
+  assert(text:find('version=0.0-test',1,true) and text:find('os=iOS',1,true),'header missing')
+  assert(text:find('create:start',1,true) and text:find('create:members',1,true),'steps missing')
+  assert(text:find('create:members',1,true)>text:find('create:start',1,true),'steps out of order')
+  love.filesystem.write=function() error('disk full') end
+  assert(pcall(t.trace,'create:after-failure'))
+  assert(t.trace_off==true,'failing disk did not disable tracing')
+  TRINITY=savedT;G=savedG;love=savedLove;package.preload.json=preload;package.loaded.json=loaded
+end)
+
 test('create-lobby button catches a host error and returns to the Host page',function()
   local t,g=menu_fixture()
   t.create=function() error('simulated host failure') end

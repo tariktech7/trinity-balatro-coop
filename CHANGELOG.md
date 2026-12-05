@@ -1,5 +1,21 @@
 # Changes
 
+## 0.4.19-dev - Never wait in a socket call, and record where it stops
+
+- Every `accept`, `recv` and `recvfrom` is now preceded by a zero-timeout
+  `poll`/`WSAPoll` readiness check with a per-frame read cap, so a frame cannot
+  stall even if a platform ignores the non-blocking flag. Winsock needs
+  `POLLRDNORM` (0x0100), not a raw `1`, which it reads as `POLLERR`.
+- **`Trinity/lan-trace.txt` records the Create lobby path**: version, OS and the
+  last completed step (`click:create`, `create:start`, `code:directory-host`,
+  `lan:host:bound`, `lan:host:done`, `menu:lobby:done`, ...). If the game still
+  freezes, that file names the step it stopped in. Tracing is best-effort and
+  disables itself on a failing disk instead of affecting the menu.
+- The co-op menu header shows the running version, so a device report can be
+  matched to the build that is actually installed.
+- New native check: the trace file content and a failing write. Local suite:
+  204 checks.
+
 ## 0.4.18-dev - Create Lobby no longer freezes
 
 - **Host → Create lobby no longer stalls in `accept()`.** The LAN transport made its

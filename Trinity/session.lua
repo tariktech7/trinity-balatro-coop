@@ -3,6 +3,23 @@ local SN=T.STEAMNET
 local json=require('json')
 local H=T.elect
 local function now() return G.TIMERS and G.TIMERS.REAL or 0 end
+-- On-device triage. A freeze leaves the last completed step in
+-- Trinity/lan-trace.txt, which is the only way to debug a phone we do not have.
+-- Every failure is swallowed: tracing must never be able to break a menu.
+local trace_lines={}
+function T.trace(step)
+  if T.trace_off then return end
+  local ok=pcall(function()
+    local fs=love and love.filesystem
+    if not fs or not fs.write then return end
+    if fs.createDirectory then pcall(fs.createDirectory,'Trinity') end
+    trace_lines[#trace_lines+1]=string.format('%.2f %s',love.timer.getTime(),tostring(step))
+    while #trace_lines>80 do table.remove(trace_lines,1) end
+    local head=string.format('version=%s\nos=%s\n',T.version,tostring(love.system and love.system.getOS and love.system.getOS()))
+    fs.write('Trinity/lan-trace.txt',head..table.concat(trace_lines,'\n')..'\n')
+  end)
+  if not ok then T.trace_off=true end
+end
 function T.digest(s) return (love.data.hash('sha256',s):gsub('.',function(c) return string.format('%02x',c:byte()) end)) end
 function T.fingerprint()
   -- Use the installed versions and mod list on every platform. Reading all 52
@@ -54,18 +71,22 @@ function T.ensure_short_code()
   if not T.is_host() or not T.lobby or T.code_creating then return end
   local token=T.lobby;T.code_creating=true;T.short_code=nil
   local ok,err=pcall(function()
+    T.trace('code:generate')
     local code=T.lobby_code.generate(uid())
+    T.trace('code:directory-host')
     SN.directory_host(code,token,T.fingerprint(),function(info,reason)
+      T.trace('code:callback')
       -- The listener answers from a later poll. T.publish() is the first code
       -- that reads the lobby state after that callback, so keep it inside the
       -- same guard instead of letting a late error escape the UI loop.
       local handled,late_err=pcall(function()
         if T.lobby~=token then return end
         T.code_creating=false
-        if info then T.short_code=info.code;T.status='';T.publish() else T.error(reason) end
+        if info then T.short_code=info.code;T.status='';T.trace('code:publish');T.publish();T.trace('code:published') else T.error(reason) end
       end)
       if not handled then host_abort('Lobby code failed: '..tostring(late_err)) end
     end)
+    T.trace('code:returned')
   end)
   if not ok then host_abort('Lobby code failed: '..tostring(err)) end
 end
@@ -109,17 +130,23 @@ local function mobile_lan_required()
 end
 function T.create()
   local function create_lobby()
-    if mobile_lan_required() then return end
+    T.trace('create:start')
+    if mobile_lan_required() then T.trace('create:lan-required');return end
+    T.trace('create:lan-ok')
     if T.clear_visuals then T.clear_visuals() end
+    T.trace('create:visuals')
     T.previews={};T.preview_epochs={};T.preview_serial=0;T.preview_sent_at=nil
-    if not SN.available() then return steam_unavailable() end
+    if not SN.available() then T.trace('create:no-transport');return steam_unavailable() end
+    T.trace('create:transport')
     T.me=SN.my_id();T.host=T.me;T.lobby=uid();T.run_id=nil;T.authority=nil;T.view=nil;T.members={};T.votes={};T.choice=nil;T.shop_go=nil
     T.members[T.me]={name=SN.my_name() or 'Host',ready=true,connected=true,seen=now()}
     T.code_join_enabled=true;T.pending_connections={};T.join_by_code=false
     T.status=''
     T.settings=T.settings or {mode='classic',deck='b_red',stake=1,seed=''}
     SN.set_connect('+trinity_join '..T.me..' '..T.lobby)
+    T.trace('create:members')
     T.ensure_short_code()
+    T.trace('create:code-returned')
     return true
   end
   local ok,err=xpcall(create_lobby,debug.traceback)

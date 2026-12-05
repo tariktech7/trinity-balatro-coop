@@ -29,6 +29,8 @@ if is_windows then
     typedef unsigned long long tr_socket;
     int WSAStartup(unsigned short version, void *data);
     int WSAGetLastError(void);
+    typedef struct { uintptr_t fd; short events; short revents; } trinity_wpollfd;
+    int WSAPoll(trinity_wpollfd *fds, unsigned long nfds, int timeout);
     tr_socket socket(int domain, int type, int protocol);
     int ioctlsocket(tr_socket s, long cmd, unsigned long *argp);
     int bind(tr_socket s, const void *name, int len);
@@ -47,6 +49,8 @@ elseif ok_ffi then
     typedef int tr_socket;
     tr_socket socket(int domain, int type, int protocol);
     int ioctl(int fd, unsigned long request, void *arg);
+    typedef struct { int fd; short events; short revents; } trinity_pollfd;
+    int poll(trinity_pollfd *fds, unsigned long nfds, int timeout);
     int bind(tr_socket s, const void *name, unsigned int len);
     int listen(tr_socket s, int backlog);
     tr_socket accept(tr_socket s, void *name, int *len);
@@ -91,6 +95,10 @@ local DISCOVERY_MS = 3000
 local function now()
   if G and G.TIMERS and G.TIMERS.REAL then return G.TIMERS.REAL end
   return os.clock()
+end
+
+local function trace(step)
+  if TRINITY and TRINITY.trace then TRINITY.trace(step) end
 end
 
 -- Pure byte layout so the Darwin branch can be checked on any test host.
@@ -178,6 +186,36 @@ local function start_connect(sock, ip, port)
   if CONNECT_PENDING[err] then return 'pending' end
   return 'failed'
 end
+
+-- Belt and braces: even if a platform ignored the non-blocking flag, never call
+-- accept()/recv() on a socket the kernel has not marked readable. This makes a
+-- stalled frame impossible instead of merely unlikely.
+local function readable(sock)
+  if not sock then return false end
+  local ok, ready = pcall(function()
+    -- Winsock has no POLLIN value; it defines POLLRDNORM (0x0100) and treats a
+    -- raw 1 as POLLERR, which makes WSAPoll fail the whole request.
+    local events = is_windows and 0x0100 or 1
+    local n
+    if is_windows then
+      local fds = ffi.new('trinity_wpollfd[1]')
+      fds[0].fd = sock
+      fds[0].events = events
+      n = tonumber(lib.WSAPoll(fds, 1, 0))
+    else
+      local fds = ffi.new('trinity_pollfd[1]')
+      fds[0].fd = sock
+      fds[0].events = events
+      n = tonumber(lib.poll(fds, 1, 0))
+    end
+    -- A negative result is a poll error (unsupported handle, closed socket):
+    -- fall back to the non-blocking flag rather than starving the socket.
+    return n == nil or n ~= 0
+  end)
+  if not ok then return true end -- no poll on this host: rely on the flag alone
+  return ready
+end
+M._readable = readable
 
 -- Test seam for the connect state machine: a second connect() on an already
 -- established socket must report 'connected' (the EISCONN branch).
@@ -297,34 +335,44 @@ end
 
 -- Host: answer code queries on the LAN with the address and token of this lobby.
 function Transport:directory_host(code, token, fingerprint, done)
+  trace('lan:host:start')
   self.role = 'host'
   self.code = code
   self.listener = open_socket(AF_INET, SOCK_STREAM)
   if not self.listener then
+    trace('lan:host:no-socket')
     done(nil, 'LAN socket setup failed'); return
   end
+  trace('lan:host:socket')
   local yes = ffi.new('int[1]', 1)
   lib.setsockopt(self.listener, SOL_SOCKET, SO_REUSEADDR, ffi.cast('const char*', yes), ffi.sizeof(yes))
   if lib.bind(self.listener, sockaddr('0.0.0.0', self.tcp_port), 16) ~= 0 then
+    trace('lan:host:busy')
     close_socket(self.listener); self.listener = nil; done(nil, 'LAN port ' .. self.tcp_port .. ' is busy'); return
   end
+  trace('lan:host:bound')
   lib.listen(self.listener, 8)
+  trace('lan:host:listening')
   -- Discovery is optional. iOS can refuse broadcast without Apple's multicast
   -- entitlement, but the TCP listener still works for a direct guest.
   self.udp = self:start_udp(self.udp_port)
+  trace(self.udp and 'lan:host:udp' or 'lan:host:no-udp')
   self.advert = { t = 'trinity-lan', code = code, host = self.id, token = token,
                   fingerprint = fingerprint, port = self.tcp_port, name = self.name }
   done({ code = code })
+  trace('lan:host:done')
 end
 
 function Transport:answer_queries()
   if not self.udp or not self.advert or not self.open then return end
   local buffer = ffi.new('char[512]')
-  while true do
+  local reads = 0
+  while reads < 32 and readable(self.udp) do
     local from = ffi.new('unsigned char[16]')
     local len = ffi.new('unsigned int[1]', 16)
     local n = tonumber(lib.recvfrom(self.udp, buffer, 512, 0, from, len))
     if not n or n <= 0 then break end
+    reads = reads + 1
     local ok, query = pcall(json.decode, ffi.string(buffer, n))
     if ok and type(query) == 'table' and query.t == 'trinity-lan-query' and query.code == self.advert.code then
       local reply = json.encode(self.advert)
@@ -438,11 +486,13 @@ function Transport:poll_discovery()
   end
   if now() >= job.next_send then self:send_query() end
   local buffer = ffi.new('char[2048]')
-  while true do
+  local reads = 0
+  while reads < 32 and readable(self.udp) do
     local from = ffi.new('unsigned char[16]')
     local len = ffi.new('unsigned int[1]', 16)
     local n = tonumber(lib.recvfrom(self.udp, buffer, 2048, 0, from, len))
     if not n or n <= 0 then break end
+    reads = reads + 1
     local ok, reply = pcall(json.decode, ffi.string(buffer, n))
     if ok and type(reply) == 'table' and reply.t == 'trinity-lan' and reply.code == job.code then
       local ip = address_text(from)
@@ -554,9 +604,11 @@ end
 
 function Transport:accept_peers()
   if not self.listener then return end
-  while true do
+  local accepted = 0
+  while accepted < 8 and readable(self.listener) do
     local sock = lib.accept(self.listener, nil, nil)
     if bad_socket(sock) then break end
+    accepted = accepted + 1
     -- Darwin does not inherit O_NONBLOCK across accept().
     if not set_nonblocking(sock) then close_socket(sock) else
       -- The greeting carries the id; the peer is registered then.
@@ -644,9 +696,13 @@ end
 
 function Transport:read_socket(sock, source_id)
   local buffer = ffi.new('char[8192]')
-  while true do
+  local reads = 0
+  -- Bound the per-frame work as well: a group of guests must not starve the
+  -- frame. Whatever is left stays in the socket for the next one.
+  while reads < 64 and readable(sock) do
     local n = tonumber(lib.recv(sock, buffer, 8192, 0))
     if not n or n <= 0 then break end
+    reads = reads + 1
     local key = source_id or tostring(sock)
     local pending = (self.buffers[key] or '') .. ffi.string(buffer, n)
     while true do

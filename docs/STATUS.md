@@ -1,3 +1,16 @@
+# Freeze-Diagnose und Poll-Guard - 5. Dezember 2026
+
+Der Freeze auf dem Geraet ist hier weiterhin nicht reproduzierbar. Deshalb zwei
+Massnahmen: (1) Vor jedem `accept`, `recv` und `recvfrom` fragt der Transport mit
+`poll`/`WSAPoll` (Timeout 0), ob ueberhaupt Daten warten - damit kann ein Frame
+auch dann nicht haengen, wenn eine Plattform das Non-Blocking-Flag ignoriert.
+Winsock braucht `POLLRDNORM` (0x0100); ein rohes 1 ist dort `POLLERR` und laesst
+`WSAPoll` scheitern. (2) Create Lobby, Kurzcode und LAN-Listener schreiben
+`Trinity/lan-trace.txt` mit Version, OS und dem letzten abgeschlossenen Schritt;
+die Koop-Menuezeile zeigt die laufende Version. Bleibt es haengen, nennt die
+Datei den Schritt. Trace-Schreibfehler werden geschluckt und schalten die
+Diagnose ab. Suite: 204 Checks.
+
 # Create-Lobby-Freeze - 5. Dezember 2026
 
 Der Freeze bei **Host → Create lobby** ist gefunden: Der LAN-Transport hat seine

@@ -231,9 +231,12 @@ with black side areas), not a separately designed mobile landscape UI.
   `LAN socket setup failed` means the OS refused the non-blocking setup or TCP
   47830 is already in use: close a second Balatro instance, allow the app on the
   local network and retry. An unreachable `host` address now reports the failure
-  within about six seconds instead of hanging. If it still freezes, send
-  `Mods/TRINITY-bootstrap.txt`, `Mods/TRINITY-loaded.txt`, the Lovely log and the
-  `lan.json` used (host and port) with the report.
+  within about six seconds instead of hanging. 0.4.19 also writes
+  `Trinity/lan-trace.txt` in the save folder (Files app) with the last completed
+  Create-lobby step, and the co-op menu header shows the running version. If it
+  still freezes, send that file, `Mods/TRINITY-bootstrap.txt`,
+  `Mods/TRINITY-loaded.txt`, the Lovely log and the `lan.json` used (host and
+  port) with the report.
 - **Not verified on a phone here.** The transport is covered by loopback tests in
   the native suite (broadcast discovery, unicast host-IP join, both directions,
   guest relay, timeout, closed lobby) plus a pure Darwin `sockaddr` layout test.
