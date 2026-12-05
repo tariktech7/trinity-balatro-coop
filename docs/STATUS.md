@@ -1,3 +1,29 @@
+# Gemeinsame Blind-Entscheidung - 5. Dezember 2026
+
+Der Run, das Joinen und das Hauptmenue liefen auf den Telefonen, aber der
+Blind-Bildschirm wirkte tot: Ein Tipp registriert nur eine Stimme, und ein Tipp,
+der vor dem Host-Plan ankam (der bisher nur im Sekunden-Heartbeat entstand),
+wurde ohne Meldung verworfen. Oben rechts stand ausserdem nicht, was der andere
+gewaehlt hat.
+
+- Der Host veroeffentlicht den Plan jetzt in dem Frame, in dem der
+  Blind-Bildschirm aufgeht (`T.publish_plan_now`). Ein Tipp ohne Plan wird
+  gemerkt und jede Sekunde wiederholt, bis er angekommen ist; nach vier Sekunden
+  kommt eine Meldung statt Stille. Abgelehnte Stimmen nennen ihren Grund
+  ("Blind selection changed", "A player is recovering").
+- Die Blind-Zeilen der Team-Sidebar (rechte Seite) tragen jetzt eine
+  "Blind"-Ueberschrift, nennen pro Sitz den gewaehlten Blind ("Anna: Klein",
+  "Ben: -"), markieren Uneinigkeit und sagen, worauf sie warten, solange der
+  Host-Plan fehlt. Kein zweites Overlay, damit die Verbraucher-Slots frei
+  bleiben; die Sidebar ist die im Preview-Fixture gepruefte Anzeige.
+- Ein neu gebauter Plan (Boss-Reroll) uebernimmt den gemerkten Tipp; die
+  Wiederholung stoppt, sobald der eigene Ballot sichtbar ist, spaetestens nach
+  drei Versuchen mit einer Meldung. Ein neuer Test laedt `gameplay.lua` und
+  faehrt Tipp, Wiederholung, Stopp und Abbruch durch.
+
+Suite: 235 Checks. Nicht ausgefuehrt: iPhone/iPad, echtes WLAN und das neue
+Panel im Spiel; es ist nur ueber die UI-Fixtures und die reinen Module geprueft.
+
 # Lokale Matches ohne Code - 5. Dezember 2026
 
 Der Join-Bildschirm listet jetzt die offenen Lobbys im selben WLAN (bis zu drei)
@@ -23,7 +49,7 @@ Ausserdem:
   beiden Geraeten dieselbe Version"), statt still zu fehlen.
 - Der Testrunner druckt jetzt `FAIL <Name>` vor dem Abbruch.
 
-Suite: 231 Checks. Nicht ausgefuehrt: iPhone/iPad, echtes WLAN, die
+Suite: 235 Checks. Nicht ausgefuehrt: iPhone/iPad, echtes WLAN, die
 iOS-Berechtigungsabfrage. Der Browser, der Cache-Beitritt und die codelose
 Anfrage laufen ueber echte Loopback-Sockets.
 

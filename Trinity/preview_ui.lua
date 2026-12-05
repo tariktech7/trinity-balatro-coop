@@ -153,8 +153,20 @@ local function vote_dot(seat,filled)
   end
   return obj
 end
+-- Slot names are the mod's own words: native Blind names change per Boss, the
+-- player only needs to know which of the three slots was picked.
+local function blind_slot_label(slot)
+  if slot=='Small' or slot=='Big' or slot=='Boss' then return T.loc('blind_'..string.lower(slot)) end
+  return slot and tostring(slot) or nil
+end
+local function dot_label(dot,blind_key)
+  if dot.action=='skip' then return T.loc('vote_skip') end
+  if dot.action=='select' and blind_key then return blind_slot_label(blind_key:match(':([^:]+)$')) or T.loc('vote_select') end
+  return T.loc('vote_'..(dot.action or 'pending'))
+end
 function T.vote_ui_nodes(source,context,key,probe)
-  local model=T.visual.indicators(source.view,source.members,context or vote_context(),key or T.flow.native_key(G.GAME))
+  local blind_key=key or T.flow.native_key(G.GAME)
+  local model=T.visual.indicators(source.view,source.members,context or vote_context(),blind_key)
   if not model then return {},'' end
   local signature={model.kind}
   for _,dot in ipairs(model.dots)do signature[#signature+1]=dot.seat..':'..(dot.action or '-')end
@@ -162,11 +174,13 @@ function T.vote_ui_nodes(source,context,key,probe)
   local fingerprint=table.concat(signature,'|')
   if probe then return {},fingerprint end
   local nodes={}
+  -- One heading for the shared Blind decision; the rows below name the slot.
+  if model.kind=='blind' then nodes[#nodes+1]=row({text(T.loc('blind_choice'),.24,G.C.GREEN)}) end
 
   if model.required>0 then
     local dots={}
     for _,dot in ipairs(model.dots)do
-      local label=tostring(dot.seat)..' '..T.loc('vote_'..(dot.action or 'pending'))
+      local label=tostring(dot.name or dot.seat)..': '..dot_label(dot,model.kind=='blind' and blind_key or nil)
       dots[#dots+1]={n=G.UIT.C,config={align='cm',padding=.015},nodes={row({{n=G.UIT.O,config={object=vote_dot(dot.seat,dot.action~=nil)}}}),row({text(label,.16)})}}
       signature[#signature+1]=dot.seat..':'..(dot.action or '-')
     end
@@ -227,6 +241,7 @@ function T.preview_ui_update(fixture)
     tostring(G.ROOM_ATTACH.T.w),tostring(G.ROOM_ATTACH.T.h),tostring(G.deck and G.deck.T.y),
     tostring(T.preview_hidden),tostring(source.pending_action and source.pending_action.stage),tostring(source.view~=nil),source.status or '',
     G.STATE==G.STATES.BLIND_SELECT and source.blind_choice_status or '',
+    source.view and tostring(source.view.plan~=nil) or 'nil',
     source.view and source.view.presentation and source.view.sy and source.view.sy.last_chain_volley==source.view.presentation.volley and source.view.sy.last_chain or '',vote_signature}
   local ids={};for id in pairs(source.members) do ids[#ids+1]=id end;table.sort(ids)
   for _,id in ipairs(ids) do
@@ -282,8 +297,16 @@ function T.preview_ui_update(fixture)
   local key=table.concat(signature,'|')
   if key==T.preview_ui_signature then return end
   T.preview_ui_remove();T.preview_ui_signature=key
+  -- Without a plan there is nothing to vote on yet; say so instead of showing a
+  -- Blind screen that looks like a dead button.
+  local insert_at=2
+  if G.STATE==G.STATES.BLIND_SELECT and source.view and not source.view.plan and seats>=2 then
+    for _,line in ipairs(T.ui_lines(T.loc('blind_waiting'),32)) do
+      table.insert(nodes,insert_at,row({text(line,.18,G.C.ORANGE)}));insert_at=insert_at+1
+    end
+  end
   local vote_nodes=T.vote_ui_nodes(source,source.qa_context,source.qa_key)
-  for i,node in ipairs(vote_nodes)do table.insert(nodes,i+1,node)end
+  for _,node in ipairs(vote_nodes)do table.insert(nodes,insert_at,node);insert_at=insert_at+1 end
   local canvases={};local canvas_height=0
   for _,r in ipairs(nodes) do for _,n in ipairs(r.nodes) do
     if n.config.preview_id then

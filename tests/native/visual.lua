@@ -25,6 +25,12 @@ test('Blind indicators show disagreement without changing unanimous native vote 
   local A=assert(loadfile('Trinity/authority.lua'))();local F=assert(loadfile('Trinity/flow.lua'))()
   local s=A.new('run',{'b','a'});local members={a={connected=true},b={connected=true}}
   F.capture(s,'0:Small',1,{Small='bl_small',Big='bl_big',Boss='bl_wall'},{})
+  assert(F.vote(s,'a',{key=s.plan.key,signature=s.plan.signature,action='select'}))
+  local open_model=V.indicators(A.view(s),members,'blind',s.plan.key)
+  assert(open_model.count==1 and not open_model.unanimous and not s.choice)
+  -- A new plan resets the votes.
+  F.capture(s,'0:Small',1,{Small='bl_small',Big='bl_big',Boss='bl_wall'},{Small='tag_double'})
+  assert(not s.votes.a and not s.votes.b)
   assert(F.vote(s,'a',{key=s.plan.key,signature=s.plan.signature,action='skip'}))
   local model=V.indicators(A.view(s),members,'blind',s.plan.key);assert(model.count==1 and not model.unanimous and not s.choice)
   assert(F.vote(s,'b',{key=s.plan.key,signature=s.plan.signature,action='select'}))
@@ -153,6 +159,28 @@ test('session dispatches one native owner at a time and cannot bypass observer a
   ack('a',3,'summary');ack('b',3,'summary');assert(not s.presentation and s.players.a.hands==3 and s.players.b.hands==3)
 end)
 
+test('a rejected Blind choice is answered with its reason instead of dropped',function()
+  local A=assert(loadfile('Trinity/authority.lua'))();local F=assert(loadfile('Trinity/flow.lua'))()
+  local s=A.new('blind',{'a','b'})
+  F.capture(s,'1:Small',1,{Small='bl_small',Big='bl_big',Boss='bl_wall'},{})
+  local sent={}
+  local t={A=A,flow=F,authority=s,me='a',host='a',lobby='lobby',run_id='blind',in_run=true,
+    members={a={connected=true},b={connected=true}},
+    message=function(msg)return msg end,debug=function()end,
+    STEAMNET={send=function(id,m)sent[#sent+1]={id=id,msg=m};return true end}}
+  local env=setmetatable({TRINITY=t,G={TIMERS={REAL=0},STATE=3,STATES={BLIND_SELECT=3},GAME={round=1,
+    blind_on_deck='Small',round_resets={blind_choices={Small='bl_small',Big='bl_big',Boss='bl_wall'},blind_tags={}}}},
+    require=function(name)if name=='json'then return {}else return require(name)end end},{__index=_G})
+  local chunk=assert(loadfile('Trinity/session.lua'));setfenv(chunk,env);chunk()
+  t.publish=function() end
+  t.handle('b',{protocol=1,lobby='lobby',kind='choice',data={key='1:Big',action='select',signature='x'}})
+  assert(#sent==1 and sent[1].id=='b' and sent[1].msg.kind=='error' and sent[1].msg.data.reason,'stale choice was dropped')
+  t.handle('a',{protocol=1,lobby='lobby',kind='choice',data={key='1:Big',action='select',signature='x'}})
+  assert(t.status and t.status:find('Blind selection changed',1,true),'own rejected choice stayed silent')
+  t.handle('b',{protocol=1,lobby='lobby',kind='choice',data={key='1:Small',action='select',signature=s.plan.signature}})
+  assert(s.votes.b=='select','valid choice did not reach the ledger')
+end)
+
 test('public hand frames retain played identities through destruction without exposing hidden cards',function()
   local old={play={{id=1,front='S_K'},{id=2,front='H_K'}},jokers={{id=3,key='j_joker'}}}
   local new={play={{id=2,front='H_K',center='m_gold'}},jokers={{id=3,key='j_joker',debuff=true}}}
@@ -174,6 +202,106 @@ test('cancelled current native stage can finish without a score or public frame'
   Q.start(s,{a={},b={}});assert(Q.cancel(s,'a'));assert(s.presentation_state.canceled)
   for id in pairs(m)do assert(Q.ack(s,id,{round=1,volley=1,index=1,phase='player'}))end
   local _,id=Q.advance(s,m);assert(id=='b'and not s.presentation_state.canceled and s.total==0)
+end)
+
+test('a Blind tap keeps a request, repeats it at most twice and stops on its own ballot',function()
+  local requests,errors,vanilla={},{},0
+  local T={me='a',host='a',run_id='run',in_run=true,members={a={connected=true},b={connected=true}},
+    view={plan={signature='sig',key='1:Small'}},requests=requests,
+    active=function()return true end,is_host=function()return true end,connected=function()return true end,
+    loc=function(key)return key end,message=function(msg)return msg end,
+    error=function(msg)errors[#errors+1]=msg end,
+    request=function(kind,data)requests[#requests+1]={kind=kind,data=data} end,
+    metadata=function()return {}end,
+    flow={native_key=function()return '1:Small'end,capture=function()return false end,capture_native=function()return false end},
+    visual={seats=function(players)local ids={};for id in pairs(players)do ids[#ids+1]=id end;table.sort(ids);return ids end}}
+  local blind_stub=function()vanilla=vanilla+1 end
+  local env=setmetatable({TRINITY=T,CardArea={shuffle=function()end},Blind={set_blind=function()end},Card={},
+    Game={update_draw_to_hand=function()end,update_hand_played=function()end,start_run=function()end,delete_run=function()end},
+    get_blind_amount=function()return 0 end,pseudoseed=function()end,create_card_for_shop=function()end,
+    get_pack=function()end,end_round=function()end,save_run=function()end,remove_save=function()end,SMODS={},
+    G={STAGE=3,STAGES={RUN=3,MAIN_MENU=1},STATE=3,STATES={BLIND_SELECT=3,RUN=3,SELECTING_HAND=2,SHOP=4},TIMERS={REAL=0},
+      CONTROLLER={locked=false},GAME={round=1,round_resets={ante=1}},SETTINGS={GAMESPEED=1},
+      FUNCS={select_blind=blind_stub,skip_blind=blind_stub,play_cards_from_highlighted=function()end,
+        can_play=function()end,discard_cards_from_highlighted=function()end,toggle_shop=function()end,
+        reroll_boss=function()end}},
+    require=function(name)if name=='json'then return {}else return require(name)end end},{__index=_G})
+  local chunk=assert(loadfile('Trinity/gameplay.lua'));setfenv(chunk,env);chunk()
+  local G=env.G
+  G.FUNCS.select_blind({})
+  assert(#requests==1 and requests[1].kind=='choice' and T.blind_intent,'tap was not registered')
+  T.update_blind_intent();assert(#requests==1)
+  T.view={plan={signature='sig',key='1:Small'},ballot_key='1:Small',ballot_signature='sig',
+    players={a={},b={}},ballots={{seat=1,action='select'}}}
+  T.update_blind_intent();assert(T.blind_intent==nil and #requests==1,'retry outlived the own ballot')
+  T.view={plan={signature='sig',key='1:Small'},ballot_key='1:Small',ballot_signature='sig',
+    players={a={},b={}},ballots={}}
+  G.FUNCS.select_blind({});assert(#requests==2)
+  G.TIMERS.REAL=G.TIMERS.REAL+1.1;T.update_blind_intent();assert(#requests==3)
+  G.TIMERS.REAL=G.TIMERS.REAL+1.1;T.update_blind_intent();assert(#requests==4)
+  G.TIMERS.REAL=G.TIMERS.REAL+1.1;T.update_blind_intent()
+  assert(T.blind_intent==nil and #requests==4 and errors[#errors]:find('tap again',1,true),'retry kept running')
+  T.view={}
+  local before=#requests
+  G.FUNCS.select_blind({})
+  assert(T.blind_intent and vanilla==0 and #requests==before+1 and requests[#requests].kind=='status','missing plan was swallowed')
+  T.update_blind_intent()
+  T.view=nil;T.update_blind_intent();assert(T.blind_intent==nil,'a vanished view kept the intent')
+end)
+
+test('the Blind rows name the player and the picked Blind',function()
+  local t={me='a',flow={native_key=function()return '1:Small'end},visual=V,
+    members={a={connected=true,name='Anna'},b={connected=true,name='Ben'}},
+    loc=function(key)return key end,message=function(msg)return msg end}
+  local node=function(str)return {n=0,config={text=str}}end
+  local env=setmetatable({TRINITY=t,G={UIT={C=1,T=2,O=3,R=4},C={GREEN={},RED={},ORANGE={}}},
+    text=function(str,scale)return {n=0,config={text=str,scale=scale}}end,
+    row=function(nodes)return {nodes=nodes}end,Sprite=function()return {}end,
+    Moveable=function()return {states={click={},drag={},hover={},collide={}}}end,
+    prep_draw=function()end},{__index=_G})
+  env._G=env;local chunk=assert(loadfile('Trinity/preview_ui.lua'));setfenv(chunk,env);chunk()
+  local source={members=t.members,view={phase='BLIND_SELECT',
+    players={a={},b={}},plan={signature='sig',key='1:Small'},ballot_key='1:Small',ballot_signature='sig',
+    ballots={{seat=1,action='select'}}}}
+  local nodes=t.vote_ui_nodes(source,'blind','1:Small')
+  local texts={}
+  local function walk(list)
+    for _,item in ipairs(list or {})do
+      if type(item)=='table'then
+        if item.config and type(item.config.text)=='string'then texts[#texts+1]=item.config.text end
+        if item.nodes then walk(item.nodes)end
+      end
+    end
+  end
+  walk(nodes)
+  local joined=table.concat(texts,'|')
+  assert(joined:find('Anna: blind_small',1,true),'the picked Blind is not named for the partner')
+  assert(joined:find('Ben: vote_pending',1,true),'the waiting seat is not named')
+end)
+
+test('a unanimous Blind choice is applied exactly once',function()
+  local selects=0
+  local stub=function()end
+  local t={me='a',host='a',run_id='run',in_run=true,members={a={connected=true},b={connected=true}},
+    active=function()return true end,is_host=function()return true end,
+    request=stub,error=function()end,message=function(msg)return msg end,loc=function(key)return key end,
+    visual={seats=function(players)local ids={};for id in pairs(players)do ids[#ids+1]=id end;table.sort(ids);return ids end},
+    flow={native_key=function()return '1:Small'end,capture=function()return false end,capture_native=function()return false end},
+    choice={key='1:Small',on_deck='Small',action='select',blind='bl_small'},apply_mail=stub,
+    metadata=function()return {}end}
+  local refs={select=stub,skip=stub}
+  local env=setmetatable({TRINITY=t,CardArea={shuffle=stub},Blind={set_blind=stub},Card={},refs=refs,
+    Game={update_draw_to_hand=stub,update_hand_played=stub,start_run=stub,delete_run=stub,update=stub},
+    get_blind_amount=function()return 0 end,pseudoseed=stub,create_card_for_shop=stub,get_pack=stub,
+    end_round=stub,save_run=stub,remove_save=stub,SMODS={},number_format=function(n)return tostring(n)end,
+    G={STAGE=3,STAGES={RUN=3,MAIN_MENU=1},STATE=3,STATES={BLIND_SELECT=3,RUN=3,SELECTING_HAND=2,SHOP=4},
+      TIMERS={REAL=0},CONTROLLER={locked=false},SETTINGS={GAMESPEED=1},blind_select={},blind_select_opts={small={}},
+      P_BLINDS={bl_small={}},GAME={round=1,round_resets={ante=1,blind_choices={Small='bl_small'}}},
+      FUNCS={play_cards_from_highlighted=stub,select_blind=function()selects=selects+1 end,skip_blind=stub,can_play=stub,toggle_shop=stub,reroll_boss=stub}},
+    require=function(name)if name=='json'then return {}else return require(name)end end},{__index=_G})
+  local chunk=assert(loadfile('Trinity/gameplay.lua'));setfenv(chunk,env);chunk()
+  t.gameplay_update();assert(selects==1,'a unanimous choice was not applied exactly once')
+  t.gameplay_update();assert(selects==1,'the same choice was applied twice')
 end)
 
 end

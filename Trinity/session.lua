@@ -129,10 +129,8 @@ function T.lan_join(entry)
 end
 function T.publish()
   if not T.is_host() then return end
-  local native_key=T.authority and T.active() and T.flow.native_key(G.GAME)
-  if native_key and G.STATE==G.STATES.BLIND_SELECT and not T.boss_pending then
-    local r=G.GAME.round_resets
-    T.flow.capture(T.authority,native_key,r.ante,r.blind_choices,r.blind_tags)
+  if T.authority and T.active() and G.STATE==G.STATES.BLIND_SELECT and not T.boss_pending then
+    T.flow.capture_native(T.authority,G.GAME)
     T.choice=T.authority.choice
   end
   T.view=T.authority and T.A.view(T.authority,T.me) or nil
@@ -292,7 +290,7 @@ function T.leave()
   T.memory_match=nil;T.memory_view=nil;T.memory_closed_run=nil;T.memory_terminal=nil
   if T.memory_ui_close then T.memory_ui_close() end
   T.in_run=false;T.status='';T.choice=nil;T.shop_go=nil;T.leaving_shop=nil;T.pending_action=nil
-  T.blind_choice_status=nil
+  T.blind_choice_status=nil;T.blind_intent=nil;T.rendered_plan=nil
   T.unready_result=nil;T.preview_focus=nil
   for id in pairs(T.pending_connections or {}) do SN.close(id) end
   T.pending_connections={};T.code_join_enabled=false;T.join_by_code=false;T.join_started=nil;T.menu_page='root'
@@ -356,7 +354,21 @@ local function host_action(from,kind,d)
   local s=T.authority
   if kind=='ready' and not T.in_run then T.members[from].ready=d.value==true;T.publish();return end
   if kind=='choice' then
-    if not s or type(d.key)~='string' or d.key~=phase_key() or not all_connected() then return end
+    -- Never drop a tap silently: the player otherwise sees a dead Blind button.
+    if not s then
+      if from==T.me then T.error('No shared Blind plan yet') else T.send(from,'error',{reason='No shared Blind plan yet'}) end
+      return
+    end
+    local reason
+    if type(d.key)~='string' or d.key~=phase_key() then reason='Blind selection changed; confirm the current choice'
+    elseif not all_connected() then reason='A player is recovering' end
+    if reason then
+      -- Drop the queued tap as well, so the panel cannot keep showing a pick
+      -- the ledger refused.
+      if from==T.me then T.blind_intent=nil;T.blind_choice_status=nil;T.error(reason)
+      else T.send(from,'error',{reason=reason}) end
+      return
+    end
     local ok,err=T.flow.vote(s,from,d)
     if not ok then if from==T.me then T.error(err) else T.send(from,'error',{reason=err}) end end
     T.choice=s.choice;T.publish()
@@ -584,6 +596,7 @@ function T.handle(from,m)
   if from==T.host then
     T.host_seen=now()
     if kind=='error' then
+      T.blind_intent=nil;T.blind_choice_status=nil
       if T.joining then
         T.leave()
         T.error(d.reason or 'Steam session error')

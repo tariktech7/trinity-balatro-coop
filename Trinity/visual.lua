@@ -50,7 +50,7 @@ function V.indicators(view,members,context,key)
         if context=='blind' and first and first~=action then out.conflict=true end;first=first or action
       end
     end
-    out.dots[#out.dots+1]={seat=seat,action=action,required=required==true}
+    out.dots[#out.dots+1]={seat=seat,name=members[id] and members[id].name or nil,action=action,required=required==true}
   end
   out.unanimous=out.required>0 and out.count==out.required and not out.conflict
   out.action=context=='hand' and view.hand_barrier and view.hand_barrier.active and 'resolving' or first

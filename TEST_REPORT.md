@@ -1,4 +1,40 @@
-# Actual test report - native 0.4.22-dev
+# Actual test report - native 0.4.23-dev
+
+## Shared Blind decision, 5 December 2026
+
+The run, the join and the main menu worked on the phones, but the Blind screen
+looked dead: a tap only registers a vote, and a tap that arrived before the
+host's plan (until now built by the one-second heartbeat) was dropped without a
+word. The top right also never named the partner's choice.
+
+- `T.publish_plan_now()` captures and publishes the host plan in the frame the
+  Blind screen opens instead of waiting for the heartbeat, and is reset with a
+  new run.
+- A tap without a plan is kept in `T.blind_intent` and repeated every second
+  until the host has it; after four seconds the game reports the missing plan
+  instead of staying silent. `session.lua` now answers a rejected `choice` with
+  its reason ("Blind selection changed", "A player is recovering") instead of
+dropping the packet.
+- The team sidebar's Blind rows (`T.vote_ui_nodes`) now carry a Blind heading,
+  name every seat's choice ("Anna: Small", "Ben: -"), mark disagreement and say
+  what the panel waits for while the host's plan is missing. The panel already
+  existed and is the one the preview fixtures bound-check; no second overlay was
+  added, so the consumable slots keep their space. The slot comes from the shared
+  plan key, so no extra vote state is stored.
+- A rebuilt plan (Boss reroll) carries the registered tap over instead of
+  clearing it, and the retry stops as soon as the own ballot is visible.
+
+New assertions: a rejected choice answers with its reason (guest packet and own
+message) and a valid one still reaches the ledger; a new plan drops the votes.
+A permanent `gameplay.lua` fixture drives a real tap through the wrapper, the
+repeat, the stop on the own ballot, the three-attempt cap and a vanished view -
+the crash class the second audit found (a missing `view` local threw every frame
+after a tap and no suite loaded that file before). A second fixture drives
+`T.gameplay_update` with a unanimous choice and asserts the apply calls
+`refs.select` exactly once and `T.choices_applied` blocks a second apply, so a
+run cannot start twice. A third renders the Blind rows with named members and
+asserts "Anna: Klein" / "Ben: waiting" instead of seat numbers. 235 checks
+green. The panel itself is a UI fixture only - no phone showed it.
 
 ## Local lobby browser, 5 December 2026
 
@@ -50,7 +86,7 @@ never showed the new hint. `browse_report` now includes the address reason in it
 signature and a test covers it; the foreign hint also expires with the lobby that
 caused it instead of lasting the session.
 
-New checks (231 total): a loopback browse that lists a host without a code, a
+New checks (235 total): a loopback browse that lists a host without a code, a
 cached join that resolves without opening a discovery socket, a foreign build
 kept out of the list and counted, a closed lobby hidden, the browse socket closed
 on stop, hosting then leaving then joining another lobby, a stale cached lobby

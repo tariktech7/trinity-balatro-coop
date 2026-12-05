@@ -183,16 +183,81 @@ function T.resume_round_exit()
     T.round_exit_latch=round();G.GAME.chips=s.total;G.STATE_COMPLETE=false
   end
 end
+-- The host's plan has to exist before a tap can register. Waiting for the next
+-- one-second heartbeat left the first tap of every Blind screen unanswered.
+function T.publish_plan_now()
+  if not T.is_host() or not T.authority or not T.active() then return false end
+  if G.STATE~=G.STATES.BLIND_SELECT or T.boss_pending then return false end
+  -- capture_native() dedupes by plan signature, so no extra key cache is needed.
+  if not T.flow.capture_native(T.authority,G.GAME) then return false end
+  T.publish();return true
+end
 for key,kind in pairs({select_blind='select',skip_blind='skip'}) do
   local original=G.FUNCS[key]
   G.FUNCS[key]=function(e,...)
     if not T.active() or T.applying_choice then return original(e,...) end
+    local native_key=T.flow.native_key(G.GAME)
+    -- Outside the shared Blind screen (and while a Boss reroll runs) vanilla
+    -- keeps its own behaviour.
+    if G.STATE~=G.STATES.BLIND_SELECT or not native_key then return original(e,...) end
+    if T.boss_pending or (T.view and T.view.reroll) then
+      T.blind_choice_status=T.loc('blind_waiting');return
+    end
+    if T.is_host() and T.view and not T.view.plan then T.publish_plan_now() end
     local plan=T.view and T.view.plan
-    local key=T.flow.native_key(G.GAME)
-    if not key or not plan or T.boss_pending or T.view.reroll then return end
-    T.request('choice',{key=key,action=kind,signature=plan.signature})
+    -- Keep the tap and send it as soon as the plan exists instead of swallowing
+    -- it: a dropped click looked exactly like a dead Blind button.
+    T.blind_intent={key=native_key,action=kind,at=G.TIMERS.REAL}
+    if not plan then
+      T.blind_choice_status=T.loc('blind_waiting')
+      if T.view then T.request('status',{run=T.run_id,metadata=T.metadata()}) end
+      return
+    end
+    T.blind_intent.signature=plan.signature;T.blind_intent.sent=G.TIMERS.REAL
+    T.request('choice',{key=native_key,action=kind,signature=plan.signature})
     T.blind_choice_status=T.message('Blind choice registered; waiting for unanimous confirmation')
   end
+end
+function T.blind_abort(reason)
+  T.blind_intent=nil;T.blind_choice_status=nil
+  T.error(reason)
+end
+-- A registered tap is repeated while the screen is open, so an early or dropped
+-- choice is not lost. It stops on the own ballot, on a new plan, or after three
+-- attempts; every repeat costs a state broadcast for the whole lobby.
+function T.update_blind_intent()
+  local intent=T.blind_intent
+  if not intent then return end
+  local view,key=T.view,T.flow.native_key(G.GAME)
+  if G.STATE~=G.STATES.BLIND_SELECT or not view or not key then return T.blind_abort('Blind screen closed') end
+  local plan,now=view.plan,G.TIMERS.REAL
+  if not plan then
+    if now-intent.at>4 then return T.blind_abort('Blind decision unavailable; ask the host to restart the run') end
+    if now-(intent.asked or -10)>.5 and (intent.asks or 0)<3 then
+      intent.asks=(intent.asks or 0)+1;intent.asked=now
+      T.request('status',{run=T.run_id,metadata=T.metadata()})
+    end
+    return
+  end
+  local acknowledged
+  if view.ballot_key==key and view.ballot_signature==plan.signature then
+    for seat,id in ipairs(T.visual.seats(view.players)) do if id==T.me then
+      for _,vote in ipairs(type(view.ballots)=='table' and view.ballots or {}) do
+        if type(vote)=='table' and vote.seat==seat then acknowledged=true end
+      end
+    end end
+  end
+  if acknowledged or (T.choice and T.choice.signature==plan.signature) then T.blind_intent=nil;return end
+  if intent.key~=key then return T.blind_abort('Blind screen closed') end
+  if intent.signature~=plan.signature then
+    -- A rebuilt plan (Boss reroll) still refers to the same slot, so keep it.
+    intent.signature=plan.signature;intent.sent=-10
+  end
+  if now-(intent.sent or -10)<=1 then return end
+  intent.attempts=(intent.attempts or 1)+1
+  if intent.attempts>3 then return T.blind_abort('Blind choice was not confirmed; tap again') end
+  intent.sent=now
+  T.request('choice',{key=key,action=intent.action,signature=plan.signature})
 end
 refs.reroll_boss=G.FUNCS.reroll_boss
 G.FUNCS.reroll_boss=function(e,...)
@@ -345,6 +410,7 @@ function T.gameplay_update()
     T.discovery_before={}
     for key,c in pairs(G.P_CENTERS) do T.discovery_before[key]={discovered=c.discovered,unlocked=c.unlocked,alerted=c.alerted} end
     T.in_run=true;T.status='';T.choices_applied={};T.native_target=nil;T.entered_round=nil;T.ended_round=nil
+    T.blind_intent=nil;T.blind_choice_status=nil;T.rendered_plan=nil
     T.options=d.options or {mode='classic'}
     G.GAME.viewed_back=Back(G.P_CENTERS[T.options.deck or 'b_red'])
     G.FUNCS.exit_overlay_menu()
@@ -384,6 +450,8 @@ function T.gameplay_update()
     end
   end
   if not T.boss_pending and T.boss_queue and #T.boss_queue>0 then T.boss_pending=table.remove(T.boss_queue,1) end
+  T.publish_plan_now()
+  T.update_blind_intent()
   update_blind_plan()
   local native_key=T.flow.native_key(G.GAME)
   if native_key and T.choice and G.STATE==G.STATES.BLIND_SELECT and G.blind_select and not G.CONTROLLER.locked then

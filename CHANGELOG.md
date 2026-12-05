@@ -1,5 +1,22 @@
 # Changes
 
+## 0.4.23-dev - Pick the Blind together
+
+- **A tap on a Blind is never swallowed again.** The shared decision needs the
+  host's plan. Until now a tap that arrived before the next one-second heartbeat
+  was dropped without a word, so the Blind screen looked like a dead button.
+  The host now publishes the plan the moment the screen opens, and a tap that
+  still arrives early is kept and repeated (at most twice) until the host has
+  registered it. A rejected or unconfirmed choice answers with its reason
+  instead of silence; a dropped connection no longer discards the tap either.
+- **The team sidebar names what each player picked.** Its Blind rows now read
+  "Anna: Small", "Ben: -", carry a Blind heading and mark a disagreement; while
+  the host's plan is missing they say what the panel is waiting for. The team
+  menu uses the same names.
+- **The plan survives a Boss reroll.** A reroll rebuilds the plan, which used to
+  clear the player's choice; the registered tap is carried over to the rebuilt
+  plan instead of being lost.
+
 ## 0.4.22-dev - Find a local match without typing a code
 
 - **The join page lists local lobbies.** Every open host answers a new
@@ -44,7 +61,7 @@
   message.
 - **Desktop is untouched.** The LAN section of the join page only renders on the
   LAN transport, so a Steam session shows the same page as before.
-- **Tests:** 231 checks, all green. New: a real loopback browse that lists a
+- **Tests:** 235 checks, all green. New: a real loopback browse that lists a
   host without a code, a cached join that opens no discovery socket, a foreign
   build kept out of the list and counted, a closed lobby hidden, the browser
   socket closed on stop, hosting then leaving then joining another lobby, a

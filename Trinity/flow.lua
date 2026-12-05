@@ -21,6 +21,15 @@ function F.capture(s,key,ante,choices,tags)
   if s.plan and s.plan.signature==p.signature then return end
   s.plan=p;s.votes={};s.choice=nil;s.seq=s.seq+1;return true
 end
+-- Read the native Blind plan from a game table. Both the heartbeat publish and
+-- the immediate publish use this, so ante/choices/tags are read in one place.
+function F.capture_native(s,game)
+  if not s or type(game)~='table' or type(game.round_resets)~='table' then return false end
+  local key=F.native_key(game)
+  if not key then return false end
+  local r=game.round_resets
+  return F.capture(s,key,r.ante,r.blind_choices,r.blind_tags)==true
+end
 function F.vote(s,id,m)
   local p=s.plan
   if not s.players[id] or s.phase~='BLIND_SELECT' or not p or s.reroll or m.key~=p.key or m.signature~=p.signature
@@ -28,6 +37,7 @@ function F.vote(s,id,m)
   local which=m.key:match(':([^:]+)$')
   if which~='Small' and which~='Big' and which~='Boss' then return nil,'invalid native Blind slot' end
   if which=='Boss' and m.action=='skip' then return nil,'Boss Blinds cannot be skipped' end
+  -- The slot is the plan key's own slot, so equal keys already mean equal Blinds.
   s.votes=s.votes or {};s.votes[id]=m.action
   for who in pairs(s.players) do if s.votes[who]~=m.action then return true end end
   s.choice={key=p.key,action=m.action,on_deck=which,blind=p.choices[which],tag=p.tags[which],signature=p.signature}

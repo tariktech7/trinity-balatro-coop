@@ -1,4 +1,15 @@
-# Known limits — 0.4.22-dev
+# Known limits — 0.4.23-dev
+
+## Shared Blind decision — 5 December 2026
+
+- **The Blind rows are not device-tested:** they live in the existing team
+  sidebar, whose bounds the preview fixtures check, but no phone has shown them
+  yet. If the rows crowd the panel on a small screen, report it with a
+  screenshot.
+- **A tap needs the host's plan:** the host now publishes it in the frame the
+  Blind screen opens, and an early tap is repeated until it is registered. A
+  choice that stays unanswered for four seconds is reported instead of
+  disappearing silently.
 
 ## LAN co-op — 4 December 2026
 
@@ -22,7 +33,7 @@
   real-socket listener check, a source guard and an unreachable-address join
   cover this on Windows; the iOS/macOS calls still need a device run.
 - **If Create lobby still freezes:** the co-op menu header must read
-  `TRINITY 0.4.22-dev`; an older header means the old mods are still installed.
+  `TRINITY 0.4.23-dev`; an older header means the old mods are still installed.
   0.4.18 was reported to freeze as well, so the LAN fixes do not claim the device
   bug is gone until a device report shows the trace taking the non-blocking path. It
   draws the lobby page once before the listener opens and writes

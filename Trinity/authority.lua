@@ -180,6 +180,7 @@ function A.view(s,viewer)
     local ids={};for id in pairs(s.players)do ids[#ids+1]=id end;table.sort(ids)
     for seat,id in ipairs(ids)do
       local action=s.votes and s.votes[id]
+      -- The shared plan key carries the slot, so an action is enough here.
       if action=='select' or action=='skip' then v.ballots[#v.ballots+1]={seat=seat,action=action} end
     end
     v.ballot_key=s.plan.key;v.ballot_signature=s.plan.signature
