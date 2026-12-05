@@ -161,6 +161,30 @@ return function(test)
     close_all(host, guest, late)
   end)
 
+  test('LAN listener is non-blocking so the frame loop cannot stall', function()
+    local host = M.new({ role = 'host', port = 49380, udp_port = 49381, loopback = true })
+    host:directory_host('STALL1', string.rep('f', 32), 'fp', function() end)
+    assert(host.listener, 'listener missing')
+    assert(M._set_nonblocking(host.listener) == true, 'listener stayed blocking')
+    local started = os.clock()
+    host:accept_peers()
+    assert(os.clock() - started < 1, 'accept() blocked the update loop')
+    host:directory_close()
+  end)
+
+  test('LAN never passes a Lua number to a variadic FFI socket call', function()
+    -- LuaJIT passes a plain Lua number in a vararg slot as a double. The
+    -- previous file-control call therefore received garbage flags, left every
+    -- POSIX socket blocking and froze the game in accept() right after
+    -- "Create Lobby". ioctl(FIONBIO) takes a pointer and is ABI-exact.
+    local handle = assert(io.open('Trinity/net/lan.lua', 'rb'))
+    local source = handle:read('*a')
+    handle:close()
+    assert(not source:find('lib.fcntl', 1, true), 'variadic file-control call returned')
+    assert(source:find('lib.ioctl', 1, true) and source:find('FIONBIO', 1, true),
+      'ioctl(FIONBIO) setup missing')
+  end)
+
   test('the module facade drives the transport the game uses', function()
     local savedT = TRINITY
     TRINITY = { mod = { path = '' } }

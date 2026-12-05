@@ -16,7 +16,10 @@ if not ok_ffi then return M end
 
 local is_windows = ffi.os == 'Windows'
 local is_linux = ffi.os == 'Linux' or ffi.os == 'Android'
-local is_ios = love and love.system and love.system.getOS and love.system.getOS() == 'iOS'
+-- Some ports only report the Apple kernel through LuaJIT. Either signal means
+-- UDP broadcast needs the restricted multicast entitlement, so skip it.
+local os_name = love and love.system and love.system.getOS and love.system.getOS() or ''
+local is_ios = ffi.os == 'iOS' or os_name == 'iOS'
 -- Darwin and iOS use sockaddr_in with sin_len at byte 0 and sin_family at
 -- byte 1. Writing a 16-bit family there makes bind/connect/sendto fail, so the
 -- layout has to be explicit instead of assuming the Linux/Windows struct.
@@ -42,7 +45,7 @@ elseif ok_ffi then
   ffi.cdef [[
     typedef int tr_socket;
     tr_socket socket(int domain, int type, int protocol);
-    int fcntl(int fd, int cmd, ...);
+    int ioctl(int fd, unsigned long request, void *arg);
     int bind(tr_socket s, const void *name, unsigned int len);
     int listen(tr_socket s, int backlog);
     tr_socket accept(tr_socket s, void *name, int *len);
@@ -66,9 +69,8 @@ else
 end
 
 local AF_INET, SOCK_STREAM, SOCK_DGRAM = 2, 1, 2
-local FIONBIO = 0x8004667e
-local O_NONBLOCK = is_linux and 0x800 or 0x4
-local F_GETFL, F_SETFL = 3, 4
+-- FIONBIO differs per kernel; the Darwin value has the high bit set.
+local FIONBIO = is_linux and 0x5421 or 0x8004667e
 local PLATFORM = is_windows and { socket = 0xffff, reuse = 0x0004, broadcast = 0x0020 }
   or (is_linux and { socket = 1, reuse = 2, broadcast = 6 }
   or { socket = 0xffff, reuse = 0x0004, broadcast = 0x0020 })
@@ -109,15 +111,22 @@ local function address_text(addr)
   return string.format('%d.%d.%d.%d', bytes[4], bytes[5], bytes[6], bytes[7])
 end
 
+-- Must never return true for a socket that can still block. A blocking
+-- accept()/recv() freezes the whole game inside Game:update, which is exactly
+-- what "Create Lobby" did on iOS and macOS.
 local function set_nonblocking(sock)
   if is_windows then
     local flag = ffi.new('unsigned long[1]', 1)
     -- FIONBIO has the high bit set; LuaJIT must see it as a signed 32-bit long.
     return lib.ioctlsocket(sock, bit.tobit(FIONBIO), flag) == 0
   end
-  local flags = lib.fcntl(sock, F_GETFL, 0)
-  return flags >= 0 and lib.fcntl(sock, F_SETFL, bit.bor(flags, O_NONBLOCK)) == 0
+  -- Do not use the variadic file-control call here: LuaJIT passes a plain Lua
+  -- number in a vararg slot as a double, so the flag argument arrived as
+  -- garbage and the socket stayed blocking. ioctl takes a pointer and is exact.
+  local flag = ffi.new('int[1]', 1)
+  return lib.ioctl(sock, FIONBIO, flag) == 0
 end
+M._set_nonblocking = set_nonblocking
 
 local function close_socket(sock)
   if not sock then return end
@@ -209,7 +218,7 @@ function Transport:start_udp(port)
   lib.setsockopt(sock, SOL_SOCKET, SO_BROADCAST, ffi.cast('const char*', yes), ffi.sizeof(yes))
   local addr = sockaddr('0.0.0.0', port)
   if lib.bind(sock, addr, 16) ~= 0 then close_socket(sock); return nil end
-  set_nonblocking(sock)
+  if not set_nonblocking(sock) then close_socket(sock); return nil end
   return sock
 end
 
@@ -227,7 +236,10 @@ function Transport:directory_host(code, token, fingerprint, done)
     close_socket(self.listener); self.listener = nil; done(nil, 'LAN port ' .. self.tcp_port .. ' is busy'); return
   end
   lib.listen(self.listener, 8)
-  set_nonblocking(self.listener)
+  if not set_nonblocking(self.listener) then
+    close_socket(self.listener); self.listener = nil
+    done(nil, 'LAN socket setup failed'); return
+  end
   -- Discovery is optional. iOS can refuse broadcast without Apple's multicast
   -- entitlement, but the TCP listener still works for a direct guest.
   self.udp = self:start_udp(self.udp_port)
@@ -264,7 +276,9 @@ function Transport:directory_find(code, done)
     if lib.connect(sock, sockaddr(self.direct_host, self.tcp_port), 16) ~= 0 then
       close_socket(sock); self.find = nil; done(nil, 'LAN host did not accept the connection'); return
     end
-    set_nonblocking(sock)
+    if not set_nonblocking(sock) then
+      close_socket(sock); self.find = nil; done(nil, 'LAN socket setup failed'); return
+    end
     self.find.direct = true
     self.host_socket = sock
     if not self:send_frame(sock, { t = 'trinity-lan-lookup', code = code }) then
@@ -342,7 +356,7 @@ function Transport:connect(ip, port, host_id)
   local sock = lib.socket(AF_INET, SOCK_STREAM, 0)
   if bad_socket(sock) then return false end
   if lib.connect(sock, sockaddr(ip, port), 16) ~= 0 then close_socket(sock); return false end
-  set_nonblocking(sock)
+  if not set_nonblocking(sock) then close_socket(sock); return false end
   self.host_socket = sock
   self.host_id = host_id or self.host_id
   self:send_frame(sock, { t = 'hello', id = self.id, name = self.name })
@@ -420,10 +434,12 @@ function Transport:accept_peers()
   while true do
     local sock = lib.accept(self.listener, nil, nil)
     if bad_socket(sock) then break end
-    set_nonblocking(sock)
-    -- The greeting carries the id; the peer is registered then.
-    self.pending = self.pending or {}
-    self.pending[#self.pending + 1] = sock
+    -- Darwin does not inherit O_NONBLOCK across accept().
+    if not set_nonblocking(sock) then close_socket(sock) else
+      -- The greeting carries the id; the peer is registered then.
+      self.pending = self.pending or {}
+      self.pending[#self.pending + 1] = sock
+    end
   end
 end
 

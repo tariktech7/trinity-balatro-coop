@@ -1,8 +1,33 @@
-# Actual test report - native 0.4.17-dev
+# Actual test report - native 0.4.18-dev
+
+## Create Lobby freeze, 5 December 2026
+
+The reported freeze is a blocking-socket bug, not a Lua error. The LAN transport switched sockets to non-blocking with `fcntl(sock, F_SETFL, flags)`.
+LuaJIT passes a plain Lua number in a variadic C argument as a `double`, so the
+flags value never reached the integer argument register; `fcntl` applied garbage
+and left the listening socket blocking. The first `Transport:accept_peers()` in
+the next `Game:update` then waited inside `accept()` with no pending guest, which
+is the frozen game on iOS and macOS. Windows was unaffected because it uses
+`ioctlsocket`.
+
+Every socket now uses `ioctl(FIONBIO)` with an `int[1]` pointer, which LuaJIT
+passes exactly. `set_nonblocking` must return true before the listener, the UDP
+discovery socket, a direct guest connection, a relay connection or an accepted
+peer is used; otherwise the socket is closed and the lobby reports `LAN socket
+setup failed` instead of running with a socket that can stall the frame. iOS is
+detected through `ffi.os` as well as `love.system.getOS()`, so a port that only
+reports the kernel still skips the entitlement-gated UDP broadcast.
+
+Two new checks bring the suite to 198: a real loopback listener must return from
+`accept_peers()` immediately and `_set_nonblocking` must report success, and a
+source guard fails if the variadic file-control call returns. Not executed: an
+iPhone/iPad, a macOS host, the iOS local-network prompt and a real Wi-Fi round
+trip. The POSIX `ioctl` call is therefore reasoned from the ABI and the LuaJIT
+vararg rule, not observed on an Apple device.
 
 ## LAN co-op, 4 December 2026
 
-196 local checks pass, including ten LAN cases on Windows: nine over real
+198 local checks pass, including ten LAN cases on Windows: nine over real
 loopback sockets (eight broadcast/discovery cases and one unicast host-IP
 case) and one pure Darwin `sockaddr` layout check. A guest finds the
 host by its six-character code, messages flow in both directions, a guest

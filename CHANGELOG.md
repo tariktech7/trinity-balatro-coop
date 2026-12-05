@@ -1,5 +1,21 @@
 # Changes
 
+## 0.4.18-dev - Create Lobby no longer freezes
+
+- **Host → Create lobby no longer freezes the game.** The LAN transport made its
+  sockets non-blocking with a variadic C call; LuaJIT passes a plain Lua number
+  in a vararg slot as a double, so the flag argument arrived as garbage,
+  `O_NONBLOCK` was never applied and the first `accept()` after hosting blocked
+  inside `Game:update` forever. Every socket now uses `ioctl(FIONBIO)`, which
+  takes a pointer and is exact, on iOS, macOS, Linux and Android.
+- Socket setup fails closed: host, join, UDP discovery and accepted peers close
+  the socket and report "LAN socket setup failed" instead of keeping one that
+  can block the game loop. iOS detection also honours the LuaJIT OS name, so a
+  port that only reports the kernel still skips the entitlement-gated broadcast.
+- Two native checks pin the behaviour: a real listener must answer
+  `accept_peers()` immediately, and the module must not call the variadic
+  file-control function again. Local suite: 198 checks.
+
 ## 0.4.17-dev - Host crash hardening and one-command iOS builds
 
 - **Host → Create lobby** no longer aborts on an unreadable phone mod file:

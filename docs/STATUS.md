@@ -1,3 +1,17 @@
+# Create-Lobby-Freeze - 5. Dezember 2026
+
+Der Freeze bei **Host → Create lobby** ist gefunden: Der LAN-Transport hat seine
+Sockets mit einem variadischen C-Aufruf auf non-blocking gestellt. LuaJIT
+uebergibt eine Lua-Zahl in einem Vararg-Slot als `double`, also kam beim
+Flags-Argument Müll an, `O_NONBLOCK` blieb aus und das erste `accept()` im
+naechsten Frame blockierte fuer immer - das Spiel stand. Windows war nicht
+betroffen, weil es `ioctlsocket` benutzt. Jetzt setzt jeder Socket
+`ioctl(FIONBIO)` mit einem `int[1]`-Zeiger; schlaegt das fehl, wird der Socket
+geschlossen und die Lobby meldet "LAN socket setup failed", statt mit einem
+blockierenden Socket weiterzulaufen. Zwei neue Checks (echter Loopback-Listener
++ Quelltext-Waechter) bringen die Suite auf 198. Ein echtes iPhone/iPad, macOS
+und ein WLAN-Roundtrip bleiben ungetestet.
+
 # Host-Create-Absturz - 5. Dezember 2026
 
 Der Absturz bei **Host → Create lobby** ist auf dem Geraet nicht reproduziert
