@@ -39,6 +39,8 @@ test('a no-code host failure clears the lobby and returns to the Host page', fun
     data={hash=function()return string.rep('#',32)end}}
   assert(loadfile('Trinity/session.lua'))()
   t.create()
+  assert(t.code_pending==true,'create did not defer the code')
+  t.ensure_short_code()
   assert(t.lobby==nil and t.host==nil and not next(t.members) and t.status:find('Lobby code failed',1,true))
   assert(t.code_creating==false and closed==1 and menus==1)
   TRINITY=savedT;G=savedG;love=savedLove;package.preload.json=preload;package.loaded.json=loaded
@@ -195,6 +197,31 @@ local function menu_fixture()
   local chunk=assert(loadfile('Trinity/ui.lua'));setfenv(chunk,env);chunk()
   return t,g,env.love
 end
+
+test('create opens the LAN listener on the next frame, not inside the click',function()
+  local savedT,savedG,savedS,savedLove,preload,loaded=TRINITY,G,SMODS,love,package.preload.json,package.loaded.json
+  package.preload.json=function()return {}end;package.loaded.json=nil
+  local hosted=0
+  local t={me='host',registered_session_request=true,registered_join=true,members={},pending_connections={},
+    lobby='token',host='host',last_scan=10,active=function()return false end,message=function(s)return s end,
+    debug=function()end,error=function(msg)t.status=msg end,version='0.4.19-dev',
+    lobby_code={generate=function()return 'ABC123' end},
+    publish=function()end,
+    STEAMNET={available=function()return true end,my_id=function()return 'host'end,my_name=function()return 'Host'end,
+      directory_update=function()end,receive=function()return {}end,friends_in_game=function()return {}end,
+      accept=function()end,send=function()return true end,
+      directory_host=function(code,token,fp,fn)hosted=hosted+1;fn({code=code}) end}}
+  TRINITY=t;G={TIMERS={REAL=10},VERSION='1.0'};SMODS={version='1.0.0',mod_list={}}
+  love={math={random=function()return 1 end},timer={getTime=function()return 1 end},
+    data={hash=function()return string.rep('#',32)end},system={getOS=function()return 'iOS' end},
+    filesystem={write=function()return true end,createDirectory=function()return true end}}
+  assert(loadfile('Trinity/session.lua'))()
+  t.code_pending=true;t.trace_frame=true
+  t.session_update()
+  assert(hosted==1,'listener was not opened by the frame')
+  assert(t.code_pending==false and t.short_code=='ABC123','code did not arrive')
+  TRINITY=savedT;G=savedG;SMODS=savedS;love=savedLove;package.preload.json=preload;package.loaded.json=loaded
+end)
 
 test('create-lobby tracing records the last step and survives a failing disk',function()
   local savedT,savedG,savedLove,preload,loaded=TRINITY,G,love,package.preload.json,package.loaded.json

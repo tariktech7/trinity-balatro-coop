@@ -11,10 +11,14 @@
   `lan:host:bound`, `lan:host:done`, `menu:lobby:done`, ...). If the game still
   freezes, that file names the step it stopped in. Tracing is best-effort and
   disables itself on a failing disk instead of affecting the menu.
+- **The listener opens on the next frame, not inside the click handler.** The
+  lobby page paints first, so a socket setup problem can never look like a
+  frozen button; the trace records `pump:start`, `pump:done`,
+  `frame:code-start`, `frame:code-done` and `frame:end` around that frame.
 - The co-op menu header shows the running version, so a device report can be
   matched to the build that is actually installed.
-- New native check: the trace file content and a failing write. Local suite:
-  204 checks.
+- New native checks: the trace file content, a failing write, kernel readiness
+  before `accept`, and the deferred listener. Local suite: 206 checks.
 
 ## 0.4.18-dev - Create Lobby no longer freezes
 

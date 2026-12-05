@@ -59,7 +59,7 @@ local function host_abort(message)
   -- that has no code. Clear the same lifecycle fields as the initial catch and
   -- return to the safe Host page.
   T.lobby=nil;T.host=nil;T.members={};T.authority=nil;T.view=nil;T.run_id=nil
-  T.code_creating=false;T.short_code=nil;T.join_by_code=false;T.joining=false
+  T.code_creating=false;T.short_code=nil;T.join_by_code=false;T.joining=false;T.code_pending=nil;T.trace_frame=nil
   T.code_lookup_pending=false;T.pending_connections={};T.friend_request=nil;T.friend_requests={}
   T.join_started=nil;T.last_join=nil;T.recovering=nil;T.host_lost=nil;T.handed_over=nil
   T.previews={};T.preview_epochs={};T.preview_serial=0;T.preview_sent_at=nil
@@ -145,8 +145,10 @@ function T.create()
     T.settings=T.settings or {mode='classic',deck='b_red',stake=1,seed=''}
     SN.set_connect('+trinity_join '..T.me..' '..T.lobby)
     T.trace('create:members')
-    T.ensure_short_code()
-    T.trace('create:code-returned')
+    -- Open the listener on the next frame, not inside the click handler: the
+    -- lobby page paints first and a socket problem can never look like a
+    -- frozen button.
+    T.code_pending=true;T.trace_frame=true
     return true
   end
   local ok,err=xpcall(create_lobby,debug.traceback)
@@ -240,7 +242,7 @@ function T.leave()
   end
   if T.clear_visuals then T.clear_visuals() end
   T.cancel_code_search();if SN.directory_close then SN.directory_close() end
-  T.short_code=nil;T.code_creating=false;T.friend_request=nil;T.friend_requests={}
+  T.short_code=nil;T.code_creating=false;T.code_pending=nil;T.trace_frame=nil;T.friend_request=nil;T.friend_requests={}
   T.invite_fallback=nil
   if T.host then
     if T.is_host() then
@@ -624,7 +626,15 @@ function T.session_update()
       T.callback_error=tostring(err);T.debug('Steam callback dispatch failed: %s',T.callback_error)
     elseif ok then T.callback_error=nil end
   end
+  if T.trace_frame then T.trace('pump:start') end
   if SN.directory_update then SN.directory_update() end
+  if T.trace_frame then T.trace('pump:done') end
+  if T.code_pending then
+    T.code_pending=false
+    T.trace('frame:code-start')
+    T.ensure_short_code()
+    T.trace('frame:code-done')
+  end
   local t=now()
   if T.friend_request and t-T.friend_request.at>=request_lifetime then
     T.friend_request=nil;T.status=T.loc('friend_request_expired')
@@ -708,6 +718,7 @@ function T.session_update()
       end
     end
   end
+  if T.trace_frame then T.trace_frame=nil;T.trace('frame:end') end
   end,debug.traceback)
   if not ok then
     local text='session update: '..tostring(err)

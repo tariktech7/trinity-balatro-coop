@@ -240,6 +240,18 @@ return function(test)
     close_all(host, guest)
   end)
 
+  test('LAN waits for kernel readiness before accept', function()
+    local host = M.new({ role = 'host', port = 49405, udp_port = 49406, loopback = true })
+    host:directory_host('READY1', string.rep('a', 32), 'fp', function() end)
+    assert(M._readable(host.listener) == false, 'idle listener reported readable')
+    local guest = M.new({ role = 'guest', port = 49405, udp_port = 49406, loopback = true, host = '127.0.0.1' })
+    guest:directory_find('READY1', function() end)
+    local ready = false
+    for _ = 1, 500 do if M._readable(host.listener) then ready = true; break end end
+    guest:directory_close(); host:directory_close()
+    assert(ready, 'pending connection was not reported ready')
+  end)
+
   test('the module facade drives the transport the game uses', function()
     local savedT = TRINITY
     TRINITY = { mod = { path = '' } }

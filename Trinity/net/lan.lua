@@ -582,10 +582,21 @@ function Transport:receive()
   return out
 end
 
+-- Only sockets of this transport. The outbox is shared so close_socket can
+-- drop a queued frame, but another instance in the same process must not flush
+-- or drop it.
+function Transport:owns(sock)
+  if not sock then return false end
+  if self.host_socket == sock or self.listener == sock or self.udp == sock then return true end
+  for _, peer in pairs(self.peers) do if peer.sock == sock then return true end end
+  for _, pending in ipairs(self.pending or {}) do if pending == sock then return true end end
+  return false
+end
+
 -- Once per frame: finish frames that a full send buffer cut short.
 function Transport:flush_outbox()
   for key, entry in pairs(outbox) do
-    if not flush_socket(entry.sock) then
+    if self:owns(entry.sock) and not flush_socket(entry.sock) then
       outbox[key] = nil
       local id = self.peer_of[key]
       if id then self:drop(id) else close_socket(entry.sock) end

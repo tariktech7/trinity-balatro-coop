@@ -59,9 +59,9 @@ the ABI and the LuaJIT vararg rule, not observed on an Apple device.
 
 ## LAN co-op, 4 December 2026
 
-204 local checks pass, including ten LAN cases on Windows: nine over real
-loopback sockets (eight broadcast/discovery cases and one unicast host-IP
-case) and one pure Darwin `sockaddr` layout check. A guest finds the
+206 local checks pass, including seventeen transport cases: sixteen over real
+loopback sockets (discovery, relay, unicast join, timeouts, readiness, connect
+retry, buffered frames) and one pure Darwin `sockaddr` layout check. A guest finds the
 host by its six-character code, messages flow in both directions, a guest
 message reaches another guest through the host relay, an unknown code reports
 "no LAN lobby" instead of hanging, a closed lobby is no longer offered, a
