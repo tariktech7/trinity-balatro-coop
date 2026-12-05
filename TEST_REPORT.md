@@ -33,9 +33,9 @@ New checks (241 total): the native presentation does not change
 `native_reset`; the repair converts repeating nil plus each of
 0.375/0.75/1.5/3 to 1 while leaving 2 and a speed set after the first frame
 untouched; a fixture calls the real `Game:update` wrapper and asserts the
-native update already sees the repaired value; and the playback clock turns
-0.4 s of a `.75` tape into 0.3 s of observer time, so a dropped speed cannot
-silently change when observers acknowledge.
+native update already sees the repaired value; and the ready helper holds an
+acknowledgement until 0.4 s of a `.75` tape has used 1.6 s of real time, while
+speeds of 0.001 or 64 are clamped to 1 instead of stalling or rushing it.
 
 Both phones must install 0.4.25-dev: a 0.4.24 device still writes the
 fractional speed as the scoring player and receives `speed=.75` as a viewer. Not executed: an iPhone/iPad run; the

@@ -319,17 +319,25 @@ test('a nil or legacy fractional game speed is repaired before the native update
   assert(not f.repair_gamespeed() and fg.SETTINGS.GAMESPEED==.75,'a later modded speed was changed')
 end)
 
-test('observer playback follows the tape speed instead of wall time',function()
+test('observer acknowledgement follows the stretched tape and ignores a bad speed',function()
   local t,G=speed_fixture()
-  G.TIMERS.REAL=10
-  local stream={at=10,speed=.75}
-  G.TIMERS.REAL=11
-  assert(t.presentation_elapsed(stream)==.75,'a .75 stream did not stretch real time')
-  G.TIMERS.REAL=10.4
-  assert(math.abs(t.presentation_elapsed(stream)-.3)<1e-9,'the playback clock drifted')
-  stream.speed=nil
-  G.TIMERS.REAL=11
-  assert(t.presentation_elapsed(stream)==1,'a stream without a speed did not run at real time')
+  local stream={at=10,speed=.75,cursor=1,events={{at=.4}}}
+  local p={done=true,events=1}
+  G.TIMERS.REAL=11.59
+  assert(not t.presentation_ready(p,stream),'acked before the stretched event finished')
+  G.TIMERS.REAL=11.61
+  assert(t.presentation_ready(p,stream),'acked after the stretched event and margin')
+  assert(not t.presentation_ready({done=false,events=1},stream),'acked a stage that is still running')
+  stream.cursor=0
+  assert(not t.presentation_ready(p,stream),'acked with events left')
+  stream.cursor=1;stream.speed=.001;G.TIMERS.REAL=100
+  assert(t.presentation_ready(p,stream),'a bad speed stalled the acknowledgement')
+  stream.speed=64;G.TIMERS.REAL=10.5
+  assert(not t.presentation_ready(p,stream),'a bad speed rushed the acknowledgement')
+  stream.speed=nil;G.TIMERS.REAL=10.5
+  assert(not t.presentation_ready(p,stream),'a stream without a speed acked too early')
+  G.TIMERS.REAL=11.21
+  assert(t.presentation_ready(p,stream),'a stream without a speed did not run at real time')
 end)
 
 test('leaving clears a pending Boss reroll and the Blind intent',function()

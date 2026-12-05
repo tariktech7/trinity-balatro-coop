@@ -14,8 +14,9 @@
   Frame auf 1 zurueck; spaetere Mod-Geschwindigkeiten bleiben stehen.
 - Test: Presentation aendert `G.SETTINGS.GAMESPEED` nicht mehr, Reparatur
   deckt nil und die Altwerte ab, der echte `Game:update`-Wrapper repariert vor
-  dem Spiel-Update und die Beobachter-Uhr dehnt eine 0,75-Aufnahme auf 1,33 s
-  je Sekunde; 241 Checks. Beide Telefone muessen 0.4.25-dev installieren.
+  dem Spiel-Update und die Beobachter bestaetigen erst nach der gedehnten
+  0,75-Aufnahme (schlechte Raten werden auf 1 begrenzt); 241 Checks. Beide
+  Telefone muessen 0.4.25-dev installieren.
 
 # Blanke Blind-Karten und Blind-Auswahl - 5. Dezember 2026
 

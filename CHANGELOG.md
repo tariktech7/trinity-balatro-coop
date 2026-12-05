@@ -21,7 +21,8 @@
   `G.SETTINGS.GAMESPEED` through begin/finish/reset, the repair handles nil plus
   the legacy values while leaving valid and later modded speeds alone, the
   `Game:update` wrapper repairs the setting before the native update runs, and
-  the observer clock stretches a `.75` tape to 1.33 s per recorded second.
+  an observer acknowledges only after the stretched tape has played while a
+  malformed playback speed is clamped instead of stalling it.
 
 ## 0.4.24-dev - A clear Blind screen
 

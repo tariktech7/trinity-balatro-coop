@@ -191,11 +191,23 @@ function CardArea:draw(...)
   end
   return native_area_draw(self,...)
 end
-function T.presentation_elapsed(stream)return (now()-stream.at)*(stream.speed or 1)end
+-- A stream's speed is a playback rate, bounded so a bad or mixed-version
+-- value can neither stall nor rush the acknowledgement the host waits for.
+local function playback_rate(stream)
+  local speed=stream and stream.speed
+  if type(speed)~='number' or speed<.5 or speed>2 then return 1 end
+  return speed
+end
+local function elapsed(stream)return (now()-stream.at)*playback_rate(stream)end
+function T.presentation_ready(p,stream)
+  if not (p and stream and p.done) then return false end
+  local last=stream.events and stream.events[#stream.events]
+  return (stream.cursor or 0)>=(p.events or 0)and elapsed(stream)>=(last and last.at or 0)+.8
+end
 local function replay(display,stream)
   while stream.cursor<#stream.events do
     local e=stream.events[stream.cursor+1]
-    if e.at>T.presentation_elapsed(stream) then break end
+    if e.at>elapsed(stream) then break end
     stream.cursor=stream.cursor+1
     if e.kind=='hand'then
       stream.hud=stream.hud or {}
@@ -329,8 +341,7 @@ function T.presentation_update(source)
           show_hand(stream.hud or {chips=0,mult=0,handname='',level='',chip_total=0})
         end
         replay(T.native_display,stream)
-        local last=stream.events[#stream.events]
-        ready=p.done and stream.cursor>=(p.events or 0)and T.presentation_elapsed(stream)>=(last and last.at or 0)+.8
+        ready=T.presentation_ready(p,stream)
       end
     end
   end
