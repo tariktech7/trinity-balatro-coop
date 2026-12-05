@@ -247,10 +247,22 @@ function T.qa_update(dt)
       local r=G.GAME.round_resets
       T.view={plan={key=tostring(G.GAME.round)..':'..G.GAME.blind_on_deck,ante=r.ante,
         choices=copy_table(r.blind_choices),tags=copy_table(r.blind_tags),signature='native-ui-fixture'}}
+      -- Identity before/after proves the cards were not rebuilt: a replacement
+      -- would swap the object (the blank, unclickable panes from 0.4.23).
+      local before={small=G.blind_select_opts.small,big=G.blind_select_opts.big,boss=G.blind_select_opts.boss}
       T.view.plan.tags.Small='tag_double';T.update_blind_plan()
-      -- The native cards stay the buttons; the plan only syncs the tables.
-      assert(r.blind_tags.Small=='tag_double' and G.blind_select_opts.small and G.blind_select_opts.small.parent,'shared plan sync failed')
-      T.view=nil;write('native-plan-ui.json',{plan_synced=true,native_cards_kept=true,simulated_peers=false})
+      assert(r.blind_tags.Small=='tag_double','shared plan sync failed')
+      assert(G.blind_select_opts.small==before.small and G.blind_select_opts.big==before.big
+        and G.blind_select_opts.boss==before.boss,'shared plan rebuilt a native Blind card')
+      local cards={}
+      for _,slot in ipairs({'small','big','boss'})do
+        local o=G.blind_select_opts[slot]
+        if o and o.VT then cards[slot]={x=o.VT.x,y=o.VT.y,w=o.VT.w,h=o.VT.h} end
+      end
+      local panel=T.preview_box and T.preview_box.VT
+      love.graphics.captureScreenshot(function(data)T.fs.write(q.request.output..'/native-blind-screen.png',data:encode('png'):getString())end)
+      T.view=nil;write('native-plan-ui.json',{plan_synced=true,native_cards_kept=true,
+        panel=panel and {x=panel.x,y=panel.y,w=panel.w,h=panel.h} or nil,cards=cards,simulated_peers=false})
     end
     if q.request.test=='boss_suite' then
       key='bl_trinity_'..T.blind_catalog[q.case].key
