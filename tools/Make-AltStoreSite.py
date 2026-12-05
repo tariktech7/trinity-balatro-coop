@@ -237,6 +237,7 @@ def main():
     parser.add_argument("--ipa", default=os.path.join("dist", "TRINITY-iOS-selfinstall.ipa"))
     parser.add_argument("--out", default=os.path.join("dist", "altstore-site"))
     parser.add_argument("--slug", required=True)
+    parser.add_argument("--site-id", default="")
     parser.add_argument("--app-name", default="Personal Game")
     parser.add_argument("--date", default="2026-12-05")
     args = parser.parse_args()
@@ -303,6 +304,11 @@ def main():
             indent=2,
         )
         handle.write("\n")
+
+    if args.site_id:
+        with open(os.path.join(out, "site.json"), "w", encoding="utf-8", newline="\n") as handle:
+            json.dump({"siteId": args.site_id, "name": "Personal Builds"}, handle, indent=2)
+            handle.write("\n")
 
     print(f"site: {out}")
     print(f"bundle: {bundle} version {version} build {build}")

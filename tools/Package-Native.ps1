@@ -16,7 +16,7 @@ $files+='tests/native/memory.lua'
 $files+='tests/native/updater.lua'
 $files+='tests/native/lan.lua'
 $files+='docs/COOP_JOKERS.md'
-$files+=@('tools/Build-Installer.ps1','tools/Build-IosIpa.ps1','tools/Patch-IosLandscape.py','tools/Patch-IosSteamodded.py','tools/Embed-IosMods.py','tools/Pack-IosMods.py','installer/dependencies.json','installer/app.manifest','installer/trinity.ico','docs/branding/trinity.svg','installer/README.md')
+$files+=@('tools/Build-Installer.ps1','tools/Build-IosIpa.ps1','tools/Patch-IosLandscape.py','tools/Patch-IosSteamodded.py','tools/Embed-IosMods.py','tools/Pack-IosMods.py','tools/Make-AltStoreSite.py','installer/dependencies.json','installer/app.manifest','installer/trinity.ico','docs/branding/trinity.svg','installer/README.md')
 $files+=Get-ChildItem -LiteralPath (Join-Path $project 'installer') -Filter '*.cs' | ForEach-Object {$_.FullName.Substring($project.Length+1).Replace('\','/')}
 $files+=@(  'installer/macos/Installer.swift','installer/macos/Setup.swift','installer/macos/SelfTest.swift','installer/macos/Headless.swift','installer/macos/build.sh',
   'installer/macos/launch.sh','installer/macos/Info.plist','installer/macos/dependencies.json')

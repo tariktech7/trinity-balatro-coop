@@ -322,9 +322,10 @@ still force one delete). After the update the first launch recopies the bundled
 mods, including when their digest changed without a version bump, and quits,
 so open the app once more.
 
-To publish the next build, reuse the existing slug and site (both are recorded
-in `site-info.json` / `site.json` in the generated directory, which stays out
-of the repository):
+To publish the next build, reuse the existing slug and site. The generated
+directory keeps the slug in `site-info.json` and the Sites project in
+`site.json`; both stay out of the repository. Pass `--site-id <id>` on a fresh
+generation to record the project:
 
 ```powershell
 python tools/Make-AltStoreSite.py --slug <same-slug> `
