@@ -43,16 +43,20 @@ exactly as Steamodded's mobile guide describes.
 2. One player opens **Co-op → Host lobby**. The menu shows the six-character
    code.
 3. The others choose **Join** and enter that code. The mod sends the code over
-   UDP - broadcast where the platform allows it, and always a unicast sweep of
-   its own /24 - then connects to the host it finds.
+   UDP - broadcast where the platform allows it, and, when the device has a
+   private IPv4 address, a unicast sweep of its own /24 - then connects to the
+   host it finds.
 4. The host relays messages between guests; no router port forwarding is needed.
 5. On iOS, allow the local-network prompt on first use. Without it the sockets
    are blocked even though both phones are on the same Wi-Fi. iOS cannot send
    UDP broadcast without Apple's multicast entitlement, so discovery uses
    unicast: a phone host answers a direct query, and a guest also sweeps the
    host addresses of its own /24. Both devices need 0.4.21 or newer; on a normal
-   home network nothing has to be configured. If a guest still finds nothing,
-   the `host` field below is the deterministic fallback.
+   home network nothing has to be configured. The first join on a device can
+   take up to eight seconds: iOS only sends the search after the local-network
+   prompt is answered with **Allow**, so answer it and let the search finish.
+   If a guest still finds nothing, the `host` field below is the deterministic
+   fallback.
 
 ### iOS: join by host IP (works without Apple's multicast entitlement)
 
@@ -214,6 +218,8 @@ with black side areas), not a separately designed mobile landscape UI.
 - **Discovery is unicast on iOS, broadcast plus sweep elsewhere.** iOS 16+ gates
   UDP broadcast behind Apple's multicast entitlement, which free sideloads lack,
   so the mod sends unicast queries to the host addresses of its own /24. That
+  needs a private IPv4 address: a cellular-only phone, and networks that hand out
+  100.64/10 (CGNAT, some campuses and hotels), have no /24 to sweep. It also
   needs both devices on the same subnet and a network that passes
   client-to-client traffic; guest Wi-Fi and some university APs block both. The
   `host` IP field above is the deterministic fallback.

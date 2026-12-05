@@ -39,8 +39,11 @@
   restricted `com.apple.developer.networking.multicast` entitlement, which a
   free sideload does not get. 0.4.21 removes the dependency: a phone host answers
   unicast queries and a guest also sweeps the host addresses of its own /24.
-  Both devices need this build. A network that isolates clients, or a host on
-  another subnet, still needs `"host"` in the guest's `lan.json` (unicast TCP).
+  Both devices need this build. The first join on a device waits up to eight
+  seconds for the iOS local-network prompt; answer it with **Allow** and let the
+  search finish. A network that isolates clients, hands out 100.64/10 (CGNAT) or
+  has no private IPv4 address, or a host on another subnet, still needs
+  `"host"` in the guest's `lan.json` (unicast TCP).
 - **Phone discovery is untested here:** the sweep, its target list and the
   unicast query/reply are covered over loopback sockets on Windows; `getifaddrs`
   on iOS, the local-network prompt and a real Wi-Fi round trip were not executed.

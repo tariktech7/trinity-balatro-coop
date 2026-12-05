@@ -157,7 +157,10 @@ local PLATFORM = is_windows and { socket = 0xffff, reuse = 0x0004, broadcast = 0
   or { socket = 0xffff, reuse = 0x0004, broadcast = 0x0020 })
 local SOL_SOCKET, SO_REUSEADDR, SO_BROADCAST = PLATFORM.socket, PLATFORM.reuse, PLATFORM.broadcast
 local TCP_PORT, UDP_PORT = 47830, 47831
-local DISCOVERY_MS = 3000
+-- iOS shows its local-network prompt the first time a socket is used. A window
+-- that expires while the prompt is still open would look exactly like the
+-- reported "discovery unavailable" bug, so the phone search waits longer.
+local DISCOVERY_MS = is_ios and 8000 or 3000
 -- A /24 sweep is up to 254 packets, so it runs less often than the broadcast:
 -- three rounds fit into one three-second search window.
 local SWEEP_INTERVAL = 1.0
@@ -367,10 +370,10 @@ end
 -- needs. The declaration is optional (see above); a failure only disables the
 -- lookup, never the sockets.
 local function interface_ipv4()
-  if not has_ifaddrs then return nil end
+  if not has_ifaddrs then return nil, 'no-ifaddrs' end
   local list = ffi.new('trinity_ifaddrs *[1]')
   local called, result = pcall(function() return lib.getifaddrs(list) end)
-  if not called or result ~= 0 or list[0] == nil then return nil end
+  if not called or result ~= 0 or list[0] == nil then return nil, 'no-ifaddrs' end
   local first
   local entry = list[0]
   while entry ~= nil do
@@ -398,17 +401,20 @@ local function interface_ipv4()
     entry = entry.ifa_next
   end
   pcall(function() lib.freeifaddrs(list[0]) end)
-  if not first then return nil end
+  if not first then return nil, 'no-private-ip' end
   return first.ip, first.mask
 end
 
+-- Returns ip, netmask on success and nil, reason on failure. The reason goes
+-- into the trace: a device report must distinguish a rejected declaration from
+-- a cellular-only phone, or the next failure is undiagnosable.
 local function local_ipv4()
-  local ip, netmask = interface_ipv4()
-  if ip then return ip, netmask end
+  local ip, second = interface_ipv4()
+  if ip then return ip, second end
   -- Fallback without getifaddrs: a connected UDP socket sends nothing, it only
   -- makes the kernel pick the source address that getsockname then reports.
   local sock = open_socket(AF_INET, SOCK_DGRAM)
-  if not sock then return nil end
+  if not sock then return nil, 'no-socket' end
   local found
   -- Windows has no getifaddrs here. This path only adds a PC guest for a phone
   -- host: a Windows guest can always broadcast, which a phone host cannot hear.
@@ -423,7 +429,7 @@ local function local_ipv4()
   end
   close_socket(sock)
   if found and found ~= '0.0.0.0' then return found, '255.255.255.0' end
-  return nil
+  return nil, second or 'no-route'
 end
 M._local_ipv4 = local_ipv4
 
@@ -739,11 +745,17 @@ function Transport:send_query()
   if not self.loopback and (job.next_sweep == nil or now() >= job.next_sweep) then
     job.next_sweep = now() + SWEEP_INTERVAL
     if not self.local_ip then
-      self.local_ip, self.local_mask = local_ipv4()
-      trace(self.local_ip and 'lan:sweep:local' or 'lan:sweep:no-ip')
+      local reason
+      self.local_ip, self.local_mask, reason = local_ipv4()
+      trace(self.local_ip and 'lan:sweep:local' or 'lan:sweep:' .. tostring(reason))
     end
     if self.local_ip then
-      for _, target in ipairs(M._sweep_targets(self.local_ip, self.local_mask)) do send(target) end
+      local targets = M._sweep_targets(self.local_ip, self.local_mask)
+      if not job.sweep_reported then
+        job.sweep_reported = true
+        trace('lan:sweep:targets:' .. #targets)
+      end
+      for _, target in ipairs(targets) do send(target) end
     end
   end
   job.next_send = now() + 0.5

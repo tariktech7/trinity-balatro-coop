@@ -27,7 +27,10 @@ Die Adresse wird vor jeder Suche verworfen (eine vom Aufrufer gesetzte bleibt),
 weil Wi-Fi waehrend des Spiels an- und abgeschaltet werden kann; zellulare
 Schnittstellen (`pdp_ip*`, `rmnet*`, `utun*`) werden nie gesweept. Das
 Eingabefeld zeigt nach dem Beitrittsversuch den normalisierten Code, also `0`
-statt des getippten `O`.
+statt des getippten `O`. Auf iOS dauert die Suche acht statt drei Sekunden,
+damit die lokale Netzwerkabfrage beantwortet werden kann; die Trace-Datei nennt
+den Grund einer fehlenden Adresse (`lan:sweep:no-ifaddrs|no-private-ip|no-route`)
+und die Zahl der Ziele (`lan:sweep:targets:N`), aber nie die Adresse selbst.
 
 Suite: 216 Checks (neu: Sweep-Liste, Loopback-Discovery nur per Sweep,
 Sweep-Fehler als "no LAN lobby", Adresse wird pro Suche neu ermittelt,

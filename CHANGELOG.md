@@ -17,7 +17,11 @@
   cellular to Wi-Fi cannot leave the sweep on the old subnet, and cellular
   interfaces (`pdp_ip*`, `rmnet*`, `utun*`) are never swept: those queries cannot
   reach a LAN host and would spend metered traffic. This is the only discovery
-  that works between two sideloaded phones.
+  that works between two sideloaded phones. The phone search window is eight
+  seconds instead of three, so the iOS local-network prompt can be answered
+  before the search expires, and the trace records why an address lookup failed
+  (`lan:sweep:no-ifaddrs`, `no-private-ip`, `no-route`) and how many targets a
+  sweep used (`lan:sweep:targets:N`) without writing the address itself.
 - **A dead sweep address is not a failed search.** ICMP port unreachable arrives
   as a one-shot socket error; the discovery read loop ignores it instead of
   ending the round. When no socket can be opened at all, the message now names

@@ -390,6 +390,9 @@ return function(test)
     assert(source:find('if not is_ios then', 1, true), 'the broadcast option is not platform-gated')
     assert(source:find('_sweep_targets', 1, true), 'no unicast sweep')
     assert(source:find("trace('lan:udp:no-bind')", 1, true), 'a failed UDP bind is not traced')
+    -- The local-network prompt needs longer than a desktop search window.
+    assert(source:find('is_ios and 8000', 1, true), 'the iOS search window is not extended')
+    assert(source:find("'lan:sweep:' .. tostring(reason)", 1, true), 'a failed address lookup is not traced with its reason')
   end)
 
   test('the module facade drives the transport the game uses', function()

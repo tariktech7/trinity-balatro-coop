@@ -21,7 +21,11 @@ is dropped at the start of every search unless the caller supplied one, because
 or off while the game runs. A wider subnet is narrowed to the device's /24, and a
 /30 keeps only the addresses that can hold a peer. ICMP port unreachable from a
 dead sweep address is ignored inside both UDP read loops (guest and host) instead
-of ending the round.
+of ending the round. On iOS the search window is eight seconds instead of three,
+because the first socket use opens the local-network prompt and a window that
+expires behind that dialog is indistinguishable from the reported bug. A failed
+address lookup traces its reason (`lan:sweep:no-ifaddrs|no-private-ip|no-route`)
+and a successful one traces the target count, never the address.
 
 The second report: no digits could be typed into the lobby-code field. The field
 was built with `extended_corpus` and `all_caps`, and Balatro's `text_input_key`
