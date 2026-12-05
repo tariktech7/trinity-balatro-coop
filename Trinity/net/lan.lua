@@ -28,6 +28,7 @@ if is_windows then
   ffi.cdef [[
     typedef unsigned long long tr_socket;
     int WSAStartup(unsigned short version, void *data);
+    int WSAGetLastError(void);
     tr_socket socket(int domain, int type, int protocol);
     int ioctlsocket(tr_socket s, long cmd, unsigned long *argp);
     int bind(tr_socket s, const void *name, int len);
@@ -71,6 +72,12 @@ end
 local AF_INET, SOCK_STREAM, SOCK_DGRAM = 2, 1, 2
 -- FIONBIO differs per kernel; the Darwin value has the high bit set.
 local FIONBIO = is_linux and 0x5421 or 0x8004667e
+-- A non-blocking connect() reports "still in progress" through the platform
+-- error code. Anything else is a real refusal and must not be retried forever.
+local CONNECT_DONE = is_windows and 10056 or (is_linux and 106 or 56)
+local CONNECT_PENDING = is_windows and { [10035] = true, [10036] = true, [10037] = true }
+  or (is_linux and { [11] = true, [115] = true, [114] = true }
+  or { [35] = true, [36] = true, [37] = true })
 local PLATFORM = is_windows and { socket = 0xffff, reuse = 0x0004, broadcast = 0x0020 }
   or (is_linux and { socket = 1, reuse = 2, broadcast = 6 }
   or { socket = 0xffff, reuse = 0x0004, broadcast = 0x0020 })
@@ -97,6 +104,9 @@ local function address_bytes(ip, port, darwin)
   }
 end
 M._address_bytes = address_bytes
+-- Values the socket tests pin, so the platform constants cannot drift unseen.
+M._net = { fionbio = FIONBIO, connect_done = CONNECT_DONE, windows = is_windows,
+  linux = is_linux, darwin = is_darwin }
 
 local function sockaddr(ip, port)
   local addr = ffi.new('unsigned char[16]')
@@ -136,6 +146,31 @@ end
 local function bad_socket(sock)
   local value = tonumber(sock)
   return value == nil or value < 0 or value == 18446744073709551615
+end
+
+-- The only way this module creates a socket: non-blocking from the start, or
+-- closed. A blocking accept()/recv() freezes Game:update (the Create Lobby
+-- bug), so no call site may create one by hand.
+local function open_socket(domain, kind)
+  local sock = lib.socket(domain, kind, 0)
+  if bad_socket(sock) then return nil end
+  if not set_nonblocking(sock) then close_socket(sock); return nil end
+  return sock
+end
+
+local function last_error()
+  if is_windows then return tonumber(lib.WSAGetLastError()) end
+  return ffi.errno()
+end
+
+-- connect() never blocks here: it either completes, is retried next frame or
+-- fails. Used for the direct host-IP join where the address may be wrong.
+local function start_connect(sock, ip, port)
+  if lib.connect(sock, sockaddr(ip, port), 16) == 0 then return 'connected' end
+  local err = last_error()
+  if err == CONNECT_DONE then return 'connected' end
+  if CONNECT_PENDING[err] then return 'pending' end
+  return 'failed'
 end
 
 local function write_frame(sock, text)
@@ -211,14 +246,13 @@ function Transport:start_udp(port)
   -- sideload does not have it and some iOS builds terminate on the attempt.
   -- TCP is sufficient for the documented unicast host-IP path.
   if is_ios then return nil end
-  local sock = lib.socket(AF_INET, SOCK_DGRAM, 0)
-  if bad_socket(sock) then return nil end
+  local sock = open_socket(AF_INET, SOCK_DGRAM)
+  if not sock then return nil end
   local yes = ffi.new('int[1]', 1)
   lib.setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, ffi.cast('const char*', yes), ffi.sizeof(yes))
   lib.setsockopt(sock, SOL_SOCKET, SO_BROADCAST, ffi.cast('const char*', yes), ffi.sizeof(yes))
   local addr = sockaddr('0.0.0.0', port)
   if lib.bind(sock, addr, 16) ~= 0 then close_socket(sock); return nil end
-  if not set_nonblocking(sock) then close_socket(sock); return nil end
   return sock
 end
 
@@ -226,9 +260,9 @@ end
 function Transport:directory_host(code, token, fingerprint, done)
   self.role = 'host'
   self.code = code
-  self.listener = lib.socket(AF_INET, SOCK_STREAM, 0)
-  if bad_socket(self.listener) then
-    done(nil, 'LAN listener unavailable'); return
+  self.listener = open_socket(AF_INET, SOCK_STREAM)
+  if not self.listener then
+    done(nil, 'LAN socket setup failed'); return
   end
   local yes = ffi.new('int[1]', 1)
   lib.setsockopt(self.listener, SOL_SOCKET, SO_REUSEADDR, ffi.cast('const char*', yes), ffi.sizeof(yes))
@@ -236,10 +270,6 @@ function Transport:directory_host(code, token, fingerprint, done)
     close_socket(self.listener); self.listener = nil; done(nil, 'LAN port ' .. self.tcp_port .. ' is busy'); return
   end
   lib.listen(self.listener, 8)
-  if not set_nonblocking(self.listener) then
-    close_socket(self.listener); self.listener = nil
-    done(nil, 'LAN socket setup failed'); return
-  end
   -- Discovery is optional. iOS can refuse broadcast without Apple's multicast
   -- entitlement, but the TCP listener still works for a direct guest.
   self.udp = self:start_udp(self.udp_port)
@@ -271,17 +301,18 @@ function Transport:directory_find(code, done)
     if type(self.direct_host) ~= 'string' or not self.direct_host:match('^%d+%.%d+%.%d+%.%d+$') then
       self.find = nil; done(nil, 'LAN host address is invalid'); return
     end
-    local sock = lib.socket(AF_INET, SOCK_STREAM, 0)
-    if bad_socket(sock) then self.find = nil; done(nil, 'LAN socket unavailable'); return end
-    if lib.connect(sock, sockaddr(self.direct_host, self.tcp_port), 16) ~= 0 then
-      close_socket(sock); self.find = nil; done(nil, 'LAN host did not accept the connection'); return
-    end
-    if not set_nonblocking(sock) then
-      close_socket(sock); self.find = nil; done(nil, 'LAN socket setup failed'); return
-    end
+    local sock = open_socket(AF_INET, SOCK_STREAM)
+    if not sock then self.find = nil; done(nil, 'LAN socket setup failed'); return end
     self.find.direct = true
     self.host_socket = sock
-    if not self:send_frame(sock, { t = 'trinity-lan-lookup', code = code }) then
+    -- A wrong, switched-off or firewalled address must not block connect().
+    local state = start_connect(sock, self.direct_host, self.tcp_port)
+    if state == 'failed' then
+      close_socket(sock); self.host_socket = nil; self.find = nil
+      done(nil, 'LAN host did not accept the connection'); return
+    end
+    if state == 'pending' then self.find.connecting = true; return end
+    if not self:send_lookup(code) then
       close_socket(sock); self.host_socket = nil; self.find = nil
       done(nil, 'LAN host did not accept the lookup'); return
     end
@@ -305,16 +336,36 @@ function Transport:send_query()
   job.next_send = now() + 0.5
 end
 
+function Transport:fail_direct(message)
+  local sock = self.host_socket
+  self.host_socket = nil
+  if sock then close_socket(sock) end
+  local job = self.find
+  self.find = nil
+  if job and job.done then job.done(nil, message) end
+end
+
 function Transport:poll_discovery()
   local job = self.find
   if not job then return end
   if job.direct then
+    if job.connecting then
+      if not self.host_socket then return self:fail_direct('LAN search cancelled') end
+      local state = start_connect(self.host_socket, self.direct_host, self.tcp_port)
+      if state == 'connected' then
+        job.connecting = nil
+        if not self:send_lookup(job.code) then return self:fail_direct('LAN host did not accept the lookup') end
+        -- The reply now gets the full window instead of the connect attempt's.
+        job.at = now()
+      elseif state == 'failed' then
+        return self:fail_direct('LAN host did not accept the connection')
+      elseif now() - job.at > DISCOVERY_MS / 1000 then
+        return self:fail_direct('No answer from the configured LAN host')
+      end
+      return
+    end
     if now() - job.at > DISCOVERY_MS / 1000 then
-      local sock = self.host_socket
-      self.host_socket = nil
-      if sock then close_socket(sock) end
-      self.find = nil
-      job.done(nil, 'No answer from the configured LAN host')
+      self:fail_direct('No answer from the configured LAN host')
     end
     return
   end
@@ -368,6 +419,12 @@ function Transport:send_frame(sock, value)
   if not ok then return false end
   if not write_frame(sock, text) then return false end
   return true
+end
+
+-- Guest: ask the directly addressed host for its token and fingerprint.
+function Transport:send_lookup(code)
+  if not self.host_socket then return false end
+  return self:send_frame(self.host_socket, { t = 'trinity-lan-lookup', code = code })
 end
 
 function Transport:add_peer(id, sock, name)

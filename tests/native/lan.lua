@@ -180,9 +180,34 @@ return function(test)
     local handle = assert(io.open('Trinity/net/lan.lua', 'rb'))
     local source = handle:read('*a')
     handle:close()
-    assert(not source:find('lib.fcntl', 1, true), 'variadic file-control call returned')
+    assert(not source:find('fcntl', 1, true), 'variadic file-control call returned')
     assert(source:find('lib.ioctl', 1, true) and source:find('FIONBIO', 1, true),
       'ioctl(FIONBIO) setup missing')
+    assert(source:find('open_socket', 1, true), 'no single non-blocking socket factory')
+  end)
+
+  test('LAN pins the platform socket constants', function()
+    assert(type(M._net) == 'table', 'platform table missing')
+    if M._net.linux then
+      assert(M._net.fionbio == 0x5421, 'Linux FIONBIO')
+      assert(M._net.connect_done == 106, 'Linux EISCONN')
+    else
+      assert(M._net.fionbio == 0x8004667e, 'Darwin/Windows FIONBIO')
+      assert(M._net.connect_done == (M._net.windows and 10056 or 56), 'EISCONN')
+    end
+  end)
+
+  test('LAN direct join returns immediately while the host is unreachable', function()
+    -- TEST-NET-1 is never routed: a blocking connect() here would stall the
+    -- game loop for seconds, which is the same freeze class as Create Lobby.
+    local guest = M.new({ role = 'guest', port = 49390, udp_port = 49391, loopback = true, host = '192.0.2.1' })
+    local found
+    local started = os.clock()
+    guest:directory_find('ABC123', function(info, err) found = info or err end)
+    assert(os.clock() - started < 0.5, 'directory_find blocked inside connect()')
+    assert(wait_for(function() return found ~= nil end, guest), 'pending connect was never finished')
+    assert(type(found) == 'string', tostring(found))
+    guest:directory_close()
   end)
 
   test('the module facade drives the transport the game uses', function()

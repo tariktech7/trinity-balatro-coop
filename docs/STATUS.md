@@ -8,9 +8,13 @@ naechsten Frame blockierte fuer immer - das Spiel stand. Windows war nicht
 betroffen, weil es `ioctlsocket` benutzt. Jetzt setzt jeder Socket
 `ioctl(FIONBIO)` mit einem `int[1]`-Zeiger; schlaegt das fehl, wird der Socket
 geschlossen und die Lobby meldet "LAN socket setup failed", statt mit einem
-blockierenden Socket weiterzulaufen. Zwei neue Checks (echter Loopback-Listener
-+ Quelltext-Waechter) bringen die Suite auf 198. Ein echtes iPhone/iPad, macOS
-und ein WLAN-Roundtrip bleiben ungetestet.
+blockierenden Socket weiterzulaufen. Derselbe Fehler steckte im Join: Der
+Direkt-Verbindung per Host-IP blockierte in `connect()`, wenn die Adresse
+falsch oder aus war. Sie startet jetzt non-blocking, wiederholt den Handshake
+pro Frame und meldet nach drei Sekunden den bekannten Fehler. Vier neue Checks
+(Loopback-Listener, Quelltext-Waechter, Plattform-Konstanten, unerreichbare
+Adresse) bringen die Suite auf 200. Ein echtes iPhone/iPad, macOS und ein
+WLAN-Roundtrip bleiben ungetestet.
 
 # Host-Create-Absturz - 5. Dezember 2026
 

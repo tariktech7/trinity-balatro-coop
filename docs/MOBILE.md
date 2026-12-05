@@ -226,6 +226,12 @@ with black side areas), not a separately designed mobile landscape UI.
   guest's `host` field.
 - **Firewall.** The first LAN lobby on Windows asks to allow the game on private
   networks.
+- **Host or join appears stuck.** 0.4.18 removed the blocking socket calls that
+  froze the game behind Create lobby and the host-IP join. A menu that shows
+  `LAN socket setup failed` means the OS refused the non-blocking setup or TCP
+  47830 is already in use: close a second Balatro instance, allow the app on the
+  local network and retry. An unreachable `host` address now reports the failure
+  after three seconds instead of hanging.
 - **Not verified on a phone here.** The transport is covered by loopback tests in
   the native suite (broadcast discovery, unicast host-IP join, both directions,
   guest relay, timeout, closed lobby) plus a pure Darwin `sockaddr` layout test.

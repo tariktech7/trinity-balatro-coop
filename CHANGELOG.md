@@ -2,7 +2,7 @@
 
 ## 0.4.18-dev - Create Lobby no longer freezes
 
-- **Host → Create lobby no longer freezes the game.** The LAN transport made its
+- **Host → Create lobby no longer stalls in `accept()`.** The LAN transport made its
   sockets non-blocking with a variadic C call; LuaJIT passes a plain Lua number
   in a vararg slot as a double, so the flag argument arrived as garbage,
   `O_NONBLOCK` was never applied and the first `accept()` after hosting blocked
@@ -12,9 +12,14 @@
   the socket and report "LAN socket setup failed" instead of keeping one that
   can block the game loop. iOS detection also honours the LuaJIT OS name, so a
   port that only reports the kernel still skips the entitlement-gated broadcast.
+- Joining by host IP no longer blocks in `connect()` either. The direct join
+  starts non-blocking, retries the handshake once per frame and reports the
+  existing "host did not accept the connection" message after three seconds, so
+  a wrong, switched-off or firewalled address cannot freeze the menu.
 - Two native checks pin the behaviour: a real listener must answer
   `accept_peers()` immediately, and the module must not call the variadic
-  file-control function again. Local suite: 198 checks.
+  file-control function again, plus the join handshake and the platform
+  constants. Local suite: 200 checks.
 
 ## 0.4.17-dev - Host crash hardening and one-command iOS builds
 
