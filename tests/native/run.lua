@@ -3,7 +3,8 @@
 if jit then jit.off() end
 local A=assert(loadfile('Trinity/authority.lua'))()
 local count=0
-local function test(name,fn) local ok,err=pcall(fn);assert(ok,name..': '..tostring(err));count=count+1;print('PASS '..name) end
+-- Print the failure before raising: a silent exit hides which check broke.
+local function test(name,fn) local ok,err=pcall(fn);if not ok then print('FAIL '..name..': '..tostring(err)) end;assert(ok,name..': '..tostring(err));count=count+1;print('PASS '..name) end
 local function setup(n)
   local ids={};for i=1,n do ids[i]='player'..i end
   local s=A.new('run',ids);A.open(s,1,1000)

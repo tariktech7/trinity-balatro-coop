@@ -1,6 +1,16 @@
-# Known limits — 0.4.21-dev
+# Known limits — 0.4.22-dev
 
 ## LAN co-op — 4 December 2026
+
+- **The join list stays empty:** all devices must be on the same Wi-Fi (not a
+  guest network that isolates clients) and run the same TRINITY version. The
+  list only offers matching fingerprints; lobbies of another build are counted
+  and named under the list. A phone needs the local-network permission — if it
+  was refused, the join page names the setting. The code field and the `host`
+  fallback stay available.
+- **A browsed join is instant, a typed one can take eight seconds:** the browser
+  already knows the host address. A code search sweeps the /24 and, on iOS, waits
+  for the local-network prompt.
 
 - **Create Lobby freeze (fixed in 0.4.18, not yet seen on hardware):** the
   POSIX non-blocking call was variadic and received a double instead of the
@@ -12,7 +22,7 @@
   real-socket listener check, a source guard and an unreachable-address join
   cover this on Windows; the iOS/macOS calls still need a device run.
 - **If Create lobby still freezes:** the co-op menu header must read
-  `TRINITY 0.4.21-dev`; an older header means the old mods are still installed.
+  `TRINITY 0.4.22-dev`; an older header means the old mods are still installed.
   0.4.18 was reported to freeze as well, so the LAN fixes do not claim the device
   bug is gone until a device report shows the trace taking the non-blocking path. It
   draws the lobby page once before the listener opens and writes
@@ -30,9 +40,10 @@
   Wi-Fi off has no LAN subnet to sweep and reports "no LAN lobby".
 - **The host is the hub:** if the host leaves, the LAN lobby ends. Steam's host
   handover only works without `lan.json`.
-- **Unverified on phones:** the transport passes loopback tests on Windows, but
-  no Android/iOS device, real Wi-Fi round trip, touch layout or mobile app build
-  was executed here. The POSIX socket branches are untested on this host.
+- **Unverified on phones:** the transport and the lobby browser pass loopback
+  tests on Windows, but no Android/iOS device, real Wi-Fi round trip, touch
+  layout or mobile app build was executed here. The POSIX socket branches are
+  untested on this host, and so is the local-network permission hint.
 - **iOS permission and firewall:** iOS needs `NSLocalNetworkUsageDescription` in
   the built app; Windows asks once to allow the game on private networks.
 - **iOS broadcast entitlement:** iOS 16+ gates UDP broadcast behind Apple's

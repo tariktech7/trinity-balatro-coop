@@ -1,4 +1,70 @@
-# Actual test report - native 0.4.21-dev
+# Actual test report - native 0.4.22-dev
+
+## Local lobby browser, 5 December 2026
+
+The join flow still required a six-character code on a phone keyboard. The join
+page now lists up to three open lobbies of the network and joins one with a tap.
+
+Transport: the host answers a code-less `trinity-lan-discover` query on the same
+UDP socket as the coded query, and only while the lobby is open (the same
+`directory_set_open` gate as before). The guest keeps one socket while the page
+is visible: a broadcast every 0.6 s, a /24 unicast sweep every 1.2 s, both built
+by the same `probe` that sends the coded query, so the blocking-socket guard and
+the broadcast gating cannot drift apart; the whole-subnet round runs every 2.5 s
+because it costs a few milliseconds, and the first round is immediate. Replies
+are cached per code with their address, fingerprint and name, but without the
+join token: a listing only names the lobby. `directory_find` checks that cache
+first, connects to the advertised address and fetches the token over TCP with
+the `trinity-lan-lookup`/`trinity-lan-info` handshake the configured-host join
+already used, so listening in the network is not enough to join. An entry is
+listed for four seconds after its last answer and stays joinable from the cache
+for twenty; only a failed connect drops it and lets the normal search run.
+
+A missing `lan.json` used to leave a phone on the Steam transport, which no phone
+has. `M.enabled()` now treats iOS and Android as LAN by default and keeps the
+desktop opt-in unchanged. A refused sweep round sets `lan_blocked` (the join page
+shows the local-network permission hint) and a lobby of another fingerprint is
+counted in `lan_foreign` instead of disappearing silently.
+
+The first audit of this build found a blocker in the old teardown: `Leave`
+closed every socket but left the transport in the host role, so a phone that had
+hosted once sent its next join through the host branch and timed out after 35
+seconds. `directory_close` now returns to the guest role, and a loopback test
+hosts, leaves and joins a second lobby. The same pass caught a stale browsed
+lobby that reported the `lan.json` host message instead of running the normal
+code search (fixed with a marked cache attempt that restarts the search), the LAN
+section rendering on Steam desktops (now gated on the LAN transport), and an
+explicit `"enabled": false` being ignored on phones (now respected).
+
+The second audit found no blocker. Its three fixes are in: the browse reply no
+longer hands out the join token (the TCP lookup provides it), `T.fingerprint()`
+runs inside the same `pcall` as the browse start so a throwing hash cannot escape
+into `Game:update`, and `directory_close` answers a pending search instead of
+dropping it silently. The join page also reports a failed address lookup
+(`lan_reason`) as "connect both devices to the same Wi-Fi" instead of an empty
+list, and the documented triage header now names 0.4.22-dev.
+
+The third audit found one gap: the browser rebuilt the menu only when the blocked
+flag or the foreign count changed, so Wi-Fi dropping while the page was open
+never showed the new hint. `browse_report` now includes the address reason in its
+signature and a test covers it; the foreign hint also expires with the lobby that
+caused it instead of lasting the session.
+
+New checks (231 total): a loopback browse that lists a host without a code, a
+cached join that resolves without opening a discovery socket, a foreign build
+kept out of the list and counted, a closed lobby hidden, the browse socket closed
+on stop, hosting then leaving then joining another lobby, a stale cached lobby
+that falls back to the code search, the phone default without `lan.json` while
+desktop stays off and an explicit `false` is respected, the join page row that
+joins its own code, an empty list that still offers a rescan, a lost network
+reason that reaches the menu while the list stays empty, a Steam join page
+without any LAN UI, the session hand-off from the browser to the code search, and
+a source guard for the exports. The runner also prints `FAIL <name>` before
+raising now, because a red run used to end with only the last `PASS` line.
+
+Not executed: an iPhone/iPad, a real Wi-Fi round trip, and the iOS local-network
+prompt. The browse, the cached join and the code-less query run over real
+loopback sockets on Windows.
 
 ## Join discovery and lobby-code digits, 5 December 2026
 

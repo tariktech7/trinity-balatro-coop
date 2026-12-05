@@ -171,6 +171,17 @@ local function discovery_window() return phone_search() and IOS_DISCOVERY_S or D
 -- The number of rounds follows the search window (about three on desktop, eight
 -- on a phone).
 local SWEEP_INTERVAL = 1.0
+-- The LAN browser keeps one socket open while the join page is visible. The
+-- list is live: every open host answers a discover query, so it fills within a
+-- second. Entries leave the list when they stop answering, but stay joinable
+-- from the cache for a while so a tap that arrives late still works.
+local BROWSE_QUERY_S = 0.6
+-- 253 packets cost a few milliseconds, so the whole-subnet round runs less
+-- often than the broadcast. The first round is immediate, so a lobby is listed
+-- at once; later hosts appear within this interval.
+local BROWSE_SWEEP_S = 2.5
+local BROWSE_TTL = 4
+local BROWSE_CACHE_S = 20
 -- ICMP port unreachable from a dead sweep address arrives as a one-shot socket
 -- error and must not end a discovery read round. 10054 is Winsock's
 -- WSAECONNRESET, 104/61 are Darwin's ECONNRESET/ECONNREFUSED and 111 Linux's
@@ -585,6 +596,16 @@ function M.new(settings)
   self.open = true
   self.host_id = settings.host_id
   self.find = nil
+  self.browse = nil
+  -- Cached adverts from the browser, keyed by lobby code.
+  self.browse_cache = {}
+  -- Set when a whole sweep round could not be sent: iOS blocks the local
+  -- network until the player allows it, which looks exactly like an empty list.
+  self.send_blocked = false
+  -- Lobbies of another build seen by the browser, keyed by code with the time
+  -- of their last answer. They are never listed (a join would fail the
+  -- fingerprint check), but saying so beats an empty list.
+  self.foreign_cache = {}
   self.advert = nil
   self.listener = nil
   self.udp = nil
@@ -693,9 +714,22 @@ function Transport:answer_queries()
       break
     else
       local ok, query = pcall(json.decode, ffi.string(buffer, n))
-      if ok and type(query) == 'table' and query.t == 'trinity-lan-query' and query.code == self.advert.code then
+      -- A discover query has no code: the browser asks every open lobby in the
+      -- network. A coded query still has to match this host exactly.
+      local wanted = ok and type(query) == 'table'
+        and ((query.t == 'trinity-lan-query' and query.code == self.advert.code)
+          or query.t == 'trinity-lan-discover')
+      if wanted then
+        if not self.query_seen then self.query_seen = true; trace('lan:host:query') end
         if is_windows and blocking[tostring(self.udp)] and not writable(self.udp) then break end
-        local reply = json.encode(self.advert)
+        -- A code-less reply names the lobby but keeps the join token private:
+        -- the guest fetches it over TCP with the lookup the direct join uses.
+        local advert = self.advert
+        if query.t == 'trinity-lan-discover' then
+          advert = { t = advert.t, code = advert.code, host = advert.host,
+                     name = advert.name, port = advert.port, fingerprint = advert.fingerprint }
+        end
+        local reply = json.encode(advert)
         lib.sendto(self.udp, reply, #reply, SEND_FLAGS, from, len[0])
       end
     end
@@ -706,6 +740,8 @@ end
 function Transport:directory_find(code, done)
   -- A second search must answer the first job instead of dropping its socket.
   if self.find then self:abort_find('LAN search cancelled') end
+  -- The cache survives the browser, so this only frees its socket.
+  if self.browse then self:directory_browse_stop() end
   if not self.local_ip_fixed then self.local_ip, self.local_mask = nil, nil end
   self.find = { code = code, done = done, at = now(), next_send = 0 }
   if self.direct_host then
@@ -721,6 +757,25 @@ function Transport:directory_find(code, done)
     if not self:send_lookup(code) then self:abort_find('LAN host did not accept the lookup'); return end
     return
   end
+  -- A lobby the browser just listed is joined straight from its advert: the
+  -- address and fingerprint are known and the token comes from the lookup, so
+  -- no second search runs.
+  local known = self.browse_cache and self.browse_cache[code]
+  if known and now() - known.at <= BROWSE_CACHE_S then
+    local job = self.find
+    -- The listing carries no token, so the lobby info is fetched over TCP with
+    -- the same lookup the configured-host join uses.
+    job.direct = true
+    job.from_browse = true
+    job.address, job.port = known.ip, known.port
+    local state = self:begin_connect(known.ip, known.port, known.host)
+    if state == 'pending' then job.connecting = true; return end
+    if state == 'connected' then self:complete_connect(job); return end
+    -- The listed host stopped listening: forget it and search normally.
+    self.browse_cache[code] = nil
+    job.direct, job.from_browse = nil, nil
+    trace('lan:browse:stale')
+  end
   if not self.udp then
     self.udp = self:start_udp(0)
     if not self.udp then
@@ -732,28 +787,32 @@ function Transport:directory_find(code, done)
   end
 end
 
-function Transport:send_query()
-  local job = self.find
-  if not job or not self.udp then return end
-  local text = json.encode({ t = 'trinity-lan-query', code = job.code })
-  -- One guard for the whole round: a blocking socket without room must not
-  -- stall the frame, and asking per packet would multiply the syscalls.
-  if is_windows and blocking[tostring(self.udp)] and not writable(self.udp) then return end
+-- Shared sender for the code search and the browser. One guard covers the
+-- whole round: a blocking socket without room must not stall the frame, and
+-- asking per packet would multiply the syscalls.
+function Transport:probe(job, text, sweep_interval)
+  local udp = job.sock
+  if not udp then return end
+  if is_windows and blocking[tostring(udp)] and not writable(udp) then return end
   local function send(ip)
-    lib.sendto(self.udp, text, #text, SEND_FLAGS, sockaddr(ip, self.udp_port), 16)
+    local n = tonumber(lib.sendto(udp, text, #text, SEND_FLAGS, sockaddr(ip, self.udp_port), 16))
+    return n ~= nil and n >= 0
   end
   -- Loopback is the local/test mode: it must not touch the network.
-  if self.loopback then send('127.0.0.1') end
+  if self.loopback then send('127.0.0.1'); return end
   -- Broadcast is the fast path where the platform allows it.
-  if not self.loopback and not is_ios and not broadcast_off then send('255.255.255.255') end
+  if not is_ios and not broadcast_off then send('255.255.255.255') end
   -- Unicast sweep. iOS cannot send broadcast without Apple's multicast
   -- entitlement, and an iPhone host cannot receive one either, so this is the
   -- only discovery that works between two sideloaded phones.
-  if not self.loopback and (job.next_sweep == nil or now() >= job.next_sweep) then
-    job.next_sweep = now() + SWEEP_INTERVAL
+  if job.next_sweep == nil or now() >= job.next_sweep then
+    job.next_sweep = now() + (sweep_interval or SWEEP_INTERVAL)
     if not self.local_ip then
       local reason
       self.local_ip, self.local_mask, reason = local_ipv4()
+      -- Kept for the menu: a phone without Wi-Fi must say so instead of
+      -- showing an empty lobby list.
+      self.sweep_reason = self.local_ip and nil or reason
       trace(self.local_ip and 'lan:sweep:local' or 'lan:sweep:' .. tostring(reason))
     end
     if self.local_ip then
@@ -762,10 +821,47 @@ function Transport:send_query()
         job.sweep_reported = true
         trace('lan:sweep:targets:' .. #targets)
       end
-      for _, target in ipairs(targets) do send(target) end
+      local failures, last = 0, nil
+      for _, target in ipairs(targets) do
+        if not send(target) then failures = failures + 1; last = last_error() end
+      end
+      -- A dead address is not a send failure: the kernel reports it later as
+      -- an ICMP error. A whole round that cannot leave means the local network
+      -- is blocked (iOS privacy settings) or the phone has no route.
+      if #targets >= 8 and failures * 2 > #targets then
+        self.send_blocked = true
+        if not job.send_blocked then job.send_blocked = true; trace('lan:sweep:blocked:' .. tostring(last or 0)) end
+      end
     end
   end
+end
+
+function Transport:send_query()
+  local job = self.find
+  if not job or not self.udp then return end
+  job.sock = self.udp
+  self:probe(job, json.encode({ t = 'trinity-lan-query', code = job.code }), SWEEP_INTERVAL)
   job.next_send = now() + 0.5
+end
+
+-- A browsed lobby that stopped answering is dropped from the cache and the
+-- normal coded search runs instead of reporting the configured-host error.
+function Transport:restart_search(job)
+  if self.host_socket then close_socket(self.host_socket); self.host_socket = nil end
+  if self.browse_cache then self.browse_cache[job.code] = nil end
+  job.from_browse, job.info, job.connecting, job.direct = nil, nil, nil, nil
+  job.address, job.port = nil, nil
+  job.at, job.next_send, job.next_sweep = now(), 0, nil
+  trace('lan:browse:stale')
+  if not self.udp then
+    self.udp = self:start_udp(0)
+    if not self.udp then
+      self.find = nil
+      job.done(nil, 'LAN discovery unavailable (errno ' .. tostring(socket_error or last_error()) .. ')')
+      return nil
+    end
+  end
+  return true
 end
 
 -- Every failed search goes through here: close the socket, drop the job and
@@ -822,15 +918,18 @@ function Transport:poll_discovery()
     if state == 'connected' then
       job.connecting = nil
       return self:complete_connect(job)
-    elseif state == 'failed' then
-      return self:abort_find('LAN host did not accept the connection')
-    elseif now() - job.at > discovery_window() then
-      return self:abort_find('No answer from the configured LAN host')
+    elseif state == 'failed' or now() - job.at > discovery_window() then
+      if job.from_browse then return self:restart_search(job) end
+      return self:abort_find(state == 'failed' and 'LAN host did not accept the connection'
+        or 'No answer from the configured LAN host')
     end
     return
   end
   if job.direct then
     if now() - job.at > discovery_window() then
+      -- A browsed lobby that stopped answering restarts the code search; the
+      -- configured-host wording would blame a lan.json field nobody set.
+      if job.from_browse then return self:restart_search(job) end
       self:abort_find('No answer from the configured LAN host')
     end
     return
@@ -882,6 +981,124 @@ end
 
 function Transport:close_discovery()
   if self.udp and self.role ~= 'host' then close_socket(self.udp); self.udp = nil end
+end
+
+-- --------------------------------------------------------------- browser
+
+-- The join list: every cached advert that answered recently, newest list
+-- sorted by host name so two taps cannot reorder rows under the player.
+function Transport:browse_entries()
+  local out, at = {}, now()
+  for _, entry in pairs(self.browse_cache or {}) do
+    if at - entry.at <= BROWSE_TTL then out[#out + 1] = entry end
+  end
+  table.sort(out, function(a, b)
+    if a.name ~= b.name then return tostring(a.name) < tostring(b.name) end
+    return a.code < b.code
+  end)
+  return out
+end
+
+function Transport:remember(reply, ip)
+  self.browse_cache[reply.code] = { code = reply.code, host = reply.host,
+    fingerprint = reply.fingerprint, name = reply.name, ip = ip,
+    port = tonumber(reply.port) or self.tcp_port, at = now() }
+end
+
+-- Only an actual change rebuilds the menu, so a 60 Hz poll cannot flicker it.
+function Transport:browse_report()
+  local job = self.browse
+  if not job or not job.done then return end
+  local list = self:browse_entries()
+  -- The blocked flag and the foreign count belong to the signature too: both
+  -- change without adding an entry, and the menu has to see them.
+  local parts = { 'blocked:' .. tostring(self.send_blocked == true),
+                  'foreign:' .. tostring(self:lan_foreign()),
+                  -- Wi-Fi can disappear while the page is open; the hint has to
+                  -- reach the menu even though the list stays empty.
+                  'reason:' .. tostring(self.sweep_reason) }
+  for _, entry in ipairs(list) do parts[#parts + 1] = entry.code .. ':' .. tostring(entry.name) end
+  local signature = table.concat(parts, '|')
+  if signature == job.signature then return end
+  job.signature = signature
+  job.done(list)
+end
+
+-- Guest: list every open lobby of this network. `fingerprint` keeps lobbies of
+-- another build out of the list instead of offering a join that must fail.
+function Transport:directory_browse(fingerprint, on_update)
+  self:directory_browse_stop()
+  local sock = self:start_udp(0)
+  if not sock then
+    local reason = tostring(socket_error or last_error())
+    trace('lan:browse:no-socket')
+    if on_update then on_update({}, true, 'LAN discovery unavailable (errno ' .. reason .. ')') end
+    return nil
+  end
+  if not self.local_ip_fixed then self.local_ip, self.local_mask = nil, nil end
+  self.browse = { sock = sock, fingerprint = fingerprint, done = on_update, foreign_codes = {},
+                  at = now(), next_query = 0, next_sweep = nil, signature = false }
+  trace('lan:browse:start')
+  self:poll_browse()
+  return true
+end
+
+function Transport:directory_browse_stop()
+  local job = self.browse
+  self.browse = nil
+  if job then
+    if job.sock then close_socket(job.sock) end
+    trace('lan:browse:stop')
+  end
+end
+
+function Transport:poll_browse()
+  local job = self.browse
+  if not job then return end
+  local at = now()
+  if at >= job.next_query then
+    self:probe(job, json.encode({ t = 'trinity-lan-discover' }), BROWSE_SWEEP_S)
+    job.next_query = at + BROWSE_QUERY_S
+  end
+  local buffer = ffi.new('char[2048]')
+  local reads, changed = 0, false
+  while reads < 64 and readable(job.sock) do
+    local from = ffi.new('unsigned char[16]')
+    local len = ffi.new('unsigned int[1]', 16)
+    local n = tonumber(lib.recvfrom(job.sock, buffer, 2048, 0, from, len))
+    reads = reads + 1
+    if not n then
+      if not UDP_TRANSIENT[last_error()] then break end
+    elseif n <= 0 then
+      break
+    else
+      local ok, reply = pcall(json.decode, ffi.string(buffer, n))
+      -- No token here: a listing only names the lobby. The token arrives over
+      -- TCP when the player actually joins.
+      if ok and type(reply) == 'table' and reply.t == 'trinity-lan'
+        and type(reply.code) == 'string' and type(reply.host) == 'string'
+        and type(reply.fingerprint) == 'string' then
+        if job.fingerprint == nil or reply.fingerprint == job.fingerprint then
+          -- An answer proves the network is reachable, whatever an earlier
+          -- refused sweep round suggested.
+          self.send_blocked = false
+          self:remember(reply, address_text(from))
+          changed = true
+        else
+          self.foreign_cache = self.foreign_cache or {}
+          self.foreign_cache[reply.code] = now()
+          if not job.foreign_codes[reply.code] then
+            job.foreign_codes[reply.code] = true
+            if not job.foreign then job.foreign = true; trace('lan:browse:foreign') end
+          end
+        end
+      end
+    end
+  end
+  if changed or at >= (job.next_report or 0) then
+    job.next_report = at + 0.25
+    self:browse_report()
+  end
 end
 
 -- ------------------------------------------------------------------ TCP
@@ -957,6 +1174,7 @@ end
 function Transport:owns(sock)
   if not sock then return false end
   if self.host_socket == sock or self.listener == sock or self.udp == sock then return true end
+  if self.browse and self.browse.sock == sock then return true end
   for _, peer in pairs(self.peers) do if peer.sock == sock then return true end end
   for _, pending in ipairs(self.pending or {}) do if pending == sock then return true end end
   return false
@@ -977,6 +1195,7 @@ end
 function Transport:pump()
   -- `open` only controls admission and discovery answers. Existing peers must
   -- keep talking after the lobby closes for the run (session.lua does that).
+  self:poll_browse()
   self:poll_discovery()
   if self.role == 'host' then self:pump_host() else self:pump_guest() end
   self:flush_outbox()
@@ -1154,12 +1373,51 @@ function Transport:directory_cancel_find()
   if self.find then self:abort_find('LAN search cancelled') end
 end
 
+-- True after a sweep round that the kernel refused as a whole: on iOS this
+-- means the local-network permission is off, not that no lobby exists.
+function Transport:lan_blocked()
+  return self.send_blocked == true
+end
+
+-- Open lobbies the browser heard but could not list because their fingerprint
+-- (game/mod versions) differs from this build.
+function Transport:lan_foreign()
+  local count, at = 0, now()
+  for _, seen in pairs(self.foreign_cache or {}) do
+    if at - seen <= BROWSE_TTL then count = count + 1 end
+  end
+  return count
+end
+
+-- Why the last address lookup failed (`no-ifaddrs`, `no-private-ip`,
+-- `no-route`) or nil. A phone without Wi-Fi has no subnet to search.
+function Transport:lan_reason()
+  return self.sweep_reason
+end
+
 function Transport:directory_update()
   self:pump()
 end
 
 function Transport:directory_close()
-  if self.find then self:close_discovery(); self.find = nil end
+  local pending = self.find
+  if pending then
+    self:close_discovery()
+    self.find = nil
+    -- Answer it: closing silently would leave a caller waiting forever.
+    if pending.done then pending.done(nil, 'LAN search cancelled') end
+  end
+  self:directory_browse_stop()
+  self.browse_cache = {}
+  self.send_blocked = false
+  self.foreign_cache = {}
+  -- The single teardown point also returns the transport to the guest role.
+  -- Without this a device that hosted once kept the host branches (send,
+  -- pump) for the rest of the session and could never join again.
+  self.role = 'guest'
+  self.open = true
+  self.query_seen = nil
+  self.sweep_reason = nil
   for _, sock in ipairs(self.pending or {}) do close_socket(sock) end
   self.pending = {};self.pending_remove = {}
   if self.listener then close_socket(self.listener); self.listener = nil end
@@ -1235,10 +1493,28 @@ function M.settings()
   return nil
 end
 
+-- Phones have no Steam client, so a missing lan.json there must not leave the
+-- mod without any transport. Desktop keeps Steam until lan.json opts in.
+local function mobile_platform()
+  if ffi.os == 'Android' then return true end
+  local name = love and love.system and love.system.getOS and love.system.getOS() or ''
+  return name == 'iOS' or name == 'Android'
+end
+
 local instance
 function M.enabled()
   local data = M.settings()
-  if not data or data.enabled ~= true then return false end
+  local mobile = mobile_platform()
+  -- An explicit "enabled": false stays a no on every platform; on a phone any
+  -- other config (or none) uses LAN, because there is no Steam client there.
+  if not data then
+    if not mobile then return false end
+    data = {}
+  elseif data.enabled == false then
+    return false
+  elseif data.enabled ~= true and not mobile then
+    return false
+  end
   instance = M.new({ name = data.name, port = data.port, udp_port = data.discovery_port,
                      host = data.host, id = data.id or M.saved_id(), loopback = data.loopback == true })
   return true
@@ -1264,6 +1540,7 @@ local API = {}
 for _, name in ipairs({ 'available', 'failure_code', 'my_id', 'my_name', 'send', 'receive',
   'is_friend', 'friend_name', 'friends_in_game', 'accept', 'close', 'connection_state',
   'directory_host', 'directory_find', 'directory_set_open', 'directory_cancel_find',
+  'directory_browse', 'directory_browse_stop', 'lan_blocked', 'lan_foreign', 'lan_reason',
   'directory_close', 'directory_update', 'invite_dialog', 'set_connect', 'launch_line',
   'friend_connect', 'on_join_requested', 'on_session_requested' }) do API[name] = true end
 for name in pairs(API) do assert(Transport[name], 'LAN facade is missing ' .. name) end

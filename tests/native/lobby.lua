@@ -175,6 +175,8 @@ local function menu_fixture()
   t.error=function(msg)t.status=msg end
   t.restore_checkpoint=function()t.error('checkpoint-error')end
   t.join_code=function()t.error('join-error')end
+  t.lan_scan_start=function()t.lan_scans=(t.lan_scans or 0)+1 end
+  t.lan_scan_stop=function()end
   local g={FUNCS={},ROOM={jiggle=0},TIMERS={REAL=1},SETTINGS={language='en-us'},
     UIT={T=1,R=2},C={WHITE={},BLUE={},GREEN={},ORANGE={},RED={},PURPLE={},UI={TEXT_LIGHT={}}}}
   local env=setmetatable({TRINITY=t,G=g,Game={},localize=function(key)return key end,
@@ -338,6 +340,52 @@ test('the lobby-code field keeps digits typable on the phone keyboard',function(
   assert(t.join_input.code=='0K3M9P','the field kept an O the host never generates')
 end)
 
+test('the join page lists local lobbies and one tap joins the listed code', function()
+  local t,g=menu_fixture()
+  local joined= nil
+  t.join_code=function(code) joined=code end
+  t.lan_join=function(entry) joined=entry and entry.code or joined end
+  t.STEAMNET.kind='lan'
+  t.lan_lobbies={{code='ABC123',name='Anna'}}
+  t.lan_scanning=true
+  g.FUNCS.trinity_join_menu()
+  assert(t.lan_scans==1,'the join page did not start the browser')
+  local button
+  for _,name in ipairs(t.menu_buttons) do if name=='trinity_lan_lobby_1' then button=name end end
+  assert(button,'no LAN lobby row on the join page')
+  g.FUNCS.trinity_lan_lobby_1()
+  assert(joined=='ABC123','the row did not join its own code')
+end)
+
+test('an empty browser offers a rescan and explains a blocked phone network', function()
+  local t,g=menu_fixture()
+  t.STEAMNET.kind='lan'
+  t.lan_lobbies={}
+  t.lan_scanning=false
+  t.lan_blocked=true
+  t.lan_error='LAN discovery unavailable (errno 65)'
+  g.FUNCS.trinity_join_menu()
+  local rescan,offered= nil,false
+  for _,name in ipairs(t.menu_buttons) do
+    if name=='trinity_lan_rescan' then rescan=name end
+    if name:match('^trinity_lan_lobby_') then offered=true end
+  end
+  assert(rescan and not offered,'empty list did not offer a rescan')
+  assert(t.status=='' ,'the hint was reported as a join failure')
+end)
+
+test('a Steam join page never shows the LAN browser', function()
+  local t,g=menu_fixture()
+  t.lan_lobbies={{code='ABC123',name='Anna'}}
+  t.lan_scanning=true
+  g.FUNCS.trinity_join_menu()
+  assert(t.lan_scans==nil,'the browser was started on a Steam page')
+  for _,name in ipairs(t.menu_buttons) do
+    assert(name~='trinity_lan_rescan' and not tostring(name):match('^trinity_lan_lobby_'),
+      'LAN UI leaked onto the Steam join page: '..tostring(name))
+  end
+end)
+
 test('normal navigation hides empty recovery and expert tools while keeping real invitations reachable',function()
   local t,g=menu_fixture()
   t.mod={config={}}
@@ -399,5 +447,27 @@ test('friend approval uses the normal handshake and a rejected join can be retri
   assert(not t.joining and t.status=='')
   assert(t.join(host,token) and t.members[guest] and not t.joining)
   TRINITY=savedT;G=savedG;package.loaded.json=loaded
+end)
+test('the LAN browser feeds the join page and joins the listed lobby', function()
+  local savedT,savedG,preload,loaded=TRINITY,G,package.preload.json,package.loaded.json
+  package.preload.json=function()return {}end;package.loaded.json=nil
+  local callback,stopped,requested=nil,0,nil
+  local t={members={},loc=function(k)return k end,message=function(s)return s end,lobby_code=C,
+    STEAMNET={available=function()return true end,kind='lan',my_id=function()return '22222222222222222'end,
+      directory_browse=function(fingerprint,fn)callback=fn;return true end,
+      directory_browse_stop=function()stopped=stopped+1 end,
+      directory_find=function(code,fn)requested=code end,
+      directory_cancel_find=function()end,accept=function()end}}
+  TRINITY=t;G={TIMERS={REAL=10}};assert(loadfile('Trinity/session.lua'))()
+  t.fingerprint=function()return 'same'end
+  t.error=function(msg)t.status=msg end
+  t.lan_scan_start()
+  assert(t.lan_scanning and callback,'the browser did not start')
+  callback({{code='ABC123',name='Anna'}},false,nil)
+  assert(#t.lan_lobbies==1 and t.lan_lobbies[1].name=='Anna','the list was dropped')
+  t.lan_join(t.lan_lobbies[1])
+  assert(requested=='ABC123','the tap did not hand the listed code to the search')
+  assert(not t.lan_scanning and stopped==1,'the browser kept running during the join')
+  TRINITY=savedT;G=savedG;package.preload.json=preload;package.loaded.json=loaded
 end)
 end

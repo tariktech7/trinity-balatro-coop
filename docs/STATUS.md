@@ -1,3 +1,41 @@
+# Lokale Matches ohne Code - 5. Dezember 2026
+
+Der Join-Bildschirm listet jetzt die offenen Lobbys im selben WLAN (bis zu drei)
+und tritt mit einem Tipp bei. Der Host beantwortet dafuer eine neue, codelose Discovery-Anfrage
+(`trinity-lan-discover`) auf demselben UDP-Socket, den er schon fuer Codes nutzt;
+die Antwort ist dieselbe Advert-Nachricht mit Code, Token, Fingerabdruck und
+Spielername. Solange die Seite offen ist, laeuft die Suche live: ein Socket, alle
+0,6 s ein Broadcast und alle 1,2 s ein Unicast-Sweep des eigenen /24 (der einzige
+Weg zwischen zwei gesideloadeten Telefonen). Ein Eintrag verschwindet nach vier
+Sekunden ohne Antwort, damit ein beendeter Host nicht als tote Lobby stehen
+bleibt. Ein Tipp verbindet direkt aus dem Advert - Adresse, Token und
+Fingerabdruck sind bereits bekannt, ein zweiter UDP-Suchlauf mit eigenem
+Zeitfenster entfaellt; ist der Eintrag veraltet, laeuft die normale Suche.
+
+Ausserdem:
+
+- LAN ist auf iOS und Android jetzt Standard, auch ohne `lan.json` (Name und
+  Ports haben Defaults). Vorher blieb ein manuell installiertes Telefon auf dem
+  Steam-Transport haengen, den es dort nicht gibt. Desktop bleibt opt-in.
+- Ein komplett abgelehnter Sweep (`lan:sweep:blocked:errno`) zeigt den iOS-Hinweis
+  auf die Berechtigung "Lokales Netzwerk" statt "keine Lobby".
+- Eine Lobby einer anderen Version wird gezaehlt und benannt ("installiere auf
+  beiden Geraeten dieselbe Version"), statt still zu fehlen.
+- Der Testrunner druckt jetzt `FAIL <Name>` vor dem Abbruch.
+
+Suite: 231 Checks. Nicht ausgefuehrt: iPhone/iPad, echtes WLAN, die
+iOS-Berechtigungsabfrage. Der Browser, der Cache-Beitritt und die codelose
+Anfrage laufen ueber echte Loopback-Sockets.
+
+Beim Audit gefunden und behoben: `directory_close` liess den Transport in der
+Host-Rolle, sodass ein Geraet nach einer eigenen Lobby nie wieder beitreten
+konnte (der Join lief ueber den Host-Zweig und endete nach 35 s im Timeout). Der
+Teardown setzt die Rolle jetzt zurueck; ein Loopback-Test hostet, verlaesst und
+tritt einer zweiten Lobby bei. Eine zwischengespeicherte, inzwischen tote Lobby
+faellt ausserdem auf die normale Codesuche zurueck, statt die `lan.json`-Meldung
+zu zeigen, und der LAN-Block erscheint nur noch auf dem LAN-Transport, nicht auf
+einer Steam-Seite.
+
 # "LAN discovery unavailable" beim Beitreten und Ziffern im Lobby-Code - 5. Dezember 2026
 
 Zwei getrennte Ursachen, beide im Code belegt:

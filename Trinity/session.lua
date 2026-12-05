@@ -94,6 +94,39 @@ function T.cancel_code_search()
   T.code_lookup_pending=false;T.code_search_generation=(T.code_search_generation or 0)+1
   if SN.directory_cancel_find then SN.directory_cancel_find() end
 end
+-- LAN lobby browser. A phone should not have to type six characters when the
+-- other phone sits in the same Wi-Fi: the join page lists every open lobby and
+-- one tap joins it through the cached advert, without a second search.
+function T.lan_scan_start()
+  if T.lan_scanning or T.joining or T.code_lookup_pending then return end
+  if T.STEAMNET.kind ~= 'lan' or not SN.directory_browse then return end
+  T.lan_lobbies = T.lan_lobbies or {}
+  T.lan_scanning = true
+  T.lan_error = nil
+  local function update(list, _, reason)
+    T.lan_lobbies = type(list) == 'table' and list or {}
+    T.lan_error = reason
+    T.lan_blocked = SN.lan_blocked and SN.lan_blocked() or nil
+    T.lan_foreign = SN.lan_foreign and SN.lan_foreign() or 0
+    T.lan_reason = SN.lan_reason and SN.lan_reason() or nil
+  end
+  -- A throwing fingerprint or transport must not escape into Game:update.
+  local ok, started = pcall(function() return SN.directory_browse(T.fingerprint(), update) end)
+  -- An unavailable UDP socket already answered the callback with its reason.
+  if not ok or not started then
+    T.lan_scanning = false
+    if not ok then T.lan_error = 'LAN discovery unavailable' end
+  end
+end
+function T.lan_scan_stop()
+  T.lan_scanning = false
+  T.lan_reason = nil
+  if SN.directory_browse_stop then pcall(SN.directory_browse_stop) end
+end
+function T.lan_join(entry)
+  if type(entry) ~= 'table' or type(entry.code) ~= 'string' then return end
+  return T.join_code(entry.code)
+end
 function T.publish()
   if not T.is_host() then return end
   local native_key=T.authority and T.active() and T.flow.native_key(G.GAME)
@@ -207,6 +240,7 @@ function T.join_code(code)
   if normalized==T.short_code and T.is_host() then return T.error('This is your own lobby code') end
   if T.lobby then return T.error('Leave the current lobby before joining another') end
   if T.code_lookup_pending then return end
+  T.lan_scan_stop()
   T.code_lookup_pending=true;T.code_search_generation=(T.code_search_generation or 0)+1
   local generation=T.code_search_generation;T.status=T.loc('code_searching')
   SN.directory_find(normalized,function(info,reason)
@@ -241,7 +275,7 @@ function T.leave()
     if successor then return T.hand_over(successor) end
   end
   if T.clear_visuals then T.clear_visuals() end
-  T.cancel_code_search();if SN.directory_close then SN.directory_close() end
+  T.lan_scan_stop();T.cancel_code_search();if SN.directory_close then SN.directory_close() end
   T.short_code=nil;T.code_creating=false;T.code_pending=nil;T.trace_frame=nil;T.friend_request=nil;T.friend_requests={}
   T.invite_fallback=nil
   if T.host then

@@ -89,9 +89,11 @@ Verify the files from the folder that contains them with
 
 No dedicated server is needed: the connection runs through Steam.
 
-**Phones:** the mod ships an opt-in LAN transport (`lan.json`), so a host and
-guests without a Steam client exchange the same six-character code on one
-network. The transport is tested over loopback, but no phone build has
+**Phones:** LAN is the transport there, and it needs no config. **Join** lists
+the open lobbies in the same Wi-Fi (three at a time), so a match usually needs
+one tap; the
+six-character code and a direct host address stay available for networks that
+isolate clients. The transport is tested over loopback, but no phone build has
 been run yet; [docs/MOBILE.md](docs/MOBILE.md) covers the build steps and the
 limits, and internet play plus host handover stay desktop-only.
 
@@ -109,7 +111,7 @@ Steam; a GitHub login is only needed while the releases stay private.
 
 ## Status
 
-TRINITY is in development (`0.4.21-dev`, no stable release). 217 local checks
+TRINITY is in development (`0.4.22-dev`, no stable release). 231 local checks
 pass; the full acceptance run with separate Steam clients is still open. What is
 covered and what is not: [test report](TEST_REPORT.md) and
 [known limits](KNOWN_ISSUES.md).

@@ -31,23 +31,27 @@ exactly as Steamodded's mobile guide describes.
 5. Copy the `Trinity` folder from the release ZIP into the same Mods folder.
    On iOS, Steamodded itself is the `smods` folder; keep both folders directly
    inside `Mods`, not one level deeper.
-6. In `Trinity/lan.json`, set your player name. Start Balatro once after the
-   first copy so the mod list is rebuilt. If `lan.json` is missing on a phone,
-   **Host → Create lobby** now stops with a clear LAN message instead of trying
-   the unavailable Steam transport; copy `Trinity/lan.example.json` to
-   `Trinity/lan.json` and restart the app.
+6. Start Balatro once after the first copy so the mod list is rebuilt. A phone
+   needs no config: LAN is the transport there by default. `Trinity/lan.json`
+   (copy `lan.example.json`) only customises the player name, the ports and an
+   optional direct host address.
 
 ## Play on one network
 
 1. Everyone joins the same Wi-Fi or hotspot.
 2. One player opens **Co-op → Host lobby**. The menu shows the six-character
    code.
-3. The others choose **Join** and enter that code. The mod sends the code over
-   UDP - broadcast where the platform allows it, and, when the device has a
-   private IPv4 address, a unicast sweep of its own /24 - then connects to the
-   host it finds.
-4. The host relays messages between guests; no router port forwarding is needed.
-5. On iOS, allow the local-network prompt on first use. Without it the sockets
+3. The others choose **Join**: the page lists the open lobbies of the network
+   (up to three, for example `Anna · ABC123`) and one tap joins it - no code has
+   to be typed.
+   The list refreshes itself while the page is open, and the code field below
+   stays for networks the browser cannot cover.
+4. A typed code still works: the mod sends it over UDP - broadcast where the
+   platform allows it, and, when the device has a private IPv4 address, a
+   unicast sweep of its own /24 - then connects to the host it finds. A browsed
+   lobby is joined straight from its answer, without that search.
+5. The host relays messages between guests; no router port forwarding is needed.
+6. On iOS, allow the local-network prompt on first use. Without it the sockets
    are blocked even though both phones are on the same Wi-Fi. iOS cannot send
    UDP broadcast without Apple's multicast entitlement, so discovery uses
    unicast: a phone host answers a direct query, and a guest also sweeps the
@@ -55,8 +59,9 @@ exactly as Steamodded's mobile guide describes.
    home network nothing has to be configured. The first join on a device can
    take up to eight seconds, and a search that finds nothing gets one more
    window: iOS only answers after the local-network prompt is accepted with
-   **Allow**, so answer it and let the search finish. If a guest still finds
-   nothing, the `host` field below is the deterministic fallback.
+   **Allow**, so answer it and let the search finish. If the permission was
+   refused, the join page says so (Settings → Privacy → Local Network); otherwise
+   the `host` field below is the deterministic fallback.
 
 ### iOS: join by host IP (works without Apple's multicast entitlement)
 
@@ -86,8 +91,9 @@ address changes, update the guest's `lan.json`.
 This path also works over the internet when the host's TCP port is reachable
 (port forwarding or a public server); no relay is involved yet.
 
-`lan.json` is only read when it exists. Without it the mod keeps using Steam, so
-the same ZIP serves desktop and phones.
+`lan.json` is optional. On iOS and Android the LAN transport is always on, so a
+manual install needs no config at all; on desktop the same ZIP keeps using Steam
+until `lan.json` opts in.
 
 ## Self-installing iOS test IPA
 

@@ -1,5 +1,64 @@
 # Changes
 
+## 0.4.22-dev - Find a local match without typing a code
+
+- **The join page lists local lobbies.** Every open host answers a new
+  code-less discovery query (`trinity-lan-discover`) on the same UDP socket it
+  already uses for six-character codes; the reply is the same advert with code,
+  name, port and fingerprint, and without the join token. The guest shows up to
+  three lobbies above the code field and joins one with a single tap. While the page is open the browser keeps one
+  socket: a broadcast every 0.6 s and a unicast sweep of its own /24 every
+  2.5 s - the only discovery two sideloaded phones have (the first round is
+  immediate, so a lobby appears at once). An entry leaves the
+  list after four seconds without a reply, so a host that quits stops being
+  offered. Only a lobby of the same fingerprint (game and mod versions) is
+  listed.
+- **A listed lobby is joined from its advert.** `directory_find` checks the
+  browser cache first, connects straight to the listed address and fetches the
+  token over the TCP lookup the configured-host join already used: no second UDP
+  search window. A stale entry is dropped and the normal search runs instead,
+  so a wrong cache cannot block a join.
+- **LAN is the default transport on a phone.** Without `lan.json` the mod kept
+  the Steam transport, which no phone has, so a manual install could neither
+  host nor join. iOS and Android now enable the LAN transport even without that
+  file (player name and ports use their defaults); desktop stays opt-in exactly
+  as before, and `lan.json` still customises name, ports and the direct host.
+- **An empty list explains itself.** A sweep round that the kernel refuses as a
+  whole (`lan:sweep:blocked:errno`) shows the iOS local-network permission hint
+  instead of "no lobby", and a lobby of another build is counted and named
+  ("install the same version on both devices") instead of silently missing.
+- **The listing keeps the join token private.** A discover reply carries the
+  code, name, port and fingerprint only. The token is fetched over TCP with the
+  lookup that the configured-host join already used, so a device that only
+  listens in the network cannot join without asking the host, and a tap still
+  needs no code.
+- **A phone without Wi-Fi says so.** The reason an address lookup failed
+  (`no-private-ip`, `no-route`) reaches the join page, which asks for the same
+  Wi-Fi instead of showing an empty list.
+- **Hosting once no longer blocks joining.** Leaving a lobby tore its sockets
+  down but left the transport in the host role, so every later join in the same
+  app session sent through the host branch and died as "Join timed out". The
+  teardown point now returns to the guest role; a loopback test hosts, leaves
+  and joins another lobby. A browsed lobby that stopped answering also falls
+  back to the normal code search now instead of reporting the `lan.json` host
+  message.
+- **Desktop is untouched.** The LAN section of the join page only renders on the
+  LAN transport, so a Steam session shows the same page as before.
+- **Tests:** 231 checks, all green. New: a real loopback browse that lists a
+  host without a code, a cached join that opens no discovery socket, a foreign
+  build kept out of the list and counted, a closed lobby hidden, the browser
+  socket closed on stop, hosting then leaving then joining another lobby, a
+  stale cached lobby that falls back to the code search, the phone default
+  without `lan.json` (desktop still off, explicit `false` respected), a
+  join-page row that joins its own code, an empty list that still offers a
+  rescan, a Steam join page without any LAN UI, a lost network reason that
+  reaches the menu while the list stays empty, and the browser feed into the
+  session. The runner now prints `FAIL <name>` before it raises, so a red run
+  names the check instead of ending silently.
+- Not verified: an iPhone/iPad and a real Wi-Fi round trip. The browser, the
+  cached join, the code-less query and its reply are exercised over real
+  loopback sockets.
+
 ## 0.4.21-dev - Discovery works on iOS, and lobby codes accept digits
 
 - **`LAN discovery unavailable` on join (iOS).** `start_udp` returned `nil` on

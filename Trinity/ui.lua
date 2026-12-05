@@ -55,6 +55,9 @@ local function menu_signature()
   for _,id in ipairs(T.ids()) do local m=T.members[id];parts[#parts+1]=id..tostring(m.ready)..tostring(m.connected) end
   for id in pairs(T.invites) do parts[#parts+1]='invite:'..id end
   for id in pairs(T.friend_requests or {}) do parts[#parts+1]='request:'..id end
+  -- Live LAN list: a new lobby or a lost one rebuilds the page on its own.
+  for _,entry in ipairs(T.lan_lobbies or {}) do parts[#parts+1]='lan:'..tostring(entry.code)..':'..tostring(entry.name) end
+  parts[#parts+1]='lanscan:'..tostring(T.lan_scanning)..':'..tostring(T.lan_blocked)..':'..tostring(T.lan_error)..':'..tostring(T.lan_foreign)..':'..tostring(T.lan_reason)
     if T.updater then parts[#parts+1]='update:'..T.updater.signature() end
     if T.menu_page=='friends' or (T.menu_page=='invite' and (expert() or T.invite_fallback)) then
     for _,friend in ipairs(T.steam_friends or {}) do
@@ -65,6 +68,11 @@ local function menu_signature()
 end
 function T.menu(page)
   page=page or T.menu_page or 'root';T.menu_page=page
+  -- The LAN browser owns a UDP socket and only exists on the LAN transport, so
+  -- it runs only while its page is open and never on a Steam page.
+  if T.STEAMNET.kind=='lan' then
+    if page=='join' then T.lan_scan_start() else T.lan_scan_stop() end
+  end
   local traced=T.trace_page~=page
   if traced then T.trace_page=page;trace('menu:'..page..':start') end
   T.menu_buttons={};T.building_menu=true
@@ -113,6 +121,40 @@ function T.menu(page)
     if checkpoint() or checkpoint(true) then nodes[#nodes+1]=btn('trinity_resume',T.loc('resume'),G.C.GREEN)
     else nodes[#nodes+1]=row({text(T.loc('no_checkpoint'),.35)}) end
   elseif page=='join' then
+    -- Local lobbies first: on a phone this is the normal way to play, and the
+    -- code field below stays for invites and typed codes. A Steam session has
+    -- no LAN transport, so the browser section stays hidden there.
+    if T.STEAMNET.kind=='lan' then
+      nodes[#nodes+1]=row({text(T.loc('lan_lobbies'),.42)})
+      local lobbies=T.lan_lobbies or {}
+      if #lobbies>0 then
+        for i=1,math.min(#lobbies,3) do
+          local entry=lobbies[i]
+          local fn='trinity_lan_lobby_'..i
+          G.FUNCS[fn]=function()
+            T.lan_scan_stop()
+            T.lan_join(entry)
+            T.menu(T.joining and 'lobby' or 'join')
+          end
+          nodes[#nodes+1]=btn(fn,(entry.name or 'LAN')..' · '..entry.code,G.C.GREEN)
+        end
+      else
+        nodes[#nodes+1]=row({text(T.loc(T.lan_scanning and 'lan_searching' or 'lan_none'),.3,G.C.UI.TEXT_LIGHT)})
+      end
+      if #lobbies==0 and (T.lan_foreign or 0)>0 then
+        for _,line in ipairs(T.ui_lines(T.loc('lan_incompatible',T.lan_foreign),52)) do nodes[#nodes+1]=row({text(line,.28,G.C.ORANGE)}) end
+      end
+      if T.lan_error and #lobbies==0 then
+        for _,line in ipairs(T.ui_lines(T.lan_error,56)) do nodes[#nodes+1]=row({text(line,.27,G.C.ORANGE)}) end
+      end
+      if T.lan_blocked then
+        for _,line in ipairs(T.ui_lines(T.loc('lan_blocked_help'),48)) do nodes[#nodes+1]=row({text(line,.26,G.C.ORANGE)}) end
+      end
+      if T.lan_reason and #lobbies==0 and not T.lan_blocked then
+        for _,line in ipairs(T.ui_lines(T.loc('lan_offline'),50)) do nodes[#nodes+1]=row({text(line,.26,G.C.ORANGE)}) end
+      end
+      nodes[#nodes+1]=btn('trinity_lan_rescan',T.loc('lan_rescan'),G.C.GREY)
+    end
     nodes[#nodes+1]=row({text(T.loc('lobby_code'),.38)})
     T.join_input=T.join_input or {code=''}
     -- extended_corpus must stay off: Balatro's text_input_key shifts the digits
@@ -285,6 +327,12 @@ G.FUNCS.trinity_expert_toggle=function()
   T.menu('expert')
 end
 G.FUNCS.trinity_join_menu=function() if T.lobby then T.menu('lobby') else T.menu('join') end end
+G.FUNCS.trinity_lan_rescan=function()
+  T.lan_lobbies={};T.lan_error=nil;T.lan_blocked=nil
+  T.lan_scan_stop()
+  T.lan_scan_start()
+  T.menu('join')
+end
 G.FUNCS.trinity_invitations_menu=function() T.invite_page=1;T.menu('invitations') end
 G.FUNCS.trinity_next_invitation=function()
   local count=0
@@ -708,6 +756,11 @@ local function hud_remove()
   if T.hud then T.hud:remove();T.hud=nil end
 end
 function T.ui_update()
+  -- A closed or replaced overlay must stop the browser, not leave its socket on.
+  if T.STEAMNET.kind=='lan' and T.lan_scanning
+    and not (T.menu_open and G.OVERLAY_MENU==T.menu_box and T.menu_page=='join') then
+    T.lan_scan_stop()
+  end
   if G.OVERLAY_MENU and G.OVERLAY_MENU==T.mode_rules_box and T.mode_rules_signature~=menu_signature() then
     T.mode_rules(T.mode_rules_show_guide)
   end

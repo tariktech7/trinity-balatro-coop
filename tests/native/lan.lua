@@ -420,6 +420,173 @@ return function(test)
     assert(source:find("'lan:sweep:' .. tostring(reason)", 1, true), 'a failed address lookup is not traced with its reason')
   end)
 
+  test('LAN browser lists an open lobby without any code', function()
+    local host = M.new({ role = 'host', port = 49800, udp_port = 49801, loopback = true, name = 'Anna' })
+    host:directory_host('BRW001', string.rep('a', 32), 'fp', function() end)
+    local guest = M.new({ role = 'guest', port = 49800, udp_port = 49801, loopback = true })
+    local list, finished, reason
+    assert(guest:directory_browse('fp', function(items, done, why) list, finished, reason = items, done, why end))
+    assert(wait_for(function() return list ~= nil and #list > 0 end, host, guest),
+      'browser found no lobby: ' .. tostring(reason))
+    assert(#list == 1 and list[1].code == 'BRW001' and list[1].name == 'Anna', 'wrong entry')
+    assert(list[1].host == host:my_id() and list[1].ip == '127.0.0.1' and list[1].port == 49800, 'wrong address')
+    -- The listing names the lobby but must not hand out the join token to every
+    -- device in the network.
+    assert(list[1].token == nil, 'the listing exposed the join token')
+    guest:directory_close(); host:directory_close()
+  end)
+
+  test('LAN joins a browsed lobby from the cache without another search', function()
+    local fingerprint = string.rep('c', 64)
+    local host = M.new({ role = 'host', port = 49810, udp_port = 49811, loopback = true, name = 'Ben' })
+    host:directory_host('BRW002', string.rep('b', 32), fingerprint, function() end)
+    local guest = M.new({ role = 'guest', port = 49810, udp_port = 49811, loopback = true })
+    local list
+    guest:directory_browse(fingerprint, function(items) list = items end)
+    assert(wait_for(function() return list and #list > 0 end, host, guest), 'browser found no lobby')
+    guest:directory_browse_stop()
+    local found
+    guest:directory_find('BRW002', function(info, err) found = info or err end)
+    assert(guest.udp == nil, 'the cached join opened another discovery socket')
+    assert(wait_for(function() return found ~= nil end, host, guest), 'cached join timed out')
+    assert(type(found) == 'table' and found.host == host:my_id(), tostring(found))
+    -- The token comes from the TCP lookup, not from the listing.
+    assert(found.token == string.rep('b', 32), 'the cached join did not fetch the token')
+    assert(guest:send(host:my_id(), { kind = 'cached' }))
+    assert(wait_for(function() return recv(host, 'cached') ~= nil end, host, guest), 'cached join never connected')
+    guest:directory_close(); host:directory_close()
+  end)
+
+  test('LAN browser keeps lobbies of another build out of the list', function()
+    local host = M.new({ role = 'host', port = 49820, udp_port = 49821, loopback = true })
+    host:directory_host('BRW003', string.rep('d', 32), string.rep('e', 64), function() end)
+    local guest = M.new({ role = 'guest', port = 49820, udp_port = 49821, loopback = true })
+    local list
+    guest:directory_browse(string.rep('f', 64), function(items) list = items end)
+    assert(wait_for(function() return guest.browse and guest.browse.foreign end, host, guest),
+      'a lobby of another build was never noticed')
+    assert(list == nil or #list == 0, 'a lobby of another build was listed')
+    assert(guest:lan_foreign() == 1, 'the foreign lobby was not counted')
+    guest:directory_close(); host:directory_close()
+  end)
+
+  test('LAN browser hides a lobby that is already playing', function()
+    local host = M.new({ role = 'host', port = 49830, udp_port = 49831, loopback = true })
+    host:directory_host('BRW004', string.rep('a', 32), 'fp', function() end)
+    host:directory_set_open(false)
+    local guest = M.new({ role = 'guest', port = 49830, udp_port = 49831, loopback = true })
+    local list
+    guest:directory_browse('fp', function(items) list = items end)
+    for _ = 1, 40 do
+      G.TIMERS.REAL = G.TIMERS.REAL + 0.05
+      host:directory_update(); guest:directory_update()
+    end
+    assert(list == nil or #list == 0, 'a closed lobby was offered')
+    guest:directory_close(); host:directory_close()
+  end)
+
+  test('LAN browser closes its socket when it stops', function()
+    local guest = M.new({ role = 'guest', port = 49840, udp_port = 49841, loopback = true })
+    assert(guest:directory_browse('fp', function() end))
+    local sock = guest.browse.sock
+    assert(guest:owns(sock), 'the browse socket is not owned by the transport')
+    guest:directory_browse_stop()
+    assert(guest.browse == nil and not guest:owns(sock), 'the browse socket survived the stop')
+    guest:directory_close()
+  end)
+
+  test('LAN is the transport by default on a phone without lan.json', function()
+    -- A phone has no Steam client at all: requiring a config file there would
+    -- leave Host and Join on a transport that cannot work.
+    local savedT, savedLove = TRINITY, love
+    TRINITY = { mod = { path = 'missing-folder/' } }
+    love = { math = { random = math.random }, system = { getOS = function() return 'iOS' end },
+             filesystem = { read = function() return nil end } }
+    assert(not M.settings(), 'the fixture found a lan.json')
+    assert(M.enabled(), 'a phone without a config had no transport')
+    love.system.getOS = function() return 'Windows' end
+    assert(not M.enabled(), 'desktop lost its opt-in')
+    -- An explicit opt-out stays a no on a phone too.
+    love.system.getOS = function() return 'iOS' end
+    local file = assert(io.open('lan.json', 'wb')); file:write('{"enabled":false}'); file:close()
+    TRINITY = { mod = { path = '' } }
+    assert(not M.enabled(), 'an explicit opt-out was ignored on a phone')
+    os.remove('lan.json')
+    love = savedLove
+    TRINITY = savedT
+  end)
+
+  test('LAN reports a network reason change while the list stays empty', function()
+    local guest = M.new({ role = 'guest', port = 49880, udp_port = 49881, loopback = true })
+    local calls = 0
+    assert(guest:directory_browse('fp', function() calls = calls + 1 end))
+    guest:browse_report()
+    local first = calls
+    assert(first >= 1, 'the first report did not run')
+    guest:browse_report()
+    assert(calls == first, 'an unchanged report rebuilt the menu')
+    guest.sweep_reason = 'no-private-ip'
+    guest:browse_report()
+    assert(calls == first + 1, 'a changed reason never reached the menu')
+    guest:directory_close()
+  end)
+
+  test('LAN leaves the host role on teardown, so a later join works', function()
+    -- Hosting used to leave the transport in the host role after Leave: a phone
+    -- that hosted once sent its join through the host branch and timed out.
+    local was_host = M.new({ role = 'host', port = 49870, udp_port = 49871, loopback = true })
+    was_host:directory_host('RST001', string.rep('a', 32), 'fp', function() end)
+    was_host:directory_close()
+    assert(was_host.role ~= 'host', 'the transport stayed a host after teardown')
+    local host = M.new({ role = 'host', port = 49870, udp_port = 49871, loopback = true })
+    host:directory_host('RST002', string.rep('b', 32), 'fp', function() end)
+    local found
+    was_host:directory_find('RST002', function(info, err) found = info or err end)
+    assert(wait_for(function() return found ~= nil end, host, was_host), 'rejoin discovery failed')
+    assert(type(found) == 'table', tostring(found))
+    pump(host, was_host)
+    assert(was_host:send(host:my_id(), { kind = 'rejoin' }), 'guest send still took the host branch')
+    assert(wait_for(function() return recv(host, 'rejoin') ~= nil end, host, was_host), 'rejoin message lost')
+    was_host:directory_close(); host:directory_close()
+  end)
+
+  test('LAN restarts the coded search when a cached lobby vanished', function()
+    -- A cached advert must not turn a dead host into the lan.json error message.
+    local guest = M.new({ role = 'guest', port = 49860, udp_port = 49861, loopback = true })
+    guest.browse_cache['GONE01'] = { code = 'GONE01', host = '12345678901234567',
+      token = string.rep('a', 32), fingerprint = 'fp', name = 'Gone',
+      ip = '192.0.2.1', port = 49860, at = G.TIMERS.REAL }
+    local found, calls = nil, 0
+    guest:directory_find('GONE01', function(info, err) calls = calls + 1; found = err or info end)
+    -- Either the connect fails at once (cache dropped, normal search) or it is
+    -- pending (marked). Both must end in the coded search, not the host message.
+    assert(guest.find and (guest.find.from_browse or guest.browse_cache['GONE01'] == nil),
+      'the cached join was neither marked nor dropped')
+    for _ = 1, 200 do
+      G.TIMERS.REAL = G.TIMERS.REAL + 0.05
+      guest:directory_update()
+      if found ~= nil then break end
+    end
+    assert(type(found) == 'string', tostring(found))
+    assert(calls == 1, 'the search answered ' .. calls .. ' times')
+    assert(found:lower():find('no lan lobby'), 'wrong message after a stale cache entry: ' .. tostring(found))
+    assert(guest.browse_cache['GONE01'] == nil, 'the stale entry was kept')
+    guest:directory_close()
+  end)
+
+  test('the LAN browser is wired into the module facade', function()
+    local handle = assert(io.open('Trinity/net/lan.lua', 'rb'))
+    local source = handle:read('*a')
+    handle:close()
+    assert(source:find('trinity-lan-discover', 1, true), 'no code-less discover query')
+    assert(source:find("'directory_browse'", 1, true) and source:find("'directory_browse_stop'", 1, true),
+      'browse is not exported')
+    assert(source:find("'lan_blocked'", 1, true), 'the blocked-network flag is not exported')
+    assert(source:find("'lan_foreign'", 1, true), 'the foreign-lobby count is not exported')
+    assert(source:find("trace('lan:sweep:blocked:'", 1, true), 'a refused sweep round is not traced')
+    assert(source:find("trace('lan:host:query')", 1, true), 'a received query is not traced')
+  end)
+
   test('the module facade drives the transport the game uses', function()
     local savedT = TRINITY
     TRINITY = { mod = { path = '' } }
