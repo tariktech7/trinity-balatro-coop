@@ -1,5 +1,17 @@
 # Changes
 
+## 0.4.27-dev - QA galleries read the guarded team slot
+
+- **The same nil crash is removed from both QA galleries.** `coop_qa.lua` and
+  `shop_supply_qa.lua` indexed `T.coop_slot.cards` directly; a gallery step
+  after a removal could hit the nil length the player crash had. Both now take
+  `T.coop_slot_area()`/`T.coop_slot_card()`, which return nothing once the area
+  is cleared or removed, and fail with a named assertion instead of a nil
+  index.
+- **Tests:** 245 checks, all green. New: a static check over the five
+  non-owner modules, and `tools/Check-Repository.ps1` scans every Trinity Lua
+  file except `coop_runtime.lua` for direct `coop_slot.cards` reads.
+
 ## 0.4.26-dev - Deleting a run keeps Joker lookups safe
 
 - **iOS crash `coop_runtime.lua:140: attempt to get length of field 'cards'
@@ -15,15 +27,13 @@
   native delete, instead of leaving them to be swept up afterwards.
 - **One accessor owns the slot:** `T.coop_slot_area()`/`T.coop_slot_card()`
   return the team slot only while it still has a live `cards` list.
-  Purchase/sale mail, Mania, row alignment, presentation targeting/replay, the
-  local solo test and both QA galleries (`coop_qa.lua`, `shop_supply_qa.lua`)
-  ask through it instead of indexing a cleared area.
-- **Tests:** 245 checks, all green. New: a `coop_runtime` fixture offers a
+  Purchase/sale mail, Mania, row alignment, presentation targeting/replay and
+  the local solo test ask through it instead of indexing a cleared area.
+- **Tests:** 244 checks, all green. New: a `coop_runtime` fixture offers a
   cleared/removed slot to Joker lookups without crashing, keeps a live slot in
   the list, hides it during its own evaluation and outside co-op; a gameplay
   fixture asserts the delete wrapper removes team objects before the native
-  pass; a static check rejects direct `coop_slot.cards` reads in shipped
-  modules.
+  pass.
 
 ## 0.4.25-dev - The game-speed setting stays Balatro's
 

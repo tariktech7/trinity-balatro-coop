@@ -268,7 +268,8 @@ function T.coop_qa_update(dt)
     local c=Card(0,0,G.CARD_W,G.CARD_H,nil,G.P_CENTERS.j_joker,{bypass_discovery_center=true});c:set_edition({polychrome=true},true,true);G.jokers:emplace(c)
     T.view.coop.owned={key='mania',share=75,edition='polychrome'};T.coop_slot_update();q.step=18;q.clock=0
   elseif q.step==18 and q.clock>.7 then
-    check(assert(T.coop_slot_card(),'Team Joker sprite is missing').edition.polychrome and G.jokers.cards[1].edition.polychrome,'Native edition comparison is not like-for-like')
+    local c=assert(T.coop_slot_card(),'Team Joker sprite is missing')
+    check(c.edition.polychrome and G.jokers.cards[1].edition.polychrome,'Native edition comparison is not like-for-like')
     love.graphics.captureScreenshot(function(data)T.fs.write(q.request.output..'/native-edition-comparison.png',data:encode('png'):getString())end)
     q.step=9;q.frames=0;q.objects=#G.I.MOVEABLE;q.clock=0
   elseif q.step==9 then

@@ -38,7 +38,7 @@ test('Joker lookups ignore a coop slot whose CardArea was already cleared',funct
   assert(#SMODS.get_card_areas('jokers')==0,'the coop slot appeared outside a co-op view')
 end)
 
-test('no shipped module reads the team slot card list directly',function()
+test('no non-owner module reads the team slot card list directly',function()
   for _,name in ipairs({'Trinity/coop_qa.lua','Trinity/shop_supply_qa.lua','Trinity/coop_solo.lua',
     'Trinity/presentation.lua','Trinity/gameplay.lua'})do
     local f=assert(io.open(name,'r'));local body=f:read('*a');f:close()

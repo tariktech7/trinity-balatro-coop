@@ -39,4 +39,11 @@ foreach($file in $files){
   $content=[Text.Encoding]::UTF8.GetString($bytes)
   foreach($pattern in $sensitive){if($content -match $pattern){throw "Sensitive content requires review: $file"}}
 }
+$slotReads=@(Get-ChildItem -LiteralPath 'Trinity' -Recurse -Filter '*.lua' |
+  Where-Object {$_.Name -ne 'coop_runtime.lua'} |
+  Select-String -Pattern 'coop_slot\.cards')
+if($slotReads.Count -ne 0){
+  $first=$slotReads[0]
+  throw "Direct team-slot card read outside coop_runtime.lua: $($first.Path):$($first.LineNumber)"
+}
 Write-Output "PASS: $($files.Count) tracked files checked; source/docs and reviewed generated artwork. This is a guard, not a legal guarantee or complete secret detector."

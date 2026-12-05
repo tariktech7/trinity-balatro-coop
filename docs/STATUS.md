@@ -30,8 +30,12 @@
   deckt nil und die Altwerte ab, der echte `Game:update`-Wrapper repariert vor
   dem Spiel-Update und die Beobachter bestaetigen erst nach der gedehnten
   0,75-Aufnahme (schlechte Raten werden auf 1 begrenzt); 241 Checks. Beide
-  Telefone muessen 0.4.26-dev installieren (0.4.24/0.4.25 stuerzen beim
+  Telefone muessen 0.4.27-dev installieren (aeltere Builds stuerzen beim
   Loeschen eines Runs weiterhin ab).
+- Die QA-Galerien (`coop_qa.lua`, `shop_supply_qa.lua`) lesen den Team-Slot
+  jetzt nur noch ueber `coop_slot_area()`/`coop_slot_card()`; ein Repo-Guard
+  verbietet direkte `coop_slot.cards`-Zugriffe ausserhalb von
+  `coop_runtime.lua`.
 
 # Blanke Blind-Karten und Blind-Auswahl - 5. Dezember 2026
 

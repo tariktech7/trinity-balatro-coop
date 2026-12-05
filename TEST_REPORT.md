@@ -1,4 +1,4 @@
-# Actual test report - native 0.4.26-dev
+# Actual test report - native 0.4.27-dev
 
 ## Run deletion crash on iOS, 5 December 2026
 
@@ -19,10 +19,10 @@ Fix: the override checks `slot.cards`, `#slot.cards > 0` and `slot.REMOVED`
 before `live()` and only then appends the slot. `Game:delete_run` also calls
 `T.coop_remove()` before the native delete, so the team slot, borrowed Jokers
 and worker cards are gone before the destructive pass. `T.coop_slot_area()`
-and `T.coop_slot_card()` are now the only readers of the slot's card list;
-buy/sell mail, Mania, row alignment, presentation targeting and replay, the
-solo test and both QA galleries (`coop_qa.lua`, `shop_supply_qa.lua`) go
-through them.
+and `T.coop_slot_card()` are now the only readers of the slot's card list
+outside the slot's own cleanup in `coop_runtime.lua`; buy/sell mail, Mania,
+row alignment, presentation targeting and replay, the solo test and both QA
+galleries (`coop_qa.lua`, `shop_supply_qa.lua`) go through them.
 
 New checks (245 total): a fixture loads `coop_runtime.lua`, gives
 `get_card_areas` a cleared/removed slot (no crash), a live slot (still
@@ -31,7 +31,10 @@ view (hidden), and checks both accessors; it also removes a stub Area whose
 `remove()` nils `cards` and asks for Joker areas inside that call, which must
 not find the slot; a gameplay fixture asserts `delete_run` calls the team
 cleanup before the native delete; a static check rejects direct
-`coop_slot.cards` reads in the shipped modules. Not executed: an iPhone/iPad run; the crash site
+`coop_slot.cards` reads in the five non-owner modules, and
+`tools/Check-Repository.ps1` scans every Trinity Lua file except the owner.
+The QA galleries are opt-in in-game runs: the suite parses them and guards
+the accessor use, but does not execute their steps. Not executed: an iPhone/iPad run; the crash site
 comes from the shipped Lua and the reported traceback.
 
 ## Game-speed crash on iOS, 5 December 2026
@@ -71,7 +74,7 @@ native update already sees the repaired value; and the ready helper holds an
 acknowledgement until 0.4 s of a `.75` tape has used 1.6 s of real time, while
 speeds of 0.001 or 64 are clamped to 1 instead of stalling or rushing it.
 
-Both phones must install 0.4.26-dev: a 0.4.24 or 0.4.25 device still writes
+Both phones must install 0.4.27-dev: a 0.4.24 or 0.4.25 device still writes
 the fractional speed as the scoring player, receives `speed=.75` as a viewer
 and still crashes when a run is deleted. Not executed: an iPhone/iPad run; the
 crash site comes from the shipped `game.lua` and the reported traceback.
