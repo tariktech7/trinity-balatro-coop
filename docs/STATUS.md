@@ -1,3 +1,17 @@
+# Absturz beim Run-Loeschen - 5. Dezember 2026
+
+- `coop_runtime.lua:140: attempt to get length of field 'cards' (a nil value)`:
+  `Game:delete` raeumt alle CardAreas ab, waehrend der native Poker-Evaluator
+  noch Joker-Bereiche abfragt. Trinitys `SMODS.get_card_areas` bot den
+  abgehaengten Team-Joker-Slot weiter an, dessen `cards` schon nil war.
+- Der Override prueft jetzt `cards`, Anzahl und `REMOVED` vor `live()`;
+  `Game:delete_run` entfernt Team-Slot, geliehene Joker und Worker-Karten vor
+  dem nativen Loeschen. Alle direkten `T.coop_slot.cards[...]`-Zugriffe sind
+  nil-sicher.
+- Test: `coop_runtime`-Fixture mit geleertem/entferntem Slot, lebendem Slot,
+  eigener Auswertung und ohne Koop-Ansicht; Loesch-Wrapper-Reihenfolge;
+  243 Checks. Nicht auf Geraet geprueft.
+
 # GAMESPEED-Absturz - 5. Dezember 2026
 
 - Absturz `game.lua:2734: attempt to perform arithmetic on field 'GAMESPEED'

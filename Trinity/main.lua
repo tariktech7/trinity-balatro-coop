@@ -1,4 +1,4 @@
-TRINITY={mod=SMODS.current_mod,version='0.4.25-dev',status='',members={},invites={},in_run=false}
+TRINITY={mod=SMODS.current_mod,version='0.4.26-dev',status='',members={},invites={},in_run=false}
 TRINITY.id=TRINITY.mod.id
 local T=TRINITY
 T.fs=require('SMODS.nativefs')

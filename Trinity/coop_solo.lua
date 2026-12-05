@@ -34,15 +34,19 @@ end
 function T.coop_solo_request(kind,m)
   local s=T.coop_solo_state();if not s then return end
   if kind~='coop_vote'then return nil,'This effect needs a real teammate; the local test does not create one' end
-  local previous=T.coop_slot and T.coop_slot.cards[1]
+  local previous=T.coop_slot and T.coop_slot.cards and T.coop_slot.cards[1]
   local ok,err=C.vote(s,id,m,true,T.sy.mail);if not ok then return nil,err end
   for _,mail in ipairs(s.players[id].mail)do
     G.GAME.trinity_mail=G.GAME.trinity_mail or {}
     if not G.GAME.trinity_mail[mail.id]then
       ease_dollars(mail.amount,true);G.GAME.trinity_mail[mail.id]=true
       if mail.coop_action=='buy'then
-        T.coop_slot_update();G.GAME.current_round.jokers_purchased=(G.GAME.current_round.jokers_purchased or 0)+1
-        SMODS.calculate_context{buying_card=true,card=T.coop_slot.cards[1]}
+        T.coop_slot_update()
+        local bought=T.coop_slot and T.coop_slot.cards and T.coop_slot.cards[1]
+        if bought then
+          G.GAME.current_round.jokers_purchased=(G.GAME.current_round.jokers_purchased or 0)+1
+          SMODS.calculate_context{buying_card=true,card=bought}
+        end
       elseif mail.coop_action=='sell'and previous then SMODS.calculate_context{selling_card=true,card=previous}
       elseif mail.coop_action=='reroll'then SMODS.calculate_context{reroll_shop=true,cost=-mail.amount}end
     end

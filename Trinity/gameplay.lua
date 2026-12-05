@@ -359,6 +359,9 @@ refs.delete=Game.delete_run
 function Game:delete_run(...)
   local active=T.active() or T.solo_content
   if active then save_run() end
+  -- Remove detachable team objects before the native pass clears every
+  -- CardArea; otherwise a removed slot is still reachable from Joker lookups.
+  if T.coop_remove then T.coop_remove() end
   local result=refs.delete(self,...)
   if active then T.leave() end
   return result

@@ -94,10 +94,14 @@ function T.apply_mail()
   local result=apply_mail()
   for _,m in ipairs(events)do if G.GAME.trinity_mail and G.GAME.trinity_mail[m.id]then
     if m.coop_action=='buy'then
-      T.coop_slot_update();G.GAME.current_round.jokers_purchased=(G.GAME.current_round.jokers_purchased or 0)+1
-      SMODS.calculate_context{buying_card=true,card=T.coop_slot.cards[1]}
+      T.coop_slot_update()
+      local bought=T.coop_slot and T.coop_slot.cards and T.coop_slot.cards[1]
+      if bought then
+        G.GAME.current_round.jokers_purchased=(G.GAME.current_round.jokers_purchased or 0)+1
+        SMODS.calculate_context{buying_card=true,card=bought}
+      end
     elseif m.coop_action=='sell'then
-      local c=T.coop_slot and T.coop_slot.cards[1]
+      local c=T.coop_slot and T.coop_slot.cards and T.coop_slot.cards[1]
       local temporary=false
       if not c and m.coop_card then
         c=Card(0,0,G.CARD_W,G.CARD_H,nil,G.P_CENTERS['j_trinity_coop_'..m.coop_card.key],{bypass_discovery_center=true})
@@ -125,7 +129,7 @@ function T.coop_begin_native(grant)
     local c=clone(item,true);c.facing='front';c.sprite_facing='front';c.trinity_borrowed=true
     G.jokers:emplace(c);T.coop_borrowed[#T.coop_borrowed+1]=c
   end
-  if grant.coop_mania and T.coop_slot and T.coop_slot.cards[1]then
+  if grant.coop_mania and T.coop_slot and T.coop_slot.cards and T.coop_slot.cards[1]then
     T.coop_slot.cards[1]:juice_up(.5,.4)
     attention_text{ text=localize{type='name_text',set='Joker',key='j_trinity_coop_mania'}..'!',scale=.8,hold=1.5,align='cm',major=G.jokers,colour=G.C.GREEN}
   end
@@ -137,7 +141,12 @@ end
 local areas=SMODS.get_card_areas
 function SMODS.get_card_areas(kind,context)
   local out=areas(kind,context)
-  if kind=='jokers'and live()and T.coop_slot and #T.coop_slot.cards>0 and not T.coop_evaluating then out[#out+1]=T.coop_slot end
+  -- Game:delete clears CardAreas while Jokers are still being removed, so a
+  -- slot that survived that pass no longer has a cards field. Testing the
+  -- slot first (and before live()) keeps the native poker evaluator safe.
+  local slot=T.coop_slot
+  if kind=='jokers'and slot and slot.cards and #slot.cards>0 and not slot.REMOVED
+    and not T.coop_evaluating and live()then out[#out+1]=slot end
   return out
 end
 -- Match native opaque card stock and corner coverage once per atlas upload.
@@ -206,7 +215,7 @@ end
 local align_cards=CardArea.align_cards
 function CardArea:align_cards(...)
   if self.trinity_team_layout then return end
-  local team=T.coop_slot and T.coop_slot.cards[1]
+  local team=T.coop_slot and T.coop_slot.cards and T.coop_slot.cards[1]
   local remote=T.native_display and T.native_display.remote
   if team and(self==G.jokers and not remote or self.trinity_row_proxy)then
     local actual=self.cards;local layout={};for i,c in ipairs(actual)do layout[i]=c end;layout[#layout+1]=team

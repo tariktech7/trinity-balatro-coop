@@ -1,4 +1,32 @@
-# Actual test report - native 0.4.25-dev
+# Actual test report - native 0.4.26-dev
+
+## Run deletion crash on iOS, 5 December 2026
+
+`coop_runtime.lua:140: attempt to get length of field 'cards' (a nil value)`
+was reported from `Game:update` → `delete_run` → native `Game:delete` →
+`remove_all` → `Card:remove` → `CardArea:remove_card` → `parse_highlighted` →
+`evaluate_poker_hand` → SMODS `four_fingers` → `find_card` →
+`SMODS.get_card_areas('jokers')`.
+
+Cause: `Game:delete` nils and removes every CardArea, but Joker lookups still
+run while cards are being removed. Trinity's `SMODS.get_card_areas` override
+appended the detached team Joker slot whenever a co-op view existed; by then
+the slot's area had been cleared and `T.coop_slot.cards` was nil, so
+`#T.coop_slot.cards` threw inside the poker evaluator.
+
+Fix: the override checks `slot.cards`, `#slot.cards > 0` and `slot.REMOVED`
+before `live()` and only then appends the slot. `Game:delete_run` also calls
+`T.coop_remove()` before the native delete, so the team slot, borrowed Jokers
+and worker cards are gone before the destructive pass. The other direct
+`T.coop_slot.cards[...]` reads (buy/sell mail, Mania, row alignment,
+presentation targeting and replay, solo test) are nil-safe now as well.
+
+New checks (243 total): a fixture loads `coop_runtime.lua`, gives
+`get_card_areas` a cleared/removed slot (no crash), a live slot (still
+listed), the same slot during its own evaluation (hidden) and outside a co-op
+view (hidden); a gameplay fixture asserts `delete_run` calls the team cleanup
+before the native delete. Not executed: an iPhone/iPad run; the crash site
+comes from the shipped Lua and the reported traceback.
 
 ## Game-speed crash on iOS, 5 December 2026
 

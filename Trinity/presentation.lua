@@ -19,7 +19,7 @@ local function record(e)
   if e then tape.events[#tape.events+1]=e end
 end
 local function target(c)
-  if T.coop_slot and T.coop_slot.cards[1]==c then return 'coop',1 end
+  if T.coop_slot and T.coop_slot.cards and T.coop_slot.cards[1]==c then return 'coop',1 end
   for _,area in ipairs({'play','jokers'})do
     for i,card in ipairs(G[area] and G[area].cards or {})do if card==c then return area,i,c.sort_id end end
   end
@@ -215,8 +215,8 @@ local function replay(display,stream)
       show_hand(e.values)
     else
       local c
-      local area=e.area=='coop'and T.coop_slot or display[e.area]
-      if area then
+      local area=e.area=='coop'and(T.coop_slot and T.coop_slot.cards and T.coop_slot)or display[e.area]
+      if area and area.cards then
         if e.id and e.area~='coop'then for _,candidate in ipairs(area.cards)do if candidate.native_id==e.id then c=candidate;break end end
         else c=area.cards[e.index]end
       end

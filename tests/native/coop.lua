@@ -2,6 +2,35 @@ return function(test)
 test('new shared Joker modules parse',function()
   for _,file in ipairs({'coop.lua','coop_runtime.lua','coop_ui.lua'})do assert(loadfile('Trinity/'..file))end
 end)
+test('Joker lookups ignore a coop slot whose CardArea was already cleared',function()
+  local stub=function()end
+  local G={jokers={cards={}},hand={cards={}},play={cards={}},consumeables={cards={}},
+    FUNCS={},UIDEF={use_and_sell_buttons=stub},STATE=0,STATES={SHOP=1},GAME={},sort_id=0,
+    CARD_W=1,CARD_H=1,P_CENTERS={},P_CARDS={},C={CLEAR={},GREEN={},MONEY={}},I={MOVEABLE={}},
+    TIMERS={REAL=0}}
+  local t={coop={keys={}},me='a',active=function()return true end,
+    coop_view=function()return {coop={}} end,metadata=function()return {}end,
+    resource_pending=function()return false end,apply_mail=stub,leave=stub,
+    coop_solo_state=function()return false end,error=stub}
+  local SMODS={get_card_areas=function(kind)return {} end,Atlas=stub,Joker=stub,
+    calculate_context=stub,always_scores=function()return false end}
+  local env=setmetatable({TRINITY=t,G=G,SMODS=SMODS,Card={},CardArea={},UIBox=stub,UIBox_button=stub,
+    love={math={newRandomGenerator=function()return {} end},timer={getTime=function()return 0 end}},
+    localize=function()return '' end,attention_text=stub,playing_card_joker_effects=stub,
+    evaluate_poker_hand=stub,get_X_same=stub,copy_table=function(v)return v end,
+    pseudoseed=stub,require=function(name)return require(name)end},{__index=_G})
+  local chunk=assert(loadfile('Trinity/coop_runtime.lua'));setfenv(chunk,env);chunk()
+  t.coop_slot={cards=nil,REMOVED=true}
+  assert(#SMODS.get_card_areas('jokers')==0,'a cleared coop slot was still offered to Joker lookups')
+  t.coop_slot={cards={{}}};t.coop_evaluating=nil
+  local out=SMODS.get_card_areas('jokers')
+  assert(#out==1 and out[1]==t.coop_slot,'a live coop slot disappeared from Joker lookups')
+  t.coop_evaluating=true
+  assert(#SMODS.get_card_areas('jokers')==0,'the coop slot leaked into its own evaluation')
+  t.coop_evaluating=nil;t.active=function()return false end
+  assert(#SMODS.get_card_areas('jokers')==0,'the coop slot appeared outside a co-op view')
+end)
+
 local C=assert(loadfile('Trinity/coop.lua'))()
 local A=assert(loadfile('Trinity/authority.lua'))()
 local Sy=assert(loadfile('Trinity/synergy.lua'))()

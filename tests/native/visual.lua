@@ -386,8 +386,7 @@ test('the Blind rows name the player and the picked Blind',function()
   assert(joined:find('Ben: vote_pending',1,true),'the waiting seat is not named')
 end)
 
-test('a unanimous Blind choice is applied exactly once',function()
-  local selects=0
+local function gameplay_fixture(select_stub,delete_stub)
   local stub=function()end
   local t={me='a',host='a',run_id='run',in_run=true,members={a={connected=true},b={connected=true}},
     active=function()return true end,is_host=function()return true end,
@@ -396,18 +395,31 @@ test('a unanimous Blind choice is applied exactly once',function()
     flow={native_key=function()return '1:Small'end,capture=function()return false end,capture_native=function()return false end},
     choice={key='1:Small',on_deck='Small',action='select',blind='bl_small'},apply_mail=stub,
     metadata=function()return {}end}
-  local refs={select=stub,skip=stub}
-  local env=setmetatable({TRINITY=t,CardArea={shuffle=stub},Blind={set_blind=stub},Card={},refs=refs,
-    Game={update_draw_to_hand=stub,update_hand_played=stub,start_run=stub,delete_run=stub,update=stub},
+  local env=setmetatable({TRINITY=t,CardArea={shuffle=stub},Blind={set_blind=stub},Card={},refs={select=stub,skip=stub},
+    Game={update_draw_to_hand=stub,update_hand_played=stub,start_run=stub,delete_run=delete_stub or stub,update=stub},
     get_blind_amount=function()return 0 end,pseudoseed=stub,create_card_for_shop=stub,get_pack=stub,
     end_round=stub,save_run=stub,remove_save=stub,SMODS={},number_format=function(n)return tostring(n)end,
     G={STAGE=3,STAGES={RUN=3,MAIN_MENU=1},STATE=3,STATES={BLIND_SELECT=3,RUN=3,SELECTING_HAND=2,SHOP=4},
       TIMERS={REAL=0},CONTROLLER={locked=false},SETTINGS={GAMESPEED=1},blind_select={},blind_select_opts={small={}},
       P_BLINDS={bl_small={}},GAME={round=1,round_resets={ante=1,blind_choices={Small='bl_small'}}},
-      FUNCS={play_cards_from_highlighted=stub,select_blind=function()selects=selects+1 end,skip_blind=stub,can_play=stub,toggle_shop=stub,reroll_boss=stub}},
+      FUNCS={play_cards_from_highlighted=stub,select_blind=select_stub or stub,skip_blind=stub,can_play=stub,toggle_shop=stub,reroll_boss=stub}},
     require=function(name)if name=='json'then return {}else return require(name)end end},{__index=_G})
   local chunk=assert(loadfile('Trinity/gameplay.lua'));setfenv(chunk,env);chunk()
-  local G=env.G
+  return t,env.G,env
+end
+
+test('deleting a run clears the team objects before the native CardArea pass',function()
+  local order={}
+  local t,G,env=gameplay_fixture(nil,function()order[#order+1]='delete'end)
+  t.active=function()return false end
+  t.coop_remove=function()order[#order+1]='remove'end
+  env.Game.delete_run(env.Game)
+  assert(order[1]=='remove'and order[2]=='delete','the team slot survived into the destructive native pass')
+end)
+
+test('a unanimous Blind choice is applied exactly once',function()
+  local selects=0
+  local t,G,env=gameplay_fixture(function()selects=selects+1 end)
   t.gameplay_update();assert(selects==1,'a unanimous choice was not applied exactly once')
   t.gameplay_update();assert(selects==1,'the same choice was applied twice')
   -- The shared plan may only sync the choices; rebuilding the native Blind
