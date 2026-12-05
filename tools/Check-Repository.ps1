@@ -3,7 +3,7 @@ $root=Split-Path $PSScriptRoot -Parent
 Set-Location -LiteralPath $root
 $files=@(& git ls-files)
 if($LASTEXITCODE -ne 0 -or $files.Count -eq 0){throw 'No tracked source files'}
-$roots='^(Trinity/|installer/|docs/|tests/native/|\.github/|tools/(Test(-Native)?|Package-Native|Build-Installer|Build-IosIpa|Check-Repository)\.ps1$|tools/Patch-IosLandscape\.py$|tools/Patch-IosSteamodded\.py$|tools/Embed-IosMods\.py$|tools/Pack-IosMods\.py$|\.gitignore$|\.gitattributes$|AGENTS\.md$|README\.md$|SECURITY\.md$|CONTRIBUTING\.md$|CHANGELOG\.md$|INSTALL_(WINDOWS|MACOS)_STEAM\.md$|KNOWN_ISSUES\.md$|LICENSES\.md$|TEST_REPORT\.md$)'
+$roots='^(Trinity/|installer/|docs/|tests/native/|\.github/|tools/(Test(-Native)?|Package-Native|Build-Installer|Build-IosIpa|Check-Repository)\.ps1$|tools/Patch-IosLandscape\.py$|tools/Patch-IosSteamodded\.py$|tools/Embed-IosMods\.py$|tools/Pack-IosMods\.py$|tools/Make-AltStoreSite\.py$|\.gitignore$|\.gitattributes$|AGENTS\.md$|README\.md$|SECURITY\.md$|CONTRIBUTING\.md$|CHANGELOG\.md$|INSTALL_(WINDOWS|MACOS)_STEAM\.md$|KNOWN_ISSUES\.md$|LICENSES\.md$|TEST_REPORT\.md$)'
 $sensitive=@('sk-(proj-|svcacct-|admin-)[A-Za-z0-9_-]{20,}','gh[pousr]_[A-Za-z0-9]{30,}','github_pat_[A-Za-z0-9_]{30,}','-----BEGIN [A-Z ]*PRIVATE KEY-----','7656119[0-9]{10}','C:[/\\]Users[/\\][A-Za-z0-9_-]+')
 foreach($file in $files){
   if($file -cmatch '^(installer/trinity\.ico|Trinity/assets/[12]x/trinity_icon\.png)$') {

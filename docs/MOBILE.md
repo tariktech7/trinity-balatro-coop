@@ -113,6 +113,23 @@ and reopen cannot accidentally count as the second launch. If both markers
 were already there, the copy and quit are skipped and the game can load them
 immediately.
 
+### Updates install over the app, without deleting it
+
+The IPA keeps the bundle identifier `org.htf65jud.balatro`; only its version
+changes. `tools/Embed-IosMods.py` derives the iOS version from Trinity:
+`0.4.27-dev` becomes marketing version `1.4.27` and build `1004027`. That is
+higher than the old test builds (`1.0.8`), so AltStore or Sideloadly installs
+the new IPA as an update over the existing app. iOS keeps the app container,
+including `Documents/game/Mods` and the save files. Do not delete the app
+first. Sign with the same Apple ID as the previous install; a different
+certificate can still force one delete.
+
+The first launch after an update sees the newer bundled mods, replaces the
+installed `smods`/`Trinity` pair, shows the restart notice and quits; open the
+app once more. Later launches skip the copy. `Trinity/lan.json` is preserved.
+
+### Private AltStore source
+
 The self-installing IPA also writes a fresh `Trinity/lan.json` with the name
 `Player`; edit it later through Files. An existing `lan.json` is preserved
 during an update, and a bundled version newer than the installed mods is
@@ -275,7 +292,25 @@ with black side areas), not a separately designed mobile landscape UI.
 
 ## AltStore
 
-AltStore installs apps (`.ipa`), not mods. A TRINITY source for AltStore is
-therefore not possible: the mod lives inside Balatro's Mods folder. You can keep
-the app you built in your own AltStore source; that app is your copy of Balatro
-and must not be published.
+AltStore installs apps (`.ipa`), not mods, and a source cannot write into
+Balatro's `Documents` folder. The self-installing IPA carries the mods and
+replaces them on its first launch after an update, so the app itself can be
+served from a private source.
+
+`tools/Make-AltStoreSite.py` builds such a source: a Worker plus the IPA split
+into 16 MiB parts, all served only under a random capability path
+(`/p/<slug>/source.json`). Every other path returns 404, responses carry
+`noindex`, and the source/app names and icon are deliberately generic. The
+repository never contains the slug, the token or the generated site.
+
+A source URL is a capability, not an account: anyone who has the URL can read
+the source and download the IPA, so keep it out of commits, screenshots and
+public posts. The source contains your own build; do not publish the IPA.
+
+In AltStore: **Sources → +**, enter the private source URL, then install or
+update from **My Apps**. The source version (`1.4.27` for TRINITY `0.4.27-dev`)
+is higher than the installed app and the bundle identifier stays the same, so
+AltStore updates in place and keeps saves and mods. Use the same Apple ID as
+the previous install; switching certificates can force one delete. After the
+update the first launch recopies the bundled mods and quits, so open the app
+once more.

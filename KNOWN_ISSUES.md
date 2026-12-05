@@ -24,6 +24,19 @@
   crashes when a run is deleted, so it can hit either reported crash on its own.
   Install 0.4.27-dev on every phone.
 
+## iOS updates and the private source — 5 December 2026
+
+- **The in-place update is not device-tested:** the IPA now keeps its bundle
+  ID and reports `1.4.27` (build `1004027`) instead of `1.0.8`, and the hosted
+  source serves exactly that IPA, but no iPhone has installed it over an old
+  build yet. If AltStore shows no update, check the installed version and use
+  the same Apple ID as the previous install. Switching certificates can still
+  force one delete.
+- **The source URL is a capability, not an account:** anyone who has the URL
+  can read the source and download the IPA. Keep it out of commits,
+  screenshots and public posts. The deployed site returns 404 outside the
+  random path and sends `noindex`; it contains no Balatro or TRINITY branding.
+
 ## Shared Blind decision — 5 December 2026
 
 - **The Blind rows are not device-tested:** they live in the existing team

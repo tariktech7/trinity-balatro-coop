@@ -37,6 +37,26 @@ The QA galleries are opt-in in-game runs: the suite parses them and guards
 the accessor use, but does not execute their steps. Not executed: an iPhone/iPad run; the crash site
 comes from the shipped Lua and the reported traceback.
 
+## iOS update metadata and private source, 5 December 2026
+
+The rebuilt self-installing IPA keeps the bundle identifier
+`org.htf65jud.balatro` and now reports `CFBundleShortVersionString 1.4.27`
+and `CFBundleVersion 1004027`, derived by `tools/Embed-IosMods.py` from the
+embedded Trinity version `0.4.27-dev`; the previous test builds reported
+`1.0.8`. The entry list is unchanged and the patched values were read back
+from the finished IPA with `plistlib`. This is what lets AltStore/Sideloadly
+install the new IPA over the existing app instead of requiring a delete.
+
+The private AltStore source was generated with `tools/Make-AltStoreSite.py`
+and deployed on Sites. The source JSON lists the same bundle identifier,
+version, build and size; its `downloadURL` returns the full 63,717,685-byte
+IPA, and the downloaded file matches SHA-256
+`3058ebf6687ed11b20777733c9219612e80ac588bc77fab24cdc9cde18ebb747`. The
+site root returns 404 and the source path is random. The Worker's split-part
+reassembly was tested locally with Bun before deployment (same hash). Not
+executed: adding the source and installing on a real iPhone, and the actual
+in-place update with saved data; that still needs a device report.
+
 ## Game-speed crash on iOS, 5 December 2026
 
 The phones reported `game.lua:2734: attempt to perform arithmetic on field

@@ -24,6 +24,7 @@
 !/tools/Patch-IosSteamodded.py
 !/tools/Embed-IosMods.py
 !/tools/Pack-IosMods.py
+!/tools/Make-AltStoreSite.py
 !/tools/Build-IosIpa.ps1
 !/tools/Check-Repository.ps1
 **/qa.request

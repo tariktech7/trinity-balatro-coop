@@ -2,15 +2,20 @@
 
 Usage: python tools/Embed-IosMods.py [source.ipa] [mods.zip] [output.ipa]
 
-The source IPA is not modified. The output keeps the original bundle ID and
-Info.plist, so it installs over an existing build. On first launch the game
-copies bootstrap/Mods into Documents/game/Mods; the game then asks for one
-restart so Lovely can load Steamodded and Trinity.
+The source IPA is not modified. The output keeps the original bundle ID but
+replaces the marketing version and build number with ones derived from the
+embedded Trinity version, so iOS/AltStore sees a newer app and updates it in
+place instead of asking for a delete. On first launch the game copies
+bootstrap/Mods into Documents/game/Mods; the game then asks for one restart so
+Lovely can load Steamodded and Trinity.
 """
 
 import hashlib
 import io
+import json
 import os
+import plistlib
+import re
 import sys
 import zipfile
 
@@ -23,6 +28,37 @@ INFO = "Payload/Lovely Mobile Maker.app/Info.plist"
 EXE = "Payload/Lovely Mobile Maker.app/Lovely Mobile Maker"
 SMODS_UI = "smods/src/ui.lua"
 SMODS_IOS_MARKER = "local scale = (G and G.CANV_SCALE) or 1"
+
+
+def read_mod_version(path):
+    with zipfile.ZipFile(path) as mods:
+        data = json.loads(mods.read("Trinity/Trinity.json").decode("utf-8"))
+    return data["version"]
+
+
+def ios_version(version):
+    match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?", version)
+    if not match:
+        raise SystemExit(f"unsupported mod version for iOS: {version}")
+    major, minor, patch = (int(part) for part in match.groups())
+    if major != 0 or minor > 999 or patch > 999:
+        raise SystemExit(
+            f"iOS version mapping expects 0.minor.patch (<=999): {version}"
+        )
+    # Installed test builds carry 1.0.8. Stay above it, keep the mapping
+    # monotonic for every 0.x release and give iOS a plain numeric build.
+    return f"1.{minor}.{patch}", f"1{minor:03d}{patch:03d}"
+
+
+def patch_info(info_bytes, marketing, build):
+    info = plistlib.loads(info_bytes)
+    bundle_id = info.get("CFBundleIdentifier")
+    if not bundle_id:
+        raise SystemExit("Info.plist has no CFBundleIdentifier")
+    info["CFBundleShortVersionString"] = marketing
+    info["CFBundleVersion"] = build
+    fmt = plistlib.FMT_BINARY if info_bytes.startswith(b"bplist00") else plistlib.FMT_XML
+    return plistlib.dumps(info, fmt=fmt, sort_keys=False), bundle_id
 
 HELPER = """local function trinity_copy_tree(src, dst)
     local copied = 0
@@ -282,6 +318,10 @@ def main():
         original_names = ipa.namelist()
         info_before = ipa.read(INFO)
 
+    mod_version = read_mod_version(MODS)
+    marketing, build = ios_version(mod_version)
+    info_after, bundle_id = patch_info(info_before, marketing, build)
+
     love_data, love_entries = build_game_love(SOURCE, MODS)
     with zipfile.ZipFile(io.BytesIO(love_data)) as love:
         if love.testzip():
@@ -302,7 +342,12 @@ def main():
 
     with zipfile.ZipFile(SOURCE) as old, zipfile.ZipFile(OUTPUT, "w", zipfile.ZIP_DEFLATED) as new:
         for item in old.infolist():
-            data = love_data if item.filename == GAME else old.read(item.filename)
+            if item.filename == GAME:
+                data = love_data
+            elif item.filename == INFO:
+                data = info_after
+            else:
+                data = old.read(item.filename)
             target = zipfile.ZipInfo(item.filename, item.date_time)
             target.create_system = item.create_system
             target.external_attr = item.external_attr
@@ -315,8 +360,13 @@ def main():
             raise SystemExit("new IPA is corrupt")
         if ipa.namelist() != original_names:
             raise SystemExit("IPA entry list changed")
-        if ipa.read(INFO) != info_before:
-            raise SystemExit("Info.plist changed")
+        patched = plistlib.loads(ipa.read(INFO))
+        if patched.get("CFBundleIdentifier") != bundle_id:
+            raise SystemExit("Info.plist bundle identifier changed")
+        if patched.get("CFBundleShortVersionString") != marketing:
+            raise SystemExit("Info.plist marketing version was not patched")
+        if patched.get("CFBundleVersion") != build:
+            raise SystemExit("Info.plist build number was not patched")
         exe = ipa.getinfo(EXE)
         if exe.create_system != 3 or ((exe.external_attr >> 16) & 0o777) & 0o111 == 0:
             raise SystemExit("IPA executable permission changed")
@@ -341,6 +391,10 @@ def main():
     print("built", OUTPUT, os.path.getsize(OUTPUT), "bytes")
     print("sha256", sha)
     print("game.love entries", love_entries, "IPA entries", len(original_names))
+    print(
+        "ios version", marketing, "build", build,
+        "from mod", mod_version, "bundle", bundle_id,
+    )
 
 
 if __name__ == "__main__":

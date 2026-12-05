@@ -73,7 +73,8 @@ try {
   Write-Output "Built: $selfinstall"
   Write-Output "SHA256: $hash"
   Write-Output 'Sign this unsigned IPA with AltStore, Sideloadly or Xcode and your own Apple ID.'
-  Write-Output 'On first launch the mods are copied and the app exits; open it once more.'
+  Write-Output 'Install it over the existing app: the bundle ID stays the same and the version increases, so iOS updates in place and keeps saves and mods.'
+  Write-Output 'On the first launch after an update the new mods are copied and the app exits; open it once more.'
 } finally {
   if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }
 }

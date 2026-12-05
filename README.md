@@ -95,7 +95,10 @@ one tap; the
 six-character code and a direct host address stay available for networks that
 isolate clients. The transport is tested over loopback, but no phone build has
 been run yet; [docs/MOBILE.md](docs/MOBILE.md) covers the build steps and the
-limits, and internet play plus host handover stay desktop-only.
+limits, and internet play plus host handover stay desktop-only. A newer IPA
+installs over the existing app (same bundle ID, higher iOS version), keeps
+saves and mods, and recopies the bundled mods on its first launch; deleting the
+app is not part of an update.
 
 After the first install, **Co-op → Check for updates** installs new versions
 without opening the Setup. Balatro closes for the update and reopens through

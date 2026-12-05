@@ -36,6 +36,10 @@
   jetzt nur noch ueber `coop_slot_area()`/`coop_slot_card()`; ein Repo-Guard
   verbietet direkte `coop_slot.cards`-Zugriffe ausserhalb von
   `coop_runtime.lua`.
+- iOS-Updates installieren ueber die bestehende App: gleiche Bundle-ID,
+  Version `1.4.27` (Build `1004027`) aus `0.4.27-dev`, Saves und Mods bleiben.
+  Ein privater AltStore-Kanal liefert dieselbe IPA nur unter einem zufaelligen
+  Pfad; URL geheim halten. Nicht auf Geraet geprueft.
 
 # Blanke Blind-Karten und Blind-Auswahl - 5. Dezember 2026
 
