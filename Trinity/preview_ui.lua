@@ -239,7 +239,7 @@ function T.preview_ui_update(fixture)
   if fixture then nodes[#nodes+1]=row({text('UI fixture / no peers',.18,G.C.ORANGE)}) end
   local signature={tostring(connected),tostring(seats),focus or 'all',
     tostring(G.ROOM_ATTACH.T.w),tostring(G.ROOM_ATTACH.T.h),tostring(G.deck and G.deck.T.y),
-    tostring(T.preview_hidden),tostring(source.pending_action and source.pending_action.stage),tostring(source.view~=nil),source.status or '',
+    tostring(T.preview_hidden),tostring(source.pending_action and source.pending_action.stage),tostring(source.view~=nil),source.status or '',tostring(G.STATE),
     G.STATE==G.STATES.BLIND_SELECT and source.blind_choice_status or '',
     source.view and tostring(source.view.plan~=nil) or 'nil',
     source.view and source.view.presentation and source.view.sy and source.view.sy.last_chain_volley==source.view.presentation.volley and source.view.sy.last_chain or '',vote_signature}
@@ -268,7 +268,9 @@ function T.preview_ui_update(fixture)
       local combined=text(nil,.21,G.C.UI.TEXT_LIGHT);combined.config.ref_table=source.preview_labels[id];combined.config.ref_value='combined'
       nodes[#nodes+1]=row({combined})
     else nodes[#nodes+1]=row({name_label});nodes[#nodes+1]=row({label}) end
-    local show_cards=not source.visual_stage and not T.preview_hidden and id~=source.me and (not focus or focus==id)
+    -- The Blind screen must stay clear: no card previews over the native Blinds.
+    local show_cards=not source.visual_stage and not T.preview_hidden and id~=source.me
+      and G.STATE~=G.STATES.BLIND_SELECT and (not focus or focus==id)
     local has_cards=f and (#f.hand>0 or #T.preview.presentation(e,G.TIMERS.REAL)>0)
     if show_cards then
       if has_cards then nodes[#nodes+1]=row({{n=G.UIT.O,config={preview_id=id}}})

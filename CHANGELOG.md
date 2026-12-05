@@ -1,5 +1,15 @@
 # Changes
 
+## 0.4.24-dev - A clear Blind screen
+
+- **The native Blind cards stay the buttons.** The mod used to rebuild the three
+  Blind choice cards from the shared plan; the copies rendered as blank panes
+  and took no taps, so the screen sat at "0/2" and nothing could be selected.
+  The plan now only syncs choices and tags; the native cards are never replaced.
+- **No card display on top of the Blinds.** A stale hand presentation and the
+  partner preview cards were still drawn on the Blind screen and covered the
+  native cards. Both are now removed while the Blind screen is up.
+
 ## 0.4.23-dev - Pick the Blind together
 
 - **A tap on a Blind is never swallowed again.** The shared decision needs the
@@ -61,7 +71,7 @@
   message.
 - **Desktop is untouched.** The LAN section of the join page only renders on the
   LAN transport, so a Steam session shows the same page as before.
-- **Tests:** 235 checks, all green. New: a real loopback browse that lists a
+- **Tests:** 237 checks, all green. New: a real loopback browse that lists a
   host without a code, a cached join that opens no discovery socket, a foreign
   build kept out of the list and counted, a closed lobby hidden, the browser
   socket closed on stop, hosting then leaving then joining another lobby, a

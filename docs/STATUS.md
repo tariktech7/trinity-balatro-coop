@@ -1,3 +1,16 @@
+# Blanke Blind-Karten und Blind-Auswahl - 5. Dezember 2026
+
+- `update_blind_plan` baut die drei nativen Blind-Karten nicht mehr neu. Die
+  Ersatz-Boxen rendern leer und nehmen keine Taps an (Bildschirm blieb bei
+  "0/2"); jetzt werden nur `blind_choices` und `blind_tags` aus dem Plan
+  uebernommen, die nativen Karten bleiben die Schaltflaechen.
+- Auf dem Blind-Screen werden die Hand-Presentation und die Vorschau-Karten des
+  Mitspielers ausgeblendet; sie lagen ueber den Blind-Karten. Die Presentation
+  bestaetigt dabei weiter (`presentation_ack`), sonst wartet die Lobby ewig.
+- Test: `T.update_blind_plan` mit einem `UIBox`, das bei Aufruf wirft, ein
+  Leave-Test (Boss-Reroll und Blind-Intent werden geleert) und der
+  Namenszeilen-Test; 237 Checks.
+
 # Gemeinsame Blind-Entscheidung - 5. Dezember 2026
 
 Der Run, das Joinen und das Hauptmenue liefen auf den Telefonen, aber der
@@ -21,7 +34,7 @@ gewaehlt hat.
   drei Versuchen mit einer Meldung. Ein neuer Test laedt `gameplay.lua` und
   faehrt Tipp, Wiederholung, Stopp und Abbruch durch.
 
-Suite: 235 Checks. Nicht ausgefuehrt: iPhone/iPad, echtes WLAN und das neue
+Suite: 237 Checks. Nicht ausgefuehrt: iPhone/iPad, echtes WLAN und das neue
 Panel im Spiel; es ist nur ueber die UI-Fixtures und die reinen Module geprueft.
 
 # Lokale Matches ohne Code - 5. Dezember 2026
@@ -49,7 +62,7 @@ Ausserdem:
   beiden Geraeten dieselbe Version"), statt still zu fehlen.
 - Der Testrunner druckt jetzt `FAIL <Name>` vor dem Abbruch.
 
-Suite: 235 Checks. Nicht ausgefuehrt: iPhone/iPad, echtes WLAN, die
+Suite: 237 Checks. Nicht ausgefuehrt: iPhone/iPad, echtes WLAN, die
 iOS-Berechtigungsabfrage. Der Browser, der Cache-Beitritt und die codelose
 Anfrage laufen ueber echte Loopback-Sockets.
 

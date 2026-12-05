@@ -1,4 +1,4 @@
-# Actual test report - native 0.4.23-dev
+# Actual test report - native 0.4.24-dev
 
 ## Shared Blind decision, 5 December 2026
 
@@ -33,7 +33,12 @@ after a tap and no suite loaded that file before). A second fixture drives
 `T.gameplay_update` with a unanimous choice and asserts the apply calls
 `refs.select` exactly once and `T.choices_applied` blocks a second apply, so a
 run cannot start twice. A third renders the Blind rows with named members and
-asserts "Anna: Klein" / "Ben: waiting" instead of seat numbers. 235 checks
+asserts "Anna: Klein" / "Ben: waiting" instead of seat numbers, and that fixture
+also asserts `T.update_blind_plan` syncs the shared choices without ever building
+a native Blind card (`UIBox` throws if called): the rebuilt copies rendered blank
+and swallowed every tap. A fourth fixture loads `session.lua` and asserts `T.leave`
+clears a pending Boss reroll and the Blind intent again (a line-deleting cleanup
+dropped those resets in the first 0.4.24 build). 237 checks
 green. The panel itself is a UI fixture only - no phone showed it.
 
 ## Local lobby browser, 5 December 2026
@@ -86,7 +91,7 @@ never showed the new hint. `browse_report` now includes the address reason in it
 signature and a test covers it; the foreign hint also expires with the lobby that
 caused it instead of lasting the session.
 
-New checks (235 total): a loopback browse that lists a host without a code, a
+New checks (237 total): a loopback browse that lists a host without a code, a
 cached join that resolves without opening a discovery socket, a foreign build
 kept out of the list and counted, a closed lobby hidden, the browse socket closed
 on stop, hosting then leaving then joining another lobby, a stale cached lobby

@@ -290,15 +290,15 @@ function T.leave()
   T.memory_match=nil;T.memory_view=nil;T.memory_closed_run=nil;T.memory_terminal=nil
   if T.memory_ui_close then T.memory_ui_close() end
   T.in_run=false;T.status='';T.choice=nil;T.shop_go=nil;T.leaving_shop=nil;T.pending_action=nil
-  T.blind_choice_status=nil;T.blind_intent=nil;T.rendered_plan=nil
   T.unready_result=nil;T.preview_focus=nil
+  T.blind_choice_status=nil;T.blind_intent=nil
+  T.boss_pending=nil;T.boss_granted=nil;T.boss_queue=nil
   for id in pairs(T.pending_connections or {}) do SN.close(id) end
   T.pending_connections={};T.code_join_enabled=false;T.join_by_code=false;T.join_started=nil;T.menu_page='root'
   T.solo_content=false;T.resuming=false;T.loading_resume=false;T.native_mods=nil;T.hand_context=nil
   T.handed_over=nil;T.host_lost=nil
   T.waiting_offer=nil;T.waiting_transfer=nil;T.granted=nil;T.local_scoring=false
   T.restored=nil;T.pending_run=nil;T.recovering=false;T.save_deferred=false;T.last_croupier=nil
-  T.boss_pending=nil;T.boss_granted=nil;T.boss_queue=nil;T.rendered_plan=nil
   T.previews={};T.preview_epochs={};T.preview_serial=0;T.preview_sent_at=nil
   if T.preview_ui_remove then T.preview_ui_remove() end
   if T.profile_before then G.PROFILES=T.profile_before;T.profile_before=nil end

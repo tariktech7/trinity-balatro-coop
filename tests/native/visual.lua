@@ -249,6 +249,46 @@ test('a Blind tap keeps a request, repeats it at most twice and stops on its own
   T.view=nil;T.update_blind_intent();assert(T.blind_intent==nil,'a vanished view kept the intent')
 end)
 
+test('a presentation still acknowledges on the Blind screen without a display',function()
+  local requests={}
+  local t={run_id='run',me='a',view={players={a={},b={}},presentation={round=1,volley=1,index=1,phase='summary',summary_seconds=0}},
+    active=function()return true end,
+    request=function(kind,data)requests[#requests+1]={kind=kind,data=data} end,
+    visual={seats=function(players)local ids={};for id in pairs(players)do ids[#ids+1]=id end;table.sort(ids);return ids end},
+    sequence={summary_seconds=0,max_events=512},loc=function(k)return k end,
+    native_display={key='stale'}}
+  local stub=function()end
+  local env=setmetatable({TRINITY=t,
+    CardArea={draw=stub,shuffle=stub,add_to_highlighted=stub,remove_from_highlighted=stub,sort=stub},
+    Card={juice_up=stub,add_to_deck=stub},Game={update=stub,start_run=stub,update_draw_to_hand=stub,update_hand_played=stub},
+    card_eval_status_text=stub,Sprite=stub,UIBox=stub,Moveable=stub,
+    G={TIMERS={REAL=10},STATE=3,STATES={BLIND_SELECT=3},SETTINGS={GAMESPEED=1},play={cards={}},hand={cards={}},jokers={cards={}},consumeables={cards={}}},
+    love={graphics={setColor=stub},math={random=function()return 1 end},timer={getTime=function()return 0 end}},
+    copy_table=function(v)return v end},{__index=_G})
+  local chunk=assert(loadfile('Trinity/presentation.lua'));setfenv(chunk,env);chunk()
+  t.presentation_update(t)
+  local ack
+  for _,r in ipairs(requests)do if r.kind=='presentation_ack'then ack=r end end
+  assert(ack and ack.data.phase=='summary','a finished presentation was not acknowledged on the Blind screen')
+  assert(t.native_display==nil,'the stale display was kept on the Blind screen')
+end)
+
+test('leaving clears a pending Boss reroll and the Blind intent',function()
+  local t={host='a',me='a',run_id='r',in_run=true,handed_over=true,members={},
+    is_host=function()return true end,clear_visuals=function()end,lan_scan_stop=function()end,
+    cancel_code_search=function()end,broadcast=function()end,preview_ui_remove=function()end,
+    STEAMNET={kind='lan',set_connect=function()end,close=function()end,directory_close=function()end},
+    preview_focus='x',boss_pending={id='old'},boss_queue={},boss_granted={},
+    blind_intent={key='1:Small'},blind_choice_status='waiting'}
+  local env=setmetatable({TRINITY=t,
+    G={TIMERS={REAL=0},STATE=3,STATES={BLIND_SELECT=3},SETTINGS={}},
+    require=function(name)if name=='json'then return {}else return require(name)end end},{__index=_G})
+  local chunk=assert(loadfile('Trinity/session.lua'));setfenv(chunk,env);chunk()
+  t.leave()
+  assert(t.boss_pending==nil and t.boss_granted==nil and t.blind_intent==nil and t.blind_choice_status==nil,
+    'leave kept stale Blind/Boss state for the next run')
+end)
+
 test('the Blind rows name the player and the picked Blind',function()
   local t={me='a',flow={native_key=function()return '1:Small'end},visual=V,
     members={a={connected=true,name='Anna'},b={connected=true,name='Ben'}},
@@ -300,8 +340,21 @@ test('a unanimous Blind choice is applied exactly once',function()
       FUNCS={play_cards_from_highlighted=stub,select_blind=function()selects=selects+1 end,skip_blind=stub,can_play=stub,toggle_shop=stub,reroll_boss=stub}},
     require=function(name)if name=='json'then return {}else return require(name)end end},{__index=_G})
   local chunk=assert(loadfile('Trinity/gameplay.lua'));setfenv(chunk,env);chunk()
+  local G=env.G
   t.gameplay_update();assert(selects==1,'a unanimous choice was not applied exactly once')
   t.gameplay_update();assert(selects==1,'the same choice was applied twice')
+  -- The shared plan may only sync the choices; rebuilding the native Blind
+  -- cards rendered blank and swallowed every tap.
+  G.GAME.round_resets.blind_choices={Small='x',Big='y'}
+  G.GAME.round_resets.blind_tags={Small='old'}
+  G.STATE=G.STATES.BLIND_SELECT
+  t.view={plan={ante=1,key='1:Small',signature='plan',
+    choices={Small='bl_small',Big='bl_big',Boss='bl_wall'},tags={Small='t1',Big='t2'}}}
+  env.UIBox=function()error('rebuilt the native Blind cards')end
+  t.update_blind_plan()
+  local r=G.GAME.round_resets
+  assert(r.blind_choices.Boss=='bl_wall' and r.blind_choices.Small=='bl_small','shared Blind choices were not synced')
+  assert(r.blind_tags.Small=='t1' and r.blind_tags.Big=='t2','shared Blind tags were not synced')
 end)
 
 end

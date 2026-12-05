@@ -260,6 +260,19 @@ function T.presentation_update(source)
   if source~=T then return end -- Old layout fixtures are not real player stages.
   local p=T.view and T.view.presentation
   if not p or not T.active()and not T.presentation_fixture then T.presentation_remove();return end
+  -- The Blind screen owns its cards: a stale hand display drawn over them hid
+  -- the Blinds and no tap could reach them. The display is dropped, but the
+  -- finished presentation still has to be acknowledged: Q.advance has no
+  -- timeout, so a skipped ack would stall the whole lobby.
+  if G.STATE==G.STATES.BLIND_SELECT then
+    T.presentation_remove()
+    local k=key(p.round,p.volley);local stage=k..':'..p.index..':'..p.phase
+    if T.native_ack_key~=stage or now()-(T.native_ack_at or -10)>1 then
+      T.native_ack_key=stage;T.native_ack_at=now()
+      T.request('presentation_ack',{run=T.run_id,round=p.round,volley=p.volley,index=p.index,phase=p.phase})
+    end
+    return
+  end
   local k=key(p.round,p.volley)
   if T.native_group~=k then
     T.presentation_remove();T.native_group=k;T.native_ack_key=nil

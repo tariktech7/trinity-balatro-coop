@@ -248,8 +248,9 @@ function T.qa_update(dt)
       T.view={plan={key=tostring(G.GAME.round)..':'..G.GAME.blind_on_deck,ante=r.ante,
         choices=copy_table(r.blind_choices),tags=copy_table(r.blind_tags),signature='native-ui-fixture'}}
       T.view.plan.tags.Small='tag_double';T.update_blind_plan()
-      assert(r.blind_tags.Small=='tag_double' and G.blind_select_opts.small.parent,'native plan UI refresh failed')
-      T.view=nil;write('native-plan-ui.json',{refreshed_original_widgets=true,simulated_peers=false})
+      -- The native cards stay the buttons; the plan only syncs the tables.
+      assert(r.blind_tags.Small=='tag_double' and G.blind_select_opts.small and G.blind_select_opts.small.parent,'shared plan sync failed')
+      T.view=nil;write('native-plan-ui.json',{plan_synced=true,native_cards_kept=true,simulated_peers=false})
     end
     if q.request.test=='boss_suite' then
       key='bl_trinity_'..T.blind_catalog[q.case].key

@@ -278,19 +278,12 @@ local function update_blind_plan()
   local key=T.flow.native_key(G.GAME)
   if not key or not plan or plan.ante~=G.GAME.round_resets.ante or plan.key~=key
     or G.STATE~=G.STATES.BLIND_SELECT or T.boss_pending or G.CONTROLLER.locked then return end
-  local refresh=T.rendered_plan~=plan.signature;T.rendered_plan=plan.signature
+  -- Only sync the shared choices. Never rebuild the native Blind cards: they are
+  -- the tappable buttons, and a rebuilt copy rendered blank and swallowed taps.
+  local r=G.GAME.round_resets
   for _,which in ipairs({'Small','Big','Boss'}) do
-    local r=G.GAME.round_resets
-    if refresh or r.blind_choices[which]~=plan.choices[which] or r.blind_tags[which]~=plan.tags[which] then
+    if r.blind_choices[which]~=plan.choices[which] or r.blind_tags[which]~=plan.tags[which] then
       r.blind_choices[which]=plan.choices[which];r.blind_tags[which]=plan.tags[which]
-      local old=G.blind_select_opts and G.blind_select_opts[which:lower()]
-      if old and old.parent then
-        local parent=old.parent;old:remove()
-        local box=UIBox{definition={n=G.UIT.ROOT,config={align='cm',colour=G.C.CLEAR},nodes={
-          UIBox_dyn_container({create_UIBox_blind_choice(which)},false,get_blind_main_colour(which),mix_colours(G.C.BLACK,get_blind_main_colour(which),.8))}},
-          config={align='bmi',offset={x=0,y=0},major=parent,xy_bond='Weak'}}
-        G.blind_select_opts[which:lower()]=box;parent.config.object=box;box.parent=parent;box:recalculate()
-      end
     end
   end
 end
@@ -410,7 +403,7 @@ function T.gameplay_update()
     T.discovery_before={}
     for key,c in pairs(G.P_CENTERS) do T.discovery_before[key]={discovered=c.discovered,unlocked=c.unlocked,alerted=c.alerted} end
     T.in_run=true;T.status='';T.choices_applied={};T.native_target=nil;T.entered_round=nil;T.ended_round=nil
-    T.blind_intent=nil;T.blind_choice_status=nil;T.rendered_plan=nil
+    T.blind_intent=nil;T.blind_choice_status=nil
     T.options=d.options or {mode='classic'}
     G.GAME.viewed_back=Back(G.P_CENTERS[T.options.deck or 'b_red'])
     G.FUNCS.exit_overlay_menu()
