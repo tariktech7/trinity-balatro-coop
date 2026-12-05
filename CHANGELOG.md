@@ -12,14 +12,16 @@
   the socket and report "LAN socket setup failed" instead of keeping one that
   can block the game loop. iOS detection also honours the LuaJIT OS name, so a
   port that only reports the kernel still skips the entitlement-gated broadcast.
-- Joining by host IP no longer blocks in `connect()` either. The direct join
-  starts non-blocking, retries the handshake once per frame and reports the
-  existing "host did not accept the connection" message after three seconds, so
-  a wrong, switched-off or firewalled address cannot freeze the menu.
+- Joining no longer blocks in `connect()` either, on the host-IP path and on
+  the LAN discovery reply. The handshake starts non-blocking, is retried once
+  per frame and ends with the existing "host did not accept" message within
+  about six seconds, so a wrong, switched-off or firewalled address cannot
+  freeze the menu. One `open_socket` factory now owns that invariant, and a
+  second search answers the first one instead of leaking its socket.
 - Two native checks pin the behaviour: a real listener must answer
   `accept_peers()` immediately, and the module must not call the variadic
-  file-control function again, plus the join handshake and the platform
-  constants. Local suite: 200 checks.
+  file-control function again, plus the join handshake, the abandoned-search
+  cleanup and the platform constants. Local suite: 202 checks.
 
 ## 0.4.17-dev - Host crash hardening and one-command iOS builds
 

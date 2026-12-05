@@ -11,9 +11,10 @@ geschlossen und die Lobby meldet "LAN socket setup failed", statt mit einem
 blockierenden Socket weiterzulaufen. Derselbe Fehler steckte im Join: Der
 Direkt-Verbindung per Host-IP blockierte in `connect()`, wenn die Adresse
 falsch oder aus war. Sie startet jetzt non-blocking, wiederholt den Handshake
-pro Frame und meldet nach drei Sekunden den bekannten Fehler. Vier neue Checks
-(Loopback-Listener, Quelltext-Waechter, Plattform-Konstanten, unerreichbare
-Adresse) bringen die Suite auf 200. Ein echtes iPhone/iPad, macOS und ein
+pro Frame und meldet nach etwa sechs Sekunden den bekannten Fehler; der
+Discovery-Join nutzt denselben Pfad. Vier neue Checks (Loopback-Listener,
+Quelltext-Waechter, Plattform-Konstanten, unerreichbare Adresse) und zwei
+weitere (abgebrochene Suche, Connect-Retry) bringen die Suite auf 202. Ein echtes iPhone/iPad, macOS und ein
 WLAN-Roundtrip bleiben ungetestet.
 
 # Host-Create-Absturz - 5. Dezember 2026

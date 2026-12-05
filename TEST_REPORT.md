@@ -18,7 +18,7 @@ setup failed` instead of running with a socket that can stall the frame. iOS is
 detected through `ffi.os` as well as `love.system.getOS()`, so a port that only
 reports the kernel still skips the entitlement-gated UDP broadcast.
 
-Four new checks bring the suite to 200. A real loopback listener must return
+Six new checks bring the suite to 202. A real loopback listener must return
 from `accept_peers()` immediately and `_set_nonblocking` must report success, a
 source guard fails if the variadic file-control call (or any `fcntl` spelling)
 returns and requires the single `open_socket` factory, the platform `FIONBIO`
@@ -26,13 +26,15 @@ and `EISCONN` values are pinned per kernel, and a direct join to TEST-NET-1
 (`192.0.2.1`) must return from `directory_find` in under half a second and then
 fail with a message. The last one is the join-side freeze: the handshake is
 non-blocking, retried once per frame and bounded by the existing three-second
-window. Not executed: an iPhone/iPad, a macOS host, the iOS local-network prompt
+windows, and the discovery reply uses the same path. A second `directory_find`
+must answer the first job, and a retried connect on an established loopback
+socket must report `connected` (the EISCONN branch). Not executed: an iPhone/iPad, a macOS host, the iOS local-network prompt
 and a real Wi-Fi round trip. The POSIX `ioctl` call is therefore reasoned from
 the ABI and the LuaJIT vararg rule, not observed on an Apple device.
 
 ## LAN co-op, 4 December 2026
 
-200 local checks pass, including ten LAN cases on Windows: nine over real
+202 local checks pass, including ten LAN cases on Windows: nine over real
 loopback sockets (eight broadcast/discovery cases and one unicast host-IP
 case) and one pure Darwin `sockaddr` layout check. A guest finds the
 host by its six-character code, messages flow in both directions, a guest

@@ -6,8 +6,9 @@
   POSIX non-blocking call was variadic and received a double instead of the
   flags value, so `accept()` blocked in the game loop right after hosting. The
   transport now uses `ioctl(FIONBIO)` and fails closed when a socket cannot be
-  made non-blocking. The host-IP join connects the same way, so an unreachable
-  or firewalled address now fails after three seconds instead of blocking. A
+  made non-blocking. The host-IP join and the discovery reply connect the same
+  way, so an unreachable or firewalled address now fails within about six
+  seconds instead of blocking. A
   real-socket listener check, a source guard and an unreachable-address join
   cover this on Windows; the iOS/macOS calls still need a device run.
 - **Same network only:** discovery and play use the local network. Guest Wi-Fi

@@ -173,6 +173,21 @@ local function start_connect(sock, ip, port)
   return 'failed'
 end
 
+-- Test seam for the connect state machine: a second connect() on an already
+-- established socket must report 'connected' (the EISCONN branch).
+function M._probe_connect(ip, port)
+  local sock = open_socket(AF_INET, SOCK_STREAM)
+  if not sock then return nil end
+  local state
+  for _ = 1, 2000 do
+    state = start_connect(sock, ip, port)
+    if state ~= 'pending' then break end
+  end
+  local again = state == 'connected' and start_connect(sock, ip, port) or nil
+  close_socket(sock)
+  return state, again
+end
+
 local function write_frame(sock, text)
   local data = text .. '\n'
   local offset = 0
@@ -296,26 +311,20 @@ end
 
 -- Guest: broadcast the code, connect to the first matching host.
 function Transport:directory_find(code, done)
+  -- A second search must answer the first job instead of dropping its socket.
+  if self.find then self:abort_find('LAN search cancelled') end
   self.find = { code = code, done = done, at = now(), next_send = 0 }
   if self.direct_host then
     if type(self.direct_host) ~= 'string' or not self.direct_host:match('^%d+%.%d+%.%d+%.%d+$') then
       self.find = nil; done(nil, 'LAN host address is invalid'); return
     end
-    local sock = open_socket(AF_INET, SOCK_STREAM)
-    if not sock then self.find = nil; done(nil, 'LAN socket setup failed'); return end
     self.find.direct = true
-    self.host_socket = sock
+    self.find.address, self.find.port = self.direct_host, self.tcp_port
     -- A wrong, switched-off or firewalled address must not block connect().
-    local state = start_connect(sock, self.direct_host, self.tcp_port)
-    if state == 'failed' then
-      close_socket(sock); self.host_socket = nil; self.find = nil
-      done(nil, 'LAN host did not accept the connection'); return
-    end
+    local state = self:begin_connect(self.direct_host, self.tcp_port)
+    if state == 'failed' then self:abort_find('LAN host did not accept the connection'); return end
     if state == 'pending' then self.find.connecting = true; return end
-    if not self:send_lookup(code) then
-      close_socket(sock); self.host_socket = nil; self.find = nil
-      done(nil, 'LAN host did not accept the lookup'); return
-    end
+    if not self:send_lookup(code) then self:abort_find('LAN host did not accept the lookup'); return end
     return
   end
   if not self.udp then
@@ -336,36 +345,70 @@ function Transport:send_query()
   job.next_send = now() + 0.5
 end
 
-function Transport:fail_direct(message)
+-- Every failed search goes through here: close the socket, drop the job and
+-- answer it exactly once. Never leaves a socket or a silent caller behind.
+function Transport:abort_find(message)
   local sock = self.host_socket
   self.host_socket = nil
   if sock then close_socket(sock) end
+  self:close_discovery()
   local job = self.find
   self.find = nil
   if job and job.done then job.done(nil, message) end
 end
 
+-- Guest: open a non-blocking TCP connection. Returns 'connected', 'pending' or
+-- 'failed'; the caller finishes a pending handshake from poll_discovery.
+function Transport:begin_connect(ip, port, host_id)
+  local sock = open_socket(AF_INET, SOCK_STREAM)
+  if not sock then return 'failed' end
+  self.host_socket = sock
+  self.host_id = host_id or self.host_id
+  local state = start_connect(sock, ip, port)
+  if state == 'failed' then
+    close_socket(sock); self.host_socket = nil
+  end
+  return state
+end
+
+-- The TCP handshake finished. A direct join still asks for the lobby info; a
+-- discovery reply already carries it, so that job can be answered right away.
+function Transport:complete_connect(job)
+  if job.direct then
+    if not self:send_lookup(job.code) then return self:abort_find('LAN host did not accept the lookup') end
+    -- The info answer gets its own window instead of the connect attempt's.
+    job.at = now()
+    return true
+  end
+  if not self:send_frame(self.host_socket, { t = 'hello', id = self.id, name = self.name }) then
+    return self:abort_find('LAN handshake failed')
+  end
+  self.host_id = job.info.host
+  self:close_discovery()
+  self.find = nil
+  job.done(job.info)
+  return true
+end
+
 function Transport:poll_discovery()
   local job = self.find
   if not job then return end
-  if job.direct then
-    if job.connecting then
-      if not self.host_socket then return self:fail_direct('LAN search cancelled') end
-      local state = start_connect(self.host_socket, self.direct_host, self.tcp_port)
-      if state == 'connected' then
-        job.connecting = nil
-        if not self:send_lookup(job.code) then return self:fail_direct('LAN host did not accept the lookup') end
-        -- The reply now gets the full window instead of the connect attempt's.
-        job.at = now()
-      elseif state == 'failed' then
-        return self:fail_direct('LAN host did not accept the connection')
-      elseif now() - job.at > DISCOVERY_MS / 1000 then
-        return self:fail_direct('No answer from the configured LAN host')
-      end
-      return
+  if job.connecting then
+    if not self.host_socket then return self:abort_find('LAN search cancelled') end
+    local state = start_connect(self.host_socket, job.address, job.port)
+    if state == 'connected' then
+      job.connecting = nil
+      return self:complete_connect(job)
+    elseif state == 'failed' then
+      return self:abort_find('LAN host did not accept the connection')
+    elseif now() - job.at > DISCOVERY_MS / 1000 then
+      return self:abort_find('No answer from the configured LAN host')
     end
+    return
+  end
+  if job.direct then
     if now() - job.at > DISCOVERY_MS / 1000 then
-      self:fail_direct('No answer from the configured LAN host')
+      self:abort_find('No answer from the configured LAN host')
     end
     return
   end
@@ -380,20 +423,17 @@ function Transport:poll_discovery()
     if ok and type(reply) == 'table' and reply.t == 'trinity-lan' and reply.code == job.code then
       local ip = address_text(from)
       self:close_discovery()
-      self.find = nil
-      if not self:connect(ip, reply.port, reply.host) then
-        job.done(nil, 'LAN host did not accept the connection')
-      else
-        self.host_id = reply.host
-        job.done({ host = reply.host, token = reply.token, fingerprint = reply.fingerprint, name = reply.name })
-      end
+      job.address, job.port = ip, reply.port
+      job.info = { host = reply.host, token = reply.token, fingerprint = reply.fingerprint, name = reply.name }
+      local state = self:begin_connect(ip, reply.port, reply.host)
+      if state == 'failed' then self:abort_find('LAN host did not accept the connection'); return end
+      if state == 'pending' then job.connecting = true; return end
+      self:complete_connect(job)
       return
     end
   end
   if now() - job.at > DISCOVERY_MS / 1000 then
-    self:close_discovery()
-    self.find = nil
-    job.done(nil, 'No LAN lobby found for this code')
+    self:abort_find('No LAN lobby found for this code')
   end
 end
 
@@ -402,17 +442,6 @@ function Transport:close_discovery()
 end
 
 -- ------------------------------------------------------------------ TCP
-
-function Transport:connect(ip, port, host_id)
-  local sock = lib.socket(AF_INET, SOCK_STREAM, 0)
-  if bad_socket(sock) then return false end
-  if lib.connect(sock, sockaddr(ip, port), 16) ~= 0 then close_socket(sock); return false end
-  if not set_nonblocking(sock) then close_socket(sock); return false end
-  self.host_socket = sock
-  self.host_id = host_id or self.host_id
-  self:send_frame(sock, { t = 'hello', id = self.id, name = self.name })
-  return true
-end
 
 function Transport:send_frame(sock, value)
   local ok, text = pcall(json.encode, value)
@@ -617,15 +646,7 @@ function Transport:directory_set_open(open)
 end
 
 function Transport:directory_cancel_find()
-  if self.find then
-    local done = self.find.done
-    if self.find.direct and self.host_socket then
-      close_socket(self.host_socket); self.host_socket = nil
-    end
-    self:close_discovery()
-    self.find = nil
-    done(nil, 'LAN search cancelled')
-  end
+  if self.find then self:abort_find('LAN search cancelled') end
 end
 
 function Transport:directory_update()

@@ -210,6 +210,24 @@ return function(test)
     guest:directory_close()
   end)
 
+  test('LAN answers an abandoned search instead of leaking it', function()
+    local guest = M.new({ role = 'guest', port = 49397, udp_port = 49398, loopback = true, host = '192.0.2.1' })
+    local first
+    guest:directory_find('ABC123', function(info, err) first = err or info end)
+    guest:directory_find('ABC124', function() end)
+    assert(type(first) == 'string', 'first search was dropped silently')
+    guest:directory_close()
+  end)
+
+  test('LAN recognises an already connected socket on the connect retry', function()
+    local host = M.new({ role = 'host', port = 49395, udp_port = 49396, loopback = true })
+    host:directory_host('CONN01', string.rep('9', 32), 'fp', function() end)
+    local first, again = M._probe_connect('127.0.0.1', 49395)
+    host:directory_close()
+    assert(first == 'connected', 'non-blocking connect: ' .. tostring(first))
+    assert(again == 'connected', 'retry on an established socket: ' .. tostring(again))
+  end)
+
   test('the module facade drives the transport the game uses', function()
     local savedT = TRINITY
     TRINITY = { mod = { path = '' } }
