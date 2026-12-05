@@ -21,11 +21,12 @@ is dropped at the start of every search unless the caller supplied one, because
 or off while the game runs. A wider subnet is narrowed to the device's /24, and a
 /30 keeps only the addresses that can hold a peer. ICMP port unreachable from a
 dead sweep address is ignored inside both UDP read loops (guest and host) instead
-of ending the round. On iOS the search window is eight seconds instead of three,
-because the first socket use opens the local-network prompt and a window that
-expires behind that dialog is indistinguishable from the reported bug. A failed
-address lookup traces its reason (`lan:sweep:no-ifaddrs|no-private-ip|no-route`)
-and a successful one traces the target count, never the address.
+of ending the round. On iOS the search window is eight seconds instead of three
+and a search that expires gets exactly one more window, because the first socket
+use opens the local-network prompt and a window that expires behind that dialog
+is indistinguishable from the reported bug. A failed address lookup traces its
+reason (`lan:sweep:no-ifaddrs|no-private-ip|no-route`) and a successful one
+traces the target count, never the address.
 
 The second report: no digits could be typed into the lobby-code field. The field
 was built with `extended_corpus` and `all_caps`, and Balatro's `text_input_key`
@@ -33,14 +34,15 @@ maps `1234567890` to `!@#$%^&*()` under those flags; `#@%^*` are not in its
 corpus, so those keys did nothing at all. The field now uses the base corpus,
 which keeps `1-9` and delivers `0` as `O` (normalized back to `0` on join).
 
-The six new checks: the sweep list (253 addresses on a /24, no network or
+The seven new checks: the sweep list (253 addresses on a /24, no network or
 broadcast address, no public range, /22 narrowed to /24, /30 kept as two), a real
 loopback host found with broadcast simulated off and only the sweep enabled, a
-sweep miss that reports "no LAN lobby", an address that is re-resolved between
-two searches while a caller-supplied one survives, a source guard against the old
-iOS early return, and a menu guard that the join field does not request the
-extended corpus and that a typed `OK3M9P` becomes the searched `0K3M9P`. Suite:
-216 checks, all green.
+sweep miss that reports "no LAN lobby", a phone search that is still running
+after the first window and only then reports the miss, an address that is
+re-resolved between two searches while a caller-supplied one survives, a source
+guard against the old iOS early return, and a menu guard that the join field does
+not request the extended corpus and that a typed `OK3M9P` becomes the searched
+`0K3M9P`. Suite: 217 checks, all green.
 
 Not executed: an iPhone/iPad, a real Wi-Fi round trip, and the iOS
 `getifaddrs`/`getsockname` calls. The sockets, the sweep query and the reply are

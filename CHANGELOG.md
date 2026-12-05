@@ -18,8 +18,9 @@
   interfaces (`pdp_ip*`, `rmnet*`, `utun*`) are never swept: those queries cannot
   reach a LAN host and would spend metered traffic. This is the only discovery
   that works between two sideloaded phones. The phone search window is eight
-  seconds instead of three, so the iOS local-network prompt can be answered
-  before the search expires, and the trace records why an address lookup failed
+  seconds instead of three and gets one more window when it expires, so the iOS
+  local-network prompt can be answered before the search gives up; the trace
+  records the retry (`lan:sweep:retry`), why an address lookup failed
   (`lan:sweep:no-ifaddrs`, `no-private-ip`, `no-route`) and how many targets a
   sweep used (`lan:sweep:targets:N`) without writing the address itself.
 - **A dead sweep address is not a failed search.** ICMP port unreachable arrives
@@ -33,12 +34,12 @@
   base corpus now: `1-9` type normally, and a typed `0` arrives as `O`, which
   `lobby_code.normalize` turns back into `0`. The field also shows the normalized
   code after a join attempt, so it never keeps an `O` the host did not generate.
-- Local suite: 216 checks, including the sweep target list (network/broadcast
+- Local suite: 217 checks, including the sweep target list (network/broadcast
   address excluded, public ranges untouched, a wide subnet narrowed to /24), a
   real loopback discovery with broadcast simulated off that succeeds through the
-  sweep alone, a sweep miss that must report "no LAN lobby", a re-resolved
-  address between two searches, and a guard that the join field does not set
-  `extended_corpus`.
+  sweep alone, a sweep miss that must report "no LAN lobby", the phone retry that
+  outlives the first window, a re-resolved address between two searches, and a
+  guard that the join field does not set `extended_corpus`.
 - Not verified: an iPhone/iPad, a real Wi-Fi round trip and the iOS
   `getifaddrs`/`getsockname` calls. The unicast query/reply path itself is
   exercised over real loopback sockets.

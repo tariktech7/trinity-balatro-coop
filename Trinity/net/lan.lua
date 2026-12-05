@@ -159,10 +159,17 @@ local SOL_SOCKET, SO_REUSEADDR, SO_BROADCAST = PLATFORM.socket, PLATFORM.reuse, 
 local TCP_PORT, UDP_PORT = 47830, 47831
 -- iOS shows its local-network prompt the first time a socket is used. A window
 -- that expires while the prompt is still open would look exactly like the
--- reported "discovery unavailable" bug, so the phone search waits longer.
-local DISCOVERY_MS = is_ios and 8000 or 3000
--- A /24 sweep is up to 254 packets, so it runs less often than the broadcast:
--- three rounds fit into one three-second search window.
+-- reported "discovery unavailable" bug, so the phone search waits longer and
+-- gets one more window before it gives up.
+local DISCOVERY_S, IOS_DISCOVERY_S = 3, 8
+local ios_simulated = false
+-- Test seam: run the phone search (long window, one retry) on any host.
+function M._simulate_ios(value) ios_simulated = value == true end
+local function phone_search() return is_ios or ios_simulated end
+local function discovery_window() return phone_search() and IOS_DISCOVERY_S or DISCOVERY_S end
+-- A /24 sweep is up to 254 packets, so it runs less often than the broadcast.
+-- The number of rounds follows the search window (about three on desktop, eight
+-- on a phone).
 local SWEEP_INTERVAL = 1.0
 -- ICMP port unreachable from a dead sweep address arrives as a one-shot socket
 -- error and must not end a discovery read round. 10054 is Winsock's
@@ -817,13 +824,13 @@ function Transport:poll_discovery()
       return self:complete_connect(job)
     elseif state == 'failed' then
       return self:abort_find('LAN host did not accept the connection')
-    elseif now() - job.at > DISCOVERY_MS / 1000 then
+    elseif now() - job.at > discovery_window() then
       return self:abort_find('No answer from the configured LAN host')
     end
     return
   end
   if job.direct then
-    if now() - job.at > DISCOVERY_MS / 1000 then
+    if now() - job.at > discovery_window() then
       self:abort_find('No answer from the configured LAN host')
     end
     return
@@ -858,7 +865,17 @@ function Transport:poll_discovery()
       end
     end
   end
-  if now() - job.at > DISCOVERY_MS / 1000 then
+  if now() - job.at > discovery_window() then
+    -- The first phone search can spend its whole window behind the local-network
+    -- prompt. One more window beats failing while the user is still answering.
+    if phone_search() and not job.retried then
+      job.retried = true
+      job.at = now()
+      job.next_send = 0
+      job.next_sweep = now() + SWEEP_INTERVAL
+      trace('lan:sweep:retry')
+      return
+    end
     self:abort_find('No LAN lobby found for this code')
   end
 end

@@ -53,10 +53,10 @@ exactly as Steamodded's mobile guide describes.
    unicast: a phone host answers a direct query, and a guest also sweeps the
    host addresses of its own /24. Both devices need 0.4.21 or newer; on a normal
    home network nothing has to be configured. The first join on a device can
-   take up to eight seconds: iOS only sends the search after the local-network
-   prompt is answered with **Allow**, so answer it and let the search finish.
-   If a guest still finds nothing, the `host` field below is the deterministic
-   fallback.
+   take up to eight seconds, and a search that finds nothing gets one more
+   window: iOS only answers after the local-network prompt is accepted with
+   **Allow**, so answer it and let the search finish. If a guest still finds
+   nothing, the `host` field below is the deterministic fallback.
 
 ### iOS: join by host IP (works without Apple's multicast entitlement)
 
@@ -247,8 +247,9 @@ with black side areas), not a separately designed mobile landscape UI.
   on iOS/macOS and a `WSAPoll` writability wait on Windows)
   and reports the errno only when the OS refuses the socket itself - for
   example TCP 47830 is already in use, so close a second Balatro instance and
-  retry. An unreachable `host` address now reports the failure within about six
-  seconds instead of hanging. 0.4.21 fixes the join side as well:
+  retry. An unreachable `host` address now reports the failure after the search
+  window (three seconds on desktop, eight on iOS) instead of hanging. 0.4.21
+  fixes the join side as well:
   `LAN discovery unavailable` no longer comes from a disabled iOS socket, a
   guest sweeps its own /24 when broadcast is unavailable, and the lobby-code
   field accepts digits again. The build also writes

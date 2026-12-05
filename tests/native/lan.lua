@@ -380,6 +380,30 @@ return function(test)
     mobile:directory_close()
   end)
 
+  test('LAN retries one phone search instead of failing behind the prompt', function()
+    local saved = M._sweep_targets
+    M._sweep_targets = function() return {} end
+    M._simulate_no_broadcast(true)
+    M._simulate_ios(true)
+    local guest = M.new({ role = 'guest', port = 49730, udp_port = 49731,
+                          local_ip = '127.0.0.1', local_mask = '255.255.255.0' })
+    local found
+    guest:directory_find('SLOW01', function(info, err) found = err or info end)
+    local alive_after_first_window = false
+    for _ = 1, 400 do
+      G.TIMERS.REAL = G.TIMERS.REAL + 0.05
+      guest:directory_update()
+      if G.TIMERS.REAL > 9 and found == nil then alive_after_first_window = true end
+      if found ~= nil then break end
+    end
+    M._simulate_ios(false)
+    M._sweep_targets = saved
+    M._simulate_no_broadcast(false)
+    guest:directory_close()
+    assert(alive_after_first_window, 'the phone search failed inside the first window')
+    assert(type(found) == 'string' and found:lower():find('no lan lobby'), tostring(found))
+  end)
+
   test('LAN no longer disables discovery on iOS', function()
     -- The old early return reported "LAN discovery unavailable" to every
     -- phone before it tried anything, which is the reported join failure.
@@ -391,7 +415,8 @@ return function(test)
     assert(source:find('_sweep_targets', 1, true), 'no unicast sweep')
     assert(source:find("trace('lan:udp:no-bind')", 1, true), 'a failed UDP bind is not traced')
     -- The local-network prompt needs longer than a desktop search window.
-    assert(source:find('is_ios and 8000', 1, true), 'the iOS search window is not extended')
+    assert(source:find('DISCOVERY_S, IOS_DISCOVERY_S = 3, 8', 1, true), 'the iOS search window is not extended')
+    assert(source:find("trace('lan:sweep:retry')", 1, true), 'no retry after the prompt')
     assert(source:find("'lan:sweep:' .. tostring(reason)", 1, true), 'a failed address lookup is not traced with its reason')
   end)
 
