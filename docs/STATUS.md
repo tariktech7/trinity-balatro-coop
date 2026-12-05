@@ -1,3 +1,33 @@
+# "LAN discovery unavailable" beim Beitreten und Ziffern im Lobby-Code - 5. Dezember 2026
+
+Zwei getrennte Ursachen, beide im Code belegt:
+
+1. `Transport:start_udp` gab auf iOS immer `nil` zurueck (`if is_ios then return nil end`).
+   Der Gast oeffnete damit gar keinen Discovery-Socket und ein iPhone-Host
+   antwortete auf nichts; die Meldung **LAN discovery unavailable** war also
+   garantiert, bevor irgendetwas versucht wurde. 0.4.21 oeffnet den UDP-Socket
+   auch auf iOS und laesst nur weg, was Apples Multicast-Entitlement braucht
+   (`SO_BROADCAST` und jedes Senden an eine Broadcast-Adresse). Ein iPhone-Host
+   antwortet jetzt auf Unicast-Anfragen.
+2. Der Gast haengt nicht mehr am Broadcast: er schickt den Code zusaetzlich an
+   jede Host-Adresse seines eigenen /24 (hoechstens 254, drei Runden pro Suche,
+   ohne Netz- und Broadcast-Adresse, nie in einen oeffentlichen Bereich).
+   `getifaddrs` liefert Adresse und Netzmaske; fehlt die Deklaration, liefert ein
+   verbundener UDP-Socket die vom Kernel gewaehlte Quelladresse ueber
+   `getsockname`. Ein breiteres Netz wird auf das /24 des Geraets begrenzt.
+   ICMP "port unreachable" von einer toten Sweep-Adresse wird im Leseloop
+   ignoriert; ohne Socket nennt die Meldung die errno.
+3. Ziffern im Lobby-Code: Das Eingabefeld wurde mit `extended_corpus` und
+   `all_caps` gebaut. Balatros `text_input_key` bildet dann `1234567890` auf
+   `!@#$%^&*()` ab, und `#@%^*` fehlen in seinem Corpus - diese Tasten taten
+   also nichts. Das Feld nutzt jetzt den Basis-Corpus: `1-9` tippen normal, `0`
+   kommt als `O` an und `lobby_code.normalize` macht daraus wieder `0`.
+
+Suite: 215 Checks (neu: Sweep-Liste, Loopback-Discovery nur per Sweep,
+Sweep-Fehler als "no LAN lobby", Quell-Guard gegen den alten iOS-Fruehausstieg,
+Menue-Guard gegen `extended_corpus`). Nicht ausgefuehrt: iPhone/iPad, echtes
+WLAN, `getifaddrs`/`getsockname` auf iOS. Beide Geraete brauchen 0.4.21.
+
 # "LAN socket setup failed" auf iOS - 5. Dezember 2026
 
 0.4.18/0.4.19 haben den Freeze zwar aus dem Klick herausgenommen, aber auf dem

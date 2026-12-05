@@ -1,4 +1,40 @@
-# Actual test report - native 0.4.20-dev
+# Actual test report - native 0.4.21-dev
+
+## Join discovery and lobby-code digits, 5 December 2026
+
+The join report was `LAN discovery unavailable`. That was not a network result:
+`Transport:start_udp` returned `nil` unconditionally on iOS, so a phone guest
+never opened a discovery socket and a phone host never answered one. 0.4.21
+opens the UDP socket on iOS as well, skips only `SO_BROADCAST` and every
+broadcast target there, and lets the host answer unicast queries.
+
+Guests no longer depend on broadcast. `send_query` sends the code to each host
+address of the device's own subnet (RFC 1918 only, at most 254 addresses, the
+network and broadcast address excluded, three rounds per three-second search).
+`getifaddrs` supplies the address and the real netmask, preferring `en*` over a
+cellular interface; without that declaration the fallback connects a UDP socket
+to a probe address and reads the source address with `getsockname` (itself a new
+cdecl). A wider subnet is narrowed to the device's /24, and a /30 keeps only the
+addresses that can hold a peer. ICMP port unreachable from a dead sweep address
+is ignored inside the read loop instead of ending the round.
+
+The second report: no digits could be typed into the lobby-code field. The field
+was built with `extended_corpus` and `all_caps`, and Balatro's `text_input_key`
+maps `1234567890` to `!@#$%^&*()` under those flags; `#@%^*` are not in its
+corpus, so those keys did nothing at all. The field now uses the base corpus,
+which keeps `1-9` and delivers `0` as `O` (normalized back to `0` on join).
+
+The five new checks: the sweep list (253 addresses on a /24, no network or
+broadcast address, no public range, /22 narrowed to /24, /30 kept as two), a real
+loopback host found with broadcast simulated off and only the sweep enabled, a
+sweep miss that reports "no LAN lobby", a source guard against the old iOS early
+return, and a menu guard that the join field does not request the extended
+corpus. Suite: 215 checks, all green.
+
+Not executed: an iPhone/iPad, a real Wi-Fi round trip, and the iOS
+`getifaddrs`/`getsockname` calls. The sockets, the sweep query and the reply are
+exercised over loopback on Windows; the entitlement and local-network-permission
+behaviour is Apple's documented rule, not a device observation.
 
 ## The arm64 variadic socket flag, 5 December 2026
 

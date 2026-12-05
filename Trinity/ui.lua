@@ -115,7 +115,11 @@ function T.menu(page)
   elseif page=='join' then
     nodes[#nodes+1]=row({text(T.loc('lobby_code'),.38)})
     T.join_input=T.join_input or {code=''}
-    nodes[#nodes+1]=row({create_text_input({w=3.0,text_scale=.6,max_length=6,prompt_text=T.loc('code_prompt'),ref_table=T.join_input,ref_value='code',extended_corpus=true,all_caps=true}),
+    -- extended_corpus must stay off: Balatro's text_input_key shifts the digits
+    -- 1-9 to !@#$%^&*( when extended_corpus and all_caps are both set, so a
+    -- phone keyboard could not type the digits of a lobby code. The base corpus
+    -- has 1-9 and turns 0 into O, which lobby_code.normalize maps back to 0.
+    nodes[#nodes+1]=row({create_text_input({w=3.0,text_scale=.6,max_length=6,prompt_text=T.loc('code_prompt'),ref_table=T.join_input,ref_value='code',all_caps=true}),
       btn('trinity_paste_code',T.loc('paste_short'),G.C.GREY,1.65)})
     nodes[#nodes+1]=btn('trinity_join_code',T.loc('join'),G.C.GREEN)
     if steam then nodes[#nodes+1]=btn('trinity_friends_menu',T.loc('steam_friends'),G.C.GREY) end

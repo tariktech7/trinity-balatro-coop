@@ -1,4 +1,4 @@
-# Known limits — 0.4.20-dev
+# Known limits — 0.4.21-dev
 
 ## LAN co-op — 4 December 2026
 
@@ -12,9 +12,9 @@
   real-socket listener check, a source guard and an unreachable-address join
   cover this on Windows; the iOS/macOS calls still need a device run.
 - **If Create lobby still freezes:** the co-op menu header must read
-  `TRINITY 0.4.20-dev`; an older header means the old mods are still installed.
-  0.4.18 was reported to freeze as well, so 0.4.20 does not claim the device bug
-  is gone until a device report shows the trace taking the non-blocking path. It
+  `TRINITY 0.4.21-dev`; an older header means the old mods are still installed.
+  0.4.18 was reported to freeze as well, so the LAN fixes do not claim the device
+  bug is gone until a device report shows the trace taking the non-blocking path. It
   draws the lobby page once before the listener opens and writes
   `Trinity/lan-trace.txt` with the last completed step (plus
   `lan:poll:unavailable` if the readiness guard cannot run on that platform);
@@ -24,9 +24,9 @@
   *non-blocking* flag no longer produces this message: 0.4.20 keeps that socket
   and the trace records `lan:nonblock:off`. If the message still appears, send
   `Trinity/lan-trace.txt` with the report.
-- **Same network only:** discovery and play use the local network. Guest Wi-Fi
-  and networks that isolate clients block them; there is no relay or internet
-  play.
+- **Same network only:** discovery and play use the local network, and the
+  unicast sweep only covers the guest's own /24. Guest Wi-Fi and networks that
+  isolate clients block them; there is no relay or internet play.
 - **The host is the hub:** if the host leaves, the LAN lobby ends. Steam's host
   handover only works without `lan.json`.
 - **Unverified on phones:** the transport passes loopback tests on Windows, but
@@ -34,9 +34,18 @@
   was executed here. The POSIX socket branches are untested on this host.
 - **iOS permission and firewall:** iOS needs `NSLocalNetworkUsageDescription` in
   the built app; Windows asks once to allow the game on private networks.
-- **iOS broadcast entitlement:** UDP discovery needs Apple's restricted
-  `com.apple.developer.networking.multicast` on iOS 16+, which a free sideload
-  does not get. Use `"host"` in the guest's `lan.json` for unicast TCP instead.
+- **iOS broadcast entitlement:** iOS 16+ gates UDP broadcast behind Apple's
+  restricted `com.apple.developer.networking.multicast` entitlement, which a
+  free sideload does not get. 0.4.21 removes the dependency: a phone host answers
+  unicast queries and a guest also sweeps the host addresses of its own /24.
+  Both devices need this build. A network that isolates clients, or a host on
+  another subnet, still needs `"host"` in the guest's `lan.json` (unicast TCP).
+- **Phone discovery is untested here:** the sweep, its target list and the
+  unicast query/reply are covered over loopback sockets on Windows; `getifaddrs`
+  on iOS, the local-network prompt and a real Wi-Fi round trip were not executed.
+- **Lobby-code field:** a typed `0` is displayed as `O`, because Balatro's text
+  corpus has no zero. `lobby_code.normalize` maps it back to `0`, so the code the
+  join searches for is still right.
 - **Darwin socket layout:** the iOS/macOS `sockaddr_in` layout is now built
   explicitly (`sin_len`/`sin_family`) and covered by a pure layout test. Actual
   socket calls on an Apple device or Mac were still not executed here.

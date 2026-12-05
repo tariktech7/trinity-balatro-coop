@@ -1,5 +1,38 @@
 # Changes
 
+## 0.4.21-dev - Discovery works on iOS, and lobby codes accept digits
+
+- **`LAN discovery unavailable` on join (iOS).** `start_udp` returned `nil` on
+  every Apple build, so a guest never opened a discovery socket and a phone host
+  never answered one: the message appeared before anything had been tried.
+  0.4.21 opens the UDP socket on iOS too and only skips what needs Apple's
+  multicast entitlement (the `SO_BROADCAST` option and every broadcast send).
+  A phone host now answers unicast queries.
+- **Unicast sweep.** A guest no longer depends on broadcast. On every platform it
+  also sends the six-character query to each host address of its own /24 (at
+  most 254 addresses, three rounds per search, never the network or broadcast
+  address, never a public range). `getifaddrs` supplies address and netmask;
+  without it a connected UDP socket reports the source address the kernel
+  picked. This is the only discovery that works between two sideloaded phones.
+- **A dead sweep address is not a failed search.** ICMP port unreachable arrives
+  as a one-shot socket error; the discovery read loop ignores it instead of
+  ending the round. When no socket can be opened at all, the message now names
+  the errno: `LAN discovery unavailable (errno N)`.
+- **Digits in a lobby code.** The join field was created with `extended_corpus`
+  and `all_caps`; Balatro's `text_input_key` then maps `1-9` to `!@#$%^&*(`, and
+  most of those characters are not in its corpus, so the digits were dropped on
+  the phone keyboard and on Balatro's own on-screen keyboard. The field uses the
+  base corpus now: `1-9` type normally, and a typed `0` arrives as `O`, which
+  `lobby_code.normalize` turns back into `0`.
+- Local suite: 215 checks, including the sweep target list (network/broadcast
+  address excluded, public ranges untouched, a wide subnet narrowed to /24), a
+  real loopback discovery with broadcast simulated off that succeeds through the
+  sweep alone, a sweep miss that must report "no LAN lobby", and a guard that
+  the join field does not set `extended_corpus`.
+- Not verified: an iPhone/iPad, a real Wi-Fi round trip and the iOS
+  `getifaddrs`/`getsockname` calls. The unicast query/reply path itself is
+  exercised over real loopback sockets.
+
 ## 0.4.20-dev - The socket flag survives arm64, and a refused flag no longer blocks the lobby
 
 - **Why 0.4.18/0.4.19 still failed on the phone: the variadic declaration.**

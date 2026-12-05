@@ -45,18 +45,21 @@ exactly as Steamodded's mobile guide describes.
    the network and connects to the host it finds.
 4. The host relays messages between guests; no router port forwarding is needed.
 5. On iOS, allow the local-network prompt on first use. Without it the sockets
-   are blocked even though both phones are on the same Wi-Fi. The iOS host
-   deliberately starts only the TCP listener; UDP broadcast is skipped because
-   it needs Apple's multicast entitlement. Guests should therefore use the
-   `host` field below instead of relying on discovery.
+   are blocked even though both phones are on the same Wi-Fi. iOS cannot send
+   UDP broadcast without Apple's multicast entitlement, so discovery uses
+   unicast: a phone host answers a direct query, and a guest also sweeps the
+   host addresses of its own /24. Both devices need 0.4.21 or newer; on a normal
+   home network nothing has to be configured. If a guest still finds nothing,
+   the `host` field below is the deterministic fallback.
 
 ### iOS: join by host IP (works without Apple's multicast entitlement)
 
 iOS 16 and later require Apple's restricted `com.apple.developer.networking.multicast`
 entitlement for UDP broadcast. A build signed with a free Apple ID does not have
-it, so code discovery can fail even though both phones are on the same Wi-Fi.
-The host still starts normally and listens on TCP. On the **guest** phone, put
-the host's Wi-Fi address in `Trinity/lan.json`:
+it, which is why discovery uses unicast instead: a direct query plus a sweep of
+the local /24. That works on a normal home network; a network that isolates
+clients, or a host on another subnet, still needs the address. On the **guest**
+phone, put the host's Wi-Fi address in `Trinity/lan.json`:
 
 ```json
 {
@@ -206,10 +209,12 @@ with black side areas), not a separately designed mobile landscape UI.
 
 ## Limits
 
-- **Discovery is broadcast-based.** On iOS 16+ UDP broadcast needs Apple's
-  multicast entitlement, which free sideloads lack. Use the `host` IP field
-  above; it uses unicast TCP only. Guest Wi-Fi and some university APs can still
-  block direct client-to-client traffic.
+- **Discovery is unicast on iOS, broadcast plus sweep elsewhere.** iOS 16+ gates
+  UDP broadcast behind Apple's multicast entitlement, which free sideloads lack,
+  so the mod sends unicast queries to the host addresses of its own /24. That
+  needs both devices on the same subnet and a network that passes
+  client-to-client traffic; guest Wi-Fi and some university APs block both. The
+  `host` IP field above is the deterministic fallback.
 - **Internet needs a reachable host.** There is no relay server yet. Port
   forwarding to TCP 47830 can work with the `host` field, but CGNAT and mobile
   networks usually block it. The planned self-hosted relay, its protocol and the
@@ -222,8 +227,8 @@ with black side areas), not a separately designed mobile landscape UI.
   the sockets. `tools/Patch-IosLandscape.py` and `tools/Build-IosIpa.ps1` add
   the key before signing. The test build has it; iOS asks once on the first
   host or join and the answer must be **Allow**. iOS hosts skip UDP broadcast
-  because the multicast entitlement is unavailable to free sideloads; use the
-  guest's `host` field.
+  because the multicast entitlement is unavailable to free sideloads; they still
+  answer unicast discovery queries.
 - **Firewall.** The first LAN lobby on Windows asks to allow the game on private
   networks.
 - **Host or join appears stuck.** 0.4.18/0.4.19 moved every socket call to a
@@ -235,7 +240,10 @@ with black side areas), not a separately designed mobile landscape UI.
   and reports the errno only when the OS refuses the socket itself - for
   example TCP 47830 is already in use, so close a second Balatro instance and
   retry. An unreachable `host` address now reports the failure within about six
-  seconds instead of hanging. The build also writes
+  seconds instead of hanging. 0.4.21 fixes the join side as well:
+  `LAN discovery unavailable` no longer comes from a disabled iOS socket, a
+  guest sweeps its own /24 when broadcast is unavailable, and the lobby-code
+  field accepts digits again. The build also writes
   `Trinity/lan-trace.txt` in the save folder (Files app) with the last completed
   Create-lobby step, and the co-op menu header shows the running version. If it
   still freezes, send that file, `Mods/TRINITY-bootstrap.txt`,

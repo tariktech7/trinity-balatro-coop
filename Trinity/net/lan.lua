@@ -3,8 +3,9 @@
 -- The phones have no Steam client, so the Steam P2P transport cannot work
 -- there. This module implements the same TRINITY.STEAMNET surface over plain
 -- TCP on the local network: the host listens, guests discover the lobby through
--- a UDP broadcast of the six-character code, and every message is relayed
--- through the host when two guests talk to each other.
+-- a UDP broadcast of the six-character code (plus a unicast sweep, because iOS
+-- cannot broadcast without Apple's multicast entitlement), and every message is
+-- relayed through the host when two guests talk to each other.
 --
 -- It is opt-in: a `lan.json` next to this file turns it on. Without that file
 -- the mod keeps using Steam and nothing here runs.
@@ -36,6 +37,7 @@ if is_windows then
     int bind(tr_socket s, const void *name, int len);
     int listen(tr_socket s, int backlog);
     tr_socket accept(tr_socket s, void *name, int *len);
+    int getsockname(tr_socket s, void *name, int *len);
     int connect(tr_socket s, const void *name, int len);
     int send(tr_socket s, const char *buf, int len, int flags);
     int recv(tr_socket s, char *buf, int len, int flags);
@@ -60,6 +62,7 @@ elseif ok_ffi then
     int bind(tr_socket s, const void *name, unsigned int len);
     int listen(tr_socket s, int backlog);
     tr_socket accept(tr_socket s, void *name, int *len);
+    int getsockname(tr_socket s, void *name, unsigned int *len);
     int connect(tr_socket s, const void *name, unsigned int len);
     long send(tr_socket s, const char *buf, unsigned long len, int flags);
     long recv(tr_socket s, char *buf, unsigned long len, int flags);
@@ -81,6 +84,7 @@ elseif ok_ffi then
       'int bind(tr_socket s, const void *name, unsigned int len);',
       'int listen(tr_socket s, int backlog);',
       'tr_socket accept(tr_socket s, void *name, int *len);',
+      'int getsockname(tr_socket s, void *name, unsigned int *len);',
       'int connect(tr_socket s, const void *name, unsigned int len);',
       'long send(tr_socket s, const char *buf, unsigned long len, int flags);',
       'long recv(tr_socket s, char *buf, unsigned long len, int flags);',
@@ -91,6 +95,27 @@ elseif ok_ffi then
     }
     for _, sig in ipairs(pieces) do pcall(ffi.cdef, sig) end
   end
+end
+
+-- Interface enumeration, used only to find the local /24 for the unicast
+-- sweep. Another mod may have declared the struct differently, so the whole
+-- block is optional: without it the sweep falls back to the UDP-connect trick
+-- or is skipped, while the sockets keep working.
+local has_ifaddrs = false
+if not is_windows then
+  has_ifaddrs = pcall(ffi.cdef, [[
+    typedef struct trinity_ifaddrs {
+      struct trinity_ifaddrs *ifa_next;
+      char *ifa_name;
+      unsigned int ifa_flags;
+      void *ifa_addr;
+      void *ifa_netmask;
+      void *ifa_dstaddr;
+      void *ifa_data;
+    } trinity_ifaddrs;
+    int getifaddrs(trinity_ifaddrs **ifap);
+    void freeifaddrs(trinity_ifaddrs *ifa);
+  ]])
 end
 
 local lib
@@ -133,6 +158,12 @@ local PLATFORM = is_windows and { socket = 0xffff, reuse = 0x0004, broadcast = 0
 local SOL_SOCKET, SO_REUSEADDR, SO_BROADCAST = PLATFORM.socket, PLATFORM.reuse, PLATFORM.broadcast
 local TCP_PORT, UDP_PORT = 47830, 47831
 local DISCOVERY_MS = 3000
+-- A /24 sweep is up to 254 packets, so it runs less often than the broadcast:
+-- three rounds fit into one three-second search window.
+local SWEEP_INTERVAL = 1.0
+-- ICMP port unreachable from a dead sweep address arrives as a one-shot socket
+-- error and must not end the discovery read loop.
+local UDP_TRANSIENT = { [10054] = true, [104] = true, [111] = true }
 
 local function now()
   if G and G.TIMERS and G.TIMERS.REAL then return G.TIMERS.REAL end
@@ -174,6 +205,57 @@ local function address_text(addr)
   return string.format('%d.%d.%d.%d', bytes[4], bytes[5], bytes[6], bytes[7])
 end
 
+local function ip_text(value)
+  return string.format('%d.%d.%d.%d', math.floor(value / 16777216) % 256,
+    math.floor(value / 65536) % 256, math.floor(value / 256) % 256, value % 256)
+end
+
+local function ip_value(ip)
+  local a, b, c, d = tostring(ip or ''):match('^(%d+)%.(%d+)%.(%d+)%.(%d+)$')
+  if not a then return nil end
+  a, b, c, d = tonumber(a), tonumber(b), tonumber(c), tonumber(d)
+  if a > 255 or b > 255 or c > 255 or d > 255 then return nil end
+  return ((a * 256 + b) * 256 + c) * 256 + d
+end
+
+-- RFC 1918 only: sweeping a public range would send the code to strangers.
+local function private_ip(ip)
+  local a, b = tostring(ip or ''):match('^(%d+)%.(%d+)%.')
+  a, b = tonumber(a), tonumber(b)
+  if not a then return false end
+  if a == 10 then return true end
+  if a == 172 and b and b >= 16 and b <= 31 then return true end
+  return a == 192 and b == 168
+end
+
+-- Every host address of this device's own subnet, never the network or
+-- broadcast address and never the device itself. A directed broadcast
+-- (x.x.x.255) is never included: iOS refuses it without the entitlement. A
+-- subnet wider than /24 is narrowed to the /24 that contains the device so one
+-- round stays bounded.
+local function sweep_targets(ip, mask)
+  if not private_ip(ip) then return {} end
+  local value = ip_value(ip)
+  local netmask = ip_value(mask) or 0
+  local prefix = 0
+  for bit_index = 31, 0, -1 do
+    if math.floor(netmask / 2 ^ bit_index) % 2 == 1 then prefix = prefix + 1 else break end
+  end
+  if prefix < 24 then prefix = 24 end
+  if prefix > 30 then return {} end
+  local size = 2 ^ (32 - prefix)
+  local network = math.floor(value / size) * size
+  local out = {}
+  for target = network + 1, network + size - 2 do
+    if target ~= value then
+      out[#out + 1] = ip_text(target)
+      if #out >= 254 then break end
+    end
+  end
+  return out
+end
+M._sweep_targets = sweep_targets
+
 -- Must never return true for a socket that can still block. A blocking
 -- accept()/recv() freezes the whole game inside Game:update, which is exactly
 -- what "Create Lobby" did on iOS and macOS.
@@ -181,6 +263,9 @@ local blocking = {}
 local nonblock_reported = false
 local nonblock_ok_reported = false
 local simulate_blocking = false
+-- Test seam for the iOS path: no broadcast at all, unicast sweep only.
+local broadcast_off = false
+function M._simulate_no_broadcast(value) broadcast_off = value == true end
 -- Test seam: pretend the platform refuses the non-blocking flag, so the
 -- degraded path (poll-guarded reads, MSG_DONTWAIT sends) stays covered.
 function M._simulate_blocking(value) simulate_blocking = value == true end
@@ -275,6 +360,62 @@ local function start_connect(sock, ip, port)
   if CONNECT_PENDING[err] then return 'pending' end
   return 'failed'
 end
+
+-- getifaddrs reports the address and the real netmask, which is what the sweep
+-- needs. The declaration is optional (see above); a failure only disables the
+-- lookup, never the sockets.
+local function interface_ipv4()
+  if not has_ifaddrs then return nil end
+  local list = ffi.new('trinity_ifaddrs *[1]')
+  local called, result = pcall(function() return lib.getifaddrs(list) end)
+  if not called or result ~= 0 or list[0] == nil then return nil end
+  local first
+  local entry = list[0]
+  while entry ~= nil do
+    local addr, netmask = entry.ifa_addr, entry.ifa_netmask
+    if addr ~= nil and netmask ~= nil then
+      local family = ffi.cast('unsigned char*', addr)
+      -- Darwin puts sin_family in byte 1 (after sin_len); Linux uses byte 0.
+      if (is_darwin and family[1] or family[0]) == AF_INET then
+        local ip = address_text(addr)
+        if ip:sub(1, 4) ~= '127.' and private_ip(ip) then
+          local found = { ip = ip, mask = address_text(netmask) }
+          -- Prefer Wi-Fi/Ethernet over a cellular interface.
+          local name = entry.ifa_name ~= nil and ffi.string(entry.ifa_name) or ''
+          if name:match('^en') then first = found; break end
+          first = first or found
+        end
+      end
+    end
+    entry = entry.ifa_next
+  end
+  pcall(function() lib.freeifaddrs(list[0]) end)
+  if not first then return nil end
+  return first.ip, first.mask
+end
+
+local function local_ipv4()
+  local ip, netmask = interface_ipv4()
+  if ip then return ip, netmask end
+  -- Fallback without getifaddrs: a connected UDP socket sends nothing, it only
+  -- makes the kernel pick the source address that getsockname then reports.
+  local sock = open_socket(AF_INET, SOCK_DGRAM)
+  if not sock then return nil end
+  local found
+  for _, probe in ipairs({ '192.0.2.1', '8.8.8.8' }) do
+    local called, result = pcall(function() return lib.connect(sock, sockaddr(probe, 9), 16) end)
+    if called and result == 0 then
+      local addr = ffi.new('unsigned char[16]')
+      local len = is_windows and ffi.new('int[1]', 16) or ffi.new('unsigned int[1]', 16)
+      if lib.getsockname(sock, addr, len) == 0 then found = address_text(addr) end
+      break
+    end
+  end
+  close_socket(sock)
+  if found and found ~= '0.0.0.0' then return found, '255.255.255.0' end
+  return nil
+end
+M._local_ipv4 = local_ipv4
 
 -- Belt and braces: even if a platform ignored the non-blocking flag, never call
 -- accept()/recv() on a socket the kernel has not marked readable. This makes a
@@ -425,6 +566,11 @@ function M.new(settings)
   self.listener = nil
   self.udp = nil
   self.loopback = settings.loopback == true
+  -- Set by tests and by a caller that already knows the address; otherwise the
+  -- sweep resolves it from the interface on its first round.
+  self.local_ip = settings.local_ip
+  if self.local_ip == '' then self.local_ip = nil end
+  self.local_mask = settings.local_mask or (self.local_ip and '255.255.255.0' or nil)
   return self
 end
 
@@ -447,17 +593,25 @@ end
 -- ---------------------------------------------------------------- discovery
 
 function Transport:start_udp(port)
-  -- iOS 16+ gates UDP broadcast behind Apple's multicast entitlement. A free
-  -- sideload does not have it and some iOS builds terminate on the attempt.
-  -- TCP is sufficient for the documented unicast host-IP path.
-  if is_ios then return nil end
+  -- iOS 16+ gates UDP broadcast behind Apple's multicast entitlement, which a
+  -- free sideload does not have. The socket is still opened: a unicast query
+  -- and its reply need no entitlement, and a phone host that never opens it
+  -- cannot be found at all. Only broadcast is platform-gated here.
   local sock = open_socket(AF_INET, SOCK_DGRAM)
   if not sock then trace('lan:udp:no-socket'); return nil end
   local yes = ffi.new('int[1]', 1)
   lib.setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, ffi.cast('const char*', yes), ffi.sizeof(yes))
-  lib.setsockopt(sock, SOL_SOCKET, SO_BROADCAST, ffi.cast('const char*', yes), ffi.sizeof(yes))
+  if not is_ios then
+    lib.setsockopt(sock, SOL_SOCKET, SO_BROADCAST, ffi.cast('const char*', yes), ffi.sizeof(yes))
+  end
   local addr = sockaddr('0.0.0.0', port)
-  if lib.bind(sock, addr, 16) ~= 0 then close_socket(sock); return nil end
+  if lib.bind(sock, addr, 16) ~= 0 then
+    -- Keep the errno for the caller's message; a used port is the usual reason.
+    socket_error = last_error()
+    trace('lan:udp:no-bind')
+    close_socket(sock)
+    return nil
+  end
   return sock
 end
 
@@ -535,7 +689,12 @@ function Transport:directory_find(code, done)
   end
   if not self.udp then
     self.udp = self:start_udp(0)
-    if not self.udp then self.find = nil; done(nil, 'LAN discovery unavailable'); return end
+    if not self.udp then
+      self.find = nil
+      -- The errno names the real reason; the sweep itself cannot fail here.
+      done(nil, 'LAN discovery unavailable (errno ' .. tostring(socket_error or last_error()) .. ')')
+      return
+    end
   end
 end
 
@@ -543,11 +702,28 @@ function Transport:send_query()
   local job = self.find
   if not job or not self.udp then return end
   local text = json.encode({ t = 'trinity-lan-query', code = job.code })
-  local targets = { '127.0.0.1' }
-  if not self.loopback then targets[#targets + 1] = '255.255.255.255' end
+  -- One guard for the whole round: a blocking socket without room must not
+  -- stall the frame, and asking per packet would multiply the syscalls.
   if is_windows and blocking[tostring(self.udp)] and not writable(self.udp) then return end
-  for _, ip in ipairs(targets) do
+  local function send(ip)
     lib.sendto(self.udp, text, #text, SEND_FLAGS, sockaddr(ip, self.udp_port), 16)
+  end
+  -- Loopback is the local/test mode: it must not touch the network.
+  if self.loopback then send('127.0.0.1') end
+  -- Broadcast is the fast path where the platform allows it.
+  if not self.loopback and not is_ios and not broadcast_off then send('255.255.255.255') end
+  -- Unicast sweep. iOS cannot send broadcast without Apple's multicast
+  -- entitlement, and an iPhone host cannot receive one either, so this is the
+  -- only discovery that works between two sideloaded phones.
+  if not self.loopback and (job.next_sweep == nil or now() >= job.next_sweep) then
+    job.next_sweep = now() + SWEEP_INTERVAL
+    if not self.local_ip then
+      self.local_ip, self.local_mask = local_ipv4()
+      trace(self.local_ip and 'lan:sweep:local' or 'lan:sweep:no-ip')
+    end
+    if self.local_ip then
+      for _, target in ipairs(M._sweep_targets(self.local_ip, self.local_mask)) do send(target) end
+    end
   end
   job.next_send = now() + 0.5
 end
@@ -626,19 +802,27 @@ function Transport:poll_discovery()
     local from = ffi.new('unsigned char[16]')
     local len = ffi.new('unsigned int[1]', 16)
     local n = tonumber(lib.recvfrom(self.udp, buffer, 2048, 0, from, len))
-    if not n or n <= 0 then break end
     reads = reads + 1
-    local ok, reply = pcall(json.decode, ffi.string(buffer, n))
-    if ok and type(reply) == 'table' and reply.t == 'trinity-lan' and reply.code == job.code then
-      local ip = address_text(from)
-      self:close_discovery()
-      job.address, job.port = ip, reply.port
-      job.info = { host = reply.host, token = reply.token, fingerprint = reply.fingerprint, name = reply.name }
-      local state = self:begin_connect(ip, reply.port, reply.host)
-      if state == 'failed' then self:abort_find('LAN host did not accept the connection'); return end
-      if state == 'pending' then job.connecting = true; return end
-      self:complete_connect(job)
-      return
+    if not n then
+      -- A dead address in the sweep answers with ICMP port unreachable, which
+      -- the kernel reports once as a socket error. The host's reply can be
+      -- queued behind it, so only a real error ends this round.
+      if not UDP_TRANSIENT[last_error()] then break end
+    elseif n <= 0 then
+      break
+    else
+      local ok, reply = pcall(json.decode, ffi.string(buffer, n))
+      if ok and type(reply) == 'table' and reply.t == 'trinity-lan' and reply.code == job.code then
+        local ip = address_text(from)
+        self:close_discovery()
+        job.address, job.port = ip, reply.port
+        job.info = { host = reply.host, token = reply.token, fingerprint = reply.fingerprint, name = reply.name }
+        local state = self:begin_connect(ip, reply.port, reply.host)
+        if state == 'failed' then self:abort_find('LAN host did not accept the connection'); return end
+        if state == 'pending' then job.connecting = true; return end
+        self:complete_connect(job)
+        return
+      end
     end
   end
   if now() - job.at > DISCOVERY_MS / 1000 then

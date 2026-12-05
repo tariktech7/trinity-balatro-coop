@@ -305,6 +305,78 @@ return function(test)
     host:directory_close()
   end)
 
+  test('LAN sweeps its own subnet without ever sending a broadcast', function()
+    local targets = M._sweep_targets('192.168.1.7', '255.255.255.0')
+    assert(#targets == 253, 'unexpected sweep size: ' .. #targets)
+    local seen = {}
+    for _, target in ipairs(targets) do
+      seen[target] = true
+      assert(target ~= '192.168.1.0' and target ~= '192.168.1.255', 'network address in sweep')
+      assert(target:match('^192%.168%.1%.%d+$'), 'foreign address in sweep: ' .. target)
+    end
+    assert(not seen['192.168.1.7'], 'the device swept itself')
+    assert(seen['192.168.1.1'] and seen['192.168.1.254'], 'host range incomplete')
+    -- A public address is never swept: the code must not reach strangers.
+    assert(#M._sweep_targets('8.8.8.8', '255.255.255.0') == 0, 'public range swept')
+    -- A wide subnet is narrowed to the /24 of the device.
+    local wide = M._sweep_targets('10.4.9.7', '255.255.0.0')
+    assert(#wide == 253 and wide[1]:match('^10%.4%.9%.'), 'wide subnet was not narrowed')
+    -- A /30 keeps exactly the two addresses that can hold a peer.
+    local small = M._sweep_targets('192.168.1.7', '255.255.255.252')
+    assert(#small == 2 and small[1] == '192.168.1.5' and small[2] == '192.168.1.6', 'wrong /30 sweep')
+    local ip, mask = M._local_ipv4()
+    assert(ip == nil or (ip:match('^%d+%.%d+%.%d+%.%d+$') and mask ~= nil), 'local address lookup is broken')
+  end)
+
+  test('LAN finds a host through the unicast sweep without any broadcast', function()
+    local host = M.new({ role = 'host', port = 49700, udp_port = 49701, loopback = true })
+    local hosted
+    host:directory_host('SWEEP1', string.rep('a', 32), string.rep('b', 64), function(info) hosted = info end)
+    assert(type(hosted) == 'table', tostring(hosted))
+    local saved = M._sweep_targets
+    M._sweep_targets = function() return { '127.0.0.1' } end
+    M._simulate_no_broadcast(true)
+    -- No loopback mode and no broadcast: the sweep is the only sender left.
+    local guest = M.new({ role = 'guest', port = 49700, udp_port = 49701,
+                          local_ip = '127.0.0.1', local_mask = '255.255.255.0' })
+    local found
+    guest:directory_find('SWEEP1', function(info, err) found = info or err end)
+    local ok = wait_for(function() return found ~= nil end, host, guest)
+    M._sweep_targets = saved
+    M._simulate_no_broadcast(false)
+    host:directory_close(); guest:directory_close()
+    assert(ok, 'sweep discovery timed out')
+    assert(type(found) == 'table', 'sweep discovery failed: ' .. tostring(found))
+  end)
+
+  test('LAN reports a sweep miss as no lobby, never as discovery unavailable', function()
+    local saved = M._sweep_targets
+    M._sweep_targets = function() return {} end
+    M._simulate_no_broadcast(true)
+    local guest = M.new({ role = 'guest', port = 49710, udp_port = 49711,
+                          local_ip = '127.0.0.1', local_mask = '255.255.255.0' })
+    local found
+    guest:directory_find('MISS01', function(info, err) found = err or info end)
+    local ok = wait_for(function() return found ~= nil end, guest)
+    M._sweep_targets = saved
+    M._simulate_no_broadcast(false)
+    guest:directory_close()
+    assert(ok and type(found) == 'string', tostring(found))
+    assert(found:lower():find('no lan lobby'), 'unexpected error: ' .. tostring(found))
+  end)
+
+  test('LAN no longer disables discovery on iOS', function()
+    -- The old early return reported "LAN discovery unavailable" to every
+    -- phone before it tried anything, which is the reported join failure.
+    local handle = assert(io.open('Trinity/net/lan.lua', 'rb'))
+    local source = handle:read('*a')
+    handle:close()
+    assert(not source:find('if is_ios then return nil end', 1, true), 'iOS still disables UDP')
+    assert(source:find('if not is_ios then', 1, true), 'the broadcast option is not platform-gated')
+    assert(source:find('_sweep_targets', 1, true), 'no unicast sweep')
+    assert(source:find("trace('lan:udp:no-bind')", 1, true), 'a failed UDP bind is not traced')
+  end)
+
   test('the module facade drives the transport the game uses', function()
     local savedT = TRINITY
     TRINITY = { mod = { path = '' } }

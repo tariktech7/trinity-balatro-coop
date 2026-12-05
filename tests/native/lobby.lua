@@ -180,7 +180,7 @@ local function menu_fixture()
   local env=setmetatable({TRINITY=t,G=g,Game={},localize=function(key)return key end,
     create_UIBox_main_menu_buttons=function()end,create_UIBox_win=function()end,create_UIBox_game_over=function()end,
     UIBox_button=function(args)return args end,create_UIBox_generic_options=function(args)return args end,
-    create_text_input=function(args)return args end,love={
+    create_text_input=function(args)t.text_input=args;return args end,love={
       keypressed=function(key)t.native_key=key end,
       keyboard={isDown=function()return t.ctrl end},
       system={getClipboardText=function()return t.clipboard or ''end}}
@@ -319,6 +319,19 @@ test('Ctrl+V pastes a normalized code even while the native code field is focuse
   love.keypressed('v')
   assert(t.join_input.code=='Z7J9TT' and not t.native_key and not g.CONTROLLER.text_input_hook)
   g.FUNCS.trinity_root_menu();love.keypressed('v');assert(t.native_key=='v')
+end)
+
+test('the lobby-code field keeps digits typable on the phone keyboard',function()
+  local t,g=menu_fixture();g.FUNCS.trinity_join_menu()
+  local input=assert(t.text_input,'join page built no text input')
+  assert(input.max_length==6 and input.all_caps,'join field config changed')
+  -- Balatro's text_input_key shifts 1-9 to !@#$%^&*( when extended_corpus and
+  -- all_caps are both set, so a phone keyboard could not type the digits of a
+  -- lobby code. The base corpus keeps 1-9 and turns 0 into O.
+  assert(not input.extended_corpus,'extended corpus turns digits into symbols')
+  assert(C.normalize('0K3M9P')=='0K3M9P','digits are rejected')
+  assert(C.normalize('OK3M9P')=='0K3M9P','a typed O must stand for 0')
+  assert(C.normalize('Z7J9TT')=='Z7J9TT')
 end)
 
 test('normal navigation hides empty recovery and expert tools while keeping real invitations reachable',function()
