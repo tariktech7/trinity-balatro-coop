@@ -281,6 +281,16 @@ return function(test)
     assert(ready, 'pending connection was not reported ready')
   end)
 
+  test('LAN reaps a pre-hello socket that disconnects', function()
+    local host = M.new({ role = 'host', port = 49490, udp_port = 49491, loopback = true })
+    host:directory_host('REAP1', string.rep('a', 32), string.rep('b', 64), function() end)
+    local state = M._probe_connect('127.0.0.1', 49490)
+    assert(state == 'connected', tostring(state))
+    for _ = 1, 8 do host:directory_update() end
+    assert((host.pending and #host.pending or 0) == 0, 'closed pre-hello socket was kept')
+    host:directory_close()
+  end)
+
   test('the module facade drives the transport the game uses', function()
     local savedT = TRINITY
     TRINITY = { mod = { path = '' } }

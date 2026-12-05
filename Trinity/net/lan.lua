@@ -103,6 +103,8 @@ else
 end
 
 local AF_INET, SOCK_STREAM, SOCK_DGRAM = 2, 1, 2
+-- Connected guests that have not introduced themselves yet.
+local PENDING_CAP = 16
 -- FIONBIO differs per kernel; the Darwin value has the high bit set.
 local FIONBIO = is_linux and 0x5421 or 0x8004667e
 -- Fallback when the file-control request does not take effect.
@@ -120,6 +122,11 @@ local CONNECT_PENDING = is_windows and { [10035] = true, [10036] = true, [10037]
 -- A send that cannot take the whole frame keeps its place for the next frame.
 local SEND_PENDING = is_windows and { [10035] = true, [10004] = true }
   or (is_linux and { [11] = true, [4] = true } or { [35] = true, [4] = true })
+local function would_block(err)
+  if is_windows then return err == 10035 or err == 10004 end
+  if is_linux then return err == 11 or err == 4 end
+  return err == 35 or err == 4
+end
 local PLATFORM = is_windows and { socket = 0xffff, reuse = 0x0004, broadcast = 0x0020 }
   or (is_linux and { socket = 1, reuse = 2, broadcast = 6 }
   or { socket = 0xffff, reuse = 0x0004, broadcast = 0x0020 })
@@ -172,6 +179,7 @@ end
 -- what "Create Lobby" did on iOS and macOS.
 local blocking = {}
 local nonblock_reported = false
+local nonblock_ok_reported = false
 local simulate_blocking = false
 -- Test seam: pretend the platform refuses the non-blocking flag, so the
 -- degraded path (poll-guarded reads, MSG_DONTWAIT sends) stays covered.
@@ -240,8 +248,10 @@ local function open_socket(domain, kind)
   end
   local mode = set_nonblocking_mode(sock)
   if mode then
-    if mode ~= 'ioctl' and mode ~= 'ioctlsocket' and not nonblock_reported then
-      nonblock_reported = true;trace('lan:nonblock:'..mode)
+    -- Trace the first successful mechanism too: a device report must show
+    -- whether the arm64 variadic declaration actually took effect.
+    if not nonblock_ok_reported then
+      nonblock_ok_reported = true;trace('lan:nonblock:'..mode)
     end
   else
     blocking[tostring(sock)] = true
@@ -307,6 +317,31 @@ local function readable(sock)
 end
 M._readable = readable
 
+-- Same guard for writes: Windows has no MSG_DONTWAIT, so a socket whose flag
+-- was refused must ask the kernel for room before send().
+local function writable(sock)
+  if not sock then return false end
+  local ok, n = pcall(function()
+    local events = is_windows and 0x0010 or 4
+    if is_windows then
+      local fds = ffi.new('trinity_wpollfd[1]')
+      fds[0].fd = sock
+      fds[0].events = events
+      return tonumber(lib.WSAPoll(fds, 1, 0))
+    end
+    local fds = ffi.new('trinity_pollfd[1]')
+    fds[0].fd = sock
+    fds[0].events = events
+    return tonumber(lib.poll(fds, 1, 0))
+  end)
+  if not ok or n == nil or n < 0 then
+    if blocking[tostring(sock)] then return false end
+    return true
+  end
+  return n ~= 0
+end
+M._writable = writable
+
 -- Test seam for the connect state machine: a second connect() on an already
 -- established socket must report 'connected' (the EISCONN branch).
 function M._probe_connect(ip, port)
@@ -328,6 +363,7 @@ local function flush_socket(sock)
   local key = tostring(sock)
   local entry = outbox[key]
   if not entry or #entry.text == 0 then outbox[key] = nil; return true end
+  if is_windows and blocking[key] and not writable(sock) then return true end
   while #entry.text > 0 do
     local n = tonumber(lib.send(sock, entry.text, #entry.text, SEND_FLAGS))
     if not n then return false end
@@ -470,8 +506,9 @@ function Transport:answer_queries()
     reads = reads + 1
     local ok, query = pcall(json.decode, ffi.string(buffer, n))
     if ok and type(query) == 'table' and query.t == 'trinity-lan-query' and query.code == self.advert.code then
+      if is_windows and blocking[tostring(self.udp)] and not writable(self.udp) then break end
       local reply = json.encode(self.advert)
-      lib.sendto(self.udp, reply, #reply, 0, from, len[0])
+      lib.sendto(self.udp, reply, #reply, SEND_FLAGS, from, len[0])
     end
   end
 end
@@ -506,8 +543,9 @@ function Transport:send_query()
   local text = json.encode({ t = 'trinity-lan-query', code = job.code })
   local targets = { '127.0.0.1' }
   if not self.loopback then targets[#targets + 1] = '255.255.255.255' end
+  if is_windows and blocking[tostring(self.udp)] and not writable(self.udp) then return end
   for _, ip in ipairs(targets) do
-    lib.sendto(self.udp, text, #text, 0, sockaddr(ip, self.udp_port), 16)
+    lib.sendto(self.udp, text, #text, SEND_FLAGS, sockaddr(ip, self.udp_port), 16)
   end
   job.next_send = now() + 0.5
 end
@@ -725,7 +763,23 @@ function Transport:accept_peers()
     -- The greeting carries the id; the peer is registered then.
     self.pending = self.pending or {}
     self.pending[#self.pending + 1] = sock
+    -- A pre-hello socket that never speaks must not accumulate: every one of
+    -- them becomes an open fd and, at the limit, the next socket() fails with
+    -- EMFILE - which is exactly the "LAN socket setup failed" this build fixes.
+    while #self.pending > PENDING_CAP do
+      self:drop_pending(table.remove(self.pending, 1))
+    end
   end
+end
+
+-- Close a socket that connected but never said hello, and forget everything
+-- keyed by it.
+function Transport:drop_pending(sock)
+  local list = self.pending or {}
+  for i = #list, 1, -1 do if tostring(list[i]) == tostring(sock) then table.remove(list, i) end end
+  if self.pending_remove then self.pending_remove[tostring(sock)] = nil end
+  if self.buffers then self.buffers['pending-' .. tostring(sock)] = nil end
+  close_socket(sock)
 end
 
 function Transport:take_pending()
@@ -804,14 +858,21 @@ function Transport:handle_line(source, text)
   end
 end
 
-function Transport:read_socket(sock, source_id)
+function Transport:read_socket(sock, source_id, pending_sock)
   local buffer = ffi.new('char[8192]')
   local reads = 0
   -- Bound the per-frame work as well: a group of guests must not starve the
   -- frame. Whatever is left stays in the socket for the next one.
   while reads < 64 and readable(sock) do
     local n = tonumber(lib.recv(sock, buffer, 8192, 0))
-    if not n or n <= 0 then break end
+    if not n then break end
+    if n <= 0 then
+      -- An orderly close before the greeting is dead weight: reap it instead
+      -- of polling it forever. A would-block error keeps the socket for the
+      -- next readable frame.
+      if pending_sock and (n == 0 or not would_block(last_error())) then self:drop_pending(sock) end
+      break
+    end
     reads = reads + 1
     local key = source_id or tostring(sock)
     local pending = (self.buffers[key] or '') .. ffi.string(buffer, n)
@@ -837,7 +898,7 @@ end
 function Transport:pump_host()
   self:accept_peers()
   self.pending = self:take_pending()
-  for _, sock in ipairs(self.pending or {}) do self:read_socket(sock, 'pending-' .. tostring(sock)) end
+  for _, sock in ipairs(self.pending or {}) do self:read_socket(sock, 'pending-' .. tostring(sock), true) end
   self:answer_queries()
   for id, peer in pairs(self.peers) do
     self:read_socket(peer.sock, id)
@@ -858,6 +919,8 @@ end
 
 function Transport:directory_close()
   if self.find then self:close_discovery(); self.find = nil end
+  for _, sock in ipairs(self.pending or {}) do close_socket(sock) end
+  self.pending = {};self.pending_remove = {}
   if self.listener then close_socket(self.listener); self.listener = nil end
   if self.udp then close_socket(self.udp); self.udp = nil end
   for _, peer in pairs(self.peers) do close_socket(peer.sock) end

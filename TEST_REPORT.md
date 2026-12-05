@@ -15,11 +15,19 @@ poll-guarded, `send` passes `MSG_DONTWAIT`, `accept` runs only on a readable
 listener, and an unanswerable poll on such a socket reports "not ready" instead
 of entering `accept`/`recv`. `connect` is refused on such a socket (traced as
 `lan:connect:blocking`), and a real `socket()` failure reports its errno in
-`LAN socket setup failed (errno N)`.
+`LAN socket setup failed (errno N)`. On Windows, where `MSG_DONTWAIT` does not
+exist, a send on such a socket waits for `WSAPoll` to report it writable.
 
-Two checks cover it: the source guard requires the variadic declarations and
-cdata flags, and a simulated refusal opens a lobby, keeps the listener, admits a
-real loopback guest through the poll guard and finishes the direct join.
+Guests that connect without a greeting are capped at 16 (the oldest is closed),
+a socket that disconnects before its greeting is reaped at once, and the lobby
+closes the rest; otherwise repeated join attempts leak fds until `socket()`
+fails with EMFILE. The trace names the first successful mechanism
+(`lan:nonblock:ioctl|fcntl|ioctlsocket`) and the failure paths.
+
+Three checks cover it: the source guard requires the variadic declarations and
+cdata flags, a simulated refusal opens a lobby, keeps the listener, admits a
+real loopback guest through the poll guard and finishes the direct join, and a
+pre-hello socket that disconnects is gone after the next pumps.
 Not executed: an iPhone/iPad and the Darwin `ioctl` call itself; the ABI
 statement is Apple's arm64 rule, not a device observation.
 
@@ -42,7 +50,7 @@ names the step: `click:create`, `create:start`, `create:lan-ok`,
 Tracing is pcall-wrapped and disables itself on the first failing write.
 
 New check: the trace file carries the version and the steps in order, and a
-failing write neither raises nor leaves tracing enabled. Suite: 208 checks.
+failing write neither raises nor leaves tracing enabled. Suite: 209 checks.
 
 Not executed: an iPhone/iPad. The poll guard and the trace are reasoned from the
 WinSock/POSIX ABI and exercised over real loopback sockets on Windows; the device
@@ -85,7 +93,7 @@ the ABI and the LuaJIT vararg rule, not observed on an Apple device.
 
 ## LAN co-op, 4 December 2026
 
-208 local checks pass, including nineteen transport cases: sixteen over real
+209 local checks pass, including twenty transport cases: seventeen over real
 loopback sockets (discovery, relay, unicast join, timeouts, readiness, connect
 retry, buffered frames) and three pure checks (Darwin `sockaddr` layout, the
 variadic-call source guard and the pinned platform constants). A guest finds the

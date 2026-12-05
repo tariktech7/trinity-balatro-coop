@@ -13,16 +13,24 @@
   kept — the listener and every accepted peer. Reads wait for the zero-timeout
   poll guard (an unanswerable poll reports "not ready" on such a socket),
   `send` passes `MSG_DONTWAIT` and an idle listener never reaches `accept()`.
-  Create lobby no longer needs the flag to succeed.
-- The trace records `lan:nonblock:ioctl|fcntl|off`, `lan:connect:blocking` and a
-  failed `socket()` with its errno; the status text is now
-  `LAN socket setup failed (errno N)`.
+  Create lobby no longer needs the flag to succeed. On Windows, where there is
+  no `MSG_DONTWAIT`, a send on such a socket first waits for `WSAPoll` to report
+  it writable.
+- **Pre-hello sockets are bounded and reaped.** At most 16 guests that connected
+  without a greeting are kept; the oldest is closed, a socket that disconnects
+  before its greeting is closed at once, and the lobby closes the rest. Without
+  this, repeated join attempts leak fds until `socket()` fails with EMFILE - the
+  same message this build fixes.
+- The trace records the first successful mechanism and the failure paths
+  (`lan:nonblock:ioctl|fcntl|ioctlsocket|off`, `lan:connect:blocking`,
+  `lan:pending:evicted`) plus a failed `socket()` with its errno; the status text
+  is now `LAN socket setup failed (errno N)`.
 - The POSIX cdef block falls back to per-symbol declarations, so a mod that
   already declares one of these symbols differently cannot disable the
   transport.
-- Local suite: 208 checks, including a simulated-refusal case that opens a
+- Local suite: 209 checks, including a simulated-refusal case that opens a
   lobby, admits a real loopback guest through the poll guard and finishes the
-  direct join.
+  direct join, and a reaping check for a guest that disconnects before hello.
 
 ## 0.4.19-dev - Never wait in a socket call, and record where it stops
 

@@ -13,9 +13,15 @@ cdata. Schlaegt beides fehl, bleiben Listener und angenommene Peers nutzbar:
 Lesen wartet auf den Poll-Guard (ein nicht beantwortbarer Poll meldet auf so
 einem Socket "nicht bereit"), `send` setzt `MSG_DONTWAIT`, und `accept` laeuft nie
 auf einem leeren Listener. Nur `connect` wird auf einem solchen Socket
-abgelehnt. Die Meldung nennt jetzt die errno des gescheiterten
-`socket()`; die Trace-Datei schreibt `lan:nonblock:ioctl|fcntl|off` und
-`lan:connect:blocking`. Suite: 208 Checks.
+abgelehnt; unter Windows wartet `send` auf `WSAPoll`-Schreibbereitschaft, weil
+es dort kein `MSG_DONTWAIT` gibt. Gaste, die sich verbinden und nie melden,
+sind auf 16 begrenzt (der aelteste wird geschlossen), ein Socket ohne
+Begruessung wird beim Disconnect sofort freigegeben, und die Lobby schliesst
+alle beim Verlassen - sonst leaken wiederholte Beitritte fds bis `socket()` mit
+EMFILE scheitert. Die Meldung nennt die errno des gescheiterten `socket()`; die
+Trace-Datei schreibt den ersten erfolgreichen Weg
+(`lan:nonblock:ioctl|fcntl|ioctlsocket`), `lan:nonblock:off`,
+`lan:connect:blocking` und `lan:pending:evicted`. Suite: 209 Checks.
 
 # Freeze-Diagnose und Poll-Guard - 5. Dezember 2026
 
@@ -28,7 +34,7 @@ Winsock braucht `POLLRDNORM` (0x0100); ein rohes 1 ist dort `POLLERR` und laesst
 `Trinity/lan-trace.txt` mit Version, OS und dem letzten abgeschlossenen Schritt;
 die Koop-Menuezeile zeigt die laufende Version. Bleibt es haengen, nennt die
 Datei den Schritt. Trace-Schreibfehler werden geschluckt und schalten die
-Diagnose ab. Suite: 208 Checks.
+Diagnose ab. Suite damals: 207 Checks.
 
 # Create-Lobby-Freeze - 5. Dezember 2026
 
