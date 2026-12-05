@@ -96,9 +96,10 @@ six-character code and a direct host address stay available for networks that
 isolate clients. The transport is tested over loopback, but no phone build has
 been run yet; [docs/MOBILE.md](docs/MOBILE.md) covers the build steps and the
 limits, and internet play plus host handover stay desktop-only. A newer IPA
-installs over the existing app (same bundle ID, higher iOS version), keeps
-saves and mods, and recopies the bundled mods on its first launch; deleting the
-app is not part of an update.
+is built to install over the existing app (same bundle ID, higher iOS version)
+and keep saves and mods; the first launch after an update recopies the bundled
+mods, so deleting the app is not part of an update. The in-place update itself
+still needs a device report.
 
 After the first install, **Co-op → Check for updates** installs new versions
 without opening the Setup. Balatro closes for the update and reopens through

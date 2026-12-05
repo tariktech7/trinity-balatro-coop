@@ -14,9 +14,12 @@
 - **iOS updates install over the existing app.** The IPA keeps the bundle
   identifier and now reports a version derived from Trinity (`0.4.27-dev` →
   `1.4.27`, build `1004027`) instead of the constant `1.0.8`, so AltStore and
-  Sideloadly update in place and keep saves and mods. Deleting the app is no
-  longer needed; the first launch after an update recopies the new mods and
-  quits once.
+  Sideloadly can install it as an update over the existing app and iOS keeps
+  the app container. The first launch after an update recopies the new mods
+  and quits once. The bootstrap now also records the bundled mod digest, so a
+  changed mod set is recopied even without a version bump. Deleting the app is
+  no longer part of the update; the in-place install still needs a device
+  report.
 - **Private AltStore source.** `tools/Make-AltStoreSite.py` generates a Worker
   and split IPA served only under a random capability path; the source name,
   identifier and icon are generic, every other path is a 404, and the slug is

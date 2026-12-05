@@ -49,13 +49,21 @@ install the new IPA over the existing app instead of requiring a delete.
 
 The private AltStore source was generated with `tools/Make-AltStoreSite.py`
 and deployed on Sites. The source JSON lists the same bundle identifier,
-version, build and size; its `downloadURL` returns the full 63,717,685-byte
-IPA, and the downloaded file matches SHA-256
-`3058ebf6687ed11b20777733c9219612e80ac588bc77fab24cdc9cde18ebb747`. The
+version, build and size (app label `Personal Game`), its `downloadURL` returns
+the full 63,717,793-byte IPA, and the downloaded file matches SHA-256
+`cb5568e879ab5a8b78d6823cdf4556b3d440647d41e10fe9c7da35bb16e7015e`. The
 site root returns 404 and the source path is random. The Worker's split-part
-reassembly was tested locally with Bun before deployment (same hash). Not
-executed: adding the source and installing on a real iPhone, and the actual
-in-place update with saved data; that still needs a device report.
+reassembly was tested locally with Bun before deployment (same hash), and a
+`HEAD` request now returns the same headers as `GET`.
+
+The embedded bootstrap records `bootstrap/MODS-SHA256.txt` as
+`Documents/game/Mods/TRINITY-mod-sha256.txt` after a copy and compares it on
+later launches, so a changed mod set is recopied even when Trinity's version
+string did not change. That check is read from the built `game.love`; it has
+not run on a phone.
+
+Not executed: adding the source and installing on a real iPhone, and the
+actual in-place update with saved data; that still needs a device report.
 
 ## Game-speed crash on iOS, 5 December 2026
 

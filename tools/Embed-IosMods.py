@@ -6,8 +6,10 @@ The source IPA is not modified. The output keeps the original bundle ID but
 replaces the marketing version and build number with ones derived from the
 embedded Trinity version, so iOS/AltStore sees a newer app and updates it in
 place instead of asking for a delete. On first launch the game copies
-bootstrap/Mods into Documents/game/Mods; the game then asks for one restart so
-Lovely can load Steamodded and Trinity.
+bootstrap/Mods into Documents/game/Mods and records the bundled mod digest;
+a later build with a different digest recopies even when the Trinity version
+string did not change. The game then asks for one restart so Lovely can load
+Steamodded and Trinity.
 """
 
 import hashlib
@@ -129,6 +131,11 @@ local function trinity_version(path)
     return text and string.match(text, '"version"%s*:%s*"([^"]+)"')
 end
 
+local function trinity_expected_mod_digest()
+    local text = love.filesystem.read("bootstrap/MODS-SHA256.txt")
+    return text and string.match(text, "^(%x+)")
+end
+
 local function trinity_mods_ready(root)
     if not love.filesystem.getInfo(root .. "/smods/manifest.json")
         or not love.filesystem.getInfo(root .. "/Trinity/Trinity.json") then
@@ -141,6 +148,10 @@ local function trinity_mods_ready(root)
     end
     if love.filesystem.getInfo("bootstrap/Mods/Trinity/lan.json")
         and not love.filesystem.getInfo(root .. "/Trinity/lan.json") then
+        return false
+    end
+    local digest = trinity_expected_mod_digest()
+    if digest and love.filesystem.read(root .. "/TRINITY-mod-sha256.txt") ~= digest then
         return false
     end
     local ui = love.filesystem.read(root .. "/smods/src/ui.lua")
@@ -168,6 +179,10 @@ local function trinity_bootstrap_mods()
         end
         if expected and copied ~= expected then
             error("copied " .. copied .. " of " .. expected .. " files")
+        end
+        local digest = trinity_expected_mod_digest()
+        if digest and not love.filesystem.write(root .. "/TRINITY-mod-sha256.txt", digest) then
+            error("write failed " .. root .. "/TRINITY-mod-sha256.txt")
         end
     end)
     local installed = ok and trinity_mods_ready(root)

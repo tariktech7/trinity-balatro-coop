@@ -21,7 +21,6 @@ import os
 import plistlib
 import re
 import struct
-import sys
 import zipfile
 import zlib
 
@@ -149,13 +148,14 @@ function ipa(request, env) {
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
-    if (request.method === "GET" && pathname === BASE + "/source.json") {
+    const read = request.method === "GET" || request.method === "HEAD";
+    if (read && pathname === BASE + "/source.json") {
       return json(source(request));
     }
-    if (request.method === "GET" && pathname === BASE + "/icon.png") {
+    if (read && pathname === BASE + "/icon.png") {
       return icon(request, env);
     }
-    if (request.method === "GET" && pathname === BASE + "/app.ipa") {
+    if (read && pathname === BASE + "/app.ipa") {
       return ipa(request, env);
     }
     return new Response("Not found", { status: 404, headers: headers() });
@@ -237,7 +237,7 @@ def main():
     parser.add_argument("--ipa", default=os.path.join("dist", "TRINITY-iOS-selfinstall.ipa"))
     parser.add_argument("--out", default=os.path.join("dist", "altstore-site"))
     parser.add_argument("--slug", required=True)
-    parser.add_argument("--app-name", default="Balatro")
+    parser.add_argument("--app-name", default="Personal Game")
     parser.add_argument("--date", default="2026-12-05")
     args = parser.parse_args()
 
@@ -254,6 +254,9 @@ def main():
     out = os.path.abspath(args.out)
     asset_dir = os.path.join(out, "assets", args.slug)
     os.makedirs(asset_dir, exist_ok=True)
+    for name in os.listdir(asset_dir):
+        if re.fullmatch(r"app-\d+\.bin", name):
+            os.remove(os.path.join(asset_dir, name))
     for index, part in enumerate(parts):
         with open(os.path.join(asset_dir, f"app-{index}.bin"), "wb") as handle:
             handle.write(part)
@@ -265,7 +268,7 @@ def main():
         .replace("__VERSION__", version)
         .replace("__BUILD__", build)
         .replace("__BUNDLE__", bundle)
-        .replace("__APP_NAME__", args.app_name)
+        .replace("__APP_NAME__", json.dumps(args.app_name)[1:-1])
         .replace("__SIZE__", str(len(data)))
         .replace("__PARTS__", str(len(parts)))
         .replace("__DATE__", args.date)

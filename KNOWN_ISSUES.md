@@ -35,7 +35,9 @@
 - **The source URL is a capability, not an account:** anyone who has the URL
   can read the source and download the IPA. Keep it out of commits,
   screenshots and public posts. The deployed site returns 404 outside the
-  random path and sends `noindex`; it contains no Balatro or TRINITY branding.
+  random path and sends `noindex`; source title, app label, identifier and icon
+  are generic. The app entry keeps the real bundle identifier (required for
+  updates) and the installed app still shows its own name.
 
 ## Shared Blind decision — 5 December 2026
 

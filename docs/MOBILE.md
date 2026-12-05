@@ -299,18 +299,41 @@ served from a private source.
 
 `tools/Make-AltStoreSite.py` builds such a source: a Worker plus the IPA split
 into 16 MiB parts, all served only under a random capability path
-(`/p/<slug>/source.json`). Every other path returns 404, responses carry
-`noindex`, and the source/app names and icon are deliberately generic. The
-repository never contains the slug, the token or the generated site.
+(`/p/<slug>/source.json`). Every other path returns 404 and responses carry
+`noindex`. The source title, app label, identifier and icon are deliberately
+generic; the app entry still has to carry the real bundle identifier (and the
+installed app keeps its own name) or AltStore cannot match an update. The
+repository never contains the slug or the generated site.
 
 A source URL is a capability, not an account: anyone who has the URL can read
 the source and download the IPA, so keep it out of commits, screenshots and
-public posts. The source contains your own build; do not publish the IPA.
+public posts. This repository still does not contain or ship the game IPA; the
+private source is generated locally from your own build and is meant for your
+own devices, not as a public distribution channel.
 
 In AltStore: **Sources → +**, enter the private source URL, then install or
 update from **My Apps**. The source version (`1.4.27` for TRINITY `0.4.27-dev`)
-is higher than the installed app and the bundle identifier stays the same, so
-AltStore updates in place and keeps saves and mods. Use the same Apple ID as
-the previous install; switching certificates can force one delete. After the
-update the first launch recopies the bundled mods and quits, so open the app
-once more.
+is above the old test builds and the bundle identifier stays the same, so
+AltStore should install it over the running app; saves and mods live in the
+preserved app container. That in-place update is **expected but not yet
+verified on a phone**. Use the same installer and Apple ID as the previous
+install (switching from Sideloadly to AltStore or changing certificates can
+still force one delete). After the update the first launch recopies the bundled
+mods, including when their digest changed without a version bump, and quits,
+so open the app once more.
+
+To publish the next build, reuse the existing slug and site (both are recorded
+in `site-info.json` / `site.json` in the generated directory, which stays out
+of the repository):
+
+```powershell
+python tools/Make-AltStoreSite.py --slug <same-slug> `
+  --ipa dist/TRINITY-iOS-selfinstall.ipa --out ..\altstore-site
+```
+
+Then deploy `..\altstore-site\manifest.json` to the same Sites project. The
+generator removes old `app-*.bin` parts and reads the new version, build and
+size from the IPA, so the source JSON follows automatically. The iOS version
+mapping is `0.minor.patch → 1.minor.patch` plus build `1NNNPPP`; it deliberately
+stops at `1.0.0` so a future major version gets a new, still-increasing scheme
+instead of silently going backwards.
