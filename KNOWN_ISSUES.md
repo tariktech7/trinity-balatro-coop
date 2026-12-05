@@ -13,8 +13,9 @@
   cover this on Windows; the iOS/macOS calls still need a device run.
 - **If Create lobby still freezes:** the co-op menu header must read
   `TRINITY 0.4.20-dev`; an older header means the old mods are still installed.
-  0.4.18 was reported to freeze as well, so 0.4.19 does not claim the device bug
-  is gone. It draws the lobby page once before the listener opens and writes
+  0.4.18 was reported to freeze as well, so 0.4.20 does not claim the device bug
+  is gone until a device report shows the trace taking the non-blocking path. It
+  draws the lobby page once before the listener opens and writes
   `Trinity/lan-trace.txt` with the last completed step (plus
   `lan:poll:unavailable` if the readiness guard cannot run on that platform);
   send it with `TRINITY-loaded.txt`, the Lovely log and the `lan.json` used.

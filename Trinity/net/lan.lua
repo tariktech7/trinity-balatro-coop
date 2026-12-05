@@ -344,7 +344,7 @@ M._writable = writable
 
 -- Test seam for the connect state machine: a second connect() on an already
 -- established socket must report 'connected' (the EISCONN branch).
-function M._probe_connect(ip, port)
+function M._probe_connect(ip, port, keep)
   local sock = open_socket(AF_INET, SOCK_STREAM)
   if not sock then return nil end
   local state
@@ -353,7 +353,9 @@ function M._probe_connect(ip, port)
     if state ~= 'pending' then break end
   end
   local again = state == 'connected' and start_connect(sock, ip, port) or nil
-  close_socket(sock)
+  -- `keep` leaves the connection open for the pre-hello cap test; the owner
+  -- closes it then.
+  if not keep then close_socket(sock) end
   return state, again
 end
 
@@ -898,7 +900,12 @@ end
 function Transport:pump_host()
   self:accept_peers()
   self.pending = self:take_pending()
-  for _, sock in ipairs(self.pending or {}) do self:read_socket(sock, 'pending-' .. tostring(sock), true) end
+  -- Backwards: a reaped socket is removed from this list, which must not skip
+  -- the socket that follows it.
+  for i = #(self.pending or {}), 1, -1 do
+    local sock = self.pending[i]
+    if sock then self:read_socket(sock, 'pending-' .. tostring(sock), true) end
+  end
   self:answer_queries()
   for id, peer in pairs(self.peers) do
     self:read_socket(peer.sock, id)

@@ -230,7 +230,8 @@ with black side areas), not a separately designed mobile landscape UI.
   non-blocking path, but on iOS the variadic `ioctl(FIONBIO)` declaration was
   wrong, so the flag never took effect and 0.4.19 refused the lobby with
   `LAN socket setup failed`. 0.4.20 declares the call correctly, keeps the
-  socket when the flag cannot be set (poll-guarded reads, `MSG_DONTWAIT` sends)
+  socket when the flag cannot be set (poll-guarded reads, `MSG_DONTWAIT` sends
+  on iOS/macOS and a `WSAPoll` writability wait on Windows)
   and reports the errno only when the OS refuses the socket itself - for
   example TCP 47830 is already in use, so close a second Balatro instance and
   retry. An unreachable `host` address now reports the failure within about six

@@ -28,9 +28,10 @@
 - The POSIX cdef block falls back to per-symbol declarations, so a mod that
   already declares one of these symbols differently cannot disable the
   transport.
-- Local suite: 209 checks, including a simulated-refusal case that opens a
+- Local suite: 210 checks, including a simulated-refusal case that opens a
   lobby, admits a real loopback guest through the poll guard and finishes the
-  direct join, and a reaping check for a guest that disconnects before hello.
+  direct join, a reaping check for a guest that disconnects before hello, and a
+  cap check where twenty sequential joins settle at sixteen sockets.
 
 ## 0.4.19-dev - Never wait in a socket call, and record where it stops
 

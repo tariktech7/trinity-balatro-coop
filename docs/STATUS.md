@@ -21,7 +21,9 @@ alle beim Verlassen - sonst leaken wiederholte Beitritte fds bis `socket()` mit
 EMFILE scheitert. Die Meldung nennt die errno des gescheiterten `socket()`; die
 Trace-Datei schreibt den ersten erfolgreichen Weg
 (`lan:nonblock:ioctl|fcntl|ioctlsocket`), `lan:nonblock:off`,
-`lan:connect:blocking` und `lan:pending:evicted`. Suite: 209 Checks.
+`lan:connect:blocking` und `lan:pending:evicted`. Ein Test verbindet zwanzig
+Gaste nacheinander: die Liste bleibt bei 16 stehen, statt fds zu leaken.
+Suite: 210 Checks.
 
 # Freeze-Diagnose und Poll-Guard - 5. Dezember 2026
 

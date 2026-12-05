@@ -291,6 +291,20 @@ return function(test)
     host:directory_close()
   end)
 
+  test('LAN caps pre-hello sockets instead of leaking them', function()
+    local host = M.new({ role = 'host', port = 49495, udp_port = 49496, loopback = true })
+    host:directory_host('CAP01', string.rep('a', 32), string.rep('b', 64), function() end)
+    for _ = 1, 20 do
+      local state = M._probe_connect('127.0.0.1', 49495, true)
+      assert(state == 'connected', tostring(state))
+      host:directory_update()
+    end
+    local kept = host.pending and #host.pending or 0
+    assert(kept <= 16, 'pending grew past the cap: ' .. kept)
+    -- directory_close owns the remaining sockets; evicted ones are already closed.
+    host:directory_close()
+  end)
+
   test('the module facade drives the transport the game uses', function()
     local savedT = TRINITY
     TRINITY = { mod = { path = '' } }
