@@ -13,7 +13,9 @@
   fehlenden Wert immer und die alten Bruchwerte (0,375/0,75/1,5/3) im ersten
   Frame auf 1 zurueck; spaetere Mod-Geschwindigkeiten bleiben stehen.
 - Test: Presentation aendert `G.SETTINGS.GAMESPEED` nicht mehr, Reparatur
-  deckt nil und die Altwerte ab; 239 Checks.
+  deckt nil und die Altwerte ab, der echte `Game:update`-Wrapper repariert vor
+  dem Spiel-Update und die Beobachter-Uhr dehnt eine 0,75-Aufnahme auf 1,33 s
+  je Sekunde; 241 Checks. Beide Telefone muessen 0.4.25-dev installieren.
 
 # Blanke Blind-Karten und Blind-Auswahl - 5. Dezember 2026
 

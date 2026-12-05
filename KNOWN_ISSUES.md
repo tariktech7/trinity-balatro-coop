@@ -9,6 +9,9 @@
   update reads it. If the game still crashes after installing 0.4.25-dev,
   send `Trinity/lan-trace.txt` and the message; the header must read
   `TRINITY 0.4.25-dev`.
+- **Update both phones:** a 0.4.24 device still writes the fractional speed
+  while it scores and receives the slow playback speed as a viewer, so it can
+  hit the same settings-cycle crash on its own.
 
 ## Shared Blind decision — 5 December 2026
 

@@ -17,9 +17,11 @@
   saved (0.375/0.75/1.5/3). A settings file written during the old slowdown is
   repaired before the options cycle can read it again; valid and later modded
   speeds stay untouched.
-- **Tests:** 239 checks, all green. New: the native presentation never changes
-  `G.SETTINGS.GAMESPEED` through begin/finish/reset, and the repair handles nil
-  plus the legacy values while leaving valid and modded speeds alone.
+- **Tests:** 241 checks, all green. New: the native presentation never changes
+  `G.SETTINGS.GAMESPEED` through begin/finish/reset, the repair handles nil plus
+  the legacy values while leaving valid and later modded speeds alone, the
+  `Game:update` wrapper repairs the setting before the native update runs, and
+  the observer clock stretches a `.75` tape to 1.33 s per recorded second.
 
 ## 0.4.24-dev - A clear Blind screen
 

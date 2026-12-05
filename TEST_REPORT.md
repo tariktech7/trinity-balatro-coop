@@ -4,9 +4,11 @@
 
 The phones reported `game.lua:2734: attempt to perform arithmetic on field
 'GAMESPEED' (a nil value)` from `Game:update` (iOS, portrait update wrapper,
-`dt = 0`). The shipped `game.lua` computes
-`G.ACC = math.min((G.ACC or 0) + dt*0.2*self.SETTINGS.GAMESPEED, 16)` there, so
-the setting itself was nil.
+`dt = 0`). The statement that throws is
+`G.ACC = math.min((G.ACC or 0) + dt*0.2*self.SETTINGS.GAMESPEED, 16)`; it sits
+at line 2598 of the `game.lua` inside the IPA and at 2734 once Lovely's
+runtime patches (about 136 inserted lines before it) are applied, which is the
+line the phone reported. The setting itself was nil.
 
 Cause: the native hand presentation wrote `GAMESPEED * 0.75` into Balatro's
 setting (0.375/0.75/1.5/3 depending on the chosen speed) and restored it after
@@ -26,11 +28,17 @@ first frame it also corrects the four legacy fractional values (0.375/0.75/
 options cycle can compute its index from it, while a speed another mod sets
 later is left alone.
 
-New checks (239 total): the native presentation does not change
+New checks (241 total): the native presentation does not change
 `G.SETTINGS.GAMESPEED` through `native_begin`, `native_finish` or
-`native_reset`, and the repair converts repeating nil plus each of
+`native_reset`; the repair converts repeating nil plus each of
 0.375/0.75/1.5/3 to 1 while leaving 2 and a speed set after the first frame
-untouched. Not executed: an iPhone/iPad run; the
+untouched; a fixture calls the real `Game:update` wrapper and asserts the
+native update already sees the repaired value; and the playback clock turns
+0.4 s of a `.75` tape into 0.3 s of observer time, so a dropped speed cannot
+silently change when observers acknowledge.
+
+Both phones must install 0.4.25-dev: a 0.4.24 device still writes the
+fractional speed as the scoring player and receives `speed=.75` as a viewer. Not executed: an iPhone/iPad run; the
 crash site comes from the shipped `game.lua` and the reported traceback.
 
 ## Shared Blind decision, 5 December 2026

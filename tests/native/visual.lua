@@ -319,6 +319,19 @@ test('a nil or legacy fractional game speed is repaired before the native update
   assert(not f.repair_gamespeed() and fg.SETTINGS.GAMESPEED==.75,'a later modded speed was changed')
 end)
 
+test('observer playback follows the tape speed instead of wall time',function()
+  local t,G=speed_fixture()
+  G.TIMERS.REAL=10
+  local stream={at=10,speed=.75}
+  G.TIMERS.REAL=11
+  assert(t.presentation_elapsed(stream)==.75,'a .75 stream did not stretch real time')
+  G.TIMERS.REAL=10.4
+  assert(math.abs(t.presentation_elapsed(stream)-.3)<1e-9,'the playback clock drifted')
+  stream.speed=nil
+  G.TIMERS.REAL=11
+  assert(t.presentation_elapsed(stream)==1,'a stream without a speed did not run at real time')
+end)
+
 test('leaving clears a pending Boss reroll and the Blind intent',function()
   local t={host='a',me='a',run_id='r',in_run=true,handed_over=true,members={},
     is_host=function()return true end,clear_visuals=function()end,lan_scan_stop=function()end,

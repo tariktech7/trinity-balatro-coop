@@ -166,7 +166,7 @@ test('all 24 regular Joker registrations map to unique cells in the native atlas
   TRINITY=savedT;SMODS=savedSMODS
 end)
 
-local function menu_fixture()
+local function menu_fixture(GameUpdate)
   local t={status='',members={},invites={},STEAMNET={available=function()return true end},
     ids=function()return {}end,active=function()return false end,
     fs={getInfo=function()return nil end},storage={path=function()return 'fixture'end},
@@ -179,7 +179,7 @@ local function menu_fixture()
   t.lan_scan_stop=function()end
   local g={FUNCS={},ROOM={jiggle=0},TIMERS={REAL=1},SETTINGS={language='en-us'},
     UIT={T=1,R=2},C={WHITE={},BLUE={},GREEN={},ORANGE={},RED={},PURPLE={},UI={TEXT_LIGHT={}}}}
-  local env=setmetatable({TRINITY=t,G=g,Game={},localize=function(key)return key end,
+  local env=setmetatable({TRINITY=t,G=g,Game={update=GameUpdate},localize=function(key)return key end,
     create_UIBox_main_menu_buttons=function()end,create_UIBox_win=function()end,create_UIBox_game_over=function()end,
     UIBox_button=function(args)return args end,create_UIBox_generic_options=function(args)return args end,
     create_text_input=function(args)t.text_input=args;return args end,love={
@@ -197,8 +197,26 @@ local function menu_fixture()
     g.ROOM.jiggle=g.ROOM.jiggle+1;g.OVERLAY_MENU={definition=args.definition}
   end
   local chunk=assert(loadfile('Trinity/ui.lua'));setfenv(chunk,env);chunk()
-  return t,g,env.love
+  return t,g,env.love,env.Game
 end
+
+test('the Game:update wrapper repairs a nil game speed before the native update',function()
+  local seen
+  local g
+  local native=function(self,dt) seen=g.SETTINGS.GAMESPEED end
+  local t,fixture,love,Game=menu_fixture(native)
+  g=fixture
+  t.session_update=function()end;t.gameplay_update=function()end;t.ui_update=function()end
+  t.updater={update=function()end};t.preview_ui_update=function()end
+  t.preview_reserve_space=function()end;t.qa_update=function()end
+  t.repair_gamespeed=function()
+    if g.SETTINGS.GAMESPEED==nil then g.SETTINGS.GAMESPEED=1;return true end
+    return false
+  end
+  g.SETTINGS.GAMESPEED=nil
+  Game.update(Game,0)
+  assert(seen==1,'the native update ran before the speed repair')
+end)
 
 test('create opens the LAN listener on the next frame, not inside the click',function()
   local savedT,savedG,savedS,savedLove,preload,loaded=TRINITY,G,SMODS,love,package.preload.json,package.loaded.json

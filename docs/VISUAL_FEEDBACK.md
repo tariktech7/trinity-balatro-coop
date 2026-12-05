@@ -18,8 +18,11 @@ for presentation. The existing ready barrier still reserves each hand once.
    playback rate; Balatro's game-speed setting is never written.
 3. Observers show detached native Card/CardArea objects at those same native play
    and Joker positions. Their real hand remains drawn. The owner streams bounded
-   native status text, Chips/Mult, juice, flip, dissolve and shatter events. No
-   observer evaluates a Joker, poker hand or enhancement. Display cards are never
+   native status text, Chips/Mult, juice, flip, dissolve and shatter events at a
+   0.75 playback rate: an effect recorded one second into the hand fires after
+   1.33 s for the observer. Balatro's game-speed setting is never written, so
+   the observer's animations run at their own speed. No observer evaluates a
+   Joker, poker hand or enhancement. Display cards are never
    added to an inventory, deck or playing_cards, and gameplay sort IDs are unchanged.
 4. The host accepts the existing native score exactly once, then waits for all
    original viewers to finish that stage. Acknowledgements carry round, group,
@@ -30,7 +33,7 @@ for presentation. The existing ready barrier still reserves each hand once.
    every native hand and its display are complete, a native popup layer shows all
    public played cards/Jokers, each accepted raw contribution and its co-op bonus,
    last Chain and the exact authoritative team total/target. It remains for
-   4/0.75 = 5.333 seconds, or until all viewers choose Continue. Only afterwards
+   2 seconds, or until all viewers choose Continue. Only afterwards
    may the next hand group or normal end-of-Blind transition proceed.
 
 The renderer never adds chips, calculates a substitute score, changes F.vote or

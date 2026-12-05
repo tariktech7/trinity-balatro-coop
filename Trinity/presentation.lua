@@ -191,11 +191,11 @@ function CardArea:draw(...)
   end
   return native_area_draw(self,...)
 end
-local function elapsed(stream)return (now()-stream.at)*(stream.speed or 1)end
+function T.presentation_elapsed(stream)return (now()-stream.at)*(stream.speed or 1)end
 local function replay(display,stream)
   while stream.cursor<#stream.events do
     local e=stream.events[stream.cursor+1]
-    if e.at>elapsed(stream) then break end
+    if e.at>T.presentation_elapsed(stream) then break end
     stream.cursor=stream.cursor+1
     if e.kind=='hand'then
       stream.hud=stream.hud or {}
@@ -330,7 +330,7 @@ function T.presentation_update(source)
         end
         replay(T.native_display,stream)
         local last=stream.events[#stream.events]
-        ready=p.done and stream.cursor>=(p.events or 0)and elapsed(stream)>=(last and last.at or 0)+.8
+        ready=p.done and stream.cursor>=(p.events or 0)and T.presentation_elapsed(stream)>=(last and last.at or 0)+.8
       end
     end
   end
