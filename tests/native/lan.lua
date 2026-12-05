@@ -228,6 +228,18 @@ return function(test)
     assert(again == 'connected', 'retry on an established socket: ' .. tostring(again))
   end)
 
+  test('LAN queues a frame that does not fit the send buffer', function()
+    -- A non-blocking send takes only part of a large frame. Treating the rest
+    -- as a broken peer would disconnect the guest mid-run.
+    local host, guest = pair(49400)
+    local payload = string.rep('x', 200000)
+    assert(host:send(guest:my_id(), { kind = 'bulk', value = payload }), 'bulk frame was refused')
+    local got
+    assert(wait_for(function() got = recv(guest, 'bulk') or got; return got ~= nil end, host, guest), 'bulk frame lost')
+    assert(type(got.msg.value) == 'string' and #got.msg.value == 200000, 'bulk frame truncated')
+    close_all(host, guest)
+  end)
+
   test('the module facade drives the transport the game uses', function()
     local savedT = TRINITY
     TRINITY = { mod = { path = '' } }

@@ -14,7 +14,10 @@ falsch oder aus war. Sie startet jetzt non-blocking, wiederholt den Handshake
 pro Frame und meldet nach etwa sechs Sekunden den bekannten Fehler; der
 Discovery-Join nutzt denselben Pfad. Vier neue Checks (Loopback-Listener,
 Quelltext-Waechter, Plattform-Konstanten, unerreichbare Adresse) und zwei
-weitere (abgebrochene Suche, Connect-Retry) bringen die Suite auf 202. Ein echtes iPhone/iPad, macOS und ein
+weitere (abgebrochene Suche, Connect-Retry) bringen die Suite auf 202. Ein
+weiterer Check deckt den Sendepuffer ab: Ein 200-KB-Frame, der nicht in einem
+Rutsch rausgeht, wird gepuffert und im naechsten Frame nachgeschoben, statt den
+Gast zu trennen (203 Checks). Ein echtes iPhone/iPad, macOS und ein
 WLAN-Roundtrip bleiben ungetestet.
 
 # Host-Create-Absturz - 5. Dezember 2026

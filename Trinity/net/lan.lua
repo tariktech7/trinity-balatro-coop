@@ -78,6 +78,9 @@ local CONNECT_DONE = is_windows and 10056 or (is_linux and 106 or 56)
 local CONNECT_PENDING = is_windows and { [10035] = true, [10036] = true, [10037] = true }
   or (is_linux and { [11] = true, [115] = true, [114] = true }
   or { [35] = true, [36] = true, [37] = true })
+-- A send that cannot take the whole frame keeps its place for the next frame.
+local SEND_PENDING = is_windows and { [10035] = true, [10004] = true }
+  or (is_linux and { [11] = true, [4] = true } or { [35] = true, [4] = true })
 local PLATFORM = is_windows and { socket = 0xffff, reuse = 0x0004, broadcast = 0x0020 }
   or (is_linux and { socket = 1, reuse = 2, broadcast = 6 }
   or { socket = 0xffff, reuse = 0x0004, broadcast = 0x0020 })
@@ -138,8 +141,11 @@ local function set_nonblocking(sock)
 end
 M._set_nonblocking = set_nonblocking
 
+-- Frames waiting for room in a non-blocking socket, keyed by the socket.
+local outbox = {}
 local function close_socket(sock)
   if not sock then return end
+  outbox[tostring(sock)] = nil
   if is_windows then lib.closesocket(sock) else lib.close(sock) end
 end
 
@@ -188,15 +194,33 @@ function M._probe_connect(ip, port)
   return state, again
 end
 
-local function write_frame(sock, text)
-  local data = text .. '\n'
-  local offset = 0
-  while offset < #data do
-    local n = tonumber(lib.send(sock, data:sub(offset + 1), #data - offset, 0))
-    if not n or n <= 0 then return false end
-    offset = offset + n
+-- A non-blocking send may take only part of a frame. Keep the rest instead of
+-- treating a full buffer as a broken peer: it is a delay, not a disconnect.
+local function flush_socket(sock)
+  local key = tostring(sock)
+  local entry = outbox[key]
+  if not entry or #entry.text == 0 then outbox[key] = nil; return true end
+  while #entry.text > 0 do
+    local n = tonumber(lib.send(sock, entry.text, #entry.text, 0))
+    if not n then return false end
+    if n <= 0 then
+      if SEND_PENDING[last_error()] then return true end
+      return false
+    end
+    entry.text = entry.text:sub(n + 1)
   end
+  outbox[key] = nil
   return true
+end
+
+local function write_frame(sock, text)
+  local key = tostring(sock)
+  local entry = outbox[key]
+  if not entry then entry = { sock = sock, text = '' }; outbox[key] = entry end
+  entry.text = entry.text .. text .. '\n'
+  -- A peer that never drains must not grow the queue without bound.
+  if #entry.text > 1048576 then outbox[key] = nil; return false end
+  return flush_socket(sock)
 end
 
 local function new_id()
@@ -508,11 +532,24 @@ function Transport:receive()
   return out
 end
 
+-- Once per frame: finish frames that a full send buffer cut short.
+function Transport:flush_outbox()
+  for key, entry in pairs(outbox) do
+    if not flush_socket(entry.sock) then
+      outbox[key] = nil
+      local id = self.peer_of[key]
+      if id then self:drop(id) else close_socket(entry.sock) end
+      if self.host_socket == entry.sock then self.host_socket = nil end
+    end
+  end
+end
+
 function Transport:pump()
   -- `open` only controls admission and discovery answers. Existing peers must
   -- keep talking after the lobby closes for the run (session.lua does that).
   self:poll_discovery()
   if self.role == 'host' then self:pump_host() else self:pump_guest() end
+  self:flush_outbox()
 end
 
 function Transport:accept_peers()

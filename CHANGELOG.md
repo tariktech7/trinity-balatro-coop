@@ -18,10 +18,14 @@
   about six seconds, so a wrong, switched-off or firewalled address cannot
   freeze the menu. One `open_socket` factory now owns that invariant, and a
   second search answers the first one instead of leaking its socket.
+- A frame that does not fit the non-blocking send buffer is queued and flushed
+  on the next frame instead of dropping the peer, so a short stall cannot
+  disconnect a guest during play.
 - Two native checks pin the behaviour: a real listener must answer
   `accept_peers()` immediately, and the module must not call the variadic
   file-control function again, plus the join handshake, the abandoned-search
-  cleanup and the platform constants. Local suite: 202 checks.
+  cleanup, the platform constants and a 200 KB frame that exceeds the send
+  buffer. Local suite: 203 checks.
 
 ## 0.4.17-dev - Host crash hardening and one-command iOS builds
 
