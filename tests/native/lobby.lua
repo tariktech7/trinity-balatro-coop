@@ -39,7 +39,7 @@ test('a no-code host failure clears the lobby and returns to the Host page', fun
     data={hash=function()return string.rep('#',32)end}}
   assert(loadfile('Trinity/session.lua'))()
   t.create()
-  assert(t.code_pending==true,'create did not defer the code')
+  assert(type(t.code_pending)=='number' and t.code_pending>0,'create did not defer the code')
   t.ensure_short_code()
   assert(t.lobby==nil and t.host==nil and not next(t.members) and t.status:find('Lobby code failed',1,true))
   assert(t.code_creating==false and closed==1 and menus==1)
@@ -216,10 +216,13 @@ test('create opens the LAN listener on the next frame, not inside the click',fun
     data={hash=function()return string.rep('#',32)end},system={getOS=function()return 'iOS' end},
     filesystem={write=function()return true end,createDirectory=function()return true end}}
   assert(loadfile('Trinity/session.lua'))()
-  t.code_pending=true;t.trace_frame=true
+  t.code_pending=2;t.trace_frame=true
   t.session_update()
-  assert(hosted==1,'listener was not opened by the frame')
-  assert(t.code_pending==false and t.short_code=='ABC123','code did not arrive')
+  assert(hosted==0,'listener opened before a frame was drawn')
+  assert(t.code_pending==1,'the deferral did not count down')
+  t.session_update()
+  assert(hosted==1,'listener was not opened by the drawn frame')
+  assert(not t.code_pending and t.short_code=='ABC123','code did not arrive')
   TRINITY=savedT;G=savedG;SMODS=savedS;love=savedLove;package.preload.json=preload;package.loaded.json=loaded
 end)
 

@@ -11,10 +11,13 @@
   `lan:host:bound`, `lan:host:done`, `menu:lobby:done`, ...). If the game still
   freezes, that file names the step it stopped in. Tracing is best-effort and
   disables itself on a failing disk instead of affecting the menu.
-- **The listener opens on the next frame, not inside the click handler.** The
-  lobby page paints first, so a socket setup problem can never look like a
-  frozen button; the trace records `pump:start`, `pump:done`,
-  `frame:code-start`, `frame:code-done` and `frame:end` around that frame.
+- **The listener opens one drawn frame after the click.** `Game:update` runs the
+  click and the session tick in the same frame, so the code and the listener are
+  held for two ticks; the lobby page is drawn once before any socket exists.
+  0.4.18 was reported to freeze as well, so this build does not claim the device
+  hang is gone: it moves the socket work out of the click and the trace records
+  `pump:start`, `pump:done`, `frame:code-start`, `frame:code-done` and
+  `frame:end`, so the step that stops is named.
 - The co-op menu header shows the running version, so a device report can be
   matched to the build that is actually installed.
 - New native checks: the trace file content, a failing write, kernel readiness

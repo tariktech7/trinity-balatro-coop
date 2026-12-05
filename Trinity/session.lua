@@ -145,10 +145,10 @@ function T.create()
     T.settings=T.settings or {mode='classic',deck='b_red',stake=1,seed=''}
     SN.set_connect('+trinity_join '..T.me..' '..T.lobby)
     T.trace('create:members')
-    -- Open the listener on the next frame, not inside the click handler: the
-    -- lobby page paints first and a socket problem can never look like a
-    -- frozen button.
-    T.code_pending=true;T.trace_frame=true
+    -- Game:update runs the click and this session tick in the same frame, so
+    -- "next tick" would still be before the draw. Count two ticks: the lobby
+    -- page is drawn once before the code and the listener are opened.
+    T.code_pending=2;T.trace_frame=true
     return true
   end
   local ok,err=xpcall(create_lobby,debug.traceback)
@@ -630,10 +630,13 @@ function T.session_update()
   if SN.directory_update then SN.directory_update() end
   if T.trace_frame then T.trace('pump:done') end
   if T.code_pending then
-    T.code_pending=false
-    T.trace('frame:code-start')
-    T.ensure_short_code()
-    T.trace('frame:code-done')
+    T.code_pending=T.code_pending-1
+    if T.code_pending<=0 then
+      T.code_pending=nil
+      T.trace('frame:code-start')
+      T.ensure_short_code()
+      T.trace('frame:code-done')
+    end
   end
   local t=now()
   if T.friend_request and t-T.friend_request.at>=request_lifetime then
@@ -718,7 +721,7 @@ function T.session_update()
       end
     end
   end
-  if T.trace_frame then T.trace_frame=nil;T.trace('frame:end') end
+  if T.trace_frame and not T.code_pending then T.trace_frame=nil;T.trace('frame:end') end
   end,debug.traceback)
   if not ok then
     -- A throwing frame must not leave the one-shot trace armed: it would

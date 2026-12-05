@@ -190,30 +190,35 @@ end
 -- Belt and braces: even if a platform ignored the non-blocking flag, never call
 -- accept()/recv() on a socket the kernel has not marked readable. This makes a
 -- stalled frame impossible instead of merely unlikely.
+local poll_unavailable = false
+local function poll_warning()
+  if poll_unavailable then return end
+  poll_unavailable = true
+  trace('lan:poll:unavailable')
+end
+
 local function readable(sock)
   if not sock then return false end
-  local ok, ready = pcall(function()
+  local ok, n = pcall(function()
     -- Winsock has no POLLIN value; it defines POLLRDNORM (0x0100) and treats a
     -- raw 1 as POLLERR, which makes WSAPoll fail the whole request.
     local events = is_windows and 0x0100 or 1
-    local n
     if is_windows then
       local fds = ffi.new('trinity_wpollfd[1]')
       fds[0].fd = sock
       fds[0].events = events
-      n = tonumber(lib.WSAPoll(fds, 1, 0))
-    else
-      local fds = ffi.new('trinity_pollfd[1]')
-      fds[0].fd = sock
-      fds[0].events = events
-      n = tonumber(lib.poll(fds, 1, 0))
+      return tonumber(lib.WSAPoll(fds, 1, 0))
     end
-    -- A negative result is a poll error (unsupported handle, closed socket):
-    -- fall back to the non-blocking flag rather than starving the socket.
-    return n == nil or n ~= 0
+    local fds = ffi.new('trinity_pollfd[1]')
+    fds[0].fd = sock
+    fds[0].events = events
+    return tonumber(lib.poll(fds, 1, 0))
   end)
-  if not ok then return true end -- no poll on this host: rely on the flag alone
-  return ready
+  -- No poll on this host, or the call failed (unsupported handle, closed
+  -- socket): fall back to the non-blocking flag rather than starving the
+  -- socket, and say so once so the trace never hides a missing guard.
+  if not ok or n == nil or n < 0 then poll_warning(); return true end
+  return n ~= 0
 end
 M._readable = readable
 

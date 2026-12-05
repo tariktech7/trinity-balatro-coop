@@ -11,10 +11,12 @@
   seconds instead of blocking. A
   real-socket listener check, a source guard and an unreachable-address join
   cover this on Windows; the iOS/macOS calls still need a device run.
-- **If Create lobby still freezes on 0.4.19:** the co-op menu header must read
-  `TRINITY 0.4.19-dev`. If it shows an older version, the old mods are still
-  installed and the freeze is the known 0.4.17 bug. On the right build,
-  `Trinity/lan-trace.txt` names the last completed step;
+- **If Create lobby still freezes:** the co-op menu header must read
+  `TRINITY 0.4.19-dev`; an older header means the old mods are still installed.
+  0.4.18 was reported to freeze as well, so 0.4.19 does not claim the device bug
+  is gone. It draws the lobby page once before the listener opens and writes
+  `Trinity/lan-trace.txt` with the last completed step (plus
+  `lan:poll:unavailable` if the readiness guard cannot run on that platform);
   send it with `TRINITY-loaded.txt`, the Lovely log and the `lan.json` used.
 - **Same network only:** discovery and play use the local network. Guest Wi-Fi
   and networks that isolate clients block them; there is no relay or internet
