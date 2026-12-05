@@ -21,8 +21,10 @@ test('Joker lookups ignore a coop slot whose CardArea was already cleared',funct
     pseudoseed=stub,require=function(name)return require(name)end},{__index=_G})
   local chunk=assert(loadfile('Trinity/coop_runtime.lua'));setfenv(chunk,env);chunk()
   t.coop_slot={cards=nil,REMOVED=true}
+  assert(t.coop_slot_area()==nil and t.coop_slot_card()==nil,'the cleared slot still answered accessors')
   assert(#SMODS.get_card_areas('jokers')==0,'a cleared coop slot was still offered to Joker lookups')
   t.coop_slot={cards={{}}};t.coop_evaluating=nil
+  assert(t.coop_slot_area()==t.coop_slot and t.coop_slot_card()==t.coop_slot.cards[1],'the live slot did not answer accessors')
   local out=SMODS.get_card_areas('jokers')
   assert(#out==1 and out[1]==t.coop_slot,'a live coop slot disappeared from Joker lookups')
   t.coop_evaluating=true

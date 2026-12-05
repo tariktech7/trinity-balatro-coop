@@ -4,6 +4,16 @@ local function live()
   if not(T.active()or T.coop_native_fixture or T.coop_solo_state())then return end
   local view=T.coop_view();return view and view.coop
 end
+-- One owner for the detached team slot: a CardArea in Game:delete_run has
+-- already lost its cards, so every reader asks through these accessors.
+function T.coop_slot_area()
+  local slot=T.coop_slot
+  if slot and slot.cards and not slot.REMOVED then return slot end
+end
+function T.coop_slot_card()
+  local area=T.coop_slot_area()
+  return area and area.cards[1]
+end
 local function round()return G.GAME.round end
 local registry=setmetatable({},{__mode='v'})
 local function uid(card)
@@ -95,13 +105,13 @@ function T.apply_mail()
   for _,m in ipairs(events)do if G.GAME.trinity_mail and G.GAME.trinity_mail[m.id]then
     if m.coop_action=='buy'then
       T.coop_slot_update()
-      local bought=T.coop_slot and T.coop_slot.cards and T.coop_slot.cards[1]
+      local bought=T.coop_slot_card()
       if bought then
         G.GAME.current_round.jokers_purchased=(G.GAME.current_round.jokers_purchased or 0)+1
         SMODS.calculate_context{buying_card=true,card=bought}
       end
     elseif m.coop_action=='sell'then
-      local c=T.coop_slot and T.coop_slot.cards and T.coop_slot.cards[1]
+      local c=T.coop_slot_card()
       local temporary=false
       if not c and m.coop_card then
         c=Card(0,0,G.CARD_W,G.CARD_H,nil,G.P_CENTERS['j_trinity_coop_'..m.coop_card.key],{bypass_discovery_center=true})
@@ -129,8 +139,9 @@ function T.coop_begin_native(grant)
     local c=clone(item,true);c.facing='front';c.sprite_facing='front';c.trinity_borrowed=true
     G.jokers:emplace(c);T.coop_borrowed[#T.coop_borrowed+1]=c
   end
-  if grant.coop_mania and T.coop_slot and T.coop_slot.cards and T.coop_slot.cards[1]then
-    T.coop_slot.cards[1]:juice_up(.5,.4)
+  local mania=T.coop_slot_card()
+  if grant.coop_mania and mania then
+    mania:juice_up(.5,.4)
     attention_text{ text=localize{type='name_text',set='Joker',key='j_trinity_coop_mania'}..'!',scale=.8,hold=1.5,align='cm',major=G.jokers,colour=G.C.GREEN}
   end
 end
@@ -144,9 +155,8 @@ function SMODS.get_card_areas(kind,context)
   -- Game:delete clears CardAreas while Jokers are still being removed, so a
   -- slot that survived that pass no longer has a cards field. Testing the
   -- slot first (and before live()) keeps the native poker evaluator safe.
-  local slot=T.coop_slot
-  if kind=='jokers'and slot and slot.cards and #slot.cards>0 and not slot.REMOVED
-    and not T.coop_evaluating and live()then out[#out+1]=slot end
+  local slot=T.coop_slot_area()
+  if kind=='jokers'and slot and #slot.cards>0 and not T.coop_evaluating and live()then out[#out+1]=slot end
   return out
 end
 -- Match native opaque card stock and corner coverage once per atlas upload.
@@ -215,7 +225,7 @@ end
 local align_cards=CardArea.align_cards
 function CardArea:align_cards(...)
   if self.trinity_team_layout then return end
-  local team=T.coop_slot and T.coop_slot.cards and T.coop_slot.cards[1]
+  local team=T.coop_slot_card()
   local remote=T.native_display and T.native_display.remote
   if team and(self==G.jokers and not remote or self.trinity_row_proxy)then
     local actual=self.cards;local layout={};for i,c in ipairs(actual)do layout[i]=c end;layout[#layout+1]=team

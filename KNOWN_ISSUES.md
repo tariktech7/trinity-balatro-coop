@@ -16,12 +16,13 @@
   reported `game.lua:2734: attempt to perform arithmetic on field 'GAMESPEED'
   (a nil value)`. The presentation no longer writes the setting and the update
   wrapper repairs a missing or legacy fractional value before the native
-  update reads it. If the game still crashes after installing 0.4.25-dev,
+  update reads it. If the game still crashes after installing 0.4.26-dev,
   send `Trinity/lan-trace.txt` and the message; the header must read
   `TRINITY 0.4.26-dev`.
-- **Update both phones:** a 0.4.24 device still writes the fractional speed
-  while it scores and receives the slow playback speed as a viewer, so it can
-  hit the same settings-cycle crash on its own.
+- **Update both phones:** a 0.4.24 or 0.4.25 device still writes the fractional
+  speed while it scores, receives the slow playback speed as a viewer and still
+  crashes when a run is deleted, so it can hit either reported crash on its own.
+  Install 0.4.26-dev on every phone.
 
 ## Shared Blind decision — 5 December 2026
 

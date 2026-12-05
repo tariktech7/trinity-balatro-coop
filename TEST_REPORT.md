@@ -8,8 +8,9 @@ was reported from `Game:update` → `delete_run` → native `Game:delete` →
 `evaluate_poker_hand` → SMODS `four_fingers` → `find_card` →
 `SMODS.get_card_areas('jokers')`.
 
-Cause: `Game:delete` nils and removes every CardArea, but Joker lookups still
-run while cards are being removed. Trinity's `SMODS.get_card_areas` override
+Cause: `Game:delete_run` calls `remove_all(G.STAGE_OBJECTS[G.STAGE])` and then
+nils the CardArea fields, but Joker lookups still run while cards are being
+removed. Trinity's `SMODS.get_card_areas` override
 appended the detached team Joker slot whenever a co-op view existed; by then
 the slot's area had been cleared and `T.coop_slot.cards` was nil, so
 `#T.coop_slot.cards` threw inside the poker evaluator.
@@ -17,15 +18,16 @@ the slot's area had been cleared and `T.coop_slot.cards` was nil, so
 Fix: the override checks `slot.cards`, `#slot.cards > 0` and `slot.REMOVED`
 before `live()` and only then appends the slot. `Game:delete_run` also calls
 `T.coop_remove()` before the native delete, so the team slot, borrowed Jokers
-and worker cards are gone before the destructive pass. The other direct
-`T.coop_slot.cards[...]` reads (buy/sell mail, Mania, row alignment,
-presentation targeting and replay, solo test) are nil-safe now as well.
+and worker cards are gone before the destructive pass. `T.coop_slot_area()`
+and `T.coop_slot_card()` are now the only readers of the slot's card list;
+buy/sell mail, Mania, row alignment, presentation targeting and replay, and
+the solo test go through them.
 
 New checks (243 total): a fixture loads `coop_runtime.lua`, gives
 `get_card_areas` a cleared/removed slot (no crash), a live slot (still
 listed), the same slot during its own evaluation (hidden) and outside a co-op
-view (hidden); a gameplay fixture asserts `delete_run` calls the team cleanup
-before the native delete. Not executed: an iPhone/iPad run; the crash site
+view (hidden), and checks both accessors; a gameplay fixture asserts
+`delete_run` calls the team cleanup before the native delete. Not executed: an iPhone/iPad run; the crash site
 comes from the shipped Lua and the reported traceback.
 
 ## Game-speed crash on iOS, 5 December 2026

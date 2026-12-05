@@ -6,6 +6,7 @@ local function setup()
   local events={};local env=setmetatable({TRINITY=t,G=game,SMODS={calculate_context=function(x)events[#events+1]=x end},ease_dollars=function(x)game.GAME.dollars=game.GAME.dollars+x end,save_run=function()end},{__index=_G})
   local chunk=assert(loadfile('Trinity/coop_solo.lua'));setfenv(chunk,env);chunk()
   t.coop_slot_update=function()local co=t.coop_view().coop;t.coop_slot={cards=co.owned and {{key=co.owned.key}}or {}}end
+  t.coop_slot_card=function()local slot=t.coop_slot;return slot and slot.cards and slot.cards[1] end
   local function vote(action)local s=t.coop_solo_state();return t.coop_solo_request('coop_vote',{round=s.round,revision=s.coop.revision,action=action})end
   return t,game,vote,events
 end

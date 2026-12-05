@@ -3,7 +3,8 @@
 ## 0.4.26-dev - Deleting a run keeps Joker lookups safe
 
 - **iOS crash `coop_runtime.lua:140: attempt to get length of field 'cards'
-  (a nil value)` fixed.** `Game:delete` clears every CardArea; the native poker
+  (a nil value)` fixed.** `Game:delete_run` clears the stage's CardAreas
+  (`remove_all(G.STAGE_OBJECTS[G.STAGE])`); the native poker
   evaluator still runs while the cards go, and Trinity's
   `SMODS.get_card_areas` override kept offering the detached team Joker slot.
   That slot had already been cleared and no longer had a `cards` field. The
@@ -12,9 +13,10 @@
 - **The team slot is removed before the destructive pass.** `Game:delete_run`
   now drops the team slot, borrowed Jokers and worker cards before calling the
   native delete, instead of leaving them to be swept up afterwards.
-- **Every direct `T.coop_slot.cards[...]` read is nil-safe:** purchase/sale
-  mail, Mania, row alignment, presentation targeting/replay and the local solo
-  test no longer index a slot whose area was cleared.
+- **One accessor owns the slot:** `T.coop_slot_area()`/`T.coop_slot_card()`
+  return the team slot only while it still has a live `cards` list.
+  Purchase/sale mail, Mania, row alignment, presentation targeting/replay and
+  the local solo test ask through it instead of indexing a cleared area.
 - **Tests:** 243 checks, all green. New: a `coop_runtime` fixture offers a
   cleared/removed slot to Joker lookups without crashing, keeps a live slot in
   the list, hides it during its own evaluation and outside co-op; a gameplay
