@@ -3,7 +3,7 @@
 ## Run deletion crash on iOS, 5 December 2026
 
 `coop_runtime.lua:140: attempt to get length of field 'cards' (a nil value)`
-was reported from `Game:update` → `delete_run` → native `Game:delete` →
+was reported from `Game:update` → `delete_run` → native `Game:delete_run` →
 `remove_all` → `Card:remove` → `CardArea:remove_card` → `parse_highlighted` →
 `evaluate_poker_hand` → SMODS `four_fingers` → `find_card` →
 `SMODS.get_card_areas('jokers')`.
@@ -67,8 +67,9 @@ native update already sees the repaired value; and the ready helper holds an
 acknowledgement until 0.4 s of a `.75` tape has used 1.6 s of real time, while
 speeds of 0.001 or 64 are clamped to 1 instead of stalling or rushing it.
 
-Both phones must install 0.4.25-dev: a 0.4.24 device still writes the
-fractional speed as the scoring player and receives `speed=.75` as a viewer. Not executed: an iPhone/iPad run; the
+Both phones must install 0.4.26-dev: a 0.4.24 or 0.4.25 device still writes
+the fractional speed as the scoring player, receives `speed=.75` as a viewer
+and still crashes when a run is deleted. Not executed: an iPhone/iPad run; the
 crash site comes from the shipped `game.lua` and the reported traceback.
 
 ## Shared Blind decision, 5 December 2026

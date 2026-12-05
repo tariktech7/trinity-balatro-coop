@@ -1,7 +1,7 @@
 # Absturz beim Run-Loeschen - 5. Dezember 2026
 
 - `coop_runtime.lua:140: attempt to get length of field 'cards' (a nil value)`:
-  `Game:delete` raeumt alle CardAreas ab, waehrend der native Poker-Evaluator
+  `Game:delete_run` raeumt alle CardAreas ab, waehrend der native Poker-Evaluator
   noch Joker-Bereiche abfragt. Trinitys `SMODS.get_card_areas` bot den
   abgehaengten Team-Joker-Slot weiter an, dessen `cards` schon nil war.
 - Der Override prueft jetzt `cards`, Anzahl und `REMOVED` vor `live()`;
@@ -30,7 +30,8 @@
   deckt nil und die Altwerte ab, der echte `Game:update`-Wrapper repariert vor
   dem Spiel-Update und die Beobachter bestaetigen erst nach der gedehnten
   0,75-Aufnahme (schlechte Raten werden auf 1 begrenzt); 241 Checks. Beide
-  Telefone muessen 0.4.25-dev installieren.
+  Telefone muessen 0.4.26-dev installieren (0.4.24/0.4.25 stuerzen beim
+  Loeschen eines Runs weiterhin ab).
 
 # Blanke Blind-Karten und Blind-Auswahl - 5. Dezember 2026
 
