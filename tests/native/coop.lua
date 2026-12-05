@@ -2,7 +2,7 @@ return function(test)
 test('new shared Joker modules parse',function()
   for _,file in ipairs({'coop.lua','coop_runtime.lua','coop_ui.lua'})do assert(loadfile('Trinity/'..file))end
 end)
-test('Joker lookups ignore a coop slot whose CardArea was already cleared',function()
+local function runtime_fixture()
   local stub=function()end
   local G={jokers={cards={}},hand={cards={}},play={cards={}},consumeables={cards={}},
     FUNCS={},UIDEF={use_and_sell_buttons=stub},STATE=0,STATES={SHOP=1},GAME={},sort_id=0,
@@ -20,6 +20,11 @@ test('Joker lookups ignore a coop slot whose CardArea was already cleared',funct
     evaluate_poker_hand=stub,get_X_same=stub,copy_table=function(v)return v end,
     pseudoseed=stub,require=function(name)return require(name)end},{__index=_G})
   local chunk=assert(loadfile('Trinity/coop_runtime.lua'));setfenv(chunk,env);chunk()
+  return t,G,SMODS
+end
+
+test('Joker lookups ignore a coop slot whose CardArea was already cleared',function()
+  local t,G,SMODS=runtime_fixture()
   t.coop_slot={cards=nil,REMOVED=true}
   assert(t.coop_slot_area()==nil and t.coop_slot_card()==nil,'the cleared slot still answered accessors')
   assert(#SMODS.get_card_areas('jokers')==0,'a cleared coop slot was still offered to Joker lookups')
@@ -31,6 +36,18 @@ test('Joker lookups ignore a coop slot whose CardArea was already cleared',funct
   assert(#SMODS.get_card_areas('jokers')==0,'the coop slot leaked into its own evaluation')
   t.coop_evaluating=nil;t.active=function()return false end
   assert(#SMODS.get_card_areas('jokers')==0,'the coop slot appeared outside a co-op view')
+end)
+
+test('removing the team slot cannot recurse into its cleared area',function()
+  local t,G,SMODS=runtime_fixture()
+  local area={cards={{ability={},config={center={key='j_trinity_coop_handshake'}},remove=function()end}}}
+  area.remove=function(self)
+    self.REMOVED=true;self.cards=nil
+    assert(#SMODS.get_card_areas('jokers')==0,'the slot was offered back during its own removal')
+  end
+  t.coop_slot=area
+  t.coop_remove()
+  assert(t.coop_slot==nil and area.REMOVED,'the team slot was not detached before removal')
 end)
 
 local C=assert(loadfile('Trinity/coop.lua'))()

@@ -17,7 +17,7 @@
   return the team slot only while it still has a live `cards` list.
   Purchase/sale mail, Mania, row alignment, presentation targeting/replay and
   the local solo test ask through it instead of indexing a cleared area.
-- **Tests:** 243 checks, all green. New: a `coop_runtime` fixture offers a
+- **Tests:** 244 checks, all green. New: a `coop_runtime` fixture offers a
   cleared/removed slot to Joker lookups without crashing, keeps a live slot in
   the list, hides it during its own evaluation and outside co-op; a gameplay
   fixture asserts the delete wrapper removes team objects before the native

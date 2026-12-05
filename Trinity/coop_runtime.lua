@@ -268,7 +268,7 @@ function T.coop_slot_update()
     end
     T.coop_slot_signature=sig
   end
-  if T.coop_slot.cards[1]then G.jokers:align_cards()end
+  if T.coop_slot_card()then G.jokers:align_cards()end
 end
 local use_sell=G.UIDEF.use_and_sell_buttons
 function G.UIDEF.use_and_sell_buttons(card)
