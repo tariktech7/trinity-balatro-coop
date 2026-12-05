@@ -11,12 +11,17 @@ broadcast target there, and lets the host answer unicast queries.
 Guests no longer depend on broadcast. `send_query` sends the code to each host
 address of the device's own subnet (RFC 1918 only, at most 254 addresses, the
 network and broadcast address excluded, three rounds per three-second search).
-`getifaddrs` supplies the address and the real netmask, preferring `en*` over a
-cellular interface; without that declaration the fallback connects a UDP socket
-to a probe address and reads the source address with `getsockname` (itself a new
-cdecl). A wider subnet is narrowed to the device's /24, and a /30 keeps only the
-addresses that can hold a peer. ICMP port unreachable from a dead sweep address
-is ignored inside the read loop instead of ending the round.
+`getifaddrs` supplies the address and the real netmask, preferring `en*`/`wlan*`
+and skipping cellular names (`pdp_ip*`, `rmnet*`, `ccmni*`, `clat*`, `ipsec*`,
+`utun*`), whose queries cannot reach a LAN host and would spend metered traffic;
+without that declaration the fallback connects a UDP socket to a probe address
+and reads the source address with `getsockname` (itself a new cdecl). The address
+is dropped at the start of every search unless the caller supplied one, because
+`M.enabled()` builds the transport once per process and Wi-Fi can be switched on
+or off while the game runs. A wider subnet is narrowed to the device's /24, and a
+/30 keeps only the addresses that can hold a peer. ICMP port unreachable from a
+dead sweep address is ignored inside both UDP read loops (guest and host) instead
+of ending the round.
 
 The second report: no digits could be typed into the lobby-code field. The field
 was built with `extended_corpus` and `all_caps`, and Balatro's `text_input_key`
@@ -24,12 +29,14 @@ maps `1234567890` to `!@#$%^&*()` under those flags; `#@%^*` are not in its
 corpus, so those keys did nothing at all. The field now uses the base corpus,
 which keeps `1-9` and delivers `0` as `O` (normalized back to `0` on join).
 
-The five new checks: the sweep list (253 addresses on a /24, no network or
+The six new checks: the sweep list (253 addresses on a /24, no network or
 broadcast address, no public range, /22 narrowed to /24, /30 kept as two), a real
 loopback host found with broadcast simulated off and only the sweep enabled, a
-sweep miss that reports "no LAN lobby", a source guard against the old iOS early
-return, and a menu guard that the join field does not request the extended
-corpus. Suite: 215 checks, all green.
+sweep miss that reports "no LAN lobby", an address that is re-resolved between
+two searches while a caller-supplied one survives, a source guard against the old
+iOS early return, and a menu guard that the join field does not request the
+extended corpus and that a typed `OK3M9P` becomes the searched `0K3M9P`. Suite:
+216 checks, all green.
 
 Not executed: an iPhone/iPad, a real Wi-Fi round trip, and the iOS
 `getifaddrs`/`getsockname` calls. The sockets, the sweep query and the reply are

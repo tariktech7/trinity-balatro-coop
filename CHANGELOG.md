@@ -13,7 +13,11 @@
   most 254 addresses, three rounds per search, never the network or broadcast
   address, never a public range). `getifaddrs` supplies address and netmask;
   without it a connected UDP socket reports the source address the kernel
-  picked. This is the only discovery that works between two sideloaded phones.
+  picked. The address is resolved again for every search, so switching from
+  cellular to Wi-Fi cannot leave the sweep on the old subnet, and cellular
+  interfaces (`pdp_ip*`, `rmnet*`, `utun*`) are never swept: those queries cannot
+  reach a LAN host and would spend metered traffic. This is the only discovery
+  that works between two sideloaded phones.
 - **A dead sweep address is not a failed search.** ICMP port unreachable arrives
   as a one-shot socket error; the discovery read loop ignores it instead of
   ending the round. When no socket can be opened at all, the message now names
@@ -23,12 +27,14 @@
   most of those characters are not in its corpus, so the digits were dropped on
   the phone keyboard and on Balatro's own on-screen keyboard. The field uses the
   base corpus now: `1-9` type normally, and a typed `0` arrives as `O`, which
-  `lobby_code.normalize` turns back into `0`.
-- Local suite: 215 checks, including the sweep target list (network/broadcast
+  `lobby_code.normalize` turns back into `0`. The field also shows the normalized
+  code after a join attempt, so it never keeps an `O` the host did not generate.
+- Local suite: 216 checks, including the sweep target list (network/broadcast
   address excluded, public ranges untouched, a wide subnet narrowed to /24), a
   real loopback discovery with broadcast simulated off that succeeds through the
-  sweep alone, a sweep miss that must report "no LAN lobby", and a guard that
-  the join field does not set `extended_corpus`.
+  sweep alone, a sweep miss that must report "no LAN lobby", a re-resolved
+  address between two searches, and a guard that the join field does not set
+  `extended_corpus`.
 - Not verified: an iPhone/iPad, a real Wi-Fi round trip and the iOS
   `getifaddrs`/`getsockname` calls. The unicast query/reply path itself is
   exercised over real loopback sockets.

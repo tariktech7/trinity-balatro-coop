@@ -332,6 +332,10 @@ test('the lobby-code field keeps digits typable on the phone keyboard',function(
   assert(C.normalize('0K3M9P')=='0K3M9P','digits are rejected')
   assert(C.normalize('OK3M9P')=='0K3M9P','a typed O must stand for 0')
   assert(C.normalize('Z7J9TT')=='Z7J9TT')
+  -- The field cannot display a zero (the text corpus has none), so after the
+  -- attempt it must show the code the search actually used.
+  t.join_input.code='OK3M9P';g.FUNCS.trinity_join_code()
+  assert(t.join_input.code=='0K3M9P','the field kept an O the host never generates')
 end)
 
 test('normal navigation hides empty recovery and expert tools while keeping real invitations reachable',function()

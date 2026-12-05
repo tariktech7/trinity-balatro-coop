@@ -26,7 +26,8 @@
   `Trinity/lan-trace.txt` with the report.
 - **Same network only:** discovery and play use the local network, and the
   unicast sweep only covers the guest's own /24. Guest Wi-Fi and networks that
-  isolate clients block them; there is no relay or internet play.
+  isolate clients block them; there is no relay or internet play. A phone with
+  Wi-Fi off has no LAN subnet to sweep and reports "no LAN lobby".
 - **The host is the hub:** if the host leaves, the LAN lobby ends. Steam's host
   handover only works without `lan.json`.
 - **Unverified on phones:** the transport passes loopback tests on Windows, but

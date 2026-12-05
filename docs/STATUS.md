@@ -23,10 +23,18 @@ Zwei getrennte Ursachen, beide im Code belegt:
    also nichts. Das Feld nutzt jetzt den Basis-Corpus: `1-9` tippen normal, `0`
    kommt als `O` an und `lobby_code.normalize` macht daraus wieder `0`.
 
-Suite: 215 Checks (neu: Sweep-Liste, Loopback-Discovery nur per Sweep,
-Sweep-Fehler als "no LAN lobby", Quell-Guard gegen den alten iOS-Fruehausstieg,
-Menue-Guard gegen `extended_corpus`). Nicht ausgefuehrt: iPhone/iPad, echtes
-WLAN, `getifaddrs`/`getsockname` auf iOS. Beide Geraete brauchen 0.4.21.
+Die Adresse wird vor jeder Suche verworfen (eine vom Aufrufer gesetzte bleibt),
+weil Wi-Fi waehrend des Spiels an- und abgeschaltet werden kann; zellulare
+Schnittstellen (`pdp_ip*`, `rmnet*`, `utun*`) werden nie gesweept. Das
+Eingabefeld zeigt nach dem Beitrittsversuch den normalisierten Code, also `0`
+statt des getippten `O`.
+
+Suite: 216 Checks (neu: Sweep-Liste, Loopback-Discovery nur per Sweep,
+Sweep-Fehler als "no LAN lobby", Adresse wird pro Suche neu ermittelt,
+Quell-Guard gegen den alten iOS-Fruehausstieg, Menue-Guard gegen
+`extended_corpus` inklusive `OK3M9P` -> `0K3M9P`). Nicht ausgefuehrt:
+iPhone/iPad, echtes WLAN, `getifaddrs`/`getsockname` auf iOS. Beide Geraete
+brauchen 0.4.21.
 
 # "LAN socket setup failed" auf iOS - 5. Dezember 2026
 

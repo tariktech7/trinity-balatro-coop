@@ -333,7 +333,13 @@ function love.keypressed(key,...)
   return native_keypressed(key,...)
 end
 G.FUNCS.trinity_join_code=function()
-  local ok,err=pcall(function() T.join_code(T.join_input.code);T.menu(T.joining and 'lobby' or 'join') end)
+  local input=T.join_input or {code=''}
+  local code=input.code
+  local normalized=T.lobby_code.normalize(code)
+  -- Balatro's text corpus has no zero, so a typed 0 arrives as O. Show the code
+  -- the search actually uses instead of a character the host never generated.
+  if normalized then input.code=normalized end
+  local ok,err=pcall(function() T.join_code(normalized or code);T.menu(T.joining and 'lobby' or 'join') end)
   if not ok then
     T.error('Join failed: '..tostring(err))
     pcall(function() T.menu('join') end)

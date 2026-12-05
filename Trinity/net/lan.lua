@@ -162,8 +162,10 @@ local DISCOVERY_MS = 3000
 -- three rounds fit into one three-second search window.
 local SWEEP_INTERVAL = 1.0
 -- ICMP port unreachable from a dead sweep address arrives as a one-shot socket
--- error and must not end the discovery read loop.
-local UDP_TRANSIENT = { [10054] = true, [104] = true, [111] = true }
+-- error and must not end a discovery read round. 10054 is Winsock's
+-- WSAECONNRESET, 104/61 are Darwin's ECONNRESET/ECONNREFUSED and 111 Linux's
+-- ECONNREFUSED.
+local UDP_TRANSIENT = { [10054] = true, [104] = true, [61] = true, [111] = true }
 
 local function now()
   if G and G.TIMERS and G.TIMERS.REAL then return G.TIMERS.REAL end
@@ -379,11 +381,17 @@ local function interface_ipv4()
       if (is_darwin and family[1] or family[0]) == AF_INET then
         local ip = address_text(addr)
         if ip:sub(1, 4) ~= '127.' and private_ip(ip) then
-          local found = { ip = ip, mask = address_text(netmask) }
-          -- Prefer Wi-Fi/Ethernet over a cellular interface.
           local name = entry.ifa_name ~= nil and ffi.string(entry.ifa_name) or ''
-          if name:match('^en') then first = found; break end
-          first = first or found
+          -- Never sweep a cellular interface: the queries cannot reach a LAN
+          -- host and would spend metered traffic. A phone with Wi-Fi off has no
+          -- subnet to search, which is reported as "no LAN lobby".
+          if not name:match('^pdp_ip') and not name:match('^rmnet') and not name:match('^ccmni')
+            and not name:match('^clat') and not name:match('^ipsec') and not name:match('^utun') then
+            local found = { ip = ip, mask = address_text(netmask) }
+            -- Prefer Wi-Fi/Ethernet over a hotspot or bridge interface.
+            if name:match('^en') or name:match('^wlan') then first = found; break end
+            first = first or found
+          end
         end
       end
     end
@@ -402,6 +410,8 @@ local function local_ipv4()
   local sock = open_socket(AF_INET, SOCK_DGRAM)
   if not sock then return nil end
   local found
+  -- Windows has no getifaddrs here. This path only adds a PC guest for a phone
+  -- host: a Windows guest can always broadcast, which a phone host cannot hear.
   for _, probe in ipairs({ '192.0.2.1', '8.8.8.8' }) do
     local called, result = pcall(function() return lib.connect(sock, sockaddr(probe, 9), 16) end)
     if called and result == 0 then
@@ -571,6 +581,9 @@ function M.new(settings)
   self.local_ip = settings.local_ip
   if self.local_ip == '' then self.local_ip = nil end
   self.local_mask = settings.local_mask or (self.local_ip and '255.255.255.0' or nil)
+  -- A caller-supplied address stays; a resolved one is refreshed for every
+  -- search, because Wi-Fi can be switched off while the game keeps running.
+  self.local_ip_fixed = self.local_ip ~= nil
   return self
 end
 
@@ -640,8 +653,8 @@ function Transport:directory_host(code, token, fingerprint, done)
   trace('lan:host:bound')
   lib.listen(self.listener, 8)
   trace('lan:host:listening')
-  -- Discovery is optional. iOS can refuse broadcast without Apple's multicast
-  -- entitlement, but the TCP listener still works for a direct guest.
+  -- Discovery is optional. iOS cannot broadcast without Apple's multicast
+  -- entitlement, but the TCP listener and the unicast answer still work.
   self.udp = self:start_udp(self.udp_port)
   trace(self.udp and 'lan:host:udp' or 'lan:host:no-udp')
   self.advert = { t = 'trinity-lan', code = code, host = self.id, token = token,
@@ -658,21 +671,29 @@ function Transport:answer_queries()
     local from = ffi.new('unsigned char[16]')
     local len = ffi.new('unsigned int[1]', 16)
     local n = tonumber(lib.recvfrom(self.udp, buffer, 512, 0, from, len))
-    if not n or n <= 0 then break end
     reads = reads + 1
-    local ok, query = pcall(json.decode, ffi.string(buffer, n))
-    if ok and type(query) == 'table' and query.t == 'trinity-lan-query' and query.code == self.advert.code then
-      if is_windows and blocking[tostring(self.udp)] and not writable(self.udp) then break end
-      local reply = json.encode(self.advert)
-      lib.sendto(self.udp, reply, #reply, SEND_FLAGS, from, len[0])
+    if not n then
+      -- A guest that vanished leaves an ICMP error on this socket; it must not
+      -- abort the rest of this round's queries.
+      if not UDP_TRANSIENT[last_error()] then break end
+    elseif n <= 0 then
+      break
+    else
+      local ok, query = pcall(json.decode, ffi.string(buffer, n))
+      if ok and type(query) == 'table' and query.t == 'trinity-lan-query' and query.code == self.advert.code then
+        if is_windows and blocking[tostring(self.udp)] and not writable(self.udp) then break end
+        local reply = json.encode(self.advert)
+        lib.sendto(self.udp, reply, #reply, SEND_FLAGS, from, len[0])
+      end
     end
   end
 end
 
--- Guest: broadcast the code, connect to the first matching host.
+-- Guest: broadcast and sweep the code, connect to the first matching host.
 function Transport:directory_find(code, done)
   -- A second search must answer the first job instead of dropping its socket.
   if self.find then self:abort_find('LAN search cancelled') end
+  if not self.local_ip_fixed then self.local_ip, self.local_mask = nil, nil end
   self.find = { code = code, done = done, at = now(), next_send = 0 }
   if self.direct_host then
     if type(self.direct_host) ~= 'string' or not self.direct_host:match('^%d+%.%d+%.%d+%.%d+$') then

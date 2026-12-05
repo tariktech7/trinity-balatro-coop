@@ -365,6 +365,21 @@ return function(test)
     assert(found:lower():find('no lan lobby'), 'unexpected error: ' .. tostring(found))
   end)
 
+  test('LAN re-resolves its own address for every search', function()
+    -- M.enabled() builds the transport once per process, so a cached /24 would
+    -- survive a switch from cellular to Wi-Fi and every later search would sweep
+    -- the old subnet. A caller-supplied address has to stay.
+    local fixed = M.new({ role = 'guest', port = 49720, udp_port = 49721, local_ip = '127.0.0.1' })
+    fixed:directory_find('KEEP01', function() end)
+    assert(fixed.local_ip == '127.0.0.1', 'caller-supplied address was dropped')
+    fixed:directory_close()
+    local mobile = M.new({ role = 'guest', port = 49722, udp_port = 49723 })
+    mobile.local_ip, mobile.local_mask = '10.9.9.9', '255.255.255.0'
+    mobile:directory_find('MOVE01', function() end)
+    assert(mobile.local_ip == nil, 'a stale address survived a new search')
+    mobile:directory_close()
+  end)
+
   test('LAN no longer disables discovery on iOS', function()
     -- The old early return reported "LAN discovery unavailable" to every
     -- phone before it tried anything, which is the reported join failure.

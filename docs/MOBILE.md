@@ -7,7 +7,8 @@ over the local network instead. It is enough for a group on the same Wi-Fi
 
 ## What this repository ships
 
-- `Trinity/net/lan.lua`: the LAN transport (TCP plus a UDP code broadcast).
+- `Trinity/net/lan.lua`: the LAN transport (TCP plus UDP discovery: broadcast
+  where the platform allows it, and a unicast sweep of the local /24).
 - `Trinity/lan.example.json`: the opt-in file. Copy it to `Trinity/lan.json`
   next to the mod and set `name`.
 - The mod itself and Steamodded compatibility.
@@ -41,8 +42,9 @@ exactly as Steamodded's mobile guide describes.
 1. Everyone joins the same Wi-Fi or hotspot.
 2. One player opens **Co-op → Host lobby**. The menu shows the six-character
    code.
-3. The others choose **Join** and enter that code. The mod broadcasts the code on
-   the network and connects to the host it finds.
+3. The others choose **Join** and enter that code. The mod sends the code over
+   UDP - broadcast where the platform allows it, and always a unicast sweep of
+   its own /24 - then connects to the host it finds.
 4. The host relays messages between guests; no router port forwarding is needed.
 5. On iOS, allow the local-network prompt on first use. Without it the sockets
    are blocked even though both phones are on the same Wi-Fi. iOS cannot send
@@ -250,8 +252,9 @@ with black side areas), not a separately designed mobile landscape UI.
   `Mods/TRINITY-loaded.txt`, the Lovely log and the `lan.json` used (host and
   port) with the report.
 - **Not verified on a phone here.** The transport is covered by loopback tests in
-  the native suite (broadcast discovery, unicast host-IP join, both directions,
-  guest relay, timeout, closed lobby) plus a pure Darwin `sockaddr` layout test.
+  the native suite (broadcast discovery, unicast sweep discovery, unicast host-IP
+  join, both directions, guest relay, timeout, closed lobby) plus a pure Darwin
+  `sockaddr` layout test.
   Compatibility fingerprints use the installed versions and mod list on every
   platform instead of reading the 52 source files. The mobile app builds, touch
   layout, the patched landscape path and a real Wi-Fi round trip still need a
