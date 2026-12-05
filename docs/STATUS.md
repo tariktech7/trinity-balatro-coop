@@ -1,3 +1,20 @@
+# GAMESPEED-Absturz - 5. Dezember 2026
+
+- Absturz `game.lua:2734: attempt to perform arithmetic on field 'GAMESPEED'
+  (a nil value)` auf iOS: Die Presentation schrieb `GAMESPEED * 0,75` in die
+  Balatro-Einstellung, um die Hand zu verlangsamen. Der Geschwindigkeitsregler
+  kennt aber nur 0,5/1/2/4 und rechnet mit `GAMESPEED + 1`; bei 0,75 wurde ein
+  Tipp zu `options[2,75] = nil` und damit `G.SETTINGS.GAMESPEED = nil`, worauf
+  der naechste Frame in `Game:update` abstuerzte.
+- `presentation.lua` schreibt die Einstellung nicht mehr. Der Beobachter spielt
+  die Aufzeichnung mit eigener 0,75-Wiedergaberate ab; wer rechnet, spielt in
+  seiner echten Geschwindigkeit.
+- `T.repair_gamespeed()` am Anfang des `Game:update`-Wrappers setzt einen
+  fehlenden Wert immer und die alten Bruchwerte (0,375/0,75/1,5/3) im ersten
+  Frame auf 1 zurueck; spaetere Mod-Geschwindigkeiten bleiben stehen.
+- Test: Presentation aendert `G.SETTINGS.GAMESPEED` nicht mehr, Reparatur
+  deckt nil und die Altwerte ab; 239 Checks.
+
 # Blanke Blind-Karten und Blind-Auswahl - 5. Dezember 2026
 
 - `update_blind_plan` baut die drei nativen Blind-Karten nicht mehr neu. Die

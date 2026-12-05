@@ -1,4 +1,37 @@
-# Actual test report - native 0.4.24-dev
+# Actual test report - native 0.4.25-dev
+
+## Game-speed crash on iOS, 5 December 2026
+
+The phones reported `game.lua:2734: attempt to perform arithmetic on field
+'GAMESPEED' (a nil value)` from `Game:update` (iOS, portrait update wrapper,
+`dt = 0`). The shipped `game.lua` computes
+`G.ACC = math.min((G.ACC or 0) + dt*0.2*self.SETTINGS.GAMESPEED, 16)` there, so
+the setting itself was nil.
+
+Cause: the native hand presentation wrote `GAMESPEED * 0.75` into Balatro's
+setting (0.375/0.75/1.5/3 depending on the chosen speed) and restored it after
+the hand. Balatro's own options cycle has only `{0.5, 1, 2, 4}` and builds
+`current_option = G.SETTINGS.GAMESPEED + 1`; with 0.75 that is 1.75, so tapping
+an arrow in Settings > Game Speed evaluated `options[2.75] = nil`, passed
+`to_val = nil` to `G.FUNCS.change_gamespeed`, and stored nil in the setting.
+The next frame then crashed on the multiplication above.
+
+Fix: `presentation.lua` no longer writes `G.SETTINGS.GAMESPEED` at all. The
+owner plays the hand at their real speed; observers replay the recorded tape
+with a 0.75 playback clock (`stream.speed`, applied in `replay`/the ready
+check) instead of slowing the game. `T.repair_gamespeed()` runs at the top of
+the `Game:update` wrapper and restores `1` whenever the setting is nil; on the
+first frame it also corrects the four legacy fractional values (0.375/0.75/
+1.5/3). A settings file saved during the old slowdown is repaired before the
+options cycle can compute its index from it, while a speed another mod sets
+later is left alone.
+
+New checks (239 total): the native presentation does not change
+`G.SETTINGS.GAMESPEED` through `native_begin`, `native_finish` or
+`native_reset`, and the repair converts repeating nil plus each of
+0.375/0.75/1.5/3 to 1 while leaving 2 and a speed set after the first frame
+untouched. Not executed: an iPhone/iPad run; the
+crash site comes from the shipped `game.lua` and the reported traceback.
 
 ## Shared Blind decision, 5 December 2026
 

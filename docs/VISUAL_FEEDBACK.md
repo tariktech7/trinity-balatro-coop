@@ -13,8 +13,9 @@ for presentation. The existing ready barrier still reserves each hand once.
    selected cards in their native hands. Repeated begin packets cannot grant a
    queued seat. The grant is used only after its matching state has arrived.
 2. The current owner runs the original Balatro hand once, with the original play
-   and Joker areas, actual card effects, and native score expression. Its chosen
-   game speed is temporarily multiplied by 0.75 and restored afterwards.
+   and Joker areas, actual card effects, and native score expression, at the
+   player's own game speed. The recording is replayed by observers at a 0.75
+   playback rate; Balatro's game-speed setting is never written.
 3. Observers show detached native Card/CardArea objects at those same native play
    and Joker positions. Their real hand remains drawn. The owner streams bounded
    native status text, Chips/Mult, juice, flip, dissolve and shatter events. No

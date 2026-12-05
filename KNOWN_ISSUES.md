@@ -1,4 +1,14 @@
-# Known limits — 0.4.24-dev
+# Known limits — 0.4.25-dev
+
+## Game speed — 5 December 2026
+
+- **The `GAMESPEED` crash is fixed in code, not seen on hardware:** the phones
+  reported `game.lua:2734: attempt to perform arithmetic on field 'GAMESPEED'
+  (a nil value)`. The presentation no longer writes the setting and the update
+  wrapper repairs a missing or legacy fractional value before the native
+  update reads it. If the game still crashes after installing 0.4.25-dev,
+  send `Trinity/lan-trace.txt` and the message; the header must read
+  `TRINITY 0.4.25-dev`.
 
 ## Shared Blind decision — 5 December 2026
 
@@ -33,7 +43,7 @@
   real-socket listener check, a source guard and an unreachable-address join
   cover this on Windows; the iOS/macOS calls still need a device run.
 - **If Create lobby still freezes:** the co-op menu header must read
-  `TRINITY 0.4.24-dev`; an older header means the old mods are still installed.
+  `TRINITY 0.4.25-dev`; an older header means the old mods are still installed.
   0.4.18 was reported to freeze as well, so the LAN fixes do not claim the device
   bug is gone until a device report shows the trace taking the non-blocking path. It
   draws the lobby page once before the listener opens and writes

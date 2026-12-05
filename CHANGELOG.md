@@ -1,5 +1,26 @@
 # Changes
 
+## 0.4.25-dev - The game-speed setting stays Balatro's
+
+- **iOS crash `game.lua:2734: attempt to perform arithmetic on field
+  'GAMESPEED' (a nil value)` fixed.** The hand presentation slowed scoring by
+  writing `G.SETTINGS.GAMESPEED * 0.75` into Balatro's own setting. Balatro's
+  options cycle only offers 0.5/1/2/4 and derives its index as
+  `GAMESPEED + 1`; with 0.75 it looked up `options[2.75]`, and one tap on the
+  speed option stored `nil`, so the next `Game:update` crashed on
+  `dt*0.2*GAMESPEED`. Trinity no longer writes the setting at all: the observer
+  replays the recorded hand at its own 0.75 playback rate, and the player who
+  scores plays at their real speed.
+- **A poisoned setting repairs itself.** At the top of `Game:update`,
+  `T.repair_gamespeed()` restores `1` when the value is missing and, on the
+  first frame, when it is one of the fractional values older builds could have
+  saved (0.375/0.75/1.5/3). A settings file written during the old slowdown is
+  repaired before the options cycle can read it again; valid and later modded
+  speeds stay untouched.
+- **Tests:** 239 checks, all green. New: the native presentation never changes
+  `G.SETTINGS.GAMESPEED` through begin/finish/reset, and the repair handles nil
+  plus the legacy values while leaving valid and modded speeds alone.
+
 ## 0.4.24-dev - A clear Blind screen
 
 - **The native Blind cards stay the buttons.** The mod used to rebuild the three

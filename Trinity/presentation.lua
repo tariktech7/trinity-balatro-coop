@@ -2,6 +2,10 @@
 local T=TRINITY
 local Q=T.sequence
 local function now()return G.TIMERS.REAL end
+-- Observers replay the owner's tape slower than real time. This is a playback
+-- rate, never Balatro's own speed setting: its options cycle only knows
+-- 0.5/1/2/4 and turns any other value into a nil write (see repair_gamespeed).
+local SLOWMO=.75
 local function key(round,volley)return tostring(T.run_id)..':'..round..':'..volley end
 local function seat_ids()return T.visual.seats(T.view and T.view.players)end
 local function passive(c)
@@ -70,9 +74,7 @@ end
 function T.native_begin()
   T.presentation_remove()
   T.native_completed=nil
-  T.native_tape={round=T.view.round,volley=T.view.volley,index=T.view.presentation.index,at=now(),events={},sent=0,speed=(G.SETTINGS.GAMESPEED or 1)*.75}
-  T.native_speed=G.SETTINGS.GAMESPEED
-  G.SETTINGS.GAMESPEED=(T.native_speed or 1)*.75
+  T.native_tape={round=T.view.round,volley=T.view.volley,index=T.view.presentation.index,at=now(),events={},sent=0,speed=SLOWMO}
   T.native_tape.frame=T.preview.begin_frame(G,(T.preview_serial or 0)+1,T.native_tape.volley)
 end
 local function emit(message)
@@ -99,7 +101,6 @@ function T.native_finish()
   end
   T.native_flush(true)
   local tape=T.native_tape
-  if T.native_speed then G.SETTINGS.GAMESPEED=T.native_speed;T.native_speed=nil end
   T.native_tape=nil;T.native_completed=tape
   if not tape then return end
   return {round=tape.round,volley=tape.volley,index=tape.index,frame=tape.frame,count=#tape.events,speed=tape.speed}
@@ -169,7 +170,6 @@ function T.presentation_remove()
   if display then
     for _,area in ipairs(display.areas or {}) do if not area.REMOVED then area:remove() end end
     if display.caption then display.caption:remove()end
-    if display.speed then G.SETTINGS.GAMESPEED=display.speed end
     if display.saved_hud and G.GAME and G.GAME.current_round then
       local hud=G.GAME.current_round.current_hand
       if hud==display.hud then
@@ -191,10 +191,11 @@ function CardArea:draw(...)
   end
   return native_area_draw(self,...)
 end
+local function elapsed(stream)return (now()-stream.at)*(stream.speed or 1)end
 local function replay(display,stream)
   while stream.cursor<#stream.events do
     local e=stream.events[stream.cursor+1]
-    if e.at>now()-stream.at then break end
+    if e.at>elapsed(stream) then break end
     stream.cursor=stream.cursor+1
     if e.kind=='hand'then
       stream.hud=stream.hud or {}
@@ -250,10 +251,30 @@ local function frame_signature(frame)
   end end
   return table.concat(parts,'|')
 end
+-- Balatro's speed cycle only offers 0.5/1/2/4 and computes its own index as
+-- GAMESPEED + 1. Trinity up to 0.4.24 wrote GAMESPEED*0.75 there, so the next
+-- tap on that cycle read options[2.75] = nil, stored nil in the setting and
+-- crashed the following frame in Game:update. Repair only the values those
+-- builds could leave behind (and an already nil setting) before the native
+-- update reads it; real modded speeds stay untouched.
+local legacy_speed={[.375]=true,[.75]=true,[1.5]=true,[3]=true}
+local legacy_repaired=false
+function T.repair_gamespeed()
+  local settings=G and G.SETTINGS
+  if not settings then return false end
+  local speed=settings.GAMESPEED
+  if speed==nil then settings.GAMESPEED=1;return true end
+  -- Only the first frame corrects a legacy fraction. A value that appears
+  -- later belongs to another mod and must not be overwritten every frame.
+  if not legacy_repaired then
+    legacy_repaired=true
+    if legacy_speed[speed] then settings.GAMESPEED=1;return true end
+  end
+  return false
+end
 function T.native_reset()
   T.presentation_remove()
-  if T.native_speed then G.SETTINGS.GAMESPEED=T.native_speed end
-  T.native_speed=nil;T.native_tape=nil;T.native_completed=nil;T.native_group=nil
+  T.native_tape=nil;T.native_completed=nil;T.native_group=nil
   T.native_streams={};T.native_snapshots={};T.native_ack_key=nil
 end
 function T.presentation_update(source)
@@ -304,12 +325,12 @@ function T.presentation_update(source)
           display.play=make_area(stream.frame,'play',play_rect,1)
           display.jokers=make_area(stream.frame,'jokers',G.jokers.T,1)
           display.hand=make_area(stream.frame,'hand',G.hand.T,1)
-          display.areas={display.play,display.jokers,display.hand};display.caption=caption(p.seat);display.speed=G.SETTINGS.GAMESPEED;G.SETTINGS.GAMESPEED=stream.speed or display.speed*.75;T.native_display=display
+          display.areas={display.play,display.jokers,display.hand};display.caption=caption(p.seat);T.native_display=display
           show_hand(stream.hud or {chips=0,mult=0,handname='',level='',chip_total=0})
         end
         replay(T.native_display,stream)
         local last=stream.events[#stream.events]
-        ready=p.done and stream.cursor>=(p.events or 0)and now()-stream.at>=(last and last.at or 0)+.8
+        ready=p.done and stream.cursor>=(p.events or 0)and elapsed(stream)>=(last and last.at or 0)+.8
       end
     end
   end

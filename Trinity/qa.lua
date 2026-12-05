@@ -189,7 +189,6 @@ function T.qa_update(dt)
   if q.request.test=='visual_suite' then
     local ok,err=pcall(T.visual_qa_update,dt)
     if not ok then
-      if T.native_speed then G.SETTINGS.GAMESPEED=T.native_speed;T.native_speed=nil end
       write('sequence-failure.json',{reason=tostring(err),step=q.step});q.step=99
     end
     return

@@ -782,6 +782,9 @@ function T.ui_update()
 end
 local update=Game.update
 function Game:update(dt)
+  -- Old Trinity builds could leave GAMESPEED fractional (or nil after the
+  -- settings cycle read that value); the native update multiplies with it.
+  if T.repair_gamespeed then T.repair_gamespeed() end
   update(self,dt)
   T.session_update();T.gameplay_update();T.ui_update();T.updater.update(dt)
   T.preview_ui_update(T.qa and T.qa.fixture);T.preview_reserve_space()

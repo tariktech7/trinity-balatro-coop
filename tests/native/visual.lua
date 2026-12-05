@@ -273,6 +273,52 @@ test('a presentation still acknowledges on the Blind screen without a display',f
   assert(t.native_display==nil,'the stale display was kept on the Blind screen')
 end)
 
+local function speed_fixture()
+  local stub=function()end
+  local G={TIMERS={REAL=10},SETTINGS={GAMESPEED=1},play={cards={}},hand={cards={}},jokers={cards={}},consumeables={cards={}}}
+  local t={run_id='run',me='a',view={round=1,volley=1,presentation={index=1}},preview_serial=0,
+    sequence={summary_seconds=0,max_events=512,clean_event=function(e)return e end,merge_frame=function(a,b)return a or b end},
+    preview={begin_frame=function()return {round=1,volley=1,play={}} end,
+      capture=function()return {round=1,volley=1,play={}} end},
+    is_host=function()return true end,request=stub,loc=function(k)return k end,native_receive=stub,
+    visual={seats=function()return {} end}}
+  local env=setmetatable({TRINITY=t,CardArea={draw=stub},Card={juice_up=stub},Game={update=stub},
+    card_eval_status_text=stub,UIBox=stub,copy_table=function(v)return v end,G=G},{__index=_G})
+  local chunk=assert(loadfile('Trinity/presentation.lua'));setfenv(chunk,env);chunk()
+  return t,G
+end
+
+test('native presentation never writes Balatro\'s game-speed setting',function()
+  local t,G=speed_fixture()
+  G.SETTINGS.GAMESPEED=1
+  t.native_begin()
+  assert(G.SETTINGS.GAMESPEED==1,'native_begin changed the game-speed setting')
+  assert(t.native_tape.speed==.75,'the observer playback rate was lost')
+  t.native_finish()
+  assert(G.SETTINGS.GAMESPEED==1,'native_finish changed the game-speed setting')
+  t.native_tape={round=1,volley=1,index=1,at=0,events={},sent=0,speed=.75}
+  t.native_reset()
+  assert(G.SETTINGS.GAMESPEED==1,'native_reset changed the game-speed setting')
+end)
+
+test('a nil or legacy fractional game speed is repaired before the native update',function()
+  local t,G=speed_fixture()
+  G.SETTINGS.GAMESPEED=nil
+  assert(t.repair_gamespeed() and G.SETTINGS.GAMESPEED==1,'a nil speed was not repaired')
+  G.SETTINGS.GAMESPEED=nil
+  assert(t.repair_gamespeed() and G.SETTINGS.GAMESPEED==1,'a second nil speed was not repaired')
+  for _,speed in ipairs({.375,.75,1.5,3})do
+    local f,fg=speed_fixture()
+    fg.SETTINGS.GAMESPEED=speed
+    assert(f.repair_gamespeed() and fg.SETTINGS.GAMESPEED==1,'the legacy value '..speed..' was not repaired')
+  end
+  local f,fg=speed_fixture()
+  fg.SETTINGS.GAMESPEED=2
+  assert(not f.repair_gamespeed() and fg.SETTINGS.GAMESPEED==2,'a valid speed was changed')
+  fg.SETTINGS.GAMESPEED=.75
+  assert(not f.repair_gamespeed() and fg.SETTINGS.GAMESPEED==.75,'a later modded speed was changed')
+end)
+
 test('leaving clears a pending Boss reroll and the Blind intent',function()
   local t={host='a',me='a',run_id='r',in_run=true,handed_over=true,members={},
     is_host=function()return true end,clear_visuals=function()end,lan_scan_stop=function()end,
