@@ -4,7 +4,7 @@
 Solo-Contenttest aus dem Trinity-Co-op-Menue. Dort zahlt der eine echte Tester
 seinen Anteil; es gibt keine erfundenen Partner oder fremden Haende. Die rein
 partnerbezogenen Effekte koennen allein nicht ausgeloest werden. Normales Solo
-bleibt ausgeschlossen. Die24 regulaeren Trinity-Joker liegen daneben in allen
+bleibt ausgeschlossen. Die 20 regulaeren Trinity-Joker liegen daneben in allen
 Koop-Modi in den normalen nativen Pools; sie sind Zufallsangebote mit normaler
 Seltenheit. Das garantiert sichtbare Teamangebot ist eine separate Regel fuer
 Handschlag/Tauscher/Jokermania und ersetzt kein normales Shopangebot.
@@ -20,10 +20,10 @@ Kampagnen sind weiterhin fuer die endgueltige Balance-Abnahme erforderlich.
 In jedem gemeinsamen Run mit zwei bis vier Spielern existiert genau ein Teamplatz.
 Jeder sieht dieselbe Karte, es sind keine unabhaengigen persoenlichen Exemplare.
 Der Zusatzplatz verringert weder normale Jokerplaetze noch Verbrauchskartenplaetze.
-Die Karte steht in voller nativer Groesse in derselben Joker-Reihe, mit normalem
-Zusammenruecken auch oberhalb von fuenf Jokern. COOP steht direkt ueber der Karte.
-Es gibt keine schmalere Nebenflaeche, zweite Zaehleranzeige oder reduzierte normale
-Jokerbreite. Der logische Teamplatz bleibt getrennt, damit gewoehnliche Zufalls-
+Die Karte liegt **nicht** in der Joker-Reihe, sondern verkleinert am Deck: darueber,
+wenn die Team-Seitenleiste Platz laesst, sonst direkt links daneben. Dort verdeckt sie
+weder Hand noch Shop oder Blinds. Co-op steht ueber der Karte, der Anteil darunter.
+Der logische Teamplatz bleibt getrennt, damit gewoehnliche Zufalls-
 Kopien/Zerstoerungskarten nicht das gemeinsame Kaufrecht umgehen koennen.
 Im normalen Solo erscheinen Angebot, Slot und Effekte nicht. Das Angebot erscheint
 im Shop und bleibt unveraendert, bis das Team bezahlt rerollt oder es kauft. Ein

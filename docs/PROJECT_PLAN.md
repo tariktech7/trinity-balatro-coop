@@ -7,7 +7,7 @@ Online-Abnahme kommt zuletzt. Details/Evidenz: STATUS.md und ../TEST_REPORT.md.
 |---|---|---|---|
 | Ausspiel-Show / Abstimmungskreise (#14) | implementiert, nur Anzeige | Unit/native Layout + Scoreidentitaet; Online offen | Zwei-Client-Protokoll in VISUAL_FEEDBACK.md |
 | Native Integration / Solo | vorhanden | lokale Fixtures bestanden | umfassende Solo-/Profilregression |
-| 24 Joker / 16 Chains / 6 Blinds | vorhanden | native + Unit-Fixtures | gemeinsame Runs und Randfaelle |
+| 20 Joker / 16 Chains / 6 Blinds | vorhanden | native + Unit-Fixtures | gemeinsame Runs und Randfaelle |
 | Transfers / Shops / Boss-Auswahl | vorhanden | Ledger-/UI-Fixtures | Client-Rennen und echte Inventare |
 | Checkpoints / Recovery | vorhanden | lokale Speicherung/Backup geprueft | koordinierter Restore, Hostverlust |
 | Modi / UI / Balance | vorhanden | lokale UI geprueft | volle Runs, Controller, kleine Aufloesung |
@@ -16,7 +16,7 @@ Online-Abnahme kommt zuletzt. Details/Evidenz: STATUS.md und ../TEST_REPORT.md.
 | Steam 2/3/4 Clients | Code vorhanden | UNVERIFIED | abschliessende echte Online-Abnahme |
 | Mitspieler-Liveansicht | neu: Lobby-Belegung, verdeckte Hand/Auswahl/Bewegung, ausgespielte Karten | lokale Protokolltests; native Layout-Fixtures | echte 2/3/4-Client-Abnahme |
 | Gemeinsame Handabgabe / Lesbarkeit | Bereitschaft, gemeinsame Reservierung, Ruecknahme, dynamische Karten/Fokus | 68 lokale Tests insgesamt; native 720p-Ansichten und Solo-Nachtest | gemeinsame echte Abgabe und Controller-Abnahme |
-| Einstieg / Code-Join / Joker-Texte | Host-/Join-Menues, 6-Zeichen-Code im Header, Steam-Suche, 24 erklaerte Joker | Eingabe-/Zulassungs-/Texttests; echte Steam-Verzeichniserstellung und eigene Code-Suche | echten Nichtfreund per Code verbinden |
+| Einstieg / Code-Join / Joker-Texte | Host-/Join-Menues, 6-Zeichen-Code im Header, Steam-Suche, 20 erklaerte Joker | Eingabe-/Zulassungs-/Texttests; echte Steam-Verzeichniserstellung und eigene Code-Suche | echten Nichtfreund per Code verbinden |
 
 ## Abgleich mit Code und Spezifikation, 16. November 2026
 
@@ -31,7 +31,7 @@ Arbeitsablauf verbessert: CI prueft die Statuspflicht jetzt auch bei main-Pushes
 Die sechs bisherigen Kernpakete sind als Code vorhanden, aber nicht insgesamt
 abgenommen. Aktuell blockiert vor allem fehlende echte Client-Evidenz, nicht eine
 noch fehlende zweite Spiel-Engine. `content.lua`, `synergy.lua` und `blinds.lua`
-enthalten die 24 Joker, 16 Chains und sechs Bosse; `transactions.lua` die Transfers,
+enthalten die 20 Joker, 16 Chains und sechs Bosse; `transactions.lua` die Transfers,
 `storage.lua` Checkpoints und `gameplay.lua`/`scaling.lua` die Modusregeln.
 
 Noch nicht implementiert: der optionale Modus Flexible Shared Hands, eigene

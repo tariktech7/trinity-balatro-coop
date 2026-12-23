@@ -1,5 +1,28 @@
 # Changes
 
+## 0.5.0-dev - New team Jokers, reliable Withdraw, co-op progress
+
+- **Withdraw and ready again.** The Play button now turns into Withdraw while
+  your hand is locked in and back afterwards. Vanilla disables one-press
+  buttons before the mod sees the click; every intercepted button (Play,
+  Discard, Select, Skip, buy, use, reroll) is armed again.
+- **Blind choice can be changed** between Select and Skip until everyone
+  agrees. The host's answer has to match the latest tap, not any older vote.
+- **20 new co-op Jokers replace the old 24.** Every one works for the whole
+  team with two, three or four players. None depends on "the next teammate",
+  none asks for a manual trade.
+- **The shared ultra-rare Joker left the Joker row.** Handshake, Trader and
+  Jokermania now sit at the deck and never cover the hand, shop or Blinds.
+- **Co-op wins count in the normal profile:** Deck and Stake wins, Joker
+  stickers, discoveries and unlock checks, once per run.
+- **Less waiting.** With three or four players teammate hands replay at full
+  speed, the empty pause after each replay is shorter, and the two-second
+  summary only appears when there is a team bonus to read.
+- **Tests:** a new `duo_suite` starts two to four real game processes that play
+  through the LAN transport and click the native buttons.
+- All players need this version. Co-op runs saved with an older version cannot
+  be continued; finish them before updating.
+
 ## 0.4.27-dev - QA galleries read the guarded team slot
 
 - **The same nil crash is removed from both QA galleries.** `coop_qa.lua` and

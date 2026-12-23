@@ -1,5 +1,22 @@
-# Actual test report - native 0.4.27-dev
+# Actual test report - native 0.5.0-dev
 
+## Feedback round, 23 December 2026
+
+One Windows PC, Balatro 1.0.1o, isolated save folders and mod folders.
+
+| Check | Result |
+|---|---|
+| `tools/Test-Native.ps1` | 253 checks pass |
+| `content_suite` | all 20 team Jokers: native score equals the expected score, next to Blueprint and Brainstorm |
+| `duo_suite`, 2 / 3 / 4 processes over LAN loopback | pass: guests withdraw and ready three times, change Select to Skip and back, win the Blind, cash out, leave the shop, start the next Blind |
+| `coop_suite`, `shop_supply_suite` | pass, including the new place of the shared Joker |
+| `preview_suite` with 2 / 3 / 4 seats | shared Joker covers neither played cards, shop, Blinds, panel nor deck |
+
+A group hand with four processes at game speed 4 took 24.8 s before and 20.0 s
+after the replay changes (one run each).
+
+Not tested: Steam lobbies with several accounts, several PCs, internet latency,
+iOS, macOS, full runs to Ante 8, balance.
 ## Run deletion crash on iOS, 5 December 2026
 
 `coop_runtime.lua:140: attempt to get length of field 'cards' (a nil value)`

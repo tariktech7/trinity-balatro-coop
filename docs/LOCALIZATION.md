@@ -13,7 +13,7 @@ der Serien bleiben in den gebräuchlichen örtlichen Schreibweisen erhalten.
 Meldungen aus dem Netzwerk werden erst auf dem jeweiligen Client übersetzt.
 Spielstand- und Protokollkennungen sind sprachunabhängig.
 
-Der Atlas `regular_jokers.png` enthält die 24 regulären Joker in der Reihenfolge
+Der Atlas `regular_jokers.png` enthält die 24 Motive der regulären Joker (20 davon genutzt) in der Reihenfolge
 des Katalogs in `Trinity/content.lua`. Die Zellen messen 71 × 95 Pixel bei 1×.
 Der 2×-Atlas übernimmt dieselben Motive mit doppelter Pixelgröße. Balatro zeichnet
 die Karten inklusive Folie, Holografisch, Polychrom und Negativ über seine

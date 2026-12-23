@@ -52,7 +52,34 @@ function T.record_coop_win()
   if not T.active() or T.solo_content or not v or v.phase=='DEFEAT' or (v.phase~='BLIND_COMPLETE' and v.cleared_round~=v.round) or v.round~=G.GAME.round
     or G.GAME.blind_on_deck~='Boss' or G.GAME.round_resets.ante<8 or (v.ante or 0)<8 then return end
   local p=T.coop_progress()
-  if P.record(p,T.options,T.run_id) then persist() end
+  local jokers={}
+  for _,c in ipairs(G.jokers and G.jokers.cards or {}) do
+    if c.config.center.key and not c.trinity_borrowed then jokers[#jokers+1]=c.config.center.key end
+  end
+  if P.record(p,T.options,T.run_id,jokers) then persist() end
+end
+-- During a run the native profile is a scratch copy that T.leave throws away, so
+-- the transfer waits for the main menu, where the real profile is loaded again.
+function T.transfer_coop_progress()
+  if T.in_run or T.qa or T.solo_content or T.pending_run or T.profile_before or not G.MAIN_MENU_UI
+    or G.STAGE~=G.STAGES.MAIN_MENU or not T.STEAMNET.my_id() then return end
+  local stamp=tostring(G.SETTINGS.profile)..':'..tostring(T.run_id)
+  if T.progress_transferred==stamp then return end
+  T.progress_transferred=stamp
+  local p,native=T.coop_progress()
+  if T.progress_error or not native then return end
+  local before=not p.backfilled or p.pending~=nil
+  local changed=P.transfer(p,native,G.P_CENTERS)
+  for key in pairs(p.discoveries) do
+    local c=G.P_CENTERS[key] or G.P_BLINDS[key] or G.P_TAGS[key]
+    if c and not c.discovered and c.unlocked~=false then c.discovered=true;c.alert=true;changed=true end
+  end
+  if changed then
+    set_challenge_unlock();check_for_unlock({type='win_deck'});check_for_unlock({type='win_stake'})
+    set_discover_tallies();set_profile_progress()
+    G:save_progress();G:save_settings();G.FILE_HANDLER.force=true
+  end
+  if before then persist() end
 end
 local discover=discover_card
 function discover_card(card,...)

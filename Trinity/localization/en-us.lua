@@ -120,7 +120,7 @@ return {
     trinity_available_stakes="Unlocked through",
     trinity_run_details="Deck, stake rules and scaling",
     trinity_seed_unranked="Custom seed / Quick: no stake progression.",
-    trinity_progress_help="Solo unlocks are available here too. A co-op win from Ante 8 unlocks the next stake on that deck for every teammate. Co-op progress is saved separately; the host selects the run for the team.",
+    trinity_progress_help="Solo unlocks are available here too. A co-op win from Ante 8 unlocks the next stake on that deck for every teammate. The host selects the run for the team. Rated wins, stickers and discoveries also count in your normal profile; Quick mode and custom seeds do not.",
     trinity_balance_help="Original Blind target including stake and deck, times team factor:",
     trinity_steam_friends="Steam Friends",
     trinity_shop_individual="Shop: Individual offers",
@@ -158,7 +158,7 @@ return {
     trinity_no_checkpoint="No Co-op checkpoint found.",
     trinity_invite_menu="Steam invitations",
     trinity_hand_ready="Hands ready",
-    trinity_hand_unready="Withdraw ready",
+    trinity_hand_unready="Withdraw",
     trinity_hand_resolving="Resolving shared hands",
     trinity_preview_focus="Larger view",
     trinity_preview_all="All teammates",
@@ -198,8 +198,6 @@ return {
     trinity_give_hand="Offer one unused hand",
     trinity_consumable="Consumable",
     trinity_send_card="Offer selected consumable",
-    trinity_sponsor="Sponsor: offer $2, receive $1 on acceptance",
-    trinity_delivery="Lucky Delivery: offer first eligible pack card",
     trinity_cancel="Decline / Cancel",
     trinity_accept_trade="Accept transfer",
     trinity_resume="Recover saved Co-op lobby",
@@ -212,8 +210,6 @@ return {
     trinity_transfer_money="Money",
     trinity_transfer_hand="Hand",
     trinity_transfer_consumable="Card",
-    trinity_transfer_sponsor="Sponsor",
-    trinity_transfer_delivery="Delivery",
     trinity_clears="Blinds cleared",
     trinity_best_team="best team Blind",
     trinity_rules_title="Rules / Team Chains",
@@ -369,9 +365,7 @@ return {
     trinity_notice_unsafe_transfer_boundary="unsafe transfer boundary",
     trinity_notice_hand_gifting_unavailable="hand gifting unavailable",
     trinity_notice_insufficient_actual_money="insufficient actual money",
-    trinity_notice_sponsor_unavailable="Sponsor unavailable",
     trinity_notice_missing_card_or_full_recipient_slots="missing card or full recipient slots",
-    trinity_notice_lucky_delivery_unavailable="Lucky Delivery unavailable",
     trinity_notice_unknown_transfer_kind="unknown transfer kind",
     trinity_notice_missing_offer="missing offer",
     trinity_notice_not_a_transfer_participant="not a transfer participant",
@@ -379,9 +373,7 @@ return {
     trinity_notice_stale_transfer="stale transfer",
     trinity_notice_no_transferable_hand="no transferable hand",
     trinity_notice_funds_no_longer_available="funds no longer available",
-    trinity_notice_sponsor_expired="Sponsor expired",
     trinity_notice_card_or_slot_changed="card or slot changed",
-    trinity_notice_delivery_expired="Delivery expired",
     trinity_notice_rejected_session_packet="Rejected session packet: ",
     trinity_notice_co_op_checkpoint_failed="Co-op checkpoint failed: ",
     trinity_notice_checkpoint_could_not_be_loaded="Checkpoint could not be loaded: ",
@@ -421,144 +413,90 @@ return {
   descriptions={
     Mod={Trinity={name="TRINITY",text={"Shared Blinds for 2–4 Steam players.","Play Memory Poker in a two-player duel.","Development build. Online testing is ongoing."}}},
     Joker={
-      j_trinity_conductor={name="The Conductor",text={
-        "When a teammate scores after you,",
-        "the next different player gets",
-        "{C:chips}+20 Chips{} for their hand.",
-        "Up to {C:attention}3 times per Blind{}.",
+      j_trinity_maestro={name="The Maestro",text={
+        "On every hand:",
+        "All players get {C:mult}+#1#{} Mult",
       }},
-      j_trinity_relay_station={name="Relay Station",text={
-        "Your first hand this Blind gives",
-        "the next teammate {C:mult}+15 Mult{}",
-        "for their hand. {C:attention}Once per Blind{}.",
+      j_trinity_team_radio={name="Team Radio",text={
+        "On every hand:",
+        "All players get {C:chips}+#1#{} Chips",
       }},
-      j_trinity_shared_spark={name="Shared Spark",text={
-        "The first team Chain this Blind",
-        "gives the next different player",
-        "an extra {C:chips}10% of their hand score{}",
-        "as separate {C:chips}Co-op Chips{}.",
+      j_trinity_kickoff={name="Kickoff",text={
+        "First team hand of each Blind:",
+        "All players get {C:mult}+#1#{} Mult",
       }},
-      j_trinity_echo_pair={name="Echo Pair",text={
-        "Match the hand type of the teammate",
-        "who scored immediately before you.",
-        "Your following hand gets",
-        "{C:chips}+30 Chips{}. {C:attention}Once per Blind{}.",
+      j_trinity_mixed_bag={name="Mixed Bag",text={
+        "At least {C:attention}2 different{} hand types together:",
+        "All players get {C:chips}+#1#{} Chips",
       }},
-      j_trinity_high_card_courier={name="High Card Courier",text={
-        "Score a {C:attention}High Card{} to give",
-        "the next teammate {C:chips}+25 Chips{}",
-        "for their hand. {C:attention}Once per Blind{}.",
+      j_trinity_payday={name="Payday",text={
+        "After each Blind:",
+        "All players get {C:money}$#1#{}",
       }},
-      j_trinity_low_roller={name="Low Roller",text={
-        "If your first hand scores less than",
-        "{C:attention}10% of the Blind target{}, your",
-        "next hand gets {C:mult}+25 Mult{}.",
-        "{C:attention}Once per Blind{}.",
+      j_trinity_care_package={name="Care Package",text={
+        "After each Blind:",
+        "All players get {C:green}#1# free Reroll{}",
       }},
-      j_trinity_brotherhood={name="Brotherhood",text={
-        "Once every player has scored a hand,",
-        "your next hand gets {X:mult,C:white}X1.5{} Mult.",
-        "{C:attention}Once per Blind{}.",
+      j_trinity_snowball={name="Snowball",text={
+        "On every hand:",
+        "All players get {C:mult}+#2#{} Mult",
+        "{C:mult}+#1#{} more after each Blind",
       }},
-      j_trinity_chain_weaver={name="Chain Weaver",text={
-        "Take part in a team Chain to earn",
-        "{C:money}$2{} when the team clears the Blind.",
-        "{C:attention}Once per Ante{}.",
+      j_trinity_jackpot={name="Jackpot",text={
+        "On every hand:",
+        "All players get {C:mult}+#4#{} Mult",
+        "{C:mult}+#1#{} per {C:money}$#2#{} the team owns on average",
+        "(up to {C:mult}+#3#{})",
       }},
-      j_trinity_sponsor={name="The Sponsor",text={
-        "After clearing a Blind, offer a",
-        "teammate {C:money}$2{} of your own money",
-        "through {C:attention}Team actions{}.",
-        "You get {C:money}$1{} back if they accept.",
-        "{C:attention}Once per Blind{}.",
+      j_trinity_tune_up={name="Tune-Up",text={
+        "At the start of each Blind:",
+        "All players get {C:red}+#1#{} discard",
       }},
-      j_trinity_accountant={name="The Accountant",text={
-        "Clear the Blind with every player",
-        "having scored at least one hand",
-        "to earn {C:money}$2{}. {C:attention}Once per Blind{}.",
+      j_trinity_flare={name="Signal Flare",text={
+        "If anyone plays a {C:attention}Flush{}:",
+        "All players get {C:mult}+#1#{} Mult",
       }},
-      j_trinity_mutual_funds={name="Mutual Funds",text={
-        "Your hand gains {C:chips}+1 Chip{} per dollar",
-        "held by your teammates, up to",
-        "{C:chips}+100 Chips{}. Your own money",
-        "does not count.",
+      j_trinity_team_clover={name="Team Clover",text={
+        "{C:green}1 in #1#{} chance each team hand:",
+        "All players get {X:mult,C:white}X#2#{} Mult",
       }},
-      j_trinity_double_shift={name="Double Shift",text={
-        "After a teammate scores a {C:attention}Pair{},",
-        "your next {C:attention}Pair{} gets {C:mult}+40 Mult{}.",
-        "{C:attention}Once per Blind{}.",
+      j_trinity_clean_sweep={name="Clean Sweep",text={
+        "Blind beaten within {C:attention}#2#{} team hands:",
+        "All players get {C:money}$#1#{}",
       }},
-      j_trinity_full_house_party={name="Full House Party",text={
-        "After a teammate scores a",
-        "{C:attention}Full House{}, your next hand gets",
-        "{C:chips}+30 Chips{}. {C:attention}Once per Blind{}.",
+      j_trinity_anchor_chain={name="Anchor Chain",text={
+        "Against {C:attention}Boss Blinds{}:",
+        "All players get {X:mult,C:white}X#1#{} Mult",
       }},
-      j_trinity_mechanic={name="The Mechanic",text={
-        "Score a {C:attention}Straight{} to give the",
-        "next different player {C:attention}+1 Discard{}",
-        "in this Blind. {C:attention}Once per Ante{}.",
+      j_trinity_third_act={name="Third Act",text={
+        "Every {C:attention}#2#rd{} team hand:",
+        "All players get {X:mult,C:white}X#1#{} Mult",
+        "(in {C:attention}#3#{})",
       }},
-      j_trinity_flush_signal={name="Flush Signal",text={
-        "Your first {C:attention}Flush{} this Blind gives",
-        "the next teammate an extra",
-        "{C:chips}10% of their hand score{}",
-        "as separate {C:chips}Co-op Chips{}.",
+      j_trinity_full_force={name="Full Force",text={
+        "If everyone plays {C:attention}5 cards{}:",
+        "All players get {X:mult,C:white}X#1#{} Mult",
       }},
-      j_trinity_four_leaf_pact={name="Four-Leaf Pact",text={
-        "If two different players score",
-        "{C:attention}Four of a Kind{} this Ante, those",
-        "players each earn {C:money}$3{} on Blind clear.",
-        "{C:attention}Once per Ante{}.",
+      j_trinity_overtime={name="Overtime",text={
+        "If anyone plays their {C:attention}last hand{}:",
+        "All players get {X:mult,C:white}X#1#{} Mult",
       }},
-      j_trinity_mirror_friends={name="Mirror Friends",text={
-        "Copy the most recent Chips, Mult",
-        "or XMult bonus a teammate received",
-        "from a numeric Co-op Joker.",
-        "Cannot copy copying effects.",
-        "{C:attention}Once per Blind{}.",
+      j_trinity_copycats={name="Copycats",text={
+        "At least {C:attention}2 equal{} hand types together:",
+        "All players get {X:mult,C:white}X#1#{} Mult",
       }},
-      j_trinity_lucky_delivery={name="Lucky Delivery",text={
-        "In an open Booster, offer the first",
-        "unchosen eligible consumable via",
-        "{C:attention}Team actions{}. The teammate",
-        "must accept to receive it.",
-        "{C:attention}Once per Ante{}.",
+      j_trinity_golden_thread={name="Golden Thread",text={
+        "On every hand:",
+        "All players get {X:mult,C:white}X#1#{} Mult",
+        "{X:mult,C:white}+X#2#{} per {C:attention}Boss Blind{} beaten",
       }},
-      j_trinity_cleanup_crew={name="Cleanup Crew",text={
-        "When a teammate uses their last",
-        "Discard, your next hand gets",
-        "{C:chips}+30 Chips{}. {C:attention}Once per Blind{}.",
+      j_trinity_reinforcements={name="Reinforcements",text={
+        "At the start of each Blind:",
+        "All players get {C:blue}+#1#{} hand",
       }},
-      j_trinity_red_thread={name="Red Thread",text={
-        "Once two different players have",
-        "scored a hand, add {C:chips}10% of the next{}",
-        "{C:chips}team hand score{} to the team total.",
-        "{C:attention}Once per Blind{}.",
-      }},
-      j_trinity_sidekick={name="Sidekick",text={
-        "Outscore the teammate who scored",
-        "immediately before you to give",
-        "that player {C:chips}+30 Chips{} on their",
-        "next hand. {C:attention}Once per Blind{}.",
-      }},
-      j_trinity_anchor={name="The Anchor",text={
-        "If the Boss debuffs your first",
-        "Joker, this Joker gives your next",
-        "eligible hand {C:chips}+50 Chips{}.",
-        "{C:attention}Once per Blind{}.",
-      }},
-      j_trinity_encore={name="Encore",text={
-        "Once the team has scored three",
-        "different hand types, your next",
-        "hand gets {X:mult,C:white}X1.5{} Mult.",
-        "{C:attention}Once per Blind{}.",
-      }},
-      j_trinity_syndicate={name="The Syndicate",text={
-        "Once everyone has scored a hand,",
-        "your next hand gets {X:mult,C:white}X1.5{} Mult.",
-        "Each teammate also adds {C:chips}10% of{}",
-        "{C:chips}their next hand score{} as separate",
-        "Co-op Chips. {C:attention}Once per Ante{}.",
+      j_trinity_inner_circle={name="The Inner Circle",text={
+        "On every hand:",
+        "All players get {X:mult,C:white}X#1#{} Mult",
       }},
       j_trinity_coop_handshake={name="The Handshake",text={
         "After everyone scores, score the",

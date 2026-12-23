@@ -558,8 +558,8 @@ function T.offer(kind)
   T.offer_serial=math.max(T.offer_serial or 0,G.GAME.trinity_offer_serial or 0)+1;T.waiting_offer=true
   G.GAME.trinity_offer_serial=T.offer_serial
   local data={run=T.run_id,id=tostring(G.GAME.round)..'-'..T.offer_serial,to=T.recipient,kind=kind,amount=T.gift_amount or 1,metadata=T.metadata()}
-  local items=kind=='delivery' and data.metadata.pack_items or data.metadata.items
-  if kind=='consumable' or kind=='delivery' then local i=kind=='delivery' and 1 or T.gift_item or 1;data.uid=items[i] and items[i].uid end
+  local items=data.metadata.items
+  if kind=='consumable' then local i=T.gift_item or 1;data.uid=items[i] and items[i].uid end
   T.request('offer',data)
 end
 function T.team_menu(new_transfer)
@@ -587,7 +587,7 @@ function T.team_menu(new_transfer)
     end
   end
   if T.status and T.status~='' then for _,line in ipairs(T.ui_lines(T.status,60))do nodes[#nodes+1]=row({text(line,.24,G.C.ORANGE)})end end
-  if not new_transfer and T.pending_action and T.pending_action.stage=='begin' then nodes[#nodes+1]=btn('trinity_unready_hand',T.loc('hand_unready'),G.C.ORANGE) end
+  if not new_transfer and T.can_withdraw() then nodes[#nodes+1]=btn('trinity_unready_hand',T.loc('hand_unready'),G.C.ORANGE) end
   if transfer then
   if #others>1 then
     nodes[#nodes+1]=btn('trinity_target',T.loc('recipient')..': '..tostring(T.recipient and T.members[T.recipient].name or '-'))
@@ -609,8 +609,6 @@ function T.team_menu(new_transfer)
     else nodes[#nodes+1]=row({text(item_name(items[1]),.30)}) end
     nodes[#nodes+1]=btn('trinity_gift_card',T.loc('send_card'))
   end
-  if #SMODS.find_card('j_trinity_sponsor')>0 then nodes[#nodes+1]=btn('trinity_sponsor',T.loc('sponsor')) end
-  if G.pack_cards and #metadata.pack_items>0 and #SMODS.find_card('j_trinity_lucky_delivery')>0 then nodes[#nodes+1]=btn('trinity_delivery',T.loc('delivery')) end
   elseif not view_settings then
   if #others>0 then nodes[#nodes+1]=btn('trinity_new_transfer',T.loc('new_transfer')) end
   nodes[#nodes+1]=btn('trinity_team_view',T.loc('team_view'),G.C.GREY)
@@ -723,7 +721,7 @@ for _,name in ipairs({'create_UIBox_win','create_UIBox_game_over'}) do
     return box
   end
 end
-for fn,kind in pairs({trinity_gift_money='money',trinity_gift_hand='hand',trinity_gift_card='consumable',trinity_sponsor='sponsor',trinity_delivery='delivery'}) do
+for fn,kind in pairs({trinity_gift_money='money',trinity_gift_hand='hand',trinity_gift_card='consumable'}) do
   G.FUNCS[fn]=function() T.offer(kind);G.FUNCS.exit_overlay_menu() end
 end
 G.FUNCS.trinity_ready=function()

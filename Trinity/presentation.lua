@@ -5,7 +5,10 @@ local function now()return G.TIMERS.REAL end
 -- Observers replay the owner's tape slower than real time. This is a playback
 -- rate, never Balatro's own speed setting: its options cycle only knows
 -- 0.5/1/2/4 and turns any other value into a nil write (see repair_gamespeed).
-local SLOWMO=.75
+-- Everyone waits for every replay. One slowed-down teammate hand is nice to
+-- watch; with three or four seats the same slow motion adds up to dead time.
+local SLOWMO,TAIL=.75,.3
+function T.replay_speed(seats)return seats>2 and 1 or SLOWMO end
 local function key(round,volley)return tostring(T.run_id)..':'..round..':'..volley end
 local function seat_ids()return T.visual.seats(T.view and T.view.players)end
 local function passive(c)
@@ -74,7 +77,7 @@ end
 function T.native_begin()
   T.presentation_remove()
   T.native_completed=nil
-  T.native_tape={round=T.view.round,volley=T.view.volley,index=T.view.presentation.index,at=now(),events={},sent=0,speed=SLOWMO}
+  T.native_tape={round=T.view.round,volley=T.view.volley,index=T.view.presentation.index,at=now(),events={},sent=0,speed=T.replay_speed(#seat_ids())}
   T.native_tape.frame=T.preview.begin_frame(G,(T.preview_serial or 0)+1,T.native_tape.volley)
 end
 local function emit(message)
@@ -148,7 +151,6 @@ end
 local function make_area(frame,which,rect,scale)
   local limit=which=='play' and 5 or which=='hand' and math.max(1,#frame.hand) or frame.joker_limit or 5
   local area=CardArea(rect.x,rect.y,rect.w,rect.h,{card_limit=limit,type=which=='hand' and 'hand' or which=='play' and 'play' or 'joker',no_card_count=which=='hand',highlight_limit=0})
-  area.trinity_row_proxy=which=='jokers'and scale==1
   if scale==1 then area.parent=G[which]end
   local descriptors=frame[which]
   for i,d in ipairs(descriptors or {})do
@@ -202,7 +204,7 @@ local function elapsed(stream)return (now()-stream.at)*playback_rate(stream)end
 function T.presentation_ready(p,stream)
   if not (p and stream and p.done) then return false end
   local last=stream.events and stream.events[#stream.events]
-  return (stream.cursor or 0)>=(p.events or 0)and elapsed(stream)>=(last and last.at or 0)+.8
+  return (stream.cursor or 0)>=(p.events or 0)and elapsed(stream)>=(last and last.at or 0)+TAIL
 end
 local function replay(display,stream)
   while stream.cursor<#stream.events do

@@ -120,7 +120,7 @@ return {
     trinity_available_stakes="Inzetten vrijgespeeld t/m",
     trinity_run_details="Deck, inzet en moeilijkheid",
     trinity_seed_unranked="Met een aangepaste seed of snelle run ontgrendel je geen inzetten.",
-    trinity_progress_help="Solo-ontgrendelingen zijn beschikbaar. Een co-opwinst vanaf ante 8 ontgrendelt voor iedereen de volgende inzet voor dat deck. Co-opvoortgang wordt apart opgeslagen. De host kiest de run.",
+    trinity_progress_help="Solo-ontgrendelingen zijn beschikbaar. Een co-opwinst vanaf ante 8 ontgrendelt voor iedereen de volgende inzet voor dat deck. De host kiest de run. Geldige zeges, stickers en ontdekkingen tellen ook in je normale profiel; snelle modus en eigen seeds niet.",
     trinity_balance_help="Blinddoel met deck en inzet, vermenigvuldigd met de teamfactor:",
     trinity_steam_friends="Steam-vrienden",
     trinity_shop_individual="Winkel: eigen aanbod",
@@ -158,7 +158,7 @@ return {
     trinity_no_checkpoint="Geen co-op checkpoint gevonden.",
     trinity_invite_menu="Steam uitnodigingen",
     trinity_hand_ready="Handen klaar",
-    trinity_hand_unready="Aftrek klaar",
+    trinity_hand_unready="Intrekken",
     trinity_hand_resolving="De gemeenschappelijke handen oplossen",
     trinity_preview_focus="Grotere uitzicht",
     trinity_preview_all="Alle teamgenoten",
@@ -198,8 +198,6 @@ return {
     trinity_give_hand="Een ongebruikte hand aanbieden",
     trinity_consumable="consumenten",
     trinity_send_card="Aanbiedingen geselecteerd consumptiever",
-    trinity_sponsor="Sponsor: bied $2 aan en krijg bij acceptatie $1 terug",
-    trinity_delivery="Geluksbezorging: bied de eerste geschikte kaart aan",
     trinity_cancel="Weigeren of annuleren",
     trinity_accept_trade="Overdracht accepteren",
     trinity_resume="Opgeslagen lobby herstellen",
@@ -212,8 +210,6 @@ return {
     trinity_transfer_money="geld",
     trinity_transfer_hand="Handen",
     trinity_transfer_consumable="kaartje",
-    trinity_transfer_sponsor="Sponsor",
-    trinity_transfer_delivery="Levering",
     trinity_clears="Blinden verduidelijkt",
     trinity_best_team="Beste team blind",
     trinity_rules_title="Teamketens",
@@ -369,9 +365,7 @@ return {
     trinity_notice_unsafe_transfer_boundary="Onveilig overdracht grens",
     trinity_notice_hand_gifting_unavailable="Handgeleide cadeautjes niet beschikbaar",
     trinity_notice_insufficient_actual_money="onvoldoende werkelijke geld",
-    trinity_notice_sponsor_unavailable="Sponsor ontoegankelijk",
     trinity_notice_missing_card_or_full_recipient_slots="Lost kaart of volledige ontvangende slots",
-    trinity_notice_lucky_delivery_unavailable="Lucky Delivery niet beschikbaar",
     trinity_notice_unknown_transfer_kind="Onbekende overdracht",
     trinity_notice_missing_offer="Ontbrekende aanbiedingen",
     trinity_notice_not_a_transfer_participant="Niet een transfer deelnemer",
@@ -379,9 +373,7 @@ return {
     trinity_notice_stale_transfer="Staal overdracht",
     trinity_notice_no_transferable_hand="Geen overdraagbare hand",
     trinity_notice_funds_no_longer_available="Geld niet meer beschikbaar",
-    trinity_notice_sponsor_expired="Sponsor verloren",
     trinity_notice_card_or_slot_changed="Kaart of slot veranderd",
-    trinity_notice_delivery_expired="Levering uitgesteld",
     trinity_notice_rejected_session_packet="Verwijderde sessiepakket: ",
     trinity_notice_co_op_checkpoint_failed="Co-op checkpoint faalde: ",
     trinity_notice_checkpoint_could_not_be_loaded="Opslag kon niet worden geladen: ",
@@ -421,131 +413,90 @@ return {
   descriptions={
     Mod={Trinity={name="TRINITY",text={"Gedeelde blinds voor 2–4 Steam-spelers.","Geheugenpoker is een duel voor twee spelers.","Ontwikkelversie. Online tests zijn bezig."}}},
     Joker={
-      j_trinity_conductor={name="De Dirigent",text={
-        "Als een teamgenoot na jou scoort, krijgt de",
-        "volgende andere speler {C:chips}+20{} chips voor zijn",
-        "hand. Maximaal 3 keer per blind.",
+      j_trinity_maestro={name="De Maestro",text={
+        "Bij elke hand:",
+        "Alle spelers krijgen {C:mult}+#1#{} Mult",
       }},
-      j_trinity_relay_station={name="Relaisstation",text={
-        "Je eerste hand in deze blind geeft de",
-        "volgende teamgenoot {C:mult}+15{} Multi voor diens",
-        "hand. Eén keer per blind.",
+      j_trinity_team_radio={name="Teamradio",text={
+        "Bij elke hand:",
+        "Alle spelers krijgen {C:chips}+#1#{} fiches",
       }},
-      j_trinity_shared_spark={name="Gedeelde vonk",text={
-        "De eerste teamketen van de blind voegt {C:attention}10%{}",
-        "van de handscore van de volgende andere",
-        "speler toe aan de teamchips.",
+      j_trinity_kickoff={name="Aftrap",text={
+        "Eerste teamhand van elke Blind:",
+        "Alle spelers krijgen {C:mult}+#1#{} Mult",
       }},
-      j_trinity_echo_pair={name="Echopaar",text={
-        "Speel hetzelfde handtype als de teamgenoot",
-        "die net scoorde. Je volgende hand krijgt",
-        "{C:chips}+30{} chips. Eén keer per blind.",
+      j_trinity_mixed_bag={name="Bonte mix",text={
+        "Minstens {C:attention}2 verschillende{} handtypes samen:",
+        "Alle spelers krijgen {C:chips}+#1#{} fiches",
       }},
-      j_trinity_high_card_courier={name="Koerier van hoge kaarten",text={
-        "Scoor met een hoge kaart. De volgende",
-        "teamgenoot krijgt {C:chips}+25{} chips voor diens",
-        "hand. Eén keer per blind.",
+      j_trinity_payday={name="Betaaldag",text={
+        "Na elke Blind:",
+        "Alle spelers krijgen {C:money}$#1#{}",
       }},
-      j_trinity_low_roller={name="Lage inzet",text={
-        "Als je eerste hand minder dan {C:attention}10%{} van het",
-        "blinddoel scoort, krijgt je volgende hand",
-        "{C:mult}+25{} Multi. Eén keer per blind.",
+      j_trinity_care_package={name="Hulppakket",text={
+        "Na elke Blind:",
+        "Alle spelers krijgen {C:green}#1# gratis herrol{}",
       }},
-      j_trinity_brotherhood={name="Broederschap",text={
-        "Zodra iedereen met een hand heeft gescoord,",
-        "krijgt je volgende hand {X:mult,C:white}×1,5{} Multi. Eén",
-        "keer per blind.",
+      j_trinity_snowball={name="Sneeuwbal",text={
+        "Bij elke hand:",
+        "Alle spelers krijgen {C:mult}+#2#{} Mult",
+        "{C:mult}+#1#{} extra na elke Blind",
       }},
-      j_trinity_chain_weaver={name="Kettingwever",text={
-        "Doe mee aan een teamketen en verdien {C:money}$2{} als",
-        "het team de blind haalt. Eén keer per ante.",
+      j_trinity_jackpot={name="Jackpot",text={
+        "Bij elke hand:",
+        "Alle spelers krijgen {C:mult}+#4#{} Mult",
+        "{C:mult}+#1#{} per {C:money}$#2#{} teamgemiddelde",
+        "(hoogstens {C:mult}+#3#{})",
       }},
-      j_trinity_sponsor={name="De Sponsor",text={
-        "Bied na het halen van een blind {C:money}$2{} van je",
-        "eigen geld aan via teamacties. Als je",
-        "teamgenoot accepteert, krijg je {C:money}$1{} terug.",
-        "Eén keer per blind.",
+      j_trinity_tune_up={name="Afstelling",text={
+        "Aan het begin van elke Blind:",
+        "Alle spelers krijgen {C:red}+#1#{} weggooibeurt",
       }},
-      j_trinity_accountant={name="De Boekhouder",text={
-        "Verdien {C:money}$2{} als het team de blind haalt en",
-        "iedereen minstens één hand heeft gescoord.",
-        "Eén keer per blind.",
+      j_trinity_flare={name="Lichtsignaal",text={
+        "Speelt iemand een {C:attention}Flush{}:",
+        "Alle spelers krijgen {C:mult}+#1#{} Mult",
       }},
-      j_trinity_mutual_funds={name="Gezamenlijk fonds",text={
-        "Je hand krijgt {C:chips}+1{} chip per dollar die je",
-        "teamgenoten bezitten, tot {C:chips}+100{} chips. Je",
-        "eigen geld telt niet mee.",
+      j_trinity_team_clover={name="Teamklaver",text={
+        "{C:green}1 op #1#{} kans per teamhand:",
+        "Alle spelers krijgen {X:mult,C:white}X#2#{} Mult",
       }},
-      j_trinity_double_shift={name="Dubbele dienst",text={
-        "Nadat een teamgenoot scoort met een Pair,",
-        "krijgt je volgende Pair {C:mult}+40{} Multi. Eén keer",
-        "per blind.",
+      j_trinity_clean_sweep={name="Schone lei",text={
+        "Blind verslagen binnen {C:attention}#2#{} teamhanden:",
+        "Alle spelers krijgen {C:money}$#1#{}",
       }},
-      j_trinity_full_house_party={name="Fullhousefeest",text={
-        "Na een Full House van een teamgenoot krijgt",
-        "je volgende hand {C:chips}+30{} chips. Eén keer per",
-        "blind.",
+      j_trinity_anchor_chain={name="Ankerketting",text={
+        "Tegen {C:attention}Boss-Blinds{}:",
+        "Alle spelers krijgen {X:mult,C:white}X#1#{} Mult",
       }},
-      j_trinity_mechanic={name="De Monteur",text={
-        "Scoor met een Straight om de volgende",
-        "andere speler {C:chips}+1{} aflegbeurt te geven in",
-        "deze blind. Eén keer per ante.",
+      j_trinity_third_act={name="Derde bedrijf",text={
+        "Elke {C:attention}#2#e{} teamhand:",
+        "Alle spelers krijgen {X:mult,C:white}X#1#{} Mult",
+        "(nog {C:attention}#3#{})",
       }},
-      j_trinity_flush_signal={name="Flushsignaal",text={
-        "Je eerste Flush van de blind voegt {C:attention}10%{} van",
-        "de handscore van de volgende teamgenoot toe",
-        "aan de teamchips.",
+      j_trinity_full_force={name="Volle kracht",text={
+        "Speelt iedereen {C:attention}5 kaarten{}:",
+        "Alle spelers krijgen {X:mult,C:white}X#1#{} Mult",
       }},
-      j_trinity_four_leaf_pact={name="Klaverpact",text={
-        "Als twee verschillende spelers in dezelfde",
-        "ante scoren met Four of a Kind, verdienen",
-        "ze allebei {C:money}$3{} na het halen van de blind.",
-        "Eén keer per ante.",
+      j_trinity_overtime={name="Verlenging",text={
+        "Speelt iemand de {C:attention}laatste hand{}:",
+        "Alle spelers krijgen {X:mult,C:white}X#1#{} Mult",
       }},
-      j_trinity_mirror_friends={name="Spiegelvrienden",text={
-        "Kopieer de laatste bonus voor chips, Multi",
-        "of ×Multi die een numerieke co-opjoker aan",
-        "een teamgenoot gaf. Kopieereffecten tellen",
-        "niet mee. Eén keer per blind.",
+      j_trinity_copycats={name="Na-apers",text={
+        "Minstens {C:attention}2 gelijke{} handtypes samen:",
+        "Alle spelers krijgen {X:mult,C:white}X#1#{} Mult",
       }},
-      j_trinity_lucky_delivery={name="Geluksbezorging",text={
-        "Bied via teamacties de eerste geschikte",
-        "niet-gekozen verbruikskaart uit een geopend",
-        "pakket aan. De teamgenoot moet accepteren.",
-        "Eén keer per ante.",
+      j_trinity_golden_thread={name="Gouden draad",text={
+        "Bij elke hand:",
+        "Alle spelers krijgen {X:mult,C:white}X#1#{} Mult",
+        "{X:mult,C:white}+X#2#{} per verslagen {C:attention}Boss-Blind{}",
       }},
-      j_trinity_cleanup_crew={name="De Opruimploeg",text={
-        "Als een teamgenoot diens laatste aflegbeurt",
-        "gebruikt, krijgt je volgende hand {C:chips}+30{}",
-        "chips. Eén keer per blind.",
+      j_trinity_reinforcements={name="Versterking",text={
+        "Aan het begin van elke Blind:",
+        "Alle spelers krijgen {C:blue}+#1#{} hand",
       }},
-      j_trinity_red_thread={name="Rode draad",text={
-        "Zodra twee verschillende spelers hebben",
-        "gescoord, voeg je {C:attention}10%{} van de volgende",
-        "handscore toe aan het teamtotaal. Eén keer",
-        "per blind.",
-      }},
-      j_trinity_sidekick={name="De Helper",text={
-        "Versla de score van de teamgenoot die net",
-        "speelde. Diens volgende hand krijgt {C:chips}+30{}",
-        "chips. Eén keer per blind.",
-      }},
-      j_trinity_anchor={name="Het Anker",text={
-        "Als de baas je eerste joker verzwakt,",
-        "krijgt je volgende geschikte hand {C:chips}+50{}",
-        "chips. Eén keer per blind.",
-      }},
-      j_trinity_encore={name="Toegift",text={
-        "Zodra het team met drie verschillende",
-        "handtypes heeft gescoord, krijgt je",
-        "volgende hand {X:mult,C:white}×1,5{} Multi. Eén keer per",
-        "blind.",
-      }},
-      j_trinity_syndicate={name="Het Syndicaat",text={
-        "Zodra iedereen met een hand heeft gescoord,",
-        "krijgt je volgende hand {X:mult,C:white}×1,5{} Multi. Voeg",
-        "ook {C:attention}10%{} van de volgende hand van elke",
-        "teamgenoot toe. Eén keer per ante.",
+      j_trinity_inner_circle={name="De binnenste cirkel",text={
+        "Bij elke hand:",
+        "Alle spelers krijgen {X:mult,C:white}X#1#{} Mult",
       }},
       j_trinity_coop_handshake={name="De Handdruk",text={
         "Scoor na alle individuele handen de beste",

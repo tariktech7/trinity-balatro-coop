@@ -36,6 +36,53 @@ test('native deck win, stake and discovery unlock conditions work in co-op',func
   assert(not P.deck_available(p,blue,native,centers));p.discoveries.c_one=true
   assert(P.deck_available(p,blue,native,centers))
 end)
+test('a rated win reaches the normal profile exactly once, earlier wins are filled in',function()
+  local centers={b_red={order=1},b_blue={order=2},j_joker={order=1},j_trinity_maestro={order=2,mod={}}}
+  local p=P.new();p.decks.b_blue={[1]=2}
+  assert(P.record(p,{mode='classic',deck='b_red',stake=3},'run',{'j_joker','j_trinity_maestro','j_gone'}) and P.valid(p))
+  local native={deck_usage={},joker_usage={},career_stats={c_wins=4},stake=1};local pending=p.pending
+  assert(P.transfer(p,native,centers) and not p.pending and P.valid(p))
+  local red=native.deck_usage.b_red.wins;assert(red[1]==1 and red[2]==1 and red[3]==1 and native.deck_usage.b_blue.wins[1]==2)
+  assert(native.joker_usage.j_joker.wins[3]==1 and not native.joker_usage.j_trinity_maestro and native.career_stats.c_wins==5 and native.stake==4)
+  p.pending=pending;P.transfer(p,native,centers);assert(red[3]==1 and native.career_stats.c_wins==5,'crash replay counted twice')
+  assert(not P.transfer(p,native,centers))
+  p.pending={{run='x',deck='b_red',stake=9,jokers={}}};assert(not P.valid(p))
+end)
+test('buttons answered by co-op stay clickable and Play toggles into Withdraw',function()
+  local requests={}
+  local t={in_run=true,host='host',me='me',action_serial=0,members={me={}},connected=function()return true end,resource_pending=function()return false end,
+    request=function(kind)requests[#requests+1]=kind end,loc=function(k)return k end,message=function(m)return m end,is_host=function()return false end,error=function(m)error(m)end,
+    flow=assert(loadfile('Trinity/flow.lua'))(),view={phase='BLIND_ACTIVE',volley=0,hand_barrier={active=false},players={me={}}}}
+  local env=setmetatable({TRINITY=t,Game={},Card={},CardArea={},Blind={},localize=function()return 'Play Hand' end},{__index=_G})
+  env.require=function(name)if name=='json'then return {}else return require(name)end end
+  local hand={};local card={sort_id=7,area=hand};hand.highlighted={card}
+  env.G={STAGE=1,STAGES={RUN=1},STATE=5,STATES={SELECTING_HAND=5,BLIND_SELECT=3},TIMERS={REAL=10},hand=hand,C={ORANGE='o',UI={BACKGROUND_INACTIVE='i'}},
+    CONTROLLER={locked=false},GAME={round=1,current_round={hands_left=4}},FUNCS={play_cards_from_highlighted=function()end,discard_cards_from_highlighted=function()end,
+    can_play=function(e)e.config.button='play_cards_from_highlighted'end,can_discard=function(e)e.config.button='d'end,select_blind=function()end,skip_blind=function()end,
+    get_poker_hand_info=function()return 'High Card' end}}
+  setfenv(assert(loadfile('Trinity/gameplay.lua')),env)()
+  local label={config={text='Play Hand'}};local e={config={},children={{children={label}}}}
+  local F=env.G.FUNCS
+  for i=1,3 do
+    F.can_play(e);assert(e.config.button=='play_cards_from_highlighted')
+    e.disable_button=true;F.play_cards_from_highlighted(e);assert(not e.disable_button and t.pending_action.plan.category=='High Card')
+    F.can_play(e);assert(e.config.button=='trinity_unready_hand' and t.play_label.text=='hand_unready')
+    e.disable_button=true;F.trinity_unready_hand(e);assert(not e.disable_button and not t.pending_action.withdraw,'double click undid the ready')
+    local d={config={},disable_button=true};F.can_discard(d);assert(d.config.button==nil);F.discard_cards_from_highlighted(d);assert(not d.disable_button)
+    env.G.TIMERS.REAL=env.G.TIMERS.REAL+1;F.trinity_unready_hand(e);assert(t.pending_action.withdraw)
+    t.pending_action=nil
+  end
+  t.pending_action={stage='begin'};t.view.hand_barrier.active=true;F.can_play(e);assert(e.config.button==nil,'Withdraw offered after release')
+  t.pending_action=nil;env.G.STATE=3
+  env.G.GAME.blind_on_deck='Small';env.G.GAME.round_resets={blind_choices={Small='a',Big='b',Boss='c'},blind_tags={}}
+  t.view.plan={signature='s'}
+  for _,name in ipairs({'select_blind','skip_blind','select_blind'})do local b={disable_button=true};F[name](b);assert(not b.disable_button)end
+  assert(#requests==3 and t.blind_intent.action=='select')
+  -- An older ballot of the own seat must not swallow the changed choice.
+  t.visual={seats=function()return {'me'}end};t.view.ballot_key='1:Small';t.view.ballot_signature='s'
+  t.view.ballots={{seat=1,action='skip'}};t.update_blind_intent();assert(t.blind_intent)
+  t.view.ballots={{seat=1,action='select'}};t.update_blind_intent();assert(not t.blind_intent)
+end)
 test('progress validation rejects corrupted and nonfinite wins',function()
   local p=P.new();assert(P.valid(p));p.decks.b_red={[1]=math.huge};assert(not P.valid(p))
   p.decks.b_red={[1]=0/0};assert(not P.valid(p));p.decks={};p.runs.x=12;assert(not P.valid(p))

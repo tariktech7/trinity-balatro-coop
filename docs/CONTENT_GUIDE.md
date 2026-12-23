@@ -45,7 +45,7 @@ Solo und Solo-Contenttest erscheinen keine erfundenen Mitspieler.
 
 **Gemeinsame Abgabe:** Play Hand bestaetigt die eigene Auswahl und sperrt sie.
 Dabei wird noch keine Hand verbraucht. Der HUD zeigt Bereit/erforderlich; ueber
-Bereitschaft zuruecknehmen kann man vor der Freigabe wieder aendern. Erst wenn alle
+denselben Button (jetzt Zurueckziehen) kann man vor der Freigabe wieder aendern. Erst wenn alle
 Spieler im Blind mit verbleibender Hand bestaetigt haben, reserviert der Host alle
 beteiligten persoenlichen Haende gemeinsam und gibt sie zur nativen Wertung frei.
 Spieler ohne Haende brauchen nicht zu bestaetigen. Eine laufende Gruppe muss erst
@@ -73,7 +73,7 @@ zusammen höchstens +35% Rohwert. Rohwerte selbst werden nicht künstlich gekapp
 | Modus | Regeln |
 |---|---|
 | Classic | Originalinhalte, Sieg nach Ante 8, eigene Hände/Shops, gemeinsame Chips |
-| Trinity | Classic plus 24 Joker, 16 Chains und sechs zusätzliche Boss Blinds |
+| Trinity | Classic plus 20 Team-Joker, 16 Chains und sechs zusätzliche Boss Blinds |
 | Hardcore | Grundinhalte, Ziel zusätzlich ×1,25, keine Handgabe, reguläre Stakes |
 | Endless | Grundinhalte, normale Ante-Fortsetzung ohne Abbruch bei Ante 8 |
 | Quick Run | Gewähltes natives Deck/Einsatz, normale Startressourcen, Sieg nach Ante 4 |
@@ -118,44 +118,39 @@ House Edge verwendet die in der Spezifikation erlaubte getrennte +40-Chips-Varia
 Kein rückwirkendes Neuberechnen einer bereits gewerteten Hand. Native +Chips/+Mult
 von Jokern werden dagegen vor Wertungsabschluss über die originale Pipeline wirksam.
 
-## 24 zusätzliche native Joker
+## 20 Team-Joker
 
-Seltenheit/Kaufpreis stehen auf den echten Karten; normale Inventargrenzen,
-Debuffs/Verkauf und native Editionen bleiben wirksam. Der Joker muss wirklich im
-Jokerbereich liegen und aktiv sein. Angebots-/Reward-Effekte werden vom Host geprüft.
+Jeder Joker wirkt für **alle** Spieler, egal ob zu zweit, zu dritt oder zu viert.
+Es reicht, wenn ein Spieler ihn besitzt; mehrere Exemplare wirken zusammen. „Teamhand"
+ist eine gemeinsam freigegebene Runde von Händen. Der Host rechnet die Boni, sie
+erscheinen in der nativen Wertung jedes Spielers. Blueprint und Brainstorm kopieren
+Team-Joker nicht. Entkräftete Joker wirken nicht.
 
-| Joker | Effekt und Grenze |
+| Joker | Effekt für alle Spieler |
 |---|---|
-| The Conductor (Common, $4) | Nach dir wertet ein Mitspieler: nächster anderer +20 Chips, maximal 3/Blind |
-| Relay Station (Common, $4) | Erste eigene Hand/Blind: nächster Mitspieler +15 Mult |
-| Shared Spark (Uncommon, $6) | Erste Team-Chain/Blind: nächster anderer +10% Coop-Chips |
-| Echo Pair (Uncommon, $6) | Gleiche Art wie letzte Mitspielerhand: eigene nächste Hand +30 Chips, einmal/Blind |
-| High Card Courier (Common, $4) | Eigene High Card: nächster Mitspieler +25 Chips, einmal/Blind |
-| Low Roller (Uncommon, $6) | Erster Beitrag unter 10% Ziel: eigene nächste Hand +25 Mult, einmal/Blind |
-| Brotherhood (Rare, $8) | Alle haben beigetragen: nächste eigene Hand ×1,5 Mult, einmal/Blind |
-| Chain Weaver (Uncommon, $6) | Erste eigene Chain-Beteiligung/Ante: $2 bei Blinderfolg |
-| The Sponsor (Uncommon, $6) | Nach Erfolg $2 anbieten; bei Annahme $1 Erstattung, einmal/Blind |
-| The Accountant (Common, $4) | Alle tragen zu bestandener Blind bei: $2, einmal/Blind |
-| Mutual Funds (Rare, $8) | +1 Chips je Dollar der Mitspieler, höchstens +100 Chips |
-| Double Shift (Rare, $8) | Nach Mitspieler-Paar: nächstes eigenes Paar +40 Mult, einmal/Blind |
-| Full House Party (Uncommon, $6) | Nach Mitspieler-Full-House: nächste eigene Hand +30 Chips, einmal/Blind |
-| The Mechanic (Uncommon, $6) | Eigene Straße: nächster anderer Beiträger +1 Abwurf, einmal/Ante |
-| Flush Signal (Uncommon, $6) | Erster eigener Flush/Blind: nächster Mitspieler +10% Coop-Chips |
-| Four-Leaf Pact (Rare, $8) | Zwei Spieler werten Vierling im Ante: je $3 bei Blinderfolg, einmal/Ante |
-| Mirror Friends (Rare, $8) | Letzten erlaubten numerischen Mitspieler-Joker-Effekt kopieren, einmal/Blind; keine Kopierer/Mutationen |
-| Lucky Delivery (Uncommon, $6) | Erste geeignete ungewählte Tarot/Planet/Spectral-Pack-Karte anbieten, einmal/Ante |
-| Cleanup Crew (Common, $4) | Mitspieler nutzt letzten Abwurf: nächste eigene Hand +30 Chips, einmal/Blind |
-| Red Thread (Rare, $8) | Zwei verschiedene erste Beiträge: nächste Teamhand +10%, einmal/Blind |
-| Sidekick (Common, $4) | Letzten Mitspieler-Rohwert übertreffen: dessen nächste Hand +30 Chips, einmal/Blind |
-| The Anchor (Rare, $8) | Erster eigener Joker durch Boss entkräftet: nächste geeignete Hand +50 Chips, einmal/Blind |
-| Encore (Rare, $8) | Drei verschiedene Team-Handarten: nächste eigene Hand ×1,5 Mult, einmal/Blind |
-| The Syndicate (Legendary, $12) | Alle haben beigetragen: nächste eigene Hand ×1,5 Mult und Mitspieler je +10% nächste Hand, einmal/Ante |
+| maestro | +5 Mult |
+| team_radio | +35 Chips |
+| kickoff | +15 Mult in der ersten Teamhand jedes Blinds |
+| mixed_bag | +60 Chips, wenn das Team mindestens zwei verschiedene Handarten spielt |
+| payday | $2 nach jedem Blind |
+| care_package | 1 kostenloser Reroll je Shop |
+| snowball | +2 Mult je geschafftem Blind |
+| jackpot | +3 Mult je $10 im Teamdurchschnitt, höchstens +18 |
+| tune_up | +1 Abwurf je Blind |
+| flare | +14 Mult, wenn jemand einen Flush spielt |
+| team_clover | Chance 1 zu 3 auf X1,75 Mult |
+| clean_sweep | $4, wenn der Blind in höchstens zwei Teamhänden fällt |
+| anchor_chain | X1,5 Mult gegen Boss Blinds |
+| third_act | X2 Mult in jeder dritten Teamhand |
+| full_force | X1,5 Mult, wenn alle fünf Karten spielen |
+| overtime | X2 Mult, wenn jemand seine letzte Hand spielt |
+| copycats | X1,75 Mult, wenn mindestens zwei dieselbe Handart spielen |
+| golden_thread | X1,2 Mult, +X0,2 je besiegtem Boss |
+| reinforcements | +1 Hand je Blind |
+| inner_circle (Legendary) | X2 Mult |
 
-Mirror Friends kopiert nur Chips/Mult/×Mult aus der Allowlist im Code. Blueprint und
-Brainstorm dürfen kompatible numerische Effekte über native Jokerpositionen kopieren;
-Team-Ressourcen erzeugende Joker sind nicht kopierkompatibel. Alle Folgeboni haben
-eine begrenzte Lebensdauer; normales Jokerklonen erzeugt keine endlose Chain.
-
+Schlüssel, Seltenheit und Preis stehen in `S.jokers` (`Trinity/synergy.lua`), die
+angezeigten Namen in `Trinity/localization/`.
 ## Sechs Trinity-Boss-Blinds
 
 | Boss | Native Regel |
@@ -177,7 +172,6 @@ bereits eigene geeignete Verbrauchskarte anbieten. Empfänger nimmt an oder lehn
 Absender kann abbrechen. Erst Annahme verschiebt reale Ressourcen. Während des
 Angebots sind Quellaktionen gesperrt. Empfänger braucht einen legalen Slot; Negative
 Verbrauchskarten behalten ihre zusätzliche Slotwirkung. Geld hat keine zweite Bank.
-Sponsor und Lucky Delivery erscheinen nur bei echter Karte im eigenen Jokerbereich.
 Offene Angebote findet man im Team-Menü; mehrere sind durchblätterbar.
 
 Implementiert und lokal geprüft ist nicht gleich online abgenommen. Gemeinsame

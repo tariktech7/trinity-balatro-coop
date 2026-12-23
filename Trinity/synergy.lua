@@ -54,10 +54,111 @@ function S.consume_native(s,id)
   end
   return mods,reserved
 end
-local function inventory(s,id,key,fn)
-  for _,j in ipairs(s.players[id].jokers or {}) do
-    if j.key=='j_trinity_'..key then fn(j.uid) end
+-- Team Jokers. Every effect reaches every player of the run in the same shared
+-- hand, so each card does the same job with two, three or four players. The host
+-- evaluates them once per released hand group; clients only add the result.
+-- art = tile in the 6x4 regular_jokers atlas.
+S.jokers={
+ {key='maestro',rarity=1,cost=5,art=1,mult=5},
+ {key='team_radio',rarity=1,cost=5,art=2,chips=35},
+ {key='kickoff',rarity=1,cost=5,art=3,mult=15},
+ {key='mixed_bag',rarity=1,cost=5,art=4,chips=60},
+ {key='payday',rarity=1,cost=6,art=9,money=2},
+ {key='care_package',rarity=1,cost=5,art=18,reroll=1},
+ {key='snowball',rarity=2,cost=6,art=6,step=2},
+ {key='jackpot',rarity=2,cost=6,art=11,per=10,step=3,cap=18},
+ {key='tune_up',rarity=2,cost=6,art=14,discard=1},
+ {key='flare',rarity=2,cost=6,art=15,mult=14},
+ {key='team_clover',rarity=2,cost=6,art=16,odds=3,xmult=1.75},
+ {key='clean_sweep',rarity=2,cost=6,art=19,money=4,groups=2},
+ {key='anchor_chain',rarity=2,cost=7,art=22,xmult=1.5},
+ {key='third_act',rarity=2,cost=7,art=23,every=3,xmult=2},
+ {key='full_force',rarity=3,cost=8,art=7,xmult=1.5},
+ {key='overtime',rarity=3,cost=8,art=12,xmult=2},
+ {key='copycats',rarity=3,cost=8,art=17,xmult=1.75},
+ {key='golden_thread',rarity=3,cost=8,art=20,xmult=1.2,step=.2},
+ {key='reinforcements',rarity=3,cost=8,art=21,hand=1},
+ {key='inner_circle',rarity=4,cost=20,art=24,xmult=2},
+}
+S.joker_defs={};for _,d in ipairs(S.jokers) do S.joker_defs['j_trinity_'..d.key]=d end
+local function sorted(s) local ids={};for id in pairs(s.players) do ids[#ids+1]=id end;table.sort(ids);return ids end
+local function each_team_joker(s,fn)
+  for _,id in ipairs(sorted(s)) do for _,j in ipairs(s.players[id].jokers or {}) do
+    local d=S.joker_defs[j.key];if d then fn(d,id..':'..j.uid,id,j.uid) end
+  end end
+end
+local function boss(s) return type(s.boss)=='string' and s.boss~='bl_small' and s.boss~='bl_big' end
+local flushes={Flush=true,['Straight Flush']=true,['Flush House']=true,['Flush Five']=true}
+function S.jackpot_mult(d,s)
+  local money,n=0,0;for _,p in pairs(s.players) do money=money+math.max(0,p.money or 0);n=n+1 end
+  return math.min(d.cap,math.floor(money/math.max(1,n)/d.per)*d.step)
+end
+-- ids: seats that play in this group. Every seat receives the same bonus.
+function S.team_mods(s,ids)
+  s.team=s.team or {gain={},groups=0}
+  s.team.groups=s.team.groups+1
+  local out={chips=0,mult=0,xmult=1,sources={}}
+  local counts,kinds,most,full,last,flush={},0,0,true,false,false
+  for _,id in ipairs(ids) do
+    local p=s.players[id];local plan=p.plan or {}
+    if plan.category then
+      if not counts[plan.category] then kinds=kinds+1 end
+      counts[plan.category]=(counts[plan.category] or 0)+1;most=math.max(most,counts[plan.category])
+      if flushes[plan.category] then flush=true end
+    end
+    if plan.cards~=5 then full=false end
+    if (p.hands or 0)<1 then last=true end
   end
+  each_team_joker(s,function(d,ref,id,uid)
+    local k,chips,mult,xmult=d.key,0,0,1
+    if k=='maestro' then mult=d.mult
+    elseif k=='team_radio' then chips=d.chips
+    elseif k=='kickoff' then if s.hand_groups==1 then mult=d.mult end
+    elseif k=='mixed_bag' then if kinds>=2 then chips=d.chips end
+    elseif k=='snowball' then mult=s.team.gain[ref] or 0
+    elseif k=='jackpot' then mult=S.jackpot_mult(d,s)
+    elseif k=='flare' then if flush then mult=d.mult end
+    elseif k=='team_clover' then
+      if S.random(s.run,'clover:'..s.round..':'..s.hand_groups..':'..ref)<1/d.odds then xmult=d.xmult end
+    elseif k=='anchor_chain' then if boss(s) then xmult=d.xmult end
+    elseif k=='third_act' then if s.team.groups%d.every==0 then xmult=d.xmult end
+    elseif k=='full_force' then if #ids>0 and full then xmult=d.xmult end
+    elseif k=='overtime' then if last then xmult=d.xmult end
+    elseif k=='copycats' then if most>=2 then xmult=d.xmult end
+    elseif k=='golden_thread' then xmult=d.xmult+(s.team.gain[ref] or 0)
+    elseif k=='inner_circle' then xmult=d.xmult end
+    if chips>0 or mult>0 or xmult>1 then
+      out.chips=out.chips+chips;out.mult=out.mult+mult;out.xmult=out.xmult*xmult
+      out.sources[#out.sources+1]={owner=id,uid=uid}
+    end
+  end)
+  return out
+end
+function S.random(seed,key)
+  local h=12345;for c in (tostring(seed)..':'..key):gmatch('.') do h=(h*131+c:byte())%2147483647 end
+  for _=1,3 do h=(h*16807)%2147483647 end;return h/2147483647
+end
+-- Extra hands/discards arrive with the player's own entry receipt, before that
+-- player can commit a hand; the wallet mail and the ledger stay in step.
+function S.team_enter(s,id)
+  each_team_joker(s,function(d,ref)
+    if d.hand then s.players[id].hands=s.players[id].hands+d.hand;S.mail(s,id,'hand',d.hand,ref)
+    elseif d.discard then S.mail(s,id,'discard',d.discard,ref) end
+  end)
+end
+function S.team_clear(s)
+  s.team=s.team or {gain={},groups=0}
+  each_team_joker(s,function(d,ref)
+    if d.key=='snowball' or d.key=='golden_thread' and boss(s) then s.team.gain[ref]=(s.team.gain[ref] or 0)+d.step
+    elseif d.money and (not d.groups or (s.hand_groups or 0)<=d.groups) then
+      for who in pairs(s.players) do S.mail(s,who,'money',d.money,ref,'clear') end
+    elseif d.reroll then for who in pairs(s.players) do S.mail(s,who,'reroll',d.reroll,ref,'clear') end end
+  end)
+end
+function S.team_view(s)
+  local v={groups=s.team and s.team.groups or 0,gain={}}
+  for ref,n in pairs(s.team and s.team.gain or {}) do v.gain[ref]=n end
+  return v
 end
 local function bonus(s,id,raw)
   local pct,fixed=0,0
@@ -96,57 +197,7 @@ function S.after_score(s,id,m)
   local extra,pct=bonus(s,id,raw)
   local all_before=true;for who,v in pairs(s.players) do if who==id and v.played<2 or who~=id and v.played<1 then all_before=false end end
   if all_before and once(s,'collaboration') then extra=extra+math.floor(math.min(raw*math.min(.10,math.max(0,.35-pct)),math.max(0,s.target-s.total)*.10)) end
-  local old=s.sy.history[#s.sy.history]
-  local owned=false
-  for _,player in pairs(s.players)do for _,j in ipairs(player.jokers or {})do if j.key:match('^j_trinity_')then owned=true;break end end end
-  if s.options.mode=='trinity'or owned then
-    for who,pl in pairs(s.players) do if who~=id then
-      pl.signals=pl.signals or {}
-      if m.category=='Pair' then pl.signals.pair=true end
-      if m.category=='Full House' then pl.signals.full_house=true end
-    end end
-    if old and old.player~=id then inventory(s,old.player,'conductor',function(uid)
-      local key='conductor_'..uid;local times=s.sy.used[key] or 0
-      if times<3 then s.sy.used[key]=times+1;S.queue(s,{chips=20,exclude=id,source=uid}) end
-    end) end
-    if p.played==1 then
-      inventory(s,id,'relay_station',function(uid) S.queue(s,{mult=15,exclude=id,source=uid}) end)
-      if raw<s.target*.10 then p.signals=p.signals or {};p.signals.low_roller=true end
-    end
-    if old and old.player~=id and old.category==m.category then inventory(s,id,'echo_pair',function(uid)
-      if once(s,'echo_'..uid) then S.queue(s,{chips=30,target=id,source=uid}) end
-    end) end
-    if m.category=='High Card' then inventory(s,id,'high_card_courier',function(uid)
-      if once(s,'courier_'..uid) then S.queue(s,{chips=25,exclude=id,source=uid}) end
-    end) end
-    if m.category=='Flush' then inventory(s,id,'flush_signal',function(uid)
-      if once(s,'flush_'..uid) then S.queue(s,{pct=.10,exclude=id,source=uid}) end
-    end) end
-    if m.category=='Straight' then inventory(s,id,'mechanic',function(uid)
-      if once(s,'mechanic_'..uid,true) then S.queue(s,{discard=1,exclude=id,source=uid}) end
-    end) end
-    if old and old.player~=id and old.raw<raw then inventory(s,id,'sidekick',function(uid)
-      if once(s,'sidekick_'..uid) then S.queue(s,{chips=30,target=old.player,source=uid}) end
-    end) end
-    if m.category=='Four of a Kind' then
-      s.sy_ante.fours[id]=true
-      for owner in pairs(s.players) do inventory(s,owner,'four_leaf_pact',function(uid)
-        local n=0;for _ in pairs(s.sy_ante.fours) do n=n+1 end
-        if n>=2 and once(s,'four_leaf_'..uid,true) then
-          for who in pairs(s.sy_ante.fours) do S.mail(s,who,'money',3,uid,'clear') end
-        end
-      end) end
-    end
-    local firsts=0;for _,v in pairs(s.players) do if v.played>0 then firsts=firsts+1 end end
-    if firsts>=2 then for owner in pairs(s.players) do inventory(s,owner,'red_thread',function(uid)
-      if once(s,'thread_'..uid) then S.queue(s,{pct=.10,source=uid}) end
-    end) end end
-    local all=true;for _,pl in pairs(s.players) do if pl.played<1 then all=false end end
-    if all then for owner in pairs(s.players) do inventory(s,owner,'syndicate',function(uid)
-      if once(s,'syndicate_'..uid,true) then for who in pairs(s.players) do
-        if who~=owner then S.queue(s,{pct=.10,target=who,source=uid}) end
-      end end
-    end) end end
+  if s.options.mode=='trinity' then
     local ch,participants,override=detect(s,id,m.category)
     if ch then
       once(s,'chain_'..ch.key,ch.ante);s.sy.count=s.sy.count+1;s.sy.last_chain=ch.name;s.sy.last_chain_volley=s.volley
@@ -156,13 +207,7 @@ function S.after_score(s,id,m)
       for who in pairs(unique) do
         if ch.money then S.mail(s,who,'money',ch.money,ch.key,'clear') end
         if ch.reroll then S.mail(s,who,'reroll',1,ch.key,'clear') end
-        inventory(s,who,'chain_weaver',function(uid)
-          if once(s,'weaver_'..uid,true) then S.mail(s,who,'money',2,uid,'clear') end
-        end)
       end
-      if s.sy.count==1 then for owner in pairs(s.players) do inventory(s,owner,'shared_spark',function(uid)
-        S.queue(s,{pct=.10,exclude=id,source=uid})
-      end) end end
     end
     local latest=s.sy.history[#s.sy.history];if latest then latest.raw=raw end
   else
@@ -173,20 +218,12 @@ function S.after_score(s,id,m)
     if b.discard and b.exclude~=id then S.mail(s,id,'discard',b.discard,b.source);table.remove(s.sy.pending,i) end
   end
   s.sy.categories[m.category or 'High Card']=true
-  if type(m.numeric)=='table' and type(m.numeric.key)=='string' and type(m.numeric.value)=='number' then
-    local allow={echo_pair=true,low_roller=true,brotherhood=true,mutual_funds=true,double_shift=true,full_house_party=true,anchor=true,encore=true,syndicate=true}
-    local caps={chips=100,mult=40,xmult=1.5}
-    if allow[m.numeric.key] and caps[m.numeric.kind] and m.numeric.value>0 and m.numeric.value<=caps[m.numeric.kind] then
-      inventory(s,id,m.numeric.key,function() s.last_numeric={owner=id,key=m.numeric.key,kind=m.numeric.kind,value=m.numeric.value} end)
-    end
-  end
   s.commits=(s.commits or 0)+1
   return extra
 end
 function S.clear(s)
   if s.sy.cleared then return end;s.sy.cleared=true
-  local all=true;for _,p in pairs(s.players) do if p.played<1 then all=false end end
-  if all then for id in pairs(s.players) do inventory(s,id,'accountant',function(uid) S.mail(s,id,'money',2,uid,'clear') end) end end
+  S.team_clear(s)
 end
 function S.metadata(p,m)
   if type(m)~='table' then return end
@@ -215,11 +252,6 @@ function S.metadata(p,m)
 end
 function S.status(s,id,m)
   local p=s.players[id];if not p then return end
-  if s.sy and s.phase=='BLIND_ACTIVE' and (p.discards or 0)>0 and m.discards==0 then
-    for who in pairs(s.players) do if who~=id then inventory(s,who,'cleanup_crew',function(uid)
-      if once(s,'cleanup_'..uid) then S.queue(s,{chips=30,target=who,source=uid}) end
-    end) end end
-  end
   S.metadata(p,m)
 end
 return S

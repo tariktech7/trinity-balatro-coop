@@ -1,0 +1,149 @@
+-- Several real game processes on one PC, connected through the LAN transport.
+-- Every process owns one seat and clicks the native buttons itself; nothing here
+-- invents members, votes or scores. This is a loopback test, not internet proof.
+local T=TRINITY
+local json=require('json')
+local function R()return T.qa.request end
+local function write(name,value)T.fs.write(R().output..'/'..name,json.encode(value))end
+local function shot(name)
+  love.graphics.captureScreenshot(function(data)T.fs.write(R().output..'/'..name..'.png',data:encode('png'):getString())end)
+end
+local function check(ok,message)assert(ok,message);T.qa.checks=(T.qa.checks or 0)+1 end
+local function read(name)
+  local f=io.open(R().shared..'/'..name,'rb');if not f then return end
+  local s=f:read('*a');f:close();return s~='' and s or nil
+end
+local function flag(name)
+  local f=assert(io.open(R().shared..'/'..name..'-'..R().seat,'wb'));f:write('1');f:close()
+end
+local function others(name)
+  for seat=1,R().seats do if seat~=R().seat and not read(name..'-'..seat)then return false end end
+  return true
+end
+local function go(step)T.qa.step=step;T.qa.clock=0;write('progress.json',{step=step,checks=T.qa.checks,round=G.GAME and G.GAME.round})end
+local function mine()return T.view and T.view.players and T.view.players[T.me]end
+-- UIElement:click honours disable_button, so a dead button fails the test here.
+local function press(e,name)
+  check(e and e.config,'Button is missing: '..name)
+  check(e.config.button~=nil,'Button has no action: '..name)
+  check(not e.disable_button,'Button is dead: '..name)
+  -- Vanilla ignores a second click within a tenth of a second.
+  check(not e.last_clicked or e.last_clicked+.1<G.TIMERS.REAL,'Test clicked too fast: '..name)
+  e:click()
+end
+local function blind_button(id)
+  return G.blind_select_opts[G.GAME.blind_on_deck:lower()]:get_UIE_by_ID(id)
+end
+local function skip_button()
+  local found
+  local function walk(e)
+    if e.config and e.config.button=='skip_blind'then found=e end
+    for _,c in pairs(e.children or {})do walk(c)end
+  end
+  walk(G.blind_select_opts[G.GAME.blind_on_deck:lower()].UIRoot)
+  return found
+end
+local function own_vote()
+  if not T.view or T.view.phase~='BLIND_SELECT' then return end
+  for seat,id in ipairs(T.visual.seats(T.view.players))do if id==T.me then
+    for _,vote in ipairs(type(T.view.ballots)=='table' and T.view.ballots or {})do if vote.seat==seat then return vote.action end end
+  end end
+end
+local function playable()
+  return G.STATE==G.STATES.SELECTING_HAND and not G.CONTROLLER.locked and G.buttons and #G.hand.cards>=5
+    and T.view and T.view.phase=='BLIND_ACTIVE' and not T.view.presentation and not T.pending_action
+    and not(T.view.hand_barrier and T.view.hand_barrier.active) and not T.resource_pending()
+end
+local function play_button()return G.buttons and G.buttons:get_UIE_by_ID('play_button')end
+local function cash_button()
+  for _,box in ipairs(G.I.UIBOX)do local b=box:get_UIE_by_ID('cash_out_button');if b and b.config.button=='cash_out'then return b end end
+end
+function T.duo_qa_update(dt)
+  local q=T.qa;if q.step==99 then return end
+  q.clock=q.clock+dt;local host=R().seat==1
+  if q.clock>(q.step==13 and 45 or 25)then
+    error('Timeout in step '..q.step..' status='..tostring(T.status)..' state='..tostring(G.STATE)..' phase='..tostring(T.view and T.view.phase)
+      ..' pending='..tostring(T.pending_action and T.pending_action.stage)..' members='..#T.ids())
+  end
+  if q.step==0 and G.STAGE==G.STAGES.MAIN_MENU and G.MAIN_MENU_UI and G.TIMERS.REAL>3 then
+    check(T.STEAMNET.kind=='lan','LAN transport is not active')
+    if host then T.create();T.settings.mode='trinity';T.settings.seed='TRINITYQA';T.menu('lobby');go(1)
+    else go(2)end
+  elseif q.step==1 then
+    if T.short_code and not q.published then
+      q.published=true;local f=assert(io.open(R().shared..'/code','wb'));f:write(T.short_code);f:close()
+    end
+    local ready=#T.ids()==R().seats
+    for _,m in pairs(T.members)do ready=ready and m.ready and m.connected end
+    if ready then T.start();go(4)end
+  elseif q.step==2 and q.clock>.5 then
+    local code=read('code');if code then T.join_code(code);go(3)end
+  elseif q.step==3 then
+    if not T.joining and T.members[T.me]and not q.ready_sent then q.ready_sent=true;T.request('ready',{value=true});go(4)end
+  elseif q.step==4 and T.in_run and G.STATE==G.STATES.BLIND_SELECT and G.blind_select and not G.CONTROLLER.locked and T.view and T.view.plan and q.clock>1 then
+    G.FUNCS.exit_overlay_menu()
+    -- Each seat brings one team Joker, so every seat must receive all of them.
+    if not q.jokers then
+      q.jokers=true
+      local key=({'inner_circle','maestro','team_radio','anchor_chain'})[R().seat]
+      local c=create_card('Joker',G.jokers,nil,nil,nil,nil,'j_trinity_'..key,'duoqa');c:add_to_deck();G.jokers:emplace(c)
+    end
+    if host then go(8)else go(5)end
+  elseif q.step==5 and q.clock>.5 then press(blind_button('select_blind_button'),'select');go(6)
+  elseif q.step==6 and q.clock>.4 and own_vote()=='select'then
+    if q.changed then flag('voted');go(9)else press(skip_button(),'skip');go(7)end
+  elseif q.step==7 and q.clock>.4 and own_vote()=='skip'then
+    q.changed=true;shot('blind-changed');press(blind_button('select_blind_button'),'select again');go(6)
+  elseif q.step==8 and others('voted')then
+    check(G.STATE==G.STATES.BLIND_SELECT,'Blind started before everyone agreed')
+    press(blind_button('select_blind_button'),'select');go(9)
+  elseif q.step==9 and playable()and q.clock>1 then
+    q.withdrawn=q.withdrawn or 0
+    G.hand:unhighlight_all();for i=1,5 do G.hand:add_to_highlighted(G.hand.cards[i])end
+    go(10)
+  elseif q.step==10 and q.clock>.4 then
+    if host and not q.played and not others('withdrew')then q.clock=.4;q.waits=(q.waits or 0)+dt;check(q.waits<60,'Guests never finished withdrawing');return end
+    press(play_button(),'play');check(T.pending_action and T.pending_action.stage=='begin','Play did not lock the hand');go(11)
+  elseif q.step==11 then
+    local wanted=not host and not q.played and q.withdrawn<3
+    if wanted then
+      local p=mine()
+      if q.clock>.5 and p and p.hand_ready and T.can_withdraw()then
+        check(T.play_label.text==T.loc('hand_unready'),'Play is not labelled Withdraw')
+        if q.withdrawn==0 then shot('withdraw')end
+        press(play_button(),'withdraw');go(12)
+      end
+    elseif T.view.presentation or T.local_scoring or T.granted then q.played=true;q.hands=(q.hands or 0)+1;go(13)
+    elseif not host and not q.told then q.told=true;flag('withdrew')end
+  elseif q.step==12 and not T.pending_action then
+    local p=mine()
+    if p and not p.hand_ready and q.clock>.4 then
+      check(#G.hand.highlighted==5,'Withdraw lost the selection')
+      G.hand:unhighlight_all();check(#G.hand.highlighted==0,'Hand stayed locked after withdrawing')
+      for i=1,5 do G.hand:add_to_highlighted(G.hand.cards[#G.hand.cards+1-i])end
+      q.withdrawn=q.withdrawn+1;go(10)
+    end
+  elseif q.step==13 then
+    if T.native_mods then q.mods={chips=T.native_mods.chips,mult=T.native_mods.mult,xmult=T.native_mods.xmult}end
+    if q.clock>1 and T.view.presentation and not q.watched then q.watched=true;shot('group')end
+    if cash_button()then
+      check(q.mods and q.mods.xmult==2,'Inner Circle did not reach this seat')
+      check(q.mods.mult==5,'Maestro did not reach this seat')
+      if R().seats>=3 then check(q.mods.chips==35,'Team Radio did not reach this seat')end
+      check(T.view.total>=T.view.target,'Blind ended below its target')
+      q.total=T.view.total;q.group_seconds=q.clock;go(14)
+    elseif playable()and q.clock>1 then
+      check(T.view.total>0,'Group did not score');go(9)
+    end
+  elseif q.step==14 and q.clock>1 and cash_button()then G.FUNCS.cash_out(cash_button());go(15)
+  elseif q.step==15 and G.STATE==G.STATES.SHOP and G.shop and not G.CONTROLLER.locked and q.clock>2 then
+    shot('shop');G.FUNCS.toggle_shop();go(16)
+  elseif q.step==16 and G.STATE==G.STATES.BLIND_SELECT and G.blind_select and T.view.plan and T.view.phase=='BLIND_SELECT' and not G.CONTROLLER.locked and q.clock>1 then
+    press(blind_button('select_blind_button'),'second Blind');go(17)
+  elseif q.step==17 and playable()then
+    shot('second-blind')
+    write('duo.json',{ok=true,seat=R().seat,seats=R().seats,checks=q.checks,withdrawn=q.withdrawn,hands=q.hands,first_total=q.total,group_seconds=q.group_seconds,
+      mods=q.mods,transport='lan-loopback',processes=R().seats})
+    go(99)
+  end
+end

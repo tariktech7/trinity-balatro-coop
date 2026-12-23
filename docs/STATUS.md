@@ -1,3 +1,19 @@
+# Feedback-Runde 0.5.0-dev - 23. Dezember 2026
+
+- Zurueckziehen/Bereit und Blind-Umwahl: abgefangene One-Press-Buttons werden
+  wieder scharf gestellt (`T.rearm_button`); Play wird zu Zurueckziehen.
+- 20 neue Team-Joker (`S.jokers`, `S.team_mods` in `synergy.lua`) ersetzen die
+  24 alten. Der Host rechnet, jeder Sitz bekommt dieselben Boni; 2, 3, 4 Spieler.
+- Der gemeinsame Ultra-Rare-Joker liegt am Deck statt in der Jokerreihe
+  (`place_slot` in `coop_runtime.lua`).
+- Koop-Siege landen einmalig im normalen Profil (`P.transfer`,
+  `T.transfer_coop_progress`).
+- Tempo: keine Zeitlupe ab drei Spielern, kuerzere Nachlaufzeit. Gemessen mit
+  vier Prozessen bei 4x: eine Gruppenhand 24,8 s vorher, 20,0 s nachher.
+- Geprueft: lokale Suite, native Wertung aller 20 Joker, Layout mit 2-4 Sitzen,
+  `duo_suite` mit 2, 3 und 4 echten Prozessen ueber LAN-Loopback.
+- Offen: Runs ueber Steam mit mehreren PCs, iOS, Balance der neuen Joker.
+
 # Absturz beim Run-Loeschen - 5. Dezember 2026
 
 - `coop_runtime.lua:140: attempt to get length of field 'cards' (a nil value)`:

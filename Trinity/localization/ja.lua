@@ -120,7 +120,7 @@ return {
     trinity_available_stakes="解放済みステーク",
     trinity_run_details="デッキ・ステーク・難易度",
     trinity_seed_unranked="カスタムシードとクイック戦ではステークは解放されません。",
-    trinity_progress_help="ソロで解放した内容も利用できます。アンティ8以降で協力プレイに勝つと、全員がそのデッキの次のステークを解放します。協力の進行は別に保存され、ホストがゲームを選びます。",
+    trinity_progress_help="ソロで解放した内容も利用できます。アンティ8以降で協力プレイに勝つと、全員がそのデッキの次のステークを解放します。ホストがゲームを選びます。正式な勝利、ステッカー、発見は通常のプロフィールにも反映されます。クイックモードと指定シードは対象外です。",
     trinity_balance_help="デッキとステークを反映した目標点にチーム倍率を掛けます：",
     trinity_steam_friends="Steamフレンド",
     trinity_shop_individual="ショップ：個別抽選",
@@ -158,7 +158,7 @@ return {
     trinity_no_checkpoint="協力プレイ チェックポイントが見つかりません。",
     trinity_invite_menu="Steam 招待状",
     trinity_hand_ready="手の準備",
-    trinity_hand_unready="撤退準備",
+    trinity_hand_unready="取り消す",
     trinity_hand_resolving="共有手の解決",
     trinity_preview_focus="幅広い視点",
     trinity_preview_all="すべての仲間",
@@ -198,8 +198,6 @@ return {
     trinity_give_hand="1 未使用の手を",
     trinity_consumable="消費",
     trinity_send_card="選ばれた消費品",
-    trinity_sponsor="スポンサー：$2を提示し、承諾されると$1戻る",
-    trinity_delivery="幸運の配送：対象の先頭カードを提示",
     trinity_cancel="拒否または取り消し",
     trinity_accept_trade="譲渡を承諾",
     trinity_resume="保存したロビーを復元",
@@ -212,8 +210,6 @@ return {
     trinity_transfer_money="お金",
     trinity_transfer_hand="手",
     trinity_transfer_consumable="カード",
-    trinity_transfer_sponsor="スポンサー",
-    trinity_transfer_delivery="配達",
     trinity_clears="盲目解明",
     trinity_best_team="最優秀チーム 盲目",
     trinity_rules_title="チームチェーン",
@@ -369,9 +365,7 @@ return {
     trinity_notice_unsafe_transfer_boundary="安全な移転の境界線",
     trinity_notice_hand_gifting_unavailable="手のひら 手のひら 未利用",
     trinity_notice_insufficient_actual_money="現実資金不足",
-    trinity_notice_sponsor_unavailable="スポンサー不利用",
     trinity_notice_missing_card_or_full_recipient_slots="失われたカードまたは完全受信スロット",
-    trinity_notice_lucky_delivery_unavailable="幸運な配達が不可能です。",
     trinity_notice_unknown_transfer_kind="未知の転送タイプ",
     trinity_notice_missing_offer="欠けているオファー",
     trinity_notice_not_a_transfer_participant="転送参加者ではない。",
@@ -379,9 +373,7 @@ return {
     trinity_notice_stale_transfer="ステンレス転送",
     trinity_notice_no_transferable_hand="転送手なし",
     trinity_notice_funds_no_longer_available="資金はもはや利用できない。",
-    trinity_notice_sponsor_expired="スポンサー終了",
     trinity_notice_card_or_slot_changed="カードまたはスロット変更",
-    trinity_notice_delivery_expired="配達終了",
     trinity_notice_rejected_session_packet="拒否セッションパッケージ: ",
     trinity_notice_co_op_checkpoint_failed="協力プレイ チェックポイントが失敗しました: ",
     trinity_notice_checkpoint_could_not_be_loaded="セーブを読み込めませんでした： ",
@@ -421,123 +413,90 @@ return {
   descriptions={
     Mod={Trinity={name="TRINITY",text={"Steamで2～4人の協力ブラインド。","2人対戦の記憶ポーカーも収録。","開発版。オンラインテスト中です。"}}},
     Joker={
-      j_trinity_conductor={name="指揮者",text={
-        "あなたの後に仲間が得点すると、",
-        "次の別のプレイヤーのハンドに{C:chips}+20{}チップ。",
-        "1ブラインドにつき最大3回。",
+      j_trinity_maestro={name="マエストロ",text={
+        "すべてのハンドで",
+        "全員に {C:mult}+#1#{} 倍率",
       }},
-      j_trinity_relay_station={name="中継局",text={
-        "このブラインドでの最初のハンドが、",
-        "次の仲間のハンドに{C:mult}+15{}倍率を与える。",
-        "各ブラインド1回。",
+      j_trinity_team_radio={name="チームラジオ",text={
+        "すべてのハンドで",
+        "全員に {C:chips}+#1#{} チップ",
       }},
-      j_trinity_shared_spark={name="分かち合う火花",text={
-        "最初のチームチェーン発動後、",
-        "次の別のプレイヤーのハンド得点の{C:attention}10%{}をチーム",
-        "チップに加える。",
+      j_trinity_kickoff={name="キックオフ",text={
+        "各ブラインド最初のチームハンド:",
+        "全員に {C:mult}+#1#{} 倍率",
       }},
-      j_trinity_echo_pair={name="エコーペア",text={
-        "直前に得点した仲間と同じ種類のハンドを出すと、",
-        "次の自分のハンドに{C:chips}+30{}チップ。",
-        "各ブラインド1回。",
+      j_trinity_mixed_bag={name="よりどりみどり",text={
+        "{C:attention}2種類以上の異なる役{}を同時にプレイ:",
+        "全員に {C:chips}+#1#{} チップ",
       }},
-      j_trinity_high_card_courier={name="ハイカード便",text={
-        "ハイカードで得点すると、",
-        "次の仲間のハンドに{C:chips}+25{}チップ。",
-        "各ブラインド1回。",
+      j_trinity_payday={name="給料日",text={
+        "各ブラインド終了後:",
+        "全員に {C:money}$#1#{}",
       }},
-      j_trinity_low_roller={name="小さな賭け",text={
-        "最初のハンドが目標点の{C:attention}10%{}未満なら、",
-        "次のハンドに{C:mult}+25{}倍率。各ブラインド1回。",
+      j_trinity_care_package={name="支援物資",text={
+        "各ブラインド終了後:",
+        "全員に {C:green}無料リロール #1#回{}",
       }},
-      j_trinity_brotherhood={name="兄弟の絆",text={
-        "全員がハンドで得点した後、",
-        "自分の次のハンドに{X:mult,C:white}×1.5{}倍率。",
-        "各ブラインド1回。",
+      j_trinity_snowball={name="雪だるま",text={
+        "すべてのハンドで",
+        "全員に {C:mult}+#2#{} 倍率",
+        "ブラインド終了ごとにさらに {C:mult}+#1#{}",
       }},
-      j_trinity_chain_weaver={name="鎖織り",text={
-        "チームチェーンに参加し、",
-        "チームがブラインドを突破すると{C:money}$2{}を獲得。",
-        "各アンティ1回。",
+      j_trinity_jackpot={name="ジャックポット",text={
+        "すべてのハンドで",
+        "全員に {C:mult}+#4#{} 倍率",
+        "チーム平均の所持金 {C:money}$#2#{} ごとに {C:mult}+#1#{}",
+        "(最大 {C:mult}+#3#{})",
       }},
-      j_trinity_sponsor={name="スポンサー",text={
-        "ブラインド突破後、",
-        "チーム操作から自分の{C:money}$2{}を仲間に提示する。",
-        "承諾されると{C:money}$1{}戻る。各ブラインド1回。",
+      j_trinity_tune_up={name="チューンナップ",text={
+        "各ブラインド開始時:",
+        "全員に {C:red}+#1#{} ディスカード",
       }},
-      j_trinity_accountant={name="会計士",text={
-        "全員が1回以上得点し、",
-        "チームがブラインドを突破すると{C:money}$2{}を獲得。",
-        "各ブラインド1回。",
+      j_trinity_flare={name="信号弾",text={
+        "誰かが{C:attention}フラッシュ{}をプレイ:",
+        "全員に {C:mult}+#1#{} 倍率",
       }},
-      j_trinity_mutual_funds={name="共同基金",text={
-        "仲間の所持金{C:money}$1{}につき、",
-        "自分のハンドに{C:chips}+1{}チップ。最大{C:chips}+100{}チップ。",
-        "自分のお金は含めない。",
+      j_trinity_team_clover={name="チームクローバー",text={
+        "チームハンドごとに {C:green}#1#分の1{} の確率:",
+        "全員に {X:mult,C:white}X#2#{} 倍率",
       }},
-      j_trinity_double_shift={name="二交代",text={
-        "仲間がペアで得点した後、",
-        "自分の次のペアに{C:mult}+40{}倍率。各ブラインド1回。",
+      j_trinity_clean_sweep={name="一掃",text={
+        "チームハンド{C:attention}#2#回{}以内でブラインド突破:",
+        "全員に {C:money}$#1#{}",
       }},
-      j_trinity_full_house_party={name="フルハウスパーティー",text={
-        "仲間がフルハウスで得点した後、",
-        "自分の次のハンドに{C:chips}+30{}チップ。",
-        "各ブラインド1回。",
+      j_trinity_anchor_chain={name="錨の鎖",text={
+        "{C:attention}ボスブラインド{}戦:",
+        "全員に {X:mult,C:white}X#1#{} 倍率",
       }},
-      j_trinity_mechanic={name="整備士",text={
-        "ストレートで得点すると、",
-        "次の別のプレイヤーのディスカードがこのブライン",
-        "ド中に{C:chips}+1{}。各アンティ1回。",
+      j_trinity_third_act={name="第三幕",text={
+        "チームハンド{C:attention}#2#回{}ごと:",
+        "全員に {X:mult,C:white}X#1#{} 倍率",
+        "(あと {C:attention}#3#{})",
       }},
-      j_trinity_flush_signal={name="フラッシュ信号",text={
-        "このブラインドで最初にフラッシュを出すと、",
-        "次の仲間のハンド得点の{C:attention}10%{}をチームチップに加",
-        "える。",
+      j_trinity_full_force={name="全力",text={
+        "全員が{C:attention}5枚{}プレイ:",
+        "全員に {X:mult,C:white}X#1#{} 倍率",
       }},
-      j_trinity_four_leaf_pact={name="四つ葉の誓い",text={
-        "同じアンティで別々の2人がフォーカードで得点す",
-        "ると、ブラインド突破時にその2人が各{C:money}$3{}を獲得。",
-        "各アンティ1回。",
+      j_trinity_overtime={name="延長戦",text={
+        "誰かが{C:attention}最後のハンド{}をプレイ:",
+        "全員に {X:mult,C:white}X#1#{} 倍率",
       }},
-      j_trinity_mirror_friends={name="鏡の友",text={
-        "仲間が数値型の協力ジョーカーで得た最新のチップ、",
-        "倍率、または×倍率をコピーする。",
-        "コピー効果は対象外。各ブラインド1回。",
+      j_trinity_copycats={name="ものまね",text={
+        "{C:attention}2人以上が同じ役{}を同時にプレイ:",
+        "全員に {X:mult,C:white}X#1#{} 倍率",
       }},
-      j_trinity_lucky_delivery={name="幸運の配送",text={
-        "開封中のパックから未選択の対象消耗カードを先頭",
-        "から1枚、チーム操作で提示する。",
-        "相手の承諾が必要。各アンティ1回。",
+      j_trinity_golden_thread={name="黄金の糸",text={
+        "すべてのハンドで",
+        "全員に {X:mult,C:white}X#1#{} 倍率",
+        "{C:attention}ボスブラインド{}撃破ごとに {X:mult,C:white}+X#2#{}",
       }},
-      j_trinity_cleanup_crew={name="掃除係",text={
-        "仲間が最後のディスカードを使うと、",
-        "自分の次のハンドに{C:chips}+30{}チップ。",
-        "各ブラインド1回。",
+      j_trinity_reinforcements={name="援軍",text={
+        "各ブラインド開始時:",
+        "全員に {C:blue}+#1#{} ハンド",
       }},
-      j_trinity_red_thread={name="赤い糸",text={
-        "別々の2人が得点した後、",
-        "次のハンド得点の{C:attention}10%{}をチーム得点に加える。",
-        "各ブラインド1回。",
-      }},
-      j_trinity_sidekick={name="相棒",text={
-        "直前の仲間より高い得点を出すと、",
-        "その仲間の次のハンドに{C:chips}+30{}チップ。",
-        "各ブラインド1回。",
-      }},
-      j_trinity_anchor={name="錨",text={
-        "ボスが最初のジョーカーを弱体化すると、",
-        "次の対象ハンドに{C:chips}+50{}チップ。各ブラインド1回。",
-      }},
-      j_trinity_encore={name="アンコール",text={
-        "チームが異なる3種類のハンドで得点した後、",
-        "自分の次のハンドに{X:mult,C:white}×1.5{}倍率。",
-        "各ブラインド1回。",
-      }},
-      j_trinity_syndicate={name="シンジケート",text={
-        "全員が得点した後、",
-        "自分の次のハンドに{X:mult,C:white}×1.5{}倍率。",
-        "各仲間の次のハンド得点の{C:attention}10%{}をチームに加える。",
-        "各アンティ1回。",
+      j_trinity_inner_circle={name="インナーサークル",text={
+        "すべてのハンドで",
+        "全員に {X:mult,C:white}X#1#{} 倍率",
       }},
       j_trinity_coop_handshake={name="握手",text={
         "全員の得点後、",

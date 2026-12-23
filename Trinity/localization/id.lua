@@ -120,7 +120,7 @@ return {
     trinity_available_stakes="Taruhan terbuka hingga",
     trinity_run_details="Dek, taruhan, dan kesulitan",
     trinity_seed_unranked="Seed khusus dan permainan cepat tidak membuka taruhan baru.",
-    trinity_progress_help="Bukaan dari mode solo juga tersedia. Kemenangan kooperatif mulai ante 8 membuka taruhan dek berikutnya bagi semua rekan. Progres disimpan terpisah. Host memilih permainan.",
+    trinity_progress_help="Bukaan dari mode solo juga tersedia. Kemenangan kooperatif mulai ante 8 membuka taruhan dek berikutnya bagi semua rekan. Host memilih permainan. Kemenangan resmi, stiker, dan temuan juga dihitung di profil biasa; mode Cepat dan seed khusus tidak.",
     trinity_balance_help="Target blind dengan dek dan taruhan dikalikan faktor tim:",
     trinity_steam_friends="Teman Steam",
     trinity_shop_individual="Toko: penawaran masing-masing",
@@ -158,7 +158,7 @@ return {
     trinity_no_checkpoint="Tidak ada titik checkpoint yang ditemukan.",
     trinity_invite_menu="Panggilan Steam",
     trinity_hand_ready="Tangan siap",
-    trinity_hand_unready="Pengunduran siap",
+    trinity_hand_unready="Batalkan",
     trinity_hand_resolving="Menyelesaikan Tangan Bersama",
     trinity_preview_focus="pandangan yang lebih besar",
     trinity_preview_all="Semua rekan",
@@ -198,8 +198,6 @@ return {
     trinity_give_hand="Memberi tangan yang tidak digunakan",
     trinity_consumable="Konsumsi",
     trinity_send_card="Penawaran yang terpilih untuk konsumen",
-    trinity_sponsor="Sponsor: tawarkan $2 dan terima kembali $1 jika disetujui",
-    trinity_delivery="Kiriman Hoki: tawarkan kartu yang memenuhi syarat pertama",
     trinity_cancel="Tolak atau batalkan",
     trinity_accept_trade="Terima transfer",
     trinity_resume="Pulihkan lobi tersimpan",
@@ -212,8 +210,6 @@ return {
     trinity_transfer_money="Uang",
     trinity_transfer_hand="Tangan",
     trinity_transfer_consumable="Kartu",
-    trinity_transfer_sponsor="Sponsor",
-    trinity_transfer_delivery="Pengiriman",
     trinity_clears="Orang blind bersihkan",
     trinity_best_team="Pasukan terbaik Blind",
     trinity_rules_title="Rantai tim",
@@ -369,9 +365,7 @@ return {
     trinity_notice_unsafe_transfer_boundary="Perbatasan transfer yang tidak aman",
     trinity_notice_hand_gifting_unavailable="Pemberian tangan tidak tersedia",
     trinity_notice_insufficient_actual_money="Kekurangan uang nyata",
-    trinity_notice_sponsor_unavailable="Sponsor tidak tersedia",
     trinity_notice_missing_card_or_full_recipient_slots="kartu yang hilang atau slot penerima penuh",
-    trinity_notice_lucky_delivery_unavailable="Lucky Delivery tidak tersedia",
     trinity_notice_unknown_transfer_kind="Jenis transfer yang tidak diketahui",
     trinity_notice_missing_offer="Tawaran yang hilang",
     trinity_notice_not_a_transfer_participant="Tidak ada transfer peserta",
@@ -379,9 +373,7 @@ return {
     trinity_notice_stale_transfer="Transmisi baja",
     trinity_notice_no_transferable_hand="Tidak ada tangan yang dapat dipindahkan",
     trinity_notice_funds_no_longer_available="dana tidak lagi tersedia",
-    trinity_notice_sponsor_expired="Sponsor sudah habis",
     trinity_notice_card_or_slot_changed="Kartu atau slot berubah",
-    trinity_notice_delivery_expired="Pengiriman berakhir",
     trinity_notice_rejected_session_packet="Paket sesi yang ditolak: ",
     trinity_notice_co_op_checkpoint_failed="Tindakan checkpoint gagal: ",
     trinity_notice_checkpoint_could_not_be_loaded="Simpanan gagal dimuat: ",
@@ -421,130 +413,90 @@ return {
   descriptions={
     Mod={Trinity={name="TRINITY",text={"Blind bersama untuk 2–4 pemain Steam.","Poker Ingatan adalah duel dua pemain.","Versi pengembangan. Pengujian daring berlangsung."}}},
     Joker={
-      j_trinity_conductor={name="Dirigen",text={
-        "Saat rekan mencetak skor setelahmu, pemain",
-        "berbeda berikutnya mendapat {C:chips}+20{} cip pada",
-        "tangannya. Maksimal 3 kali per blind.",
+      j_trinity_maestro={name="Sang Maestro",text={
+        "Setiap tangan:",
+        "Semua pemain mendapat {C:mult}+#1#{} Pengali",
       }},
-      j_trinity_relay_station={name="Stasiun Relai",text={
-        "Tangan pertamamu pada blind ini memberi {C:chips}+15{}",
-        "Mult pada tangan rekan berikutnya. Sekali",
-        "per blind.",
+      j_trinity_team_radio={name="Radio Tim",text={
+        "Setiap tangan:",
+        "Semua pemain mendapat {C:chips}+#1#{} Chip",
       }},
-      j_trinity_shared_spark={name="Percikan Bersama",text={
-        "Rantai tim pertama pada blind ini menambah",
-        "{C:attention}10%{} skor tangan pemain berbeda berikutnya",
-        "ke cip tim.",
+      j_trinity_kickoff={name="Sepak Mula",text={
+        "Tangan tim pertama tiap Blind:",
+        "Semua pemain mendapat {C:mult}+#1#{} Pengali",
       }},
-      j_trinity_echo_pair={name="Gema Pasangan",text={
-        "Mainkan jenis tangan yang sama dengan rekan",
-        "yang baru mencetak skor. Tangan berikutnya",
-        "mendapat {C:chips}+30{} cip. Sekali per blind.",
+      j_trinity_mixed_bag={name="Aneka Rupa",text={
+        "Minimal {C:attention}2 jenis tangan berbeda{} bersama:",
+        "Semua pemain mendapat {C:chips}+#1#{} Chip",
       }},
-      j_trinity_high_card_courier={name="Kurir Kartu Tinggi",text={
-        "Cetak skor dengan High Card. Tangan rekan",
-        "berikutnya mendapat {C:chips}+25{} cip. Sekali per",
-        "blind.",
+      j_trinity_payday={name="Hari Gajian",text={
+        "Setelah setiap Blind:",
+        "Semua pemain mendapat {C:money}$#1#{}",
       }},
-      j_trinity_low_roller={name="Taruhan Kecil",text={
-        "Jika tangan pertama mencetak kurang dari",
-        "{C:attention}10%{} target blind, tangan berikutnya",
-        "mendapat {C:mult}+25{} Mult. Sekali per blind.",
+      j_trinity_care_package={name="Paket Bantuan",text={
+        "Setelah setiap Blind:",
+        "Semua pemain mendapat {C:green}#1# kocok ulang gratis{}",
       }},
-      j_trinity_brotherhood={name="Persaudaraan",text={
-        "Setelah semua pemain mencetak skor dengan",
-        "satu tangan, tangan berikutnya mendapat",
-        "{X:mult,C:white}×1,5{} Mult. Sekali per blind.",
+      j_trinity_snowball={name="Bola Salju",text={
+        "Setiap tangan:",
+        "Semua pemain mendapat {C:mult}+#2#{} Pengali",
+        "{C:mult}+#1#{} lagi setelah setiap Blind",
       }},
-      j_trinity_chain_weaver={name="Penenun Rantai",text={
-        "Ikut dalam rantai tim untuk mendapat {C:money}$2{}",
-        "saat tim mengalahkan blind. Sekali per",
-        "ante.",
+      j_trinity_jackpot={name="Jackpot",text={
+        "Setiap tangan:",
+        "Semua pemain mendapat {C:mult}+#4#{} Pengali",
+        "{C:mult}+#1#{} per {C:money}$#2#{} rata-rata tim",
+        "(maksimal {C:mult}+#3#{})",
       }},
-      j_trinity_sponsor={name="Sponsor",text={
-        "Setelah blind dikalahkan, tawarkan {C:money}$2{}",
-        "milikmu kepada rekan melalui aksi tim. Jika",
-        "diterima, kamu mendapat {C:money}$1{} kembali. Sekali",
-        "per blind.",
+      j_trinity_tune_up={name="Penyetelan",text={
+        "Di awal setiap Blind:",
+        "Semua pemain mendapat {C:red}+#1#{} buangan",
       }},
-      j_trinity_accountant={name="Akuntan",text={
-        "Dapatkan {C:money}$2{} jika tim mengalahkan blind dan",
-        "semua pemain sudah mencetak skor dengan",
-        "minimal satu tangan. Sekali per blind.",
+      j_trinity_flare={name="Suar Sinyal",text={
+        "Jika ada yang memainkan {C:attention}Flush{}:",
+        "Semua pemain mendapat {C:mult}+#1#{} Pengali",
       }},
-      j_trinity_mutual_funds={name="Dana Bersama",text={
-        "Tanganmu mendapat {C:chips}+1{} cip per dolar milik",
-        "rekan, hingga {C:chips}+100{} cip. Uangmu sendiri",
-        "tidak dihitung.",
+      j_trinity_team_clover={name="Semanggi Tim",text={
+        "Peluang {C:green}1 dari #1#{} tiap tangan tim:",
+        "Semua pemain mendapat {X:mult,C:white}X#2#{} Pengali",
       }},
-      j_trinity_double_shift={name="Giliran Ganda",text={
-        "Setelah rekan mencetak skor dengan Pair,",
-        "Pair berikutnya milikmu mendapat {C:mult}+40{} Mult.",
-        "Sekali per blind.",
+      j_trinity_clean_sweep={name="Sapu Bersih",text={
+        "Blind dikalahkan dalam {C:attention}#2#{} tangan tim:",
+        "Semua pemain mendapat {C:money}$#1#{}",
       }},
-      j_trinity_full_house_party={name="Pesta Full House",text={
-        "Setelah rekan mencetak skor dengan Full",
-        "House, tangan berikutnya mendapat {C:chips}+30{} cip.",
-        "Sekali per blind.",
+      j_trinity_anchor_chain={name="Rantai Jangkar",text={
+        "Melawan {C:attention}Blind Bos{}:",
+        "Semua pemain mendapat {X:mult,C:white}X#1#{} Pengali",
       }},
-      j_trinity_mechanic={name="Montir",text={
-        "Cetak skor dengan Straight untuk memberi",
-        "pemain berbeda berikutnya {C:chips}+1{} kesempatan",
-        "buang pada blind ini. Sekali per ante.",
+      j_trinity_third_act={name="Babak Ketiga",text={
+        "Setiap tangan tim {C:attention}ke-#2#{}:",
+        "Semua pemain mendapat {X:mult,C:white}X#1#{} Pengali",
+        "({C:attention}#3#{} lagi)",
       }},
-      j_trinity_flush_signal={name="Sinyal Flush",text={
-        "Flush pertamamu pada blind ini menambah {C:attention}10%{}",
-        "skor tangan rekan berikutnya ke cip tim.",
+      j_trinity_full_force={name="Kekuatan Penuh",text={
+        "Jika semua memainkan {C:attention}5 kartu{}:",
+        "Semua pemain mendapat {X:mult,C:white}X#1#{} Pengali",
       }},
-      j_trinity_four_leaf_pact={name="Ikrar Semanggi",text={
-        "Jika dua pemain berbeda mencetak dengan",
-        "Four of a Kind pada ante yang sama,",
-        "masing-masing mendapat {C:money}$3{} saat blind",
-        "dikalahkan. Sekali per ante.",
+      j_trinity_overtime={name="Waktu Tambahan",text={
+        "Jika ada yang memainkan {C:attention}tangan terakhir{}:",
+        "Semua pemain mendapat {X:mult,C:white}X#1#{} Pengali",
       }},
-      j_trinity_mirror_friends={name="Teman Cermin",text={
-        "Salin bonus cip, Mult, atau ×Mult terakhir",
-        "yang rekan terima dari Joker kerja sama",
-        "numerik. Tidak menyalin efek penyalinan.",
-        "Sekali per blind.",
+      j_trinity_copycats={name="Peniru",text={
+        "Minimal {C:attention}2 jenis tangan sama{} bersama:",
+        "Semua pemain mendapat {X:mult,C:white}X#1#{} Pengali",
       }},
-      j_trinity_lucky_delivery={name="Kiriman Hoki",text={
-        "Tawarkan kartu habis pakai pertama yang",
-        "memenuhi syarat dan belum dipilih dari",
-        "paket terbuka melalui aksi tim. Rekan harus",
-        "menerima. Sekali per ante.",
+      j_trinity_golden_thread={name="Benang Emas",text={
+        "Setiap tangan:",
+        "Semua pemain mendapat {X:mult,C:white}X#1#{} Pengali",
+        "{X:mult,C:white}+X#2#{} per {C:attention}Blind Bos{} dikalahkan",
       }},
-      j_trinity_cleanup_crew={name="Regu Bersih-Bersih",text={
-        "Saat rekan memakai kesempatan buang",
-        "terakhir, tangan berikutnya mendapat {C:chips}+30{}",
-        "cip. Sekali per blind.",
+      j_trinity_reinforcements={name="Bala Bantuan",text={
+        "Di awal setiap Blind:",
+        "Semua pemain mendapat {C:blue}+#1#{} tangan",
       }},
-      j_trinity_red_thread={name="Benang Merah",text={
-        "Setelah dua pemain berbeda mencetak skor,",
-        "tambahkan {C:attention}10%{} skor tangan tim berikutnya ke",
-        "total tim. Sekali per blind.",
-      }},
-      j_trinity_sidekick={name="Pendamping",text={
-        "Lampaui skor rekan yang baru bermain.",
-        "Tangan berikutnya milik rekan itu mendapat",
-        "{C:chips}+30{} cip. Sekali per blind.",
-      }},
-      j_trinity_anchor={name="Jangkar",text={
-        "Jika bos melemahkan Joker pertamamu, tangan",
-        "berikutnya yang memenuhi syarat mendapat",
-        "{C:chips}+50{} cip. Sekali per blind.",
-      }},
-      j_trinity_encore={name="Tampil Lagi",text={
-        "Setelah tim mencetak skor dengan tiga jenis",
-        "tangan berbeda, tangan berikutnya mendapat",
-        "{X:mult,C:white}×1,5{} Mult. Sekali per blind.",
-      }},
-      j_trinity_syndicate={name="Sindikat",text={
-        "Setelah semua pemain mencetak skor dengan",
-        "satu tangan, tangan berikutnya mendapat",
-        "{X:mult,C:white}×1,5{} Mult. Tambahkan {C:attention}10%{} skor tangan",
-        "berikutnya setiap rekan ke total tim.",
-        "Sekali per ante.",
+      j_trinity_inner_circle={name="Lingkaran Dalam",text={
+        "Setiap tangan:",
+        "Semua pemain mendapat {X:mult,C:white}X#1#{} Pengali",
       }},
       j_trinity_coop_handshake={name="Jabat Tangan",text={
         "Setelah semua skor pribadi dihitung, hitung",
