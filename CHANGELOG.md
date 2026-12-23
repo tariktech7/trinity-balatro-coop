@@ -18,7 +18,7 @@ Contains the new team Jokers of 0.5.0-dev and the card motion below.
 - All players need this version. Co-op runs saved with an older version cannot
   be continued; finish them before updating.
 
-## Card motion, first released in 0.5.1-dev - Cards travel instead of popping
+### Card motion: cards travel instead of popping
 
 - **Watching a teammate looks like native play.** Observer cards are matched by
   identity instead of rebuilt on every change: hands slide in and out, played
