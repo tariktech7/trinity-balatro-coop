@@ -1,5 +1,7 @@
 # Entwicklungsleitfaden
 
+- Vollständige Arbeitsregeln, Codegraph und Aufgabenliste stehen im Repository
+  in `CLAUDE.md`. Das gilt für alle KIs.
 - `Trinity/` ist der Quellcode der Mod, `installer/` der Windows-Installer.
 - Prüfe vor Änderungen den [Entwicklungsablauf](CONTRIBUTING.md), den
   [Projektstand](docs/STATUS.md) und die [bekannten Grenzen](KNOWN_ISSUES.md).

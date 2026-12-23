@@ -1,0 +1,159 @@
+# TRINITY: Arbeitsregeln und Aufgaben
+
+Gilt für Claude und jede andere KI in diesem Repository. Claude ist im Auftrag
+von `tariktech7` Hauptentwickler; über Veröffentlichungen und Produktfragen
+entscheidet `tariktech7`. Mit ihm Deutsch, kurz und klar.
+
+Kurzregeln stehen in [AGENTS.md](AGENTS.md), der vollständige Ablauf in
+[CONTRIBUTING.md](CONTRIBUTING.md). Was dort steht, wird hier nur verlinkt.
+
+## Projekt
+
+TRINITY ist eine Koop-Mod für das originale Balatro (Steamodded + Lovely, Lua)
+für 2 bis 4 Spieler. Desktop spielt über Steam, Telefone im selben WLAN.
+Die Version steht in `Trinity/Trinity.json` und `Trinity/main.lua` und muss in
+beiden gleich sein.
+
+| Bereich | Dateien |
+|---|---|
+| Einstieg, Ladereihenfolge | `Trinity/main.lua` |
+| Lobby, Sitze, Nachrichten | `session.lua`, `handover.lua`, `lobby_code.lua` |
+| Transport | `net/steam.lua`, `net/lan.lua` (WLAN, iOS/Android) |
+| Host-Autorität, Handabgabe, Punktekonto | `authority.lua`, `transactions.lua` |
+| Ablauf, Blinds, Spiel-Hooks | `flow.lua`, `gameplay.lua`, `blinds.lua`, `scaling.lua` |
+| Joker, Chains, Team-Joker | `content.lua`, `synergy.lua`, `coop.lua`, `coop_runtime.lua`, `coop_ui.lua` |
+| Anzeige | `ui.lua`, `preview.lua`, `preview_ui.lua`, `presentation.lua`, `sequence.lua`, `visual.lua` |
+| Speichern, Fortschritt | `storage.lua`, `progression.lua`, `run_progress.lua` |
+| Memory Poker | `memory*.lua` |
+| Updater, Texte | `updater.lua`, `messages.lua`, `localization/` (15 Sprachen) |
+| QA im Spiel | `qa.lua`, `*_qa.lua` |
+| Installer, iOS-Build | `installer/`, `tools/*Ios*`, `tools/Make-AltStoreSite.py` |
+| Tests | `tests/native/`, Start über `run.lua` |
+
+Die Zuständigkeiten im Detail beschreibt [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Code finden: zuerst der Codegraph
+
+Der Graph (Graphify) liegt lokal in `graphify-out/` und gehört nicht in Git.
+Damit nur die nötigen Stellen lesen statt ganzer Dateien.
+
+```
+graphify extract . --code-only     # einmal anlegen, ohne KI-Aufrufe
+graphify update .                  # nach Codeänderungen auffrischen
+graphify def NAME                  # wo ist die Funktion definiert
+graphify callers NAME              # wer ruft sie auf
+graphify outline Trinity/DATEI.lua # Aufbau einer Datei
+graphify query "Frage"             # Suche quer durch den Code
+```
+
+Grenzen, gemessen am 23. Dezember 2026:
+
+- Funktionen in der Form `X = function` fehlen im Graphen. Das betrifft fast
+  alle `G.FUNCS`-Hooks, vor allem in `ui.lua`. Dafür:
+  `rg -n "NAME\s*=\s*function" Trinity`.
+- Von 662 Funktionen der Form `function NAME` fehlen 34, meist verschachtelte.
+- Dass etwas nicht benutzt wird, immer mit `rg` belegen, nie nur mit dem Graphen.
+
+## Ablauf je Aufgabe
+
+1. `git fetch`, `git status` und offene Issues ansehen. Hier arbeiten zwei
+   Personen: nichts Fremdes überschreiben, kein Force-Push.
+2. Aufgabe unten oder als Issue eintragen, wenn sie noch fehlt.
+3. Bei Fehlern erst die Ursache belegen, dann mit der kleinsten vollständigen
+   Änderung beheben. Zu jedem Bugfix gehört ein Test, der vorher fehlschlägt.
+4. Prüfen:
+
+   ```
+   powershell -NoProfile -ExecutionPolicy Bypass -File tools/Test-Native.ps1
+   powershell -NoProfile -ExecutionPolicy Bypass -File tools/Check-Repository.ps1
+   ```
+
+   Der Test braucht ein installiertes Balatro (`-SteamDir` bei anderem Pfad).
+5. Bei Änderungen unter `Trinity/` ist `docs/STATUS.md` Pflicht, die CI prüft
+   das. `KNOWN_ISSUES.md`, `TEST_REPORT.md` und `CHANGELOG.md` anpassen, wo
+   sie betroffen sind.
+6. Kleine Commits. Geprüfte Änderungen dürfen direkt auf `main`; danach die CI
+   ansehen.
+7. Aufgabe hier abhaken, `graphify update .` laufen lassen und berichten, was
+   geprüft ist und was nicht.
+
+## Feste Regeln
+
+- Der Host allein führt das Punktekonto. Karten, Zufall und Wertung rechnet
+  das Originalspiel. Keine zweite Poker-Wertung bauen.
+- Verdeckte Informationen bleiben verdeckt: Die Vorschau sendet nie Wert oder
+  Farbe von Handkarten.
+- Nie Code aus dem Netz ausführen. Pakete auf Größe, Rate und Inhalt prüfen.
+- Den Team-Joker-Slot nur über `T.coop_slot_area()` und `T.coop_slot_card()`
+  lesen. Direkte `coop_slot.cards`-Zugriffe außerhalb von `coop_runtime.lua`
+  lehnt die Repo-Prüfung ab.
+- Balatros Spielgeschwindigkeit (`G.SETTINGS.GAMESPEED`) nicht für Effekte
+  verstellen. `T.repair_gamespeed()` repariert nur ungültige Werte.
+- Native Blind-Karten nicht durch eigene ersetzen, sie nehmen sonst keine Taps an.
+- Netzwerkaufrufe dürfen die Spielschleife nie blockieren.
+- Neue Texte in alle Dateien unter `Trinity/localization/` eintragen.
+- Spielstände, fremde Mods und die Spiel-EXE nicht anfassen. Vor dem Ersetzen
+  einer installierten Mod fragen und sichern.
+- Nicht in Git: Spieldateien, Saves, Logs, Schlüssel, persönliche Pfade,
+  Mailadressen und die Adresse der privaten AltStore-Quelle.
+- Neue Dateien im Hauptordner oder in `tools/` brauchen einen Eintrag in
+  `.gitignore` und in `tools/Check-Repository.ps1`.
+- Nicht aus alten Klonen von vor der Adressbereinigung (Mitte November 2026)
+  pushen.
+- „Getestet“ immer genau benennen: Unit-Test, echtes Spiel, echte Clients oder
+  echtes Gerät. Grüne Unit-Tests belegen kein Verhalten auf dem Telefon.
+
+## Nur nach ausdrücklichem Ja von `tariktech7`
+
+- Releases und Versions-Tags. Ein Tag `v<VERSION>` startet den Release-Workflow.
+- Hochladen in die private AltStore-Quelle, Repository öffentlich machen.
+- Issues schließen, Branches oder Daten löschen, Nachrichten an Dritte.
+- Kosten, Verträge, Zugangsdaten.
+
+## Aufgaben
+
+Stand 23. Dezember 2026, Version 0.4.27-dev, 245 lokale Checks grün. Details zu
+Fehlern stehen in [KNOWN_ISSUES.md](KNOWN_ISSUES.md), die Diskussion in den Issues.
+
+Als Nächstes:
+
+- [ ] Mit `JoyBoyra` klären, ob es noch ungepushte Änderungen gibt.
+- [ ] Entscheiden, ob 0.4.27 als Release erscheint. Der neueste Release ist
+      0.4.14; über den Installer kommt nichts Neueres an.
+- [ ] Logik für 2, 3 und 4 Spieler prüfen: nichts darf fest mit 4 rechnen
+      (Ziele, Joker-Werte, Abstimmungen, Layout, Texte).
+- [ ] Animationen und Übergänge auf Balatro-Niveau: Karten bewegen sich, statt
+      zu verschwinden oder aufzuploppen.
+- [ ] Code und UI/UX allgemein durchsehen und verbessern. Vor Änderungen an den
+      Koop-Jokern den Stand des zweiten Autors holen.
+
+Test auf echten Telefonen, alle mit 0.4.27:
+
+- [ ] iOS-Update über die bestehende App, Spielstand bleibt erhalten.
+- [ ] Lobby erstellen, in der Liste finden und beitreten, ohne Hänger.
+- [ ] Blind-Auswahl: Karten reagieren, die Namenszeilen passen auf den Schirm.
+- [ ] Run löschen und Hand werten, ohne die Abstürze `cards` und `GAMESPEED`.
+
+Test mit echten Steam-Clients:
+
+- [ ] Fixes nachprüfen, danach die Issues #6, #8, #9, #11 und #14 abnehmen.
+- [ ] Steam-Fehler auf dem Mac (Fix in 0.4.13) bestätigen.
+- [ ] Memory-Poker-Duell zwischen zwei Spielern.
+- [ ] Komplette Runs mit 2, 3 und 4 Spielern (#4), Ausfall und
+      Wiederherstellung (#5).
+
+Lokal:
+
+- [ ] Solo-Spielstände, Profile und Moduswechsel (#1).
+- [ ] Joker, Chains und Blinds auf Randfälle (#2).
+- [ ] Oberfläche, Controller und Balance der fünf Modi (#3).
+
+Vor einer öffentlichen Freigabe:
+
+- [ ] Rechte an der Anime-Kartengrafik klären.
+- [ ] Alte PR-Verweise auf private Mailadressen prüfen.
+- [ ] Installer signieren, sonst warnt Edge beim Download.
+
+Erledigt:
+
+- [x] 23. Dezember 2026: Codegraph eingerichtet, diese Datei angelegt.
