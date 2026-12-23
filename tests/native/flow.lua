@@ -8,6 +8,15 @@ test('native Blind key waits for initial UI data and preserves the actual recove
   assert(F.native_key(g)=='0:Small');g.blind_on_deck='Boss';assert(F.native_key(g)=='0:Boss')
   g.blind_on_deck='invalid';assert(not F.native_key(g))
 end)
+test('a slow seat keeps the shared Blind decision after the host has moved on',function()
+  local c={key='0:Small',action='select'}
+  assert(F.next_choice(nil,c,nil)==c)
+  assert(F.next_choice(c,nil,{phase='BLIND_ACTIVE',plan={key='0:Small'}})==c,'host entered first')
+  assert(F.next_choice(c,nil,{phase='BLIND_SELECT',plan={key='0:Big'}})==c,'host skipped first')
+  assert(F.next_choice(c,nil,{phase='BLIND_SELECT',plan={key='0:Small'}})==nil,'a Boss reroll reopens the vote')
+  local later={key='0:Big'};assert(F.next_choice(c,later,{phase='BLIND_SELECT',plan={key='0:Big'}})==later)
+  assert(F.next_choice(c,nil,nil)==nil)
+end)
 test('host status publish during native start broadcasts without capturing an unfinished Blind',function()
   local oldT,oldG,preload,loaded=TRINITY,G,package.preload.json,package.loaded.json
   package.preload.json=function()return {}end;package.loaded.json=nil

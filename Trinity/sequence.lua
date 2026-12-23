@@ -1,14 +1,30 @@
 -- Host-owned presentation gate. Scoring/reservations stay in authority.lua.
--- The two-second pause exists to read a team bonus. Without one there is nothing
--- to show, so the next hand may start almost at once.
-local Q={summary_seconds=2,quiet_seconds=.25,max_events=512}
-local function pause(s)
-  for _,r in pairs(s.show and s.show.results or {})do if (r.bonus or 0)>0 then return Q.summary_seconds end end
-  if s.sy and s.sy.last_chain and s.sy.last_chain_volley==s.volley then return Q.summary_seconds end
+-- Seconds. bonus/name/hold/drain play out in Balatro's own score field (tally.lua).
+local Q={quiet_seconds=.25,max_events=512,bonus_seconds=.9,name_seconds=.4,hold_seconds=.65,drain_seconds=.4,
+  deal_step=.09,deal_seconds=.8,count_step=.2,count_hold=1.1}
+-- One model for the host's timing and every seat's display: the rows of the
+-- finished group, the shared hand if there was one, and the sum of both.
+function Q.tally(s,round,volley)
+  local show=s.show
+  if not show or show.round~=round or show.volley~=volley then return end
+  local rows,total,bonus={},0,0
+  for seat=1,4 do
+    local r=show.results[seat]or show.results['s'..seat]
+    if r then rows[#rows+1]={kind='seat',seat=seat,score=r.score,category=r.category};total=total+r.score;bonus=bonus+(r.bonus or 0)end
+  end
   local hand=s.coop and s.coop.last_hand
-  if hand and hand.round==s.round and hand.volley==s.volley then return Q.summary_seconds end
-  return Q.quiet_seconds
+  if not hand or hand.round~=round or hand.volley~=volley or not(hand.score>0)then hand=nil end
+  if #rows==0 or #rows==1 and bonus==0 and not hand then return end
+  local chain=s.sy and s.sy.last_chain_volley==volley and s.sy.last_chain or nil
+  if bonus>0 then rows[#rows+1]={kind='bonus',score=bonus}end
+  if hand then rows[#rows+1]={kind='hand',score=hand.score,category=hand.category}end
+  total=total+bonus+(hand and hand.score or 0)
+  local dealt=hand and hand.frame and hand.frame.play and #hand.frame.play>0
+  local count=dealt and Q.deal_seconds+#(hand.steps or {})*Q.count_step+Q.count_hold or 0
+  return {rows=rows,total=total,bonus=bonus,chain=chain,hand=hand,count_seconds=count,
+    seconds=count+(bonus>0 and Q.bonus_seconds or 0)+Q.name_seconds+Q.hold_seconds+Q.drain_seconds+.05}
 end
+local function pause(s)local model=Q.tally(s,s.round,s.volley);return model and model.seconds or Q.quiet_seconds end
 local function ids(s)local out={};for id in pairs(s.players)do out[#out+1]=id end;table.sort(out);return out end
 local function project(s)
   local q=s.presentation

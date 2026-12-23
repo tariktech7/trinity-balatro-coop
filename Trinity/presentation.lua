@@ -302,6 +302,7 @@ function retire()
   T.native_display=nil;T.native_own_at=now()
 end
 function T.presentation_remove()
+  if T.tally_close then T.tally_close()end
   drop_leaving();T.native_own_at=nil
   local display=T.native_display
   if display then
@@ -321,11 +322,12 @@ local function draw_shifted(area,offset,...)
 end
 function CardArea:draw(...)
   local display,leaving=T.native_display,T.native_leaving
-  if not display and not leaving and not T.native_own_at then return native_area_draw(self,...)end
+  if not display and not leaving and not T.native_own_at and not T.tally_area then return native_area_draw(self,...)end
   local which=self==G.play and 'play'or self==G.jokers and 'jokers'or self==G.hand and 'hand'
   local top=self==G.consumeables
   if not which and not top then return native_area_draw(self,...)end
   local distance=which=='hand'and G.CARD_H*1.8 or which=='play'and 0 or -G.CARD_H*1.6
+  if which=='play'and T.tally_area and T.tally_area.cards then native_area_draw(T.tally_area,...)end
   if leaving and which and leaving[which].cards then native_area_draw(leaving[which],...)end
   if display and display.remote then
     if display.own_out and now()-display.at<ENTER and which~='play'then
@@ -386,7 +388,6 @@ local function replay(display,stream)
     end
   end
 end
-local function label(value,scale,colour)return {n=G.UIT.T,config={text=value,scale=scale or .3,colour=colour or G.C.WHITE}}end
 local function row(nodes)return {n=G.UIT.R,config={align='cm',padding=.04},nodes=nodes}end
 -- Named in the consumable row, which is empty while a teammate is on stage.
 local function caption(seat)
@@ -403,20 +404,11 @@ local function save_hud(display)
   display.saved_hud=copy_table(display.hud)
   return display
 end
+-- What tally.lua needs to build the last stage from the same parts.
+T.stage_kit={make_card=make_card,make_area=make_area,hand=show_hand,juice=native_juice,status=native_status}
 local function summary(p,k)
-  local display=save_hud{key=k..':summary',areas={},at=now(),summary=true}
-  T.native_display=display
-  local bonus=0
-  for _,result in pairs(T.view.show and T.view.show.results or {}) do bonus=bonus+(result.bonus or 0) end
-  local hand=T.view.coop and T.view.coop.last_hand
-  local title=T.loc('show_bonus')
-  if bonus>0 and T.view.sy and T.view.sy.last_chain_volley==p.volley then title=T.view.sy.last_chain and T.chain_name(T.view.sy.last_chain) or title end
-  if hand and hand.round==p.round and hand.volley==p.volley then
-    bonus=bonus+hand.score
-    title=T.loc('summary_handshake')
-  end
-  display.bonus=bonus
-  show_hand{handname=title,level='',chips=bonus,mult=1,chip_total=0}
+  T.native_display=save_hud{key=k..':summary',areas={},at=now(),summary=true}
+  T.tally_open(p)
 end
 -- Balatro's speed cycle only offers 0.5/1/2/4 and computes its own index as
 -- GAMESPEED + 1. Trinity up to 0.4.24 wrote GAMESPEED*0.75 there, so the next
@@ -447,6 +439,7 @@ end
 function T.presentation_update(source)
   if source~=T then return end -- Old layout fixtures are not real player stages.
   local p=T.view and T.view.presentation
+  if T.tally_update then T.tally_update()end
   if T.native_leaving and now()-T.native_leaving.at>OUT then drop_leaving()end
   if T.native_own_at and now()-T.native_own_at>1 then T.native_own_at=nil end
   if not T.active()and not T.presentation_fixture then T.presentation_remove();return end
@@ -480,7 +473,7 @@ function T.presentation_update(source)
     retire();ready=true
   elseif p.phase=='summary'then
     if not T.native_display or T.native_display.key~=k..':summary'then retire();summary(p,k)end
-    ready=now()-T.native_display.at>=(p.summary_seconds or Q.summary_seconds)
+    ready=now()-T.native_display.at>=(p.summary_seconds or Q.quiet_seconds)
   else
     local id=seat_ids()[p.seat]
     if id==T.me then
@@ -595,7 +588,7 @@ function T.sequence_qa_update(dt)
     end
   elseif q.step==61 and q.clock>.2 then
     T.presentation_remove()
-    local names={'owner','viewer','viewer2','viewer3'};T.view.players={};T.view.show.results={}
+    local names={'owner','viewer','viewer2','viewer3'};T.view.players={};T.view.show={round=G.GAME.round,volley=1,before=0,participants={1,2},results={}}
     local layout=copy_table(q.frame)
     while #layout.play<5 do local c=copy_table(layout.play[1]);c.id=c.id+100+#layout.play;layout.play[#layout.play+1]=c end
     while #layout.jokers<8 do layout.jokers[#layout.jokers+1]=copy_table(layout.jokers[1])end
@@ -605,24 +598,28 @@ function T.sequence_qa_update(dt)
     end
     T.view.total=q.raw*q.summary_players+10
     if q.request.handshake then
-      T.view.coop={last_hand={round=G.GAME.round,volley=1,category='Straight Flush',score=960,frame=layout},votes={},picks={}}
+      local steps={};for i=1,5 do steps[i]={card=i,add_chips=11,chips=100+11*i,mult=8}end
+      layout.play[2].owner='viewer';layout.play[3].owner='viewer'
+      T.view.coop={last_hand={round=G.GAME.round,volley=1,category='Straight Flush',score=1240,frame=layout,base_chips=100,base_mult=8,steps=steps},votes={},picks={}}
       if q.request.team_card then T.coop_native_fixture=true;T.view.coop.owned={key='handshake',share=50};T.coop_slot_update()end
-      T.view.total=T.view.total+960
+      T.view.total=T.view.total+1240
     end
-    T.view.presentation={round=G.GAME.round,volley=1,index=q.summary_players+1,phase='summary',summary_seconds=Q.summary_seconds}
+    T.view.presentation={round=G.GAME.round,volley=1,index=q.summary_players+1,phase='summary',summary_seconds=assert(Q.tally(T.view,G.GAME.round,1)).seconds}
     q.step=6;q.clock=0
-  elseif q.step==6 and q.clock>.6 then
+  elseif q.step==6 and q.clock>T.view.presentation.summary_seconds-.02 then
     local display=assert(T.native_display);assert(display.summary,'Summary HUD missing')
     assert(G.GAME.current_round.current_hand==q.original_hud,'HUD binding was replaced')
-    assert(display.bonus==(q.request.handshake and 970 or 10),'Incorrect shared bonus')
-    q.summary_bounds[#q.summary_bounds+1]={players=q.summary_players,bonus=display.bonus}
+    local model=assert(T.tally_model(),'Team total missing')
+    assert(model.total==T.view.total and #model.rows==q.summary_players+(q.request.handshake and 2 or 1),'Team total does not match the ledger')
+    assert(T.shown_total(T.view)==T.view.total,'The team total did not reach the Round score')
+    q.summary_bounds[#q.summary_bounds+1]={players=q.summary_players,total=model.total}
     local file='sequential-summary-'..q.summary_players..'.png'
     love.graphics.captureScreenshot(function(data)T.fs.write(q.request.output..'/'..file,data:encode('png'):getString())end)
     if q.summary_players<4 then q.summary_players=q.summary_players+1;q.step=61;q.clock=0;return end
     write('sequential-native.json',{native_score=q.raw,native_delta=q.raw,
       trace_events=#q.events,frames=q.frames,mean_frame_ms=1000*q.seconds/q.frames,
       objects_before=q.object_baseline,objects_after=q.object_end,sort_ids_unchanged=G.sort_id==q.native_sort,
-      summary_seconds=Q.summary_seconds,summary_bounds=q.summary_bounds,width=love.graphics.getWidth(),height=love.graphics.getHeight(),
+      summary_seconds=T.view.presentation.summary_seconds,summary_bounds=q.summary_bounds,width=love.graphics.getWidth(),height=love.graphics.getHeight(),
       session_members=0,real_peers=0,fixture_only=true,handshake=q.request.handshake==true,team_card=q.request.team_card==true})
     q.step=7;q.clock=0
   elseif q.step==7 and q.clock>.2 then

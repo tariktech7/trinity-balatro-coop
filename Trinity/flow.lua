@@ -61,4 +61,12 @@ function F.commit(s,id,m,valid_boss)
   s.reroll_receipts[receipt]=m.boss;s.reroll=nil;s.votes={};s.choice=nil;s.seq=s.seq+1
   return m.boss
 end
+-- The host drops its decision as soon as it enters or skips the Blind. A seat
+-- that is still busy keeps its copy until it has followed; only the same open
+-- Blind without a decision (a Boss reroll) really takes it back.
+function F.next_choice(own,incoming,view)
+  if incoming or not own or not view then return incoming end
+  if view.phase=='BLIND_SELECT' and (not view.plan or view.plan.key==own.key) then return end
+  return own
+end
 return F

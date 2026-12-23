@@ -475,7 +475,7 @@ function T.begin_run()
   T.discovery_before={}
   for key,c in pairs(G.P_CENTERS) do T.discovery_before[key]={discovered=c.discovered,unlocked=c.unlocked,alerted=c.alerted} end
   T.in_run=true;T.status='';T.choices_applied={};T.native_target=nil;T.entered_round=nil;T.ended_round=nil;T.round_exit_latch=nil
-  T.blind_intent=nil;T.blind_choice_status=nil
+  T.blind_intent=nil;T.blind_choice_status=nil;if not T.is_host() then T.choice=nil end
   T.options=T.options or {mode='classic'}
   G.GAME.viewed_back=Back(G.P_CENTERS[T.options.deck or 'b_red'])
 end

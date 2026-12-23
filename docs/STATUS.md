@@ -1,3 +1,18 @@
+# Native Team-Wertung 0.5.2-dev - 23. Dezember 2026
+
+- `tally.lua` (neu): Koop-Hand, Bonus und Team-Gesamt laufen in Balatros eigenem
+  Punktefeld. `T.shown_total` haelt den Rundenstand zurueck, bis das Gesamt
+  hineinlaeuft. `Q.tally` in `sequence.lua` liefert Host und Anzeige dieselbe
+  Dauer; gerechnet wird weiter nur im Konto des Hosts.
+- Blind-Auswahl: Der Host loeschte die gemeinsame Entscheidung, sobald er selbst
+  im Blind war. Ein Mitspieler mit kurzem Haenger blieb dauerhaft in der Auswahl.
+  `F.next_choice` in `flow.lua` behaelt sie, bis der Sitz gefolgt ist.
+- Seitenleiste: eine Zeile je Spieler mit Sitzfarbe, gruen bei Bereit, bei zwei
+  Spielern dazu Haende und Geld des Mitspielers.
+- Entfernt: alte "Hand Show" in `preview_ui.lua`, `V.clean_show`, 19 ungenutzte
+  Texte je Sprache.
+- Geprueft: siehe `TEST_REPORT.md`. Offen: Steam, mehrere PCs, Telefone.
+
 # Gemeinsamer neuer Run 0.5.1-dev - 23. Dezember 2026
 
 - `new_run.lua` (neu): "New Run" im Koop fragt alle Spieler. Stimmen alle zu,

@@ -449,6 +449,7 @@ test('friend approval uses the normal handshake and a rejected join can be retri
       is_friend=function(id)return id==guest end,friend_name=function()return 'Friend' end,
       accept=function()end,close=function()end,set_connect=function()end,
       send=function(id,packet)sent={id=id,packet=packet};return true end}}
+  t.flow=assert(loadfile('Trinity/flow.lua'))()
   TRINITY=t;G={TIMERS={REAL=10}};assert(loadfile('Trinity/session.lua'))()
   t.fingerprint=function()return 'same'end
   local request={protocol=1,kind='friend_join_request',data={nonce=nonce,fingerprint='same'}}

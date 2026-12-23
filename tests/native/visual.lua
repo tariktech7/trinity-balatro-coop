@@ -69,11 +69,6 @@ test('visual sequence has identical stable seats for 2/3/4 viewers without playe
 end)
 
 
-test('visual snapshots reject invalid seats, payloads and nonfinite score data',function()
-  local v=view();v.show.participants={1,1};assert(not V.clean_show(v.show))
-  v=view();v.show.results.s1.score=0/0;assert(not V.clean_show(v.show))
-  v=view();v.show.results.s1.private='secret';local clean=V.clean_show(v.show);assert(not clean.results.s1.private)
-end)
 test('Joker previews validate keys, editions and bounds while concealing hidden centers',function()
   local f={seq=1,round=1,volley=1,phase='play',hand={},play={},jokers={{key='j_joker',edition='foil',debuff=true,private='secret'}}}
   local clean=assert(P.clean(f));assert(clean.jokers[1].key=='j_joker' and clean.jokers[1].debuff and not clean.jokers[1].private)
@@ -106,12 +101,37 @@ test('native sequence reserves once and grants stable seats only after all displ
       assert(not Q.advance(s,members));assert(Q.ack(s,'p'..n,{round=1,volley=1,index=i,phase='player'}))
       local changed,next_id=Q.advance(s,members);assert(changed and next_id==(i<n and 'p'..(i+1)or nil))
     end
-    assert(s.presentation_state.phase=='summary'and Q.summary_seconds==2)
+    assert(s.presentation_state.phase=='summary')
     assert(s.presentation_state.summary_seconds==Q.quiet_seconds,'a group without a team bonus must not pause')
     for j=1,n do assert(Q.ack(s,'p'..j,{round=1,volley=1,index=n+1,phase='summary'}))end
     assert(Q.advance(s,members));assert(not s.presentation and not s.presentation_state and s.total==123)
     for _,p in pairs(s.players)do assert(p.hands==3)end
   end
+end)
+test('the team tally adds every seat, the bonus and the shared hand exactly once',function()
+  for n=2,4 do
+    local s={phase='BLIND_ACTIVE',show={round=2,volley=3,results={}},sy={},coop={}};local sum=0
+    for i=1,n do s.show.results[i]={score=i*100,bonus=i==n and 7 or 0,category='Pair'};sum=sum+i*100 end
+    s.coop.last_hand={round=2,volley=3,score=960,category='Flush',steps={{},{},{},{},{}},frame={play={{},{},{},{},{}}}}
+    local m=Q.tally(s,2,3);assert(#m.rows==n+2 and m.total==sum+967 and m.count_seconds>0 and m.seconds>m.count_seconds)
+    s.coop.last_hand.volley=2;m=Q.tally(s,2,3);assert(#m.rows==n+1 and m.total==sum+7 and m.bonus==7 and m.count_seconds==0,'an old shared hand was counted again')
+    s.show.results[n].bonus=0;assert(Q.tally(s,2,3).seconds<1.6,'a plain team hand waits too long')
+    assert(not Q.tally(s,2,4),'a result from another hand was shown')
+  end
+  assert(not Q.tally({phase='BLIND_ACTIVE',show={round=1,volley=1,results={{score=5,category='Pair'}}}},1,1),'a lone hand needs no team total')
+end)
+test('the Round score waits for the team total and then takes all of it',function()
+  local t={run_id='r',sequence=Q,stage_kit={hand=function()end},active=function()return true end,loc=function(k)return k end}
+  local seen;local env=setmetatable({TRINITY=t,play_sound=function()end,G={TIMERS={REAL=0},ROOM={jiggle=0},GAME={chips=700},FUNCS={}}},{__index=_G})
+  env.G.FUNCS.chip_UI_set=function()seen=env.G.GAME.chips end
+  setfenv(assert(loadfile('Trinity/tally.lua')),env)()
+  local p={round=1,volley=2,phase='player'}
+  t.view={total=700,presentation=p,show={round=1,volley=2,before=300,participants={1,2},results={s1={score=150,bonus=0},s2={score=250,bonus=0}}}}
+  env.G.FUNCS.chip_UI_set();assert(seen==300 and env.G.GAME.chips==700,'the score moved early or the ledger was touched')
+  t.tally_open(p);env.G.TIMERS.REAL=.2;t.tally_update();assert(t.shown_total(t.view)==300)
+  env.G.TIMERS.REAL=Q.name_seconds+Q.hold_seconds+Q.drain_seconds/2;t.tally_update();local mid=t.shown_total(t.view);assert(mid>300 and mid<700)
+  env.G.TIMERS.REAL=2;t.tally_update();assert(t.shown_total(t.view)==700)
+  t.tally_close();t.view.show.participants={1};t.tally_revealed=nil;assert(t.shown_total(t.view)==700,'a lone hand was held back')
 end)
 test('native sequence freezes on disconnect and rejects stale acknowledgement epochs',function()
   local s={players={a={},b={}},round=2,volley=3,seq=0};local m={a={connected=true},b={connected=false}}
@@ -266,7 +286,7 @@ test('a presentation still acknowledges on the Blind screen without a display',f
     active=function()return true end,
     request=function(kind,data)requests[#requests+1]={kind=kind,data=data} end,
     visual={seats=function(players)local ids={};for id in pairs(players)do ids[#ids+1]=id end;table.sort(ids);return ids end},
-    sequence={summary_seconds=0,max_events=512},loc=function(k)return k end,
+    sequence={quiet_seconds=0,max_events=512},loc=function(k)return k end,
     native_display={key='stale'}}
   local stub=function()end
   local env=setmetatable({TRINITY=t,

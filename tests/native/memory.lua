@@ -119,6 +119,7 @@ test('Steam dispatcher selects the duel, admits two seats and authenticates roun
       love={timer={getTime=function()return clock end},math={random=first},
         data={hash=function()return string.rep('x',32)end}},
       require=function(name)if name=='json' then return {} end;return require(name)end},{__index=_G})
+    T.flow=assert(loadfile('Trinity/flow.lua'))()
     setfenv(assert(loadfile('Trinity/session.lua')),env)()
     T.fingerprint=function()return 'same' end
     setfenv(assert(loadfile('Trinity/memory_runtime.lua')),env)()

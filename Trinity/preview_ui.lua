@@ -3,24 +3,20 @@ local T=TRINITY
 local function passive(obj)
   for _,key in ipairs({'click','drag','hover','collide'}) do obj.states[key].can=false end
 end
-local function canvas(id,source,focus,others,show_mode)
+local function canvas(id,source,focus,others)
   local obj=Moveable(0,0,3.15,focus and 2.45 or others==2 and 1.64 or 1.27)
-  if show_mode then obj.T.h=focus and 4.2 or 2.2;obj.VT.h=obj.T.h;obj.T.w=focus and 5 or 3.15;obj.VT.w=obj.T.w end
   obj.trinity_preview_canvas=true
   obj.preview_height=obj.T.h;obj.preview_scale=1
-  if show_mode and focus then obj.preview_scale=1.35;obj.preview_height=3.1 end
   obj.sprites={};obj.leaving={};passive(obj)
   function obj:draw()
     local entry=source.previews and source.previews[id]
-    if show_mode and id==source.me then entry=source.visual_self and source.visual_self[id] end
     if not entry or G.TIMERS.REAL-entry.at>T.preview.stale_after or not source.members[id] or not source.members[id].connected then return end
-    if show_mode and source.visual_stage and (entry.frame.round~=source.visual_stage.round or entry.frame.volley~=source.visual_stage.volley) then return end
     local f=entry.frame;local used={};self.draw_rects={}
     local play=T.preview.presentation(entry,G.TIMERS.REAL)
     if #f.play>0 and not self.actual_play then self.flip_at=G.TIMERS.REAL end
     self.actual_play=#f.play>0
     -- squeeze narrows a flipping card around its own centre.
-    local function card(key,x,y,w,h,front,center_key,joker,native,squeeze)
+    local function card(key,x,y,w,h,front,center_key,squeeze)
       squeeze=squeeze or 1
       local scale=self.preview_scale
       x=(self.T.w-3.15*scale)/2+x*scale
@@ -31,29 +27,10 @@ local function canvas(id,source,focus,others,show_mode)
       if not center or center.set~='Back' then center=G.P_CENTERS.b_red end
       local atlas,pos=G.ASSET_ATLAS.centers,center.pos
       local face_center=center_key and G.P_CENTERS[center_key]
-      if face_center and face_center.set~=(joker and 'Joker' or 'Enhanced') and face_center.key~='c_base' then face_center=nil end
+      if face_center and face_center.set~='Enhanced' and face_center.key~='c_base' then face_center=nil end
       if face_center then atlas,pos=G.ASSET_ATLAS[face_center.atlas or 'centers'],face_center.pos end
       local base=front and G.P_CARDS[front]
       if base then atlas,pos=get_front_spriteinfo(base) end
-      if native and native.children and native.children.center then
-        local function reuse(sprite)
-          local oldT,oldVT=sprite.T,sprite.VT
-          local v={x=self.VT.x+x,y=self.VT.y+y,w=w,h=h,r=0,scale=1}
-          sprite.T=v;sprite.VT=v
-          local ok,err=pcall(function()
-            sprite:draw_self()
-            if joker and joker.edition and G.SHADERS[joker.edition] then sprite:draw_shader(joker.edition,nil,nil,true) end
-            if joker and joker.debuff and G.SHADERS.debuff then sprite:draw_shader('debuff',nil,nil,true) end
-          end)
-          sprite.T=oldT;sprite.VT=oldVT
-          if not ok then error(err) end
-        end
-        reuse(native.children.center)
-        if base and native.children.front then reuse(native.children.front) end
-        self.pulsed=self.pulsed or {}
-        if not self.pulsed[key] then if not G.SETTINGS.reduced_motion and not (joker and joker.debuff) then native:juice_up(.2,.15) end;self.pulsed[key]=true end
-        return
-      end
       local sprite=self.sprites[key]
       local from=not sprite and key:sub(1,1)=='p'and 'h'..key:sub(2)
       if from and self.sprites[from]then
@@ -64,9 +41,8 @@ local function canvas(id,source,focus,others,show_mode)
       end
       if not sprite then
         -- New cards are dealt from the right edge once the panel has been shown.
-        local start=self.seen and not show_mode and self.T.w-w or x
+        local start=self.seen and self.T.w-w or x
         sprite=Sprite(self.VT.x+start,self.VT.y+y,w,h,atlas,pos);sprite.preview_w=w;sprite.parent=self;passive(sprite);self.sprites[key]=sprite
-        if show_mode and not G.SETTINGS.reduced_motion and not (joker and joker.debuff) then sprite:juice_up(.2,.15) end
       elseif sprite.atlas~=atlas or sprite.sprite_pos.x~=pos.x or sprite.sprite_pos.y~=pos.y then
         sprite.atlas=atlas;sprite:set_sprite_pos(pos)
       end
@@ -94,8 +70,6 @@ local function canvas(id,source,focus,others,show_mode)
         backing:draw()
       end
       sprite:draw()
-      if joker and joker.edition and G.SHADERS[joker.edition] then sprite:draw_shader(joker.edition,nil,nil,true) end
-      if joker and joker.debuff and G.SHADERS.debuff then sprite:draw_shader('debuff',nil,nil,true) end
       sprite.VT.x=settled
     end
     local playing=#play>0
@@ -104,35 +78,23 @@ local function canvas(id,source,focus,others,show_mode)
     local hand_h=hand_w*1.36
     local hand_y=playing and 0 or (focus and .42 or others==2 and .34 or .26)
     local lift=playing and .02 or (focus and .40 or others==2 and .33 or .25)
-    if not show_mode then for layer=1,2 do for _,c in ipairs(f.hand) do
+    for layer=1,2 do for _,c in ipairs(f.hand) do
       if (c.drag or c.selected) == (layer==2) then
         local reveal=source==T and T.coop_reveal and T.coop_reveal()and source.view.round==f.round
         card('h'..c.id,c.x*(3.15-hand_w),hand_y+c.y*.12-(c.selected and lift or 0),hand_w,hand_h,reveal and c.front or nil,reveal and c.center or nil)
       end
-    end end end
-    if show_mode then
-      local width=focus and .62 or .42
-      local step=math.min(width+.05,(3.15-width)/math.max(1,#f.jokers-1))
-      for i,j in ipairs(f.jokers or {})do
-        local native=id==source.me and G.jokers and G.jokers.cards[i]
-        -- Match local objects to transmitted keys; never guess a different Joker.
-        if native and (not native.config.center or native.config.center.key~=j.key) then native=nil end
-        card('j'..i,(3.15-width-step*(#f.jokers-1))/2+(i-1)*step,.03,width,width*1.36,nil,j.key,j,native)
-      end
-    end
+    end end
     local width=focus and 1.14 or others==2 and .95 or .74;local step=math.min(width+.07,(3.15-width)/math.max(1,#play-1))
     for i,c in ipairs(play) do
       local flip=math.min(1,(G.TIMERS.REAL-(self.flip_at or -10))/.28)
       local scale=(c.front or c.center) and math.max(.04,math.abs(1-2*flip)) or 1
       local front=flip>=.5 and c.front or nil;local center=flip>=.5 and c.center or nil
-      local native
-      if show_mode and id==source.me and (front or center) then for _,candidate in ipairs(G.play and G.play.cards or {})do if candidate.sort_id==c.id then native=candidate end end end
       card('p'..c.id,(3.15-width-step*(#play-1))/2+(i-1)*step,
-        (show_mode and 1.05 or focus and .65 or others==2 and .28 or .24)+(1-flip)*.16,width,width*1.36,front,center,nil,native,scale)
+        (focus and .65 or others==2 and .28 or .24)+(1-flip)*.16,width,width*1.36,front,center,scale)
     end
     for key,sprite in pairs(self.sprites) do if not used[key] then
       self.sprites[key]=nil
-      if show_mode then sprite:remove()else self.leaving[#self.leaving+1]={sprite=sprite,at=G.TIMERS.REAL,base=key:sub(-5)==':base',w=sprite.VT.w,h=sprite.VT.h,x=sprite.VT.x,y=sprite.VT.y}end
+      self.leaving[#self.leaving+1]={sprite=sprite,at=G.TIMERS.REAL,base=key:sub(-5)==':base',w=sprite.VT.w,h=sprite.VT.h,x=sprite.VT.x,y=sprite.VT.y}
     end end
     -- Cards that left the hand shrink away towards the discard side.
     for layer=1,2 do for i=#self.leaving,1,-1 do
@@ -164,12 +126,10 @@ local function row(nodes) return {n=G.UIT.R,config={align='cm',padding=.025},nod
 local function text(value,scale,colour) return {n=G.UIT.T,config={text=value,scale=scale,colour=colour or G.C.WHITE}} end
 function T.visual_remove()
   if T.presentation_remove then T.presentation_remove() end
-  T.visual_stage=nil
 end
 function T.clear_visuals()
   if T.native_reset then T.native_reset()end
   T.visual_remove();T.native_streams={};T.native_snapshots={};T.native_tape=nil
-  T.visual_clock={};T.visual_self={};T.visual_skip=nil
 end
 function T.visual_ui_update(source)
   if T.presentation_update then T.presentation_update(source) end
@@ -213,7 +173,8 @@ function T.vote_ui_nodes(source,context,key,probe)
   -- One heading for the shared Blind decision; the rows below name the slot.
   if model.kind=='blind' then nodes[#nodes+1]=row({text(T.loc('blind_choice'),.24,G.C.GREEN)}) end
 
-  if model.required>0 then
+  -- While hands are played every seat's own row already says who is ready.
+  if model.required>0 and model.kind~='hand' then
     local dots={}
     -- Three or four names do not fit side by side in the narrow panel.
     local per_row=#model.dots>2 and 2 or #model.dots
@@ -278,19 +239,20 @@ function T.preview_ui_update(fixture)
   local _,vote_signature=T.vote_ui_nodes(source,source.qa_context,source.qa_key,true)
   if source.view then
     source.preview_summary=source.preview_summary or {}
-    source.preview_summary.chips=T.loc('team_chips')..' '..number_format(source.view.total or 0)..' / '..number_format(source.view.target or 0)
+    source.preview_summary.chips=T.loc('team_chips')..' '..number_format(T.shown_total and T.shown_total(source.view)or source.view.total or 0)..' / '..number_format(source.view.target or 0)
     local chips=text(nil,.23,G.C.CHIPS);chips.config.ref_table=source.preview_summary;chips.config.ref_value='chips'
-    nodes[#nodes+1]=row({chips})
+    -- The native Round score shows the same number while a Blind is played.
+    if source.view.phase~='BLIND_ACTIVE' and G.STATE~=G.STATES.BLIND_SELECT and (source.view.target or 0)>0 then nodes[#nodes+1]=row({chips})end
     local barrier=source.view.hand_barrier
     source.preview_summary.barrier=barrier and type(barrier.ready)=='number' and type(barrier.required)=='number' and source.view.phase=='BLIND_ACTIVE' and
       (barrier.active and T.loc('hand_resolving') or T.loc('hand_ready')..' '..barrier.ready..'/'..barrier.required) or ''
-    local ready=text(nil,.21,G.C.GREEN);ready.config.ref_table=source.preview_summary;ready.config.ref_value='barrier'
-    nodes[#nodes+1]=row({ready})
+    local ready=text(nil,.27,G.C.GREEN);ready.config.ref_table=source.preview_summary;ready.config.ref_value='barrier'
+    if source.view.phase=='BLIND_ACTIVE' then nodes[#nodes+1]=row({ready})end
   end
   if fixture then nodes[#nodes+1]=row({text('UI fixture / no peers',.18,G.C.ORANGE)}) end
   local signature={tostring(connected),tostring(seats),focus or 'all',
     tostring(G.ROOM_ATTACH.T.w),tostring(G.ROOM_ATTACH.T.h),tostring(G.deck and G.deck.T.y),
-    tostring(T.preview_hidden),tostring(source.pending_action and source.pending_action.stage),tostring(source.view~=nil),source.status or '',tostring(G.STATE),
+    tostring(T.preview_hidden),tostring(source.pending_action and source.pending_action.stage),tostring(source.view~=nil),source.view and tostring(source.view.phase)or '',source.status or '',tostring(G.STATE),
     G.STATE==G.STATES.BLIND_SELECT and source.blind_choice_status or '',
     source.view and tostring(source.view.plan~=nil) or 'nil',
     source.view and source.view.presentation and source.view.sy and source.view.sy.last_chain_volley==source.view.presentation.volley and source.view.sy.last_chain or '',vote_signature}
@@ -311,23 +273,33 @@ function T.preview_ui_update(fixture)
     if utf8.len(short_name)>8 then short_name=short_name:sub(1,utf8.offset(short_name,9)-1) end
     source.preview_labels[id].combined=short_name..(id==source.me and ' ('..T.loc('preview_you')..')' or '')..' / '..status
     if utf8.len(source.preview_labels[id].combined)>28 then source.preview_labels[id].combined=source.preview_labels[id].combined:sub(1,utf8.offset(source.preview_labels[id].combined,27)-1):gsub('%s+$','')..'...' end
-    local name_label=text(nil,.26,G.C.UI.TEXT_LIGHT)
+    local seat;for i,other in ipairs(ids)do if other==id then seat=i end end
+    local p=source.view and source.view.players and source.view.players[id]
+    local locked=p and (p.hand_ready or p.pending)and true or false
+    -- What a teammate can still do, for gifts and for timing the last hands.
+    source.preview_labels[id].stock=p and T.loc('preview_stock',math.max(0,p.hands or 0),number_format(math.floor(p.money or 0)))or ''
+    local name_label=text(nil,.32,G.C.WHITE)
     name_label.config.ref_table=source.preview_labels[id];name_label.config.ref_value='name'
-    local label=text(nil,.26,G.C.UI.TEXT_LIGHT)
+    local label=text(nil,.26,locked and G.C.GREEN or G.C.UI.TEXT_LIGHT)
     label.config.ref_table=source.preview_labels[id];label.config.ref_value='status'
     if seats>=3 then
-      local combined=text(nil,.21,G.C.UI.TEXT_LIGHT);combined.config.ref_table=source.preview_labels[id];combined.config.ref_value='combined'
-      nodes[#nodes+1]=row({combined})
-    else nodes[#nodes+1]=row({name_label});nodes[#nodes+1]=row({label}) end
+      local combined=text(nil,.22,locked and G.C.GREEN or G.C.UI.TEXT_LIGHT);combined.config.ref_table=source.preview_labels[id];combined.config.ref_value='combined'
+      nodes[#nodes+1]=row({{n=G.UIT.O,config={object=vote_dot(seat,locked)}},combined})
+    else
+      nodes[#nodes+1]=row({{n=G.UIT.O,config={object=vote_dot(seat,locked)}},name_label});nodes[#nodes+1]=row({label})
+      if p and source.view.phase=='BLIND_ACTIVE' and id~=source.me then
+        local stock=text(nil,.24,G.C.MONEY);stock.config.ref_table=source.preview_labels[id];stock.config.ref_value='stock';nodes[#nodes+1]=row({stock})
+      end
+    end
     -- The Blind screen must stay clear: no card previews over the native Blinds.
-    local show_cards=not source.visual_stage and not T.preview_hidden and id~=source.me
+    local show_cards=not T.preview_hidden and id~=source.me
       and G.STATE~=G.STATES.BLIND_SELECT and (not focus or focus==id)
     local has_cards=f and (#f.hand>0 or #T.preview.presentation(e,G.TIMERS.REAL)>0)
     if show_cards then
       if has_cards then nodes[#nodes+1]=row({{n=G.UIT.O,config={preview_id=id}}})
       else nodes[#nodes+1]=row({text(T.loc(f and f.phase=='shop' and 'preview_shop' or 'preview_waiting_cards'),.22,G.C.UI.TEXT_LIGHT)}) end
     end
-    signature[#signature+1]=id..name..tostring(m.connected)
+    signature[#signature+1]=id..name..tostring(m.connected)..tostring(locked)
     signature[#signature+1]=tostring(show_cards and has_cards or false)..(f and f.phase or '')
   end
   if seats==1 then nodes[#nodes+1]=row({text(T.loc('preview_waiting'),.22)}) end

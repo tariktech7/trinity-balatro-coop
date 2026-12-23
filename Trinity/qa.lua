@@ -476,7 +476,7 @@ function T.menu_cleanup_qa_update(dt)
     T.mod.config=T.mod.config or {}
     T.mod.config.expert_menu=false
     G.FUNCS.trinity_open_coop()
-    assert(#T.menu_buttons==2)
+    assert(#T.menu_buttons==3)
     G.FUNCS.trinity_host_menu()
     assert(has('trinity_create') and has('trinity_more_menu') and not has('trinity_content_menu'))
     enter(1)
@@ -577,7 +577,7 @@ function T.menu_qa_update(dt)
     end
     if q.request.width and not q.sized then q.sized=true;assert(love.window.setMode(q.request.width,q.request.height,{resizable=true}));q.clock=0;return end
     G.FUNCS.trinity_open_coop()
-    assert(#T.menu_buttons==2 and T.menu_buttons[1]=='trinity_host_menu' and T.menu_buttons[2]=='trinity_join_menu','Co-op root must contain only Host and Join')
+    assert(#T.menu_buttons==3 and T.menu_buttons[1]=='trinity_host_menu' and T.menu_buttons[2]=='trinity_join_menu' and T.menu_buttons[3]=='trinity_update_menu','Co-op root must contain only Host, Join and Update')
     q.step=1;q.clock=0
   elseif q.step==1 and q.clock>1 then
     capture('menu-root');q.step=11;q.clock=0
@@ -631,7 +631,7 @@ function T.menu_qa_update(dt)
     end)
   elseif q.step==61 and q.clock>2 then
     capture('menu-root');q.step=99;q.clock=0
-    T.fs.write(q.request.output..'/menu-suite.json',json.encode({host_join_only=true,root_buttons=2,join_input=true,short_code_length=6,steam_directory_lookup=q.code_checked,
+    T.fs.write(q.request.output..'/menu-suite.json',json.encode({host_join_only=true,root_buttons=3,join_input=true,short_code_length=6,steam_directory_lookup=q.code_checked,
       session_callback_registered=true,ctrl_v=true,steam_friends_menu=true,joker_descriptions=#T.catalog,real_lobby_members=1,multiplayer_verified=false,
       width=love.graphics.getWidth(),height=love.graphics.getHeight(),language=G.SETTINGS.language}))
   end

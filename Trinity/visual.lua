@@ -1,27 +1,9 @@
 -- Read-only presentation. No ledger mutations, native actions or scoring formulas.
 local V={}
-local function finite(n)return type(n)=='number' and n==n and n>=0 and n<math.huge end
 function V.seats(players)
   local ids={};for id in pairs(players or {})do ids[#ids+1]=id end;table.sort(ids);return ids
 end
 function V.result(show,seat)return show and show.results and show.results['s'..tostring(seat)] end
-function V.clean_show(show)
-  local function integer(n)return finite(n) and n%1==0 and n<=1000000 end
-  if type(show)~='table' or not integer(show.round) or not integer(show.volley) or not finite(show.before)
-    or type(show.participants)~='table' or #show.participants<1 or #show.participants>4 or type(show.results)~='table' then return end
-  local out={round=show.round,volley=show.volley,before=show.before,participants={},results={}};local seen={}
-  for i,seat in ipairs(show.participants)do
-    if not integer(seat) or seat<1 or seat>4 or seen[seat] then return end
-    seen[seat]=true;out.participants[i]=seat
-    local r=V.result(show,seat)
-    if r~=nil then
-      if type(r)~='table' or not finite(r.score) or not finite(r.bonus or 0) or type(r.category)~='string' or #r.category>64 then return end
-      out.results['s'..seat]={score=r.score,bonus=r.bonus,category=r.category,
-        chips=finite(r.chips) and r.chips or nil,mult=finite(r.mult) and r.mult or nil}
-    end
-  end
-  return out
-end
 function V.indicators(view,members,context,key)
   if not view or not ({blind=true,shop=true,hand=true,transfer=true})[context] then return end
   local ids=V.seats(view.players);if #ids<2 or #ids>4 then return end

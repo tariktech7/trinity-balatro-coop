@@ -297,7 +297,7 @@ function T.coop_slot_update()
       T.coop_slot:emplace(c);c:start_materialize()
       T.coop_label=tag(c,'tm',-.02,T.loc('coop_entry'),.28,G.C.WHITE,G.C.GREEN)
     elseif kept and not offer then c:juice_up(.5,.4);play_sound('card1')end
-    if owned and offer then T.coop_price=tag(c,'bm',-.12,'$'..owned.share,.28,G.C.MONEY)end
+    if owned and offer then tag(c,'bm',-.12,'$'..owned.share,.28,G.C.MONEY)end
     T.coop_slot_signature=sig;T.coop_card_signature=card_sig
   end
   place_slot()
@@ -322,12 +322,12 @@ local function descriptor(card,index)
   return {id=index,front=seen and card.config.card_key or nil,center=seen and card.config.center.key or nil,edition=seen and edition or nil,seal=seen and card.seal or nil,debuff=card.debuff==true}
 end
 function T.coop_start_hand_job(h)
-  local w={cards={},values={},levels=h.levels,indices={},round=h.round,volley=h.volley,revision=h.revision,best_rank=math.huge,best_score=-1,owners=0,tested=0}
+  local w={cards={},owner={},values={},levels=h.levels,indices={},round=h.round,volley=h.volley,revision=h.revision,best_rank=math.huge,best_score=-1,owners=0,tested=0}
   local order={};for id in pairs(h.hands)do order[#order+1]=id end;table.sort(order)
   for _,id in ipairs(order)do if #h.hands[id]>0 then w.owners=w.owners+1 end
     for _,item in ipairs(h.hands[id])do
       local sort=G.sort_id;local c=clone(item,true);G.sort_id=sort;c.sort_id=-c.ID;c.states.visible=false;c.trinity_display_only=true
-      w.cards[#w.cards+1]=c
+      w.cards[#w.cards+1]=c;w.owner[#w.cards]=id
     end
   end
   w.size=math.min(5,#w.cards);for i=1,w.size do w.indices[i]=i end
@@ -364,18 +364,23 @@ local function candidate(w,indices,known)
     for i,key in ipairs(G.handlist)do if hands[key]and hands[key][1]then category=key;scoring=hands[key][1];rank=i;break end end
   end
   if not category or rank>w.best_rank then return end
-  local base=w.levels[category]or G.GAME.hands[category];local chips,mult=base.chips,base.mult
+  local base=w.levels[category]or G.GAME.hands[category];local chips,mult=base.chips,base.mult;local steps={}
   local included={};for _,card in ipairs(scoring)do included[card]=true end
-  for _,card in ipairs(cards)do if included[card]or SMODS.always_scores(card)then
+  for position,card in ipairs(cards)do if included[card]or SMODS.always_scores(card)then
     local v=w.values[lookup[card]]
     for _=1,v.repeats do
       chips=chips+v.chips+(v.edition.chips or 0);mult=(mult+v.mult+(v.edition.mult or 0))*math.max(1,v.xmult or 1)*(v.edition.x_mult or 1)
+      steps[#steps+1]={card=position,chips=chips,mult=mult,value=v}
     end
   end end
   local score=math.floor(G.GAME.current_scoring_calculation:func(chips,mult))
   if rank<w.best_rank or score>w.best_score then
-    w.best_rank=rank;w.best_score=score;w.best={score=score,chips=chips,mult=mult,category=category,round=w.round,volley=w.volley,frame={hand={},play={},jokers={}}}
-    for i,card in ipairs(cards)do w.best.frame.play[i]=descriptor(card,i)end
+    w.best_rank=rank;w.best_score=score;w.best={score=score,chips=chips,mult=mult,category=category,round=w.round,volley=w.volley,frame={hand={},play={},jokers={}},
+      base_chips=base.chips,base_mult=base.mult,steps={}}
+    for i,card in ipairs(cards)do local d=descriptor(card,i);d.owner=w.owner[lookup[card]];w.best.frame.play[i]=d end
+    for i,s in ipairs(steps)do local v=s.value
+      w.best.steps[i]={card=s.card,chips=s.chips,mult=s.mult,add_chips=v.chips+(v.edition.chips or 0),add_mult=v.mult+(v.edition.mult or 0),xmult=math.max(1,v.xmult or 1)*(v.edition.x_mult or 1)}
+    end
   end
 end
 local function choose(pool,n,callback)

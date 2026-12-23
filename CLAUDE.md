@@ -22,7 +22,7 @@ beiden gleich sein.
 | Host-Autorität, Handabgabe, Punktekonto | `authority.lua`, `transactions.lua` |
 | Ablauf, Blinds, Spiel-Hooks | `flow.lua`, `gameplay.lua`, `blinds.lua`, `scaling.lua` |
 | Joker, Chains, Team-Joker | `content.lua`, `synergy.lua`, `coop.lua`, `coop_runtime.lua`, `coop_ui.lua` |
-| Anzeige | `ui.lua`, `preview.lua`, `preview_ui.lua`, `motion.lua`, `presentation.lua`, `sequence.lua`, `visual.lua` |
+| Anzeige | `ui.lua`, `preview.lua`, `preview_ui.lua`, `motion.lua`, `presentation.lua`, `sequence.lua`, `tally.lua`, `visual.lua` |
 | Speichern, Fortschritt | `storage.lua`, `progression.lua`, `run_progress.lua` |
 | Memory Poker | `memory*.lua` |
 | Updater, Texte | `updater.lua`, `messages.lua`, `localization/` (15 Sprachen) |
@@ -112,7 +112,7 @@ Grenzen, gemessen am 23. Dezember 2026:
 
 ## Aufgaben
 
-Stand 23. Dezember 2026, Version 0.5.1-dev, 257 lokale Checks grün. Details zu
+Stand 23. Dezember 2026, Version 0.5.2-dev, 259 lokale Checks grün. Details zu
 Fehlern stehen in [KNOWN_ISSUES.md](KNOWN_ISSUES.md), die Diskussion in den Issues.
 
 Als Nächstes:
@@ -125,7 +125,7 @@ Als Nächstes:
       ansehen.
 - [ ] Balance der 20 neuen Team-Joker in ganzen Runs prüfen.
 
-Test auf echten Telefonen, alle mit 0.5.1:
+Test auf echten Telefonen, alle mit 0.5.2:
 
 - [ ] iOS-Update über die bestehende App, Spielstand bleibt erhalten.
 - [ ] Lobby erstellen, in der Liste finden und beitreten, ohne Hänger.
@@ -154,6 +154,8 @@ Vor einer öffentlichen Freigabe:
 
 Erledigt:
 
+- [x] 23. Dezember 2026: 0.5.2-dev. Team-Wertung im Balatro-Feld, Hänger an der
+      Blind-Auswahl behoben, Seitenleiste vereinfacht, toter Code entfernt.
 - [x] 23. Dezember 2026: v0.5.1-dev als Release veröffentlicht, Prüfsummen und
       Inhalt des ZIP gegen das Repo geprüft.
 - [x] 23. Dezember 2026: 0.5.1-dev. „New Run“ startet im Koop gemeinsam neu,

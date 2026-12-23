@@ -1,5 +1,24 @@
 # Changes
 
+## 0.5.2-dev - The team score, told natively
+
+- **The team score runs in Balatro's own score field.** After your hand and your
+  teammates' hands, a shared hand is dealt and counted there like any native
+  hand, a bonus shows its name and value, then the team total appears and drains
+  into the Round score. The separate overlay title is gone.
+- **The Round score moves once.** It waits for the team total instead of jumping
+  after every single hand.
+- **Nobody is left behind at the Blind.** If one player's game hitched while the
+  host entered or skipped the Blind, that player stayed on the Blind screen for
+  good. Every seat now keeps the shared decision until it has followed.
+- **Calmer side panel.** One row per player with the seat colour, green once
+  ready, plus the teammate's remaining hands and money with two players.
+  Duplicate vote rows and the second score line are gone during a hand.
+- **Cleanup:** removed the unused "hand show" preview code, an unused snapshot
+  check and 19 unused texts per language.
+- **Tests:** 259 checks; the outdated menu suites know the update button again.
+- All players need this version.
+
 ## 0.5.1-dev - New runs together
 
 Contains the new team Jokers of 0.5.0-dev and the card motion below.

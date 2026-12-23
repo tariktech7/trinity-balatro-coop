@@ -653,7 +653,7 @@ function T.handle(from,m)
       if d.short_code and T.lobby_code then T.short_code=T.lobby_code.normalize(d.short_code) end
       if type(d.ping_at)=='number' then T.send(T.host,'heartbeat',{echo=d.ping_at}) end
       if type(d.state)=='table' and d.state.run==T.run_id and (not T.view or d.state.seq>=T.view.seq) then T.view=d.state end
-      T.choice=d.choice;T.shop_go=d.shop_go
+      T.choice=T.flow.next_choice(T.choice,d.choice,T.view);T.shop_go=d.shop_go
       T.new_run_votes=type(d.new_run)=='table' and d.new_run or nil
       if d.memory and T.memory_receive then T.memory_receive(d.memory) end
       return

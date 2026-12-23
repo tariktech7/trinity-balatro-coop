@@ -1,4 +1,24 @@
-# Actual test report - native 0.5.1-dev
+# Actual test report - native 0.5.2-dev
+
+## Native team score, 23 December 2026
+
+On one Windows PC, with isolated profiles:
+
+- Unit: 259 checks pass.
+- `duo_suite` with 2, 3 and 4 connected processes: pass. The 2-player run was
+  repeated with seat 2 frozen for 2.5 seconds after every shared Blind decision.
+  0.5.1-dev hangs there, this version continues.
+- In-game suites that pass: `visual_suite`, `coop_suite`, `preview_suite`,
+  `shop_supply_suite`, `ui_suite`, `boss_suite` (all TRINITY Bosses),
+  `content_suite` (all 20 team Jokers), `skin_suite`, `repair_suite`,
+  `scoring_suite`, `run_suite`, `menu_feedback_suite`, `menu_cleanup`,
+  `memory_suite` and `localization_art` (15 languages).
+- `menu_suite` passes up to the lobby; its last steps need a real Steam session.
+- `content_suite` scored all 20 Jokers, but was cut off by the time limit
+  before its closing save checks. `vanilla_boss_suite` was stopped after 19
+  Bosses without an error.
+
+Not tested: Steam, several PCs, phones, a complete run played by people.
 
 ## New runs together, 23 December 2026
 
