@@ -154,6 +154,8 @@ Vor einer öffentlichen Freigabe:
 
 Erledigt:
 
+- [x] 23. Dezember 2026: v0.5.2-dev als Release veröffentlicht, Prüfsummen und
+      Inhalt des ZIP gegen das Repo geprüft.
 - [x] 23. Dezember 2026: 0.5.2-dev. Team-Wertung im Balatro-Feld, Hänger an der
       Blind-Auswahl behoben, Seitenleiste vereinfacht, toter Code entfernt.
 - [x] 23. Dezember 2026: v0.5.1-dev als Release veröffentlicht, Prüfsummen und
