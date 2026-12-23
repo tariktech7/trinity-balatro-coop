@@ -1,86 +1,30 @@
 local T=TRINITY
 SMODS.Atlas{key='regular_jokers',path='regular_jokers.png',px=71,py=95}
-T.catalog={
- {'conductor',1,4},
- {'relay_station',1,4},
- {'shared_spark',2,6},
- {'echo_pair',2,6},
- {'high_card_courier',1,4},
- {'low_roller',2,6},
- {'brotherhood',3,8},
- {'chain_weaver',2,6},
- {'sponsor',2,6},
- {'accountant',1,4},
- {'mutual_funds',3,8},
- {'double_shift',3,8},
- {'full_house_party',2,6},
- {'mechanic',2,6},
- {'flush_signal',2,6},
- {'four_leaf_pact',3,8},
- {'mirror_friends',3,8},
- {'lucky_delivery',2,6},
- {'cleanup_crew',1,4},
- {'red_thread',3,8},
- {'sidekick',1,4},
- {'anchor',3,8},
- {'encore',3,8},
- {'syndicate',4,12}
-}
+T.catalog={};for i,d in ipairs(T.sy.jokers) do T.catalog[i]={d.key,d.rarity,d.cost} end
 function T.content_enabled() return T.solo_content or T.active() and T.options and T.options.mode=='trinity' end
 function T.jokers_enabled() return T.solo_content or T.active() end
-local function view() return T.hand_context or T.view or {players={},sy={history={},categories={}}} end
-local function all_contributed(v)
-  if not next(v.players or {}) then return false end
-  for _,p in pairs(v.players) do if (p.played or 0)<1 then return false end end;return true
+-- Live card text: what the team Joker is worth right now.
+local function team_state(card)
+  local v=T.active() and T.view
+  if not v or not v.team or not card or not card.sort_id then return nil end
+  return v,v.team.gain[tostring(T.me)..':'..tostring(card.sort_id)] or 0
 end
-local numeric={low_roller=true,brotherhood=true,mutual_funds=true,double_shift=true,
-  full_house_party=true,mirror_friends=true,anchor=true,encore=true,syndicate=true}
-function T.joker_effect(key,card,context)
-  if not T.jokers_enabled() or not context.joker_main or card.area~=G.jokers or card.debuff then return end
-  local e=card.ability.extra
-  if e.round~=G.GAME.round then e.round=G.GAME.round;e.used=false;e.pending=nil;e.armed=nil;e.hand=nil end
-  local ante=G.GAME.round_resets.ante
-  if e.ante~=ante then e.ante=ante;e.ante_used=false end
-  local hand=tostring(G.GAME.round)..':'..tostring(G.GAME.current_round.hands_played)
-  if e.hand==hand then return e.effect end
-  e.hand=hand;e.effect=nil
-  local v=view();local h=v.sy and v.sy.history or {};local last=h[#h]
-  local other=last and last.player~=T.me
-  local mine=v.players and v.players[T.me] or {played=0,total=0}
-  local effect
-  if key=='low_roller' and not e.used and mine.signals and mine.signals.low_roller then effect={mult=25}
-  elseif key=='brotherhood' and not e.used and all_contributed(v) then effect={xmult=1.5}
-  elseif key=='mutual_funds' then
-    local money=0;for id,p in pairs(v.players or {}) do if id~=T.me then money=money+math.max(0,p.money or 0) end end
-    if money>0 then effect={chips=math.min(100,money)} end
-  elseif key=='double_shift' and not e.used and mine.signals and mine.signals.pair and context.scoring_name=='Pair' then effect={mult=40}
-  elseif key=='full_house_party' and not e.used and mine.signals and mine.signals.full_house then effect={chips=30}
-  elseif key=='mirror_friends' and not e.used and v.last_numeric and v.last_numeric.owner~=T.me then
-    local n=v.last_numeric
-    if n.key~='mirror_friends' and numeric[n.key] and (n.kind=='chips' or n.kind=='mult' or n.kind=='xmult') then
-      local cap=({chips=100,mult=40,xmult=1.5})[n.kind]
-      if type(n.value)=='number' and n.value>0 and n.value<=cap then effect={[n.kind]=n.value} end
-    end
-  elseif key=='anchor' and not e.used and e.boss_round==G.GAME.round then effect={chips=50}
-  elseif key=='encore' and not e.used then
-    local n=0;for _ in pairs(v.sy and v.sy.categories or {}) do n=n+1 end
-    if n>=3 then effect={xmult=1.5} end
-  elseif key=='syndicate' and not e.ante_used and all_contributed(v) then effect={xmult=1.5};e.ante_used=true end
-  if effect then
-    e.effect=effect;if key~='mutual_funds' then e.used=true end
-    if key~='mirror_friends' then
-      for _,kind in ipairs({'chips','mult','xmult'}) do if effect[kind] then T.last_numeric={key=key,kind=kind,value=effect[kind]} end end
-    end
-  end
-  return effect
+function T.joker_vars(d,card)
+  local v,gain=team_state(card);local k=d.key
+  if k=='snowball' then return {d.step,gain or 0}
+  elseif k=='golden_thread' then return {d.xmult+(gain or 0),d.step}
+  elseif k=='jackpot' then return {d.step,d.per,d.cap,v and T.sy.jackpot_mult(d,v) or 0}
+  elseif k=='third_act' then return {d.xmult,d.every,d.every-(v and v.team.groups or 0)%d.every}
+  elseif k=='team_clover' then return {d.odds,d.xmult}
+  elseif k=='clean_sweep' then return {d.money,d.groups} end
+  return {d.mult or d.chips or d.xmult or d.money or d.reroll or d.discard or d.hand}
 end
-for i,d in ipairs(T.catalog) do
-  local key=d[1]
-  SMODS.Joker({key=key,rarity=d[2],cost=d[3],config={extra={}},
-    atlas='regular_jokers',pos={x=(i-1)%6,y=math.floor((i-1)/6)},
-    discovered=true,unlocked=true,blueprint_compat=numeric[key] and key~='mirror_friends' or false,
-    in_pool=function() return T.jokers_enabled() end,
-    calculate=function(self,card,context) return T.joker_effect(key,card,context) end})
+for _,d in ipairs(T.sy.jokers) do
+  SMODS.Joker({key=d.key,rarity=d.rarity,cost=d.cost,config={extra={}},
+    atlas='regular_jokers',pos={x=(d.art-1)%6,y=math.floor((d.art-1)/6)},
+    discovered=true,unlocked=true,blueprint_compat=false,
+    loc_vars=function(self,info,card) return {vars=T.joker_vars(d,card)} end,
+    in_pool=function() return T.jokers_enabled() end})
 end
 function T.metadata()
   local m={money=G.GAME.dollars,discards=G.GAME.current_round.discards_left,jokers={},ack_mail={},items={},pack_items={},
@@ -153,15 +97,19 @@ T.mod.calculate=function(self,context)
     return {message=localize('k_saved_ex'),saved='ph_mr_bones',colour=G.C.RED}
   end
   if context.buying_card or context.open_booster then T.clear_shop_tax(context.card) end
-  if not T.content_enabled() then return end
-  if context.initial_scoring_step then
-    local first=G.jokers.cards[1]
-    if first and first.debuff and G.GAME.blind.boss then
-      for _,c in ipairs(G.jokers.cards) do if c.config.center.key=='j_trinity_anchor' then c.ability.extra.boss_round=G.GAME.round end end
-    end
-  end
-  if context.main_scoring and T.native_mods and not T.native_mods_used then
+  if not T.jokers_enabled() or not T.native_mods then return end
+  local mods=T.native_mods
+  if context.main_scoring and not T.native_mods_used then
     T.native_mods_used=true
-    return {chips=T.native_mods.chips or 0,mult=T.native_mods.mult or 0,message='trinity_coop_entry'}
+    for _,source in ipairs(mods.sources or {}) do if source.owner==T.me then
+      for _,c in ipairs(G.jokers.cards) do if tostring(c.sort_id)==source.uid then c:juice_up(.5,.4) end end
+    end end
+    if (mods.chips or 0)~=0 or (mods.mult or 0)~=0 then
+      return {chips=mods.chips or 0,mult=mods.mult or 0,message='trinity_coop_entry'}
+    end
+  elseif context.final_scoring_step and not T.native_xmult_used then
+    -- After every personal Joker, so X Mult multiplies the finished hand.
+    T.native_xmult_used=true
+    if (mods.xmult or 1)>1 then return {xmult=mods.xmult} end
   end
 end

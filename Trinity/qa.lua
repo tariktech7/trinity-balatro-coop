@@ -7,13 +7,15 @@ if raw then
   local ok,v=pcall(json.decode,raw)
   if ok and type(v)=='table' and type(v.output)=='string' then
     T.qa={request=v,step=0,clock=0,case=tonumber(v.start_case) or 1,results={}}
-    if T.qa.case>1 then
+    if type(v.cases)=='table' then T.qa.case=v.cases[1]
+    elseif T.qa.case>1 then
       local previous=T.fs.read(v.output..'/native-scoring-suite.json')
       T.qa.results=previous and json.decode(previous) or {}
       assert(#T.qa.results==T.qa.case-1,'QA resume must follow actual completed cases')
     end
   end
 end
+if T.qa and T.qa.request.window then function unlock_notify()end end
 local function write(name,value)
   T.fs.write(T.qa.request.output..'/'..name,json.encode(value))
 end
@@ -142,6 +144,16 @@ function T.repair_qa_update(dt)
 end
 function T.qa_update(dt)
   local q=T.qa;if not q then return end
+  if q.request.window and not q.windowed then
+    -- A small window at native 4x speed: parallel, short local runs.
+    q.windowed=true;love.window.setMode(q.request.width or 1280,q.request.height or 720,{resizable=true})
+    love.resize(love.graphics.getWidth(),love.graphics.getHeight())
+  end
+  if q.request.speed then G.SETTINGS.GAMESPEED=q.request.speed end
+  if q.request.window then
+    -- A fresh isolated profile would stop at the tutorial and unlock pop-ups.
+    G.SETTINGS.tutorial_complete=true;G.SETTINGS.tutorial_progress=nil
+  end
   if q.request.test=='localization_art' then
     local ok,err=xpcall(function()T.localization_art_qa_update(dt)end,debug.traceback)
     if not ok then write('native-localization-failure.json',{reason=err,step=q.step});q.step=99 end
@@ -151,6 +163,12 @@ function T.qa_update(dt)
   if q.request.test=='memory_suite' then
     if not T.memory_qa_update then T.load('memory_qa.lua') end
     return T.memory_qa_update(dt)
+  end
+  if q.request.test=='duo_suite'then
+    if not T.duo_qa_update then T.load('duo_qa.lua')end
+    local ok,err=xpcall(function()T.duo_qa_update(dt)end,debug.traceback)
+    if not ok then write('duo-failure.json',{reason=tostring(err),step=q.step});q.step=99 end
+    return
   end
   if q.request.test=='shop_supply_suite'then
     if not T.shop_supply_qa_update then T.load('shop_supply_qa.lua')end
@@ -215,7 +233,7 @@ function T.qa_update(dt)
     q.clock=0
   elseif q.step==1 and q.clock>2 then
     G.FUNCS.exit_overlay_menu();q.step=2
-    if q.request.test=='solo' or q.request.test=='scoring_suite' or q.request.test=='content_suite' or q.request.test=='boss_suite' or q.request.test=='vanilla_boss_suite' or q.request.test=='joker_edge_suite' then
+    if q.request.test=='solo' or q.request.test=='scoring_suite' or q.request.test=='content_suite' or q.request.test=='boss_suite' or q.request.test=='vanilla_boss_suite' then
       G.SETTINGS.tutorial_complete=true
       G.FUNCS.start_run(nil,{stake=1,seed='TRINITYQA'})
     elseif q.request.test=='lobby' then
@@ -237,7 +255,7 @@ function T.qa_update(dt)
     love.graphics.captureScreenshot(function(data) T.fs.write(q.request.output..'/native-settings.png',data:encode('png'):getString()) end)
     q.step=121;q.clock=0
   elseif q.step==121 and q.clock>.3 then
-    T.leave();T.test_joker=11;T.test_blind=2
+    T.leave();T.test_joker=1;T.test_blind=2
     G.FUNCS.trinity_solo_content();q.step=2;q.clock=0
   elseif q.step==2 and G.STATE==G.STATES.BLIND_SELECT and G.blind_select and not G.CONTROLLER.locked then
     local key=G.GAME.round_resets.blind_choices.Small
@@ -281,27 +299,12 @@ function T.qa_update(dt)
     local c=G.hand.cards[1]
     if q.request.test=='ui_suite' then
       assert(T.solo_content and not T.host and not T.in_run,'solo test must not create peers')
-      assert(#SMODS.find_card('j_trinity_mutual_funds')==1,'chosen native Joker missing')
+      assert(#SMODS.find_card('j_trinity_maestro')==1,'chosen native Joker missing')
       assert(G.GAME.round_resets.blind_choices.Boss=='bl_trinity_divider','selected test Boss missing')
       assert(G.GAME.trinity_solo_test and G.GAME.seeded,'native test run flags missing')
       c:set_base(G.P_CARDS.S_3);G.hand.cards[2]:set_base(G.P_CARDS.H_3)
-      q.expected=32;q.joker='solo_content_menu'
+      q.expected=112;q.joker='solo_content_menu'
       write('native-solo-menu.json',{chosen_joker=true,chosen_boss=true,native_seeded_run=true,simulated_peers=false})
-    elseif q.request.test=='joker_edge_suite' then
-      T.solo_content=true;T.me='qa_local';T.options={mode='trinity'}
-      T.view={target=100000,players={qa_local={played=1,signals={low_roller=true}},fixture_peer={played=1,money=80}},sy={history={},categories={}}}
-      c:set_base(G.P_CARDS.S_3);G.hand.cards[2]:set_base(G.P_CARDS.H_3)
-      local keys=({{'j_trinity_mutual_funds','j_blueprint','j_brainstorm'},{'j_trinity_mutual_funds'},
-        {'j_trinity_mutual_funds'},{'j_trinity_brotherhood','j_joker'},{'j_joker','j_trinity_brotherhood'},
-        {'j_trinity_mutual_funds'},{'j_trinity_brotherhood'},{'j_trinity_low_roller','j_blueprint','j_brainstorm'}})[q.case]
-      for _,key in ipairs(keys) do
-        local j=create_card('Joker',G.jokers,nil,nil,nil,nil,key,'trinity_edge')
-        if q.case==6 then j:set_edition({negative=true},true) end
-        j:add_to_deck();G.jokers:emplace(j)
-      end
-      if q.case==2 then G.jokers.cards[1]:set_debuff(true) end
-      if q.case==3 then G.jokers.cards[1]:sell_card() end
-      q.expected=({512,32,32,112,144,192,48,1232})[q.case];q.joker='native_edge_'..q.case
     elseif q.request.test=='vanilla_boss_suite' then
       q.joker=q.vanilla[q.case];q.selected={}
       for _,card in ipairs(G.hand.cards) do if card.ability.forced_selection then q.selected[1]=card end end
@@ -332,24 +335,24 @@ function T.qa_update(dt)
       -- Synthetic teammate HISTORY is a test fixture, never a connected player.
       -- Every card and scored hand below is an actual native Balatro object.
       T.solo_content=true;T.me='qa_local';T.options={mode='trinity'}
-      T.view={target=100000,players={qa_local={played=1,total=100,signals={pair=true,full_house=true,low_roller=true}},
-        fixture_peer={played=1,money=80}},sy={history={{player='fixture_peer',category='Pair',raw=50}},categories={Pair=true,Flush=true,Straight=true}},
-        last_numeric={owner='fixture_peer',key='mutual_funds',kind='chips',value=30}}
-      local d=T.catalog[q.case];assert(d,'missing content case')
+      local d=T.sy.jokers[q.case];assert(d,'missing content case')
       c:set_base(G.P_CARDS.S_3);G.hand.cards[2]:set_base(G.P_CARDS.H_3)
-      local j=create_card('Joker',G.jokers,nil,nil,nil,nil,'j_trinity_'..d[1],'trinityqa');j:add_to_deck();G.jokers:emplace(j)
-      if d[1]=='anchor' then
-        local dummy=create_card('Joker',G.jokers,nil,nil,nil,nil,'j_joker','trinityqa');dummy:add_to_deck();G.jokers:emplace(dummy)
-        G.jokers.cards[1],G.jokers.cards[2]=G.jokers.cards[2],G.jokers.cards[1]
-        dummy:set_debuff(true);G.GAME.blind.boss=true
+      -- Blueprint and Brainstorm must not double a team effect.
+      for _,key in ipairs({'j_trinity_'..d.key,'j_blueprint','j_brainstorm'}) do
+        local j=create_card('Joker',G.jokers,nil,nil,nil,nil,key,'trinityqa');j:set_edition(nil,true,true);j:add_to_deck();G.jokers:emplace(j)
       end
-      local grants={conductor={chips=20},relay_station={mult=15},echo_pair={chips=30},high_card_courier={chips=25},cleanup_crew={chips=30},sidekick={chips=30}}
-      T.native_mods=grants[d[1]];T.native_mods_used=false
-      q.expected=({conductor=72,relay_station=272,echo_pair=92,high_card_courier=82,low_roller=432,
-        brotherhood=48,mutual_funds=192,double_shift=672,full_house_party=92,mirror_friends=92,
-        cleanup_crew=92,sidekick=92,anchor=132,encore=48,syndicate=48})[d[1]] or 32
-      q.joker=d[1]
-    elseif q.case==2 then
+      q.team_state=q.team_state or T.solo_team_state
+      T.solo_team_state=function()
+        local s=q.team_state();local own=s.players.qa_local
+        own.plan={category='Flush',cards=5};own.money=45;own.hands=0
+        s.players.fixture_peer={plan={category=d.key=='mixed_bag' and 'Pair' or 'Flush',cards=5},money=45,hands=2,jokers={}}
+        s.boss='bl_wall';s.hand_groups=1;s.team.groups=2
+        for _,j in ipairs(own.jokers) do s.team.gain['qa_local:'..j.uid]=d.step and 2*d.step or nil end
+        local mods=T.sy.team_mods(copy_table(s),{'fixture_peer','qa_local'})
+        q.expected=math.floor((16+mods.chips)*(2+mods.mult)*mods.xmult)
+        return s
+      end
+      q.joker=d.key    elseif q.case==2 then
       c:set_ability(G.P_CENTERS.m_stone)
       G.hand.cards[2]:set_ability(G.P_CENTERS.m_steel)
       level_up_hand(nil,'High Card',true,2)
@@ -372,7 +375,7 @@ function T.qa_update(dt)
     end
     else
       G.hand:add_to_highlighted(G.hand.cards[1])
-      if q.request.test=='content_suite' or q.request.test=='boss_suite' or q.request.test=='joker_edge_suite' or q.request.test=='ui_suite' then G.hand:add_to_highlighted(G.hand.cards[2]) end
+      if q.request.test=='content_suite' or q.request.test=='boss_suite' or q.request.test=='ui_suite' then G.hand:add_to_highlighted(G.hand.cards[2]) end
     end
     G.FUNCS.play_cards_from_highlighted();q.step=4
   elseif q.step==4 and q.last_native_score and (G.STATE==G.STATES.SELECTING_HAND or G.STATE==G.STATES.ROUND_EVAL or G.STATE==G.STATES.GAME_OVER) and not G.CONTROLLER.locked then
@@ -389,15 +392,12 @@ function T.qa_update(dt)
   elseif q.step==5 and q.clock>1 then
     if q.request.test=='ui_suite' and not q.tooltip_done then
       q.tooltip_done=true
-      local card=SMODS.find_card('j_trinity_mutual_funds')[1]
+      local card=SMODS.find_card('j_trinity_maestro')[1]
       assert(card,'Native tooltip Joker missing');card:hover()
       love.graphics.captureScreenshot(function(data)T.fs.write(q.request.output..'/native-joker-tooltip.png',data:encode('png'):getString())end)
       q.clock=0;return
     end
-    if q.request.test=='joker_edge_suite' and q.case>=7 and not q.repeated then
-      q.repeated=true;q.expected=32;q.step=31;q.clock=0
-      G.hand.cards[1]:set_base(G.P_CARDS.S_3);G.hand.cards[2]:set_base(G.P_CARDS.H_3)
-    elseif (q.request.test=='scoring_suite' and q.case<4) or (q.request.test=='content_suite' and q.case<#T.catalog) or (q.request.test=='boss_suite' and q.case<#T.blind_catalog) or (q.request.test=='vanilla_boss_suite' and q.case<#q.vanilla) or (q.request.test=='joker_edge_suite' and q.case<8) then
+    if (q.request.test=='scoring_suite' and q.case<4) or (q.request.test=='content_suite' and q.case<(q.request.cases and q.request.cases[2] or #T.catalog)) or (q.request.test=='boss_suite' and q.case<#T.blind_catalog) or (q.request.test=='vanilla_boss_suite' and q.case<#q.vanilla) then
       q.repeated=false
       q.case=q.case+1;q.step=2;G.FUNCS.start_run(nil,{stake=1,seed='TRINITYQA'})
     else
@@ -608,7 +608,7 @@ function T.menu_qa_update(dt)
     capture('menu-steam-friends')
     q.step=33;q.clock=0
   elseif q.step==33 and q.clock>.1 then
-    T.test_joker=11;G.FUNCS.trinity_content_menu();G.FUNCS.trinity_joker_help();q.step=4;q.clock=0
+    T.test_joker=8;G.FUNCS.trinity_content_menu();G.FUNCS.trinity_joker_help();q.step=4;q.clock=0
   elseif q.step==4 and q.clock>1 then
     capture('menu-joker-help');q.step=41;q.clock=0
   elseif q.step==41 and q.clock>.1 then
@@ -632,7 +632,7 @@ function T.menu_qa_update(dt)
   elseif q.step==61 and q.clock>2 then
     capture('menu-root');q.step=99;q.clock=0
     T.fs.write(q.request.output..'/menu-suite.json',json.encode({host_join_only=true,root_buttons=2,join_input=true,short_code_length=6,steam_directory_lookup=q.code_checked,
-      session_callback_registered=true,ctrl_v=true,steam_friends_menu=true,joker_descriptions=24,real_lobby_members=1,multiplayer_verified=false,
+      session_callback_registered=true,ctrl_v=true,steam_friends_menu=true,joker_descriptions=#T.catalog,real_lobby_members=1,multiplayer_verified=false,
       width=love.graphics.getWidth(),height=love.graphics.getHeight(),language=G.SETTINGS.language}))
   end
 end
@@ -865,7 +865,7 @@ function T.localization_art_qa_update(dt)
       add_row(defs,false)
     end
     if scale==2 then
-      add_row({T.catalog[1],T.catalog[2],T.catalog[4],T.catalog[16],T.catalog[24]},true)
+      add_row({T.catalog[1],T.catalog[2],T.catalog[4],T.catalog[14],T.catalog[20]},true)
     end
     love.mouse.setPosition(25,25)
     T.menu_overlay({definition=create_UIBox_generic_options({back_func='exit_overlay_menu',contents=rows})})

@@ -8,6 +8,18 @@ local function safe()
     and not G.CONTROLLER.locked
 end
 local refs={}
+-- Vanilla marks Play, Discard, Select, Skip and the buy/sell buttons one_press:
+-- the click disables the UIElement before its callback runs and only a rebuilt
+-- UI frees it again. Whenever co-op answers a click without that native rebuild,
+-- the button has to be armed again or it stays dead for the rest of the screen.
+local function rearm(e) if type(e)=='table' then e.disable_button=nil end end
+T.rearm_button=rearm
+-- A locked selection can be taken back until the whole group is released.
+function T.can_withdraw()
+  local p,v=T.pending_action,T.view
+  return p~=nil and p.stage=='begin' and not p.withdraw and not T.granted and v~=nil and not v.presentation
+    and not (v.hand_barrier and v.hand_barrier.active) and T.connected()
+end
 refs.blind_amount=get_blind_amount
 function get_blind_amount(ante,...)
   local amount=refs.blind_amount(ante,...)
@@ -42,9 +54,30 @@ function Blind:set_blind(blind,reset,silent)
     if T.is_host() then T.A.open(T.authority,round(),self.chips,G.GAME.round_resets.ante,blind.key);T.choice=nil;T.publish() end
   end
 end
+-- What the own game already displays for the selection: the host compares these
+-- names for team Jokers such as Copycats and never evaluates cards itself.
+local function hand_plan()
+  local info=G.FUNCS.get_poker_hand_info
+  if not info then return nil end
+  local ok,category=pcall(info,G.hand.highlighted)
+  return {category=ok and type(category)=='string' and category~='NULL' and category or nil,cards=#G.hand.highlighted}
+end
+-- The local content test has no host, so the own seat evaluates its Jokers alone.
+function T.solo_team_state()
+  local jokers={}
+  for _,c in ipairs(G.jokers and G.jokers.cards or {}) do if not c.debuff then jokers[#jokers+1]={key=c.config.center.key,uid=tostring(c.sort_id)} end end
+  local played=G.GAME.current_round.hands_played or 0
+  return {run='solo',round=round(),boss=G.GAME.blind and G.GAME.blind.config.blind.key,hand_groups=played+1,team={gain={},groups=G.GAME.hands_played or 0},
+    players={[T.me or 'solo']={jokers=jokers,money=G.GAME.dollars,hands=G.GAME.current_round.hands_left-1,plan=hand_plan()}}}
+end
 refs.play=G.FUNCS.play_cards_from_highlighted
 G.FUNCS.play_cards_from_highlighted=function(e,...)
+  if T.solo_content and not T.active() then
+    local state=T.solo_team_state();local seats={};for id in pairs(state.players) do seats[#seats+1]=id end;table.sort(seats)
+    T.native_mods=T.sy.team_mods(state,seats);T.native_mods_used=false;T.native_xmult_used=false
+  end
   if not T.active() or T.native_play then return refs.play(e,...) end
+  rearm(e)
   if not safe() or T.resource_pending() or not T.connected() or not T.view or T.view.phase~='BLIND_ACTIVE' then return end
   local ids,seen={},{};for _,c in ipairs(G.hand.highlighted) do
     if seen[c.sort_id] or c.area~=G.hand then T.error('Invalid duplicate or unowned card selection');return end
@@ -54,12 +87,14 @@ G.FUNCS.play_cards_from_highlighted=function(e,...)
   T.action_serial=math.max(T.action_serial or 0,G.GAME.trinity_serial or 0)+1
   G.GAME.trinity_serial=T.action_serial
   if T.view.hand_barrier and T.view.hand_barrier.active then return end
-  T.pending_action={id=T.me..'-'..round()..'-'..T.action_serial,cards=ids,stage='begin',at=-10,volley=T.view.volley or 0}
+  T.pending_action={id=T.me..'-'..round()..'-'..T.action_serial,cards=ids,stage='begin',at=-10,volley=T.view.volley or 0,plan=hand_plan(),locked_at=G.TIMERS.REAL}
   if T.coop_capture_selection then T.coop_capture_selection(T.pending_action)end
 end
-G.FUNCS.trinity_unready_hand=function()
-  local p=T.pending_action
-  if p and p.stage=='begin' then p.withdraw=true;p.at=-10 end
+G.FUNCS.trinity_unready_hand=function(e)
+  rearm(e)
+  -- The same button locks and unlocks, so a double click must not undo itself.
+  if not T.can_withdraw() or G.TIMERS.REAL-(T.pending_action.locked_at or -10)<.3 then return end
+  T.pending_action.withdraw=true;T.pending_action.at=-10
 end
 local function hand_locked() return T.active() and T.pending_action and T.pending_action.stage=='begin' and not T.native_play end
 for _,name in ipairs({'add_to_highlighted','remove_from_highlighted','sort'}) do
@@ -76,17 +111,43 @@ for _,name in ipairs({'click','drag'}) do
     return original(self,...)
   end end
 end
+-- Play turns into Withdraw while the own hand is locked in. The native text
+-- node is only pointed at a live value; the button itself stays vanilla.
+T.play_label={text=''}
+local function play_label(e)
+  local line=e.children and e.children[1];local node=line and line.children and line.children[1]
+  if not node or not node.config or not node.config.text then return end
+  if node.config.ref_table~=T.play_label then
+    node.config.ref_table=T.play_label;node.config.ref_value='text';node.config.prev_value=node.config.text
+  end
+  return node
+end
 refs.can_play=G.FUNCS.can_play
 G.FUNCS.can_play=function(e)
+  local label=play_label(e)
+  if T.active() and T.can_withdraw() then
+    if label then T.play_label.text=T.loc('hand_unready') end
+    e.config.button='trinity_unready_hand';e.config.colour=G.C.ORANGE
+    return
+  end
+  if label then T.play_label.text=localize('b_play_hand') end
   refs.can_play(e)
   if T.active() and (not T.connected() or T.pending_action or T.resource_pending() or not T.view or T.view.phase~='BLIND_ACTIVE' or T.view.presentation or T.view.hand_barrier and T.view.hand_barrier.active) then
     e.config.button=nil;e.config.colour=G.C.UI.BACKGROUND_INACTIVE
   end
 end
+local function discard_blocked()
+  return T.active() and (T.pending_action or T.resource_pending() or not T.connected() or not T.view or T.view.presentation or T.view.phase~='BLIND_ACTIVE')
+end
 refs.discard=G.FUNCS.discard_cards_from_highlighted
 G.FUNCS.discard_cards_from_highlighted=function(e,...)
-  if T.active() and (T.pending_action or T.resource_pending() or not T.connected() or not T.view or T.view.presentation or T.view.phase~='BLIND_ACTIVE') then return end
+  if discard_blocked() then return rearm(e) end
   return refs.discard(e,...)
+end
+refs.can_discard=G.FUNCS.can_discard
+G.FUNCS.can_discard=function(e)
+  refs.can_discard(e)
+  if discard_blocked() then e.config.button=nil;e.config.colour=G.C.UI.BACKGROUND_INACTIVE end
 end
 refs.draw_to_hand=Game.update_draw_to_hand
 function Game:update_draw_to_hand(dt)
@@ -200,14 +261,22 @@ for key,kind in pairs({select_blind='select',skip_blind='skip'}) do
     -- Outside the shared Blind screen (and while a Boss reroll runs) vanilla
     -- keeps its own behaviour.
     if G.STATE~=G.STATES.BLIND_SELECT or not native_key then return original(e,...) end
+    -- Everyone may change their mind until the choice is unanimous.
+    rearm(e)
     if T.boss_pending or (T.view and T.view.reroll) then
       T.blind_choice_status=T.loc('blind_waiting');return
     end
     if T.is_host() and T.view and not T.view.plan then T.publish_plan_now() end
     local plan=T.view and T.view.plan
+    local behind=plan and plan.key~=native_key
     -- Keep the tap and send it as soon as the plan exists instead of swallowing
     -- it: a dropped click looked exactly like a dead Blind button.
     T.blind_intent={key=native_key,action=kind,at=G.TIMERS.REAL}
+    if behind then
+      -- This seat left the shop before the host: the plan in view still belongs
+      -- to the previous Blind and the host would refuse a vote for it.
+      T.blind_choice_status=T.loc('blind_waiting');return
+    end
     if not plan then
       T.blind_choice_status=T.loc('blind_waiting')
       if T.view then T.request('status',{run=T.run_id,metadata=T.metadata()}) end
@@ -239,11 +308,13 @@ function T.update_blind_intent()
     end
     return
   end
+  -- Keep the tap until the host's plan reaches the Blind it was meant for.
+  if plan.key~=key and intent.key==key then return end
   local acknowledged
   if view.ballot_key==key and view.ballot_signature==plan.signature then
     for seat,id in ipairs(T.visual.seats(view.players)) do if id==T.me then
       for _,vote in ipairs(type(view.ballots)=='table' and view.ballots or {}) do
-        if type(vote)=='table' and vote.seat==seat then acknowledged=true end
+        if type(vote)=='table' and vote.seat==seat and vote.action==intent.action then acknowledged=true end
       end
     end end
   end
@@ -318,9 +389,9 @@ for _,key in ipairs({'can_buy','can_buy_and_use','can_open','can_reroll','can_us
 end
 for _,key in ipairs({'buy_from_shop','use_card','reroll_shop'}) do
   local original=G.FUNCS[key]
-  if original then G.FUNCS[key]=function(...)
-    if T.active() and (not T.connected() or T.pending_action or T.resource_pending() or T.view and T.view.players[T.me] and T.view.players[T.me].ready) then return end
-    return original(...)
+  if original then G.FUNCS[key]=function(e,...)
+    if T.active() and (not T.connected() or T.pending_action or T.resource_pending() or T.view and T.view.players[T.me] and T.view.players[T.me].ready) then return rearm(e) end
+    return original(e,...)
   end end
 end
 refs.save=save_run
@@ -368,9 +439,9 @@ function Game:delete_run(...)
 end
 for _,key in ipairs({'skip_booster','end_consumeable'}) do
   local original=G.FUNCS[key]
-  if original then G.FUNCS[key]=function(...)
-    if T.active() and (not T.connected() or T.resource_pending()) then return end
-    return original(...)
+  if original then G.FUNCS[key]=function(e,...)
+    if T.active() and (not T.connected() or T.resource_pending()) then return rearm(e) end
+    return original(e,...)
   end end
 end
 for _,key in ipairs({'sell_card','use_consumeable'}) do
@@ -398,6 +469,7 @@ function Game:start_run(args)
 end
 function T.gameplay_update()
   if T.flush_coop_progress then T.flush_coop_progress() end
+  if T.transfer_coop_progress then T.transfer_coop_progress() end
   if T.pending_run then
     local d=T.pending_run;T.pending_run=nil
     if G.STAGE==G.STAGES.RUN then T.error('Finish or leave the Solo run before starting Co-op');return end
@@ -508,7 +580,7 @@ function T.gameplay_update()
         T.error('Reserved cards are no longer in your hand. Select your hand again.')
         T.request('cancel',{run=T.run_id,round=round(),action=p.id});T.pending_action=nil;T.granted=nil
       else
-        T.native_mods=T.granted.mods;T.native_mods_used=false;T.hand_context=copy_table(T.view);T.last_numeric=nil
+        T.native_mods=T.granted.mods;T.native_mods_used=false;T.native_xmult_used=false;T.hand_context=copy_table(T.view)
         if T.coop_begin_native then T.coop_begin_native(T.granted)end
         T.granted=nil;p.stage='scoring';T.resolved_native_score=nil;T.local_scoring=true;T.native_play=true
         if G.OVERLAY_MENU then G.FUNCS.exit_overlay_menu() end
@@ -518,7 +590,7 @@ function T.gameplay_update()
     elseif p and (p.stage=='begin' or p.stage=='score') and G.TIMERS.REAL-p.at>1 then
       p.at=G.TIMERS.REAL
       if p.stage=='score' and T.native_resend then T.native_resend()end
-      T.request(p.stage=='begin' and p.withdraw and 'unready_hand' or p.stage,{run=T.run_id,round=round(),action=p.id,volley=p.volley,score=p.score,hands=p.hands,category=p.category,fingerprint=p.fingerprint,metadata=T.metadata(),numeric=T.last_numeric,visual=p.visual,presentation=p.presentation,coop_cards=p.coop_cards,coop_levels=p.coop_levels})
+      T.request(p.stage=='begin' and p.withdraw and 'unready_hand' or p.stage,{run=T.run_id,round=round(),action=p.id,volley=p.volley,score=p.score,hands=p.hands,category=p.category,plan=p.plan,fingerprint=p.fingerprint,metadata=T.metadata(),visual=p.visual,presentation=p.presentation,coop_cards=p.coop_cards,coop_levels=p.coop_levels})
     end
     if p and p.stage=='score' and s.players[T.me] and s.players[T.me].last==p.id and (not s.presentation or s.presentation.done or s.presentation.phase=='summary' or s.presentation.index>(p.presentation and p.presentation.index or 0))then T.pending_action=nil;T.hand_context=nil;T.native_mods=nil;T.save_deferred=true end
     if safe() then

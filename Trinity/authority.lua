@@ -19,7 +19,7 @@ function A.open(s,round,target,ante,boss)
   s.choice=nil;s.votes={};s.reroll=nil
   s.boss=boss;Sy.open(s,ante or 1);Coop.open(s)
   s.disabled=false;s.bones_saved=false
-  for _,p in pairs(s.players) do p.hands=0;p.entered=false;p.pending=nil;p.hand_ready=nil;p.total=0;p.bonus=0;p.played=0;p.ready=false;p.last=nil;p.signals={} end
+  for _,p in pairs(s.players) do p.hands=0;p.entered=false;p.pending=nil;p.hand_ready=nil;p.total=0;p.bonus=0;p.played=0;p.ready=false;p.last=nil;p.plan=nil end
   s.seq=s.seq+1
 end
 function A.retarget(s,target,disabled)
@@ -32,7 +32,7 @@ function A.enter(s,id,round,hands,target)
   if not p or round~=s.round or s.phase~='BLIND_ACTIVE' then return nil,'wrong Blind/member' end
   if not int(hands) or hands>100 or not A.finite(target) or target~=s.target then return nil,'incompatible native Blind' end
   if p.entered then return true end
-  p.entered=true;p.hands=hands;Coop.enter(s,id,hands);s.seq=s.seq+1;settle(s);return true
+  p.entered=true;p.hands=hands;Sy.team_enter(s,id);Coop.enter(s,id,p.hands);s.seq=s.seq+1;settle(s);return true
 end
 settle=function(s)
   if Coop.hand_pending(s)then return end
@@ -78,6 +78,10 @@ function A.hand_ready(s,id,m)
   if m.volley~=(s.volley or 0) or s.receipts[id..':'..m.action] then return nil,'Hand group changed; select and ready again' end
   if s.phase~='BLIND_ACTIVE' or s.total>=s.target or not p.entered or p.pending or p.hands<1 or p.offering then return nil,'No available hand or transfer unresolved' end
   if p.hand_ready and p.hand_ready~=m.action then return nil,'Withdraw ready before changing your hand' end
+  -- The hand type the player's own game shows for the locked selection. The host
+  -- only compares names; it never evaluates cards.
+  local plan=type(m.plan)=='table' and m.plan or {}
+  p.plan={category=type(plan.category)=='string' and #plan.category<=64 and plan.category or nil,cards=int(plan.cards) and plan.cards<=5 and plan.cards or nil}
   p.hand_ready=m.action;s.seq=s.seq+1;return true
 end
 function A.hand_unready(s,id,m)
@@ -85,7 +89,7 @@ function A.hand_unready(s,id,m)
   if not p or m.run~=s.run or m.round~=s.round then return nil,'stale hand readiness' end
   if p.pending==m.action then return nil,'Hand group already released' end
   if p.hand_ready and p.hand_ready~=m.action then return nil,'different ready action' end
-  p.hand_ready=nil;s.seq=s.seq+1;return true
+  p.hand_ready=nil;p.plan=nil;s.seq=s.seq+1;return true
 end
 function A.hand_barrier(s)
   local b={ready=0,required=0,active=false,entered=true}
@@ -110,6 +114,11 @@ function A.release_hands(s)
     local p=s.players[id];local action=p.hand_ready
     assert(A.begin(s,id,{run=s.run,round=s.round,action=action}))
     p.hand_ready=nil;grants[id]={action=action,round=s.round,mods=p.mods,volley=(s.volley or 0)+1}
+  end
+  local team=Sy.team_mods(s,ids)
+  for _,id in ipairs(ids) do
+    local mods=s.players[id].mods
+    mods.chips=mods.chips+team.chips;mods.mult=mods.mult+team.mult;mods.xmult=team.xmult;mods.sources=team.sources
   end
   s.volley=(s.volley or 0)+1;Coop.prepare(s,grants);s.seq=s.seq+1;return grants
 end
@@ -161,10 +170,10 @@ function A.exhaust(s,id,round)
 end
 function A.view(s,viewer)
   local v={run=s.run,seq=s.seq,phase=s.phase,round=s.round,cleared_round=s.recorded_round,target=s.target,total=s.total,players={},
-    volley=s.volley or 0,hand_barrier=A.hand_barrier(s),ante=s.ante,plan=s.plan,reroll=s.reroll,clears=s.clears,best_team_total=s.best_team_total,options=s.options,disabled=s.disabled,bones_saved=s.bones_saved,last_numeric=s.last_numeric,offers=TRINITY and TRINITY.X and TRINITY.X.view(s),sy=s.sy and {count=s.sy.count,history=s.sy.history,last_chain=s.sy.last_chain,last_chain_volley=s.sy.last_chain_volley,categories=s.sy.categories},boss=s.boss}
+    volley=s.volley or 0,hand_barrier=A.hand_barrier(s),ante=s.ante,plan=s.plan,reroll=s.reroll,clears=s.clears,best_team_total=s.best_team_total,options=s.options,disabled=s.disabled,bones_saved=s.bones_saved,team=Sy.team_view(s),offers=TRINITY and TRINITY.X and TRINITY.X.view(s),sy=s.sy and {count=s.sy.count,history=s.sy.history,last_chain=s.sy.last_chain,last_chain_volley=s.sy.last_chain_volley,categories=s.sy.categories},boss=s.boss}
   for id,p in pairs(s.players) do
     v.players[id]={hands=p.hands,total=p.total,played=p.played,entered=p.entered,
-      pending=p.pending,hand_ready=p.hand_ready~=nil,last=p.last,category=p.category,ready=p.ready,mail=(not viewer or viewer==id) and p.mail or nil,money=p.money,discards=p.discards,bonus=p.bonus,signals=p.signals,offering=p.offering}
+      pending=p.pending,hand_ready=p.hand_ready~=nil,last=p.last,category=p.category,ready=p.ready,mail=(not viewer or viewer==id) and p.mail or nil,money=p.money,discards=p.discards,bonus=p.bonus,offering=p.offering}
   end
   if s.presentation_state then v.presentation={};for k,value in pairs(s.presentation_state)do v.presentation[k]=value end end
   v.coop=Coop.view(s,viewer)

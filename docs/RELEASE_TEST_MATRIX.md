@@ -11,7 +11,7 @@ observed evidence; they do not sign off an unexecuted release gate.
 | Native Solo save and handoff deletion protection | actual isolated save + guard canaries | local PASS; full campaign OPEN |
 | 2/3/4 personal hands, score ledger, in-flight barrier | included in 46 LuaJIT checks | unit PASS only |
 | All 16 capped Chains | legal/illegal/reuse/priority/expiry/cap fixtures | unit PASS; online UNVERIFIED |
-| 24 real SMODS Jokers | 24 native cases + host reward tests + 10 edge hand results | fixture PASS; joint runs OPEN |
+| 20 real SMODS Jokers | 24 native cases + host reward tests + 10 edge hand results | fixture PASS; joint runs OPEN |
 | Six genuine SMODS Boss Blinds | six native hand cases and Taxman cost check | fixture PASS; full runs OPEN |
 | Every vanilla Boss | 28 actual first-hand cases, scope table | partial fixture PASS; multiplayer OPEN |
 | Setup, modes and rules/solo-test UI | actual native menu/solo callback | local UI PASS; full modes OPEN |

@@ -18,7 +18,7 @@ local function pool_audit()
         for _,key in ipairs(pool)do if key:match('^j_trinity_coop_')then teams=teams+1 elseif key:match('^j_trinity_')then found[key]=true end end
       end
       local count=0;for _ in pairs(found)do count=count+1 end
-      check(count==(mode=='ordinary_solo'and 0 or 24),'Native Joker pool has '..count..' Trinity entries in '..mode)
+      check(count==(mode=='ordinary_solo'and 0 or #T.catalog),'Native Joker pool has '..count..' Trinity entries in '..mode)
       check(teams==0,'Dedicated team Jokers entered normal native shop pools')
       results[#results+1]={mode=mode,trinity_jokers=count,dedicated_jokers_in_normal_pool=teams}
     end

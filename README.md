@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest"><img alt="Download" src="https://img.shields.io/badge/Download-Release-2ea44f?style=flat-square"></a>
-  <a href="CHANGELOG.md"><img alt="Version" src="https://img.shields.io/badge/Version-0.4.27--dev-3b82f6?style=flat-square"></a>
+  <a href="CHANGELOG.md"><img alt="Version" src="https://img.shields.io/badge/Version-0.5.0--dev-3b82f6?style=flat-square"></a>
   <img alt="Balatro 1.0.1o" src="https://img.shields.io/badge/Balatro-1.0.1o-ef4444?style=flat-square">
   <a href="INSTALL_WINDOWS_STEAM.md"><img alt="Windows and macOS" src="https://img.shields.io/badge/Windows%20%7C%20macOS-Steam-8b5cf6?style=flat-square"></a>
   <a href="LICENSES.md"><img alt="GPL-3.0 license" src="https://img.shields.io/badge/License-GPL--3.0-6b7280?style=flat-square"></a>
@@ -41,7 +41,7 @@ played the hand.
 ## Game modes
 
 The host picks the mode in the lobby. Decks and Stakes come from the base game;
-the co-op ladder is tracked per Deck and account. All 24 Trinity Jokers sit in
+the co-op ladder is tracked per Deck and account. All 20 Trinity Jokers sit in
 every co-op mode's pool — **Trinity** adds 16 Chains, six team Boss Blinds and
 the shop tax.
 
@@ -115,7 +115,7 @@ Steam; a GitHub login is only needed while the releases stay private.
 
 ## Status
 
-TRINITY is in development (`0.4.27-dev`, no stable release). 245 local checks
+TRINITY is in development (`0.5.0-dev`, no stable release). 253 local checks
 pass; the full acceptance run with separate Steam clients is still open. What is
 covered and what is not: [test report](TEST_REPORT.md) and
 [known limits](KNOWN_ISSUES.md).

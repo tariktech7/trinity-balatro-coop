@@ -5,7 +5,10 @@ local function now()return G.TIMERS.REAL end
 -- Observers replay the owner's tape slower than real time. This is a playback
 -- rate, never Balatro's own speed setting: its options cycle only knows
 -- 0.5/1/2/4 and turns any other value into a nil write (see repair_gamespeed).
-local SLOWMO=.75
+-- Everyone waits for every replay. One slowed-down teammate hand is nice to
+-- watch; with three or four seats the same slow motion adds up to dead time.
+local SLOWMO,TAIL=.75,.3
+function T.replay_speed(seats)return seats>2 and 1 or SLOWMO end
 local retire -- ends a stage visibly; defined with the display below
 local function key(round,volley)return tostring(T.run_id)..':'..round..':'..volley end
 local function seat_ids()return T.visual.seats(T.view and T.view.players)end
@@ -75,7 +78,7 @@ end
 function T.native_begin()
   retire()
   T.native_completed=nil
-  T.native_tape={round=T.view.round,volley=T.view.volley,index=T.view.presentation.index,at=now(),events={},sent=0,speed=SLOWMO}
+  T.native_tape={round=T.view.round,volley=T.view.volley,index=T.view.presentation.index,at=now(),events={},sent=0,speed=T.replay_speed(#seat_ids())}
   T.native_tape.frame=T.preview.begin_frame(G,(T.preview_serial or 0)+1,T.native_tape.volley)
 end
 local function emit(message)
@@ -179,7 +182,6 @@ local function make_card(frame,d,which,x,y)
 end
 local function make_area(frame,which,rect,limit)
   local area=CardArea(rect.x,rect.y,rect.w,rect.h,{card_limit=limit,type=which=='hand'and 'hand'or which=='play'and 'play'or 'joker',no_card_count=which=='hand',highlight_limit=0})
-  area.trinity_row_proxy=which=='jokers'
   area.parent=G[which]
   return area
 end
@@ -293,7 +295,6 @@ function retire()
   drop_leaving();leave_cards(display.leaving,true)
   display.play.T.x=G.ROOM.T.w+2
   display.hand.T.y=away('hand');display.jokers.T.y=away('jokers')
-  display.jokers.trinity_row_proxy=false
   for _,area in ipairs(display.areas)do area.ARGS.invisible_area_types={joker=1,hand=1,play=1}end
   if display.caption then display.caption:remove()end
   restore_hud(display)
@@ -349,7 +350,7 @@ local function elapsed(stream)return (now()-stream.at)*playback_rate(stream)end
 function T.presentation_ready(p,stream)
   if not (p and stream and p.done) then return false end
   local last=stream.events and stream.events[#stream.events]
-  return (stream.cursor or 0)>=(p.events or 0)and elapsed(stream)>=(last and last.at or 0)+.8
+  return (stream.cursor or 0)>=(p.events or 0)and elapsed(stream)>=(last and last.at or 0)+TAIL
 end
 local function replay(display,stream)
   while stream.cursor<#stream.events do
@@ -375,8 +376,11 @@ local function replay(display,stream)
           if e.action~='flip'then display.gone[e.area..tostring(c.native_id)]=true end
           native_motion[e.action](c)
         else
-          local original_area=c.area;c.area=area
-          native_status(c,e.eval,e.amt,e.percent,e.dir,visible_status(e.extra));c.area=original_area
+          -- Native text sits above cards in G.play and below all others.
+          local original_area,table_area=c.area,G.play;c.area=area
+          if e.area=='play'then G.play=area end
+          native_status(c,e.eval,e.amt,e.percent,e.dir,visible_status(e.extra))
+          c.area=original_area;G.play=table_area
         end
       end
     end

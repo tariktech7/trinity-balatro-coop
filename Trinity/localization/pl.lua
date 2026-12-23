@@ -120,7 +120,7 @@ return {
     trinity_available_stakes="Stawki odblokowane do",
     trinity_run_details="Talia, stawka i trudność",
     trinity_seed_unranked="Własne ziarno i szybka gra nie odblokowują stawek.",
-    trinity_progress_help="Odblokowania solo są dostępne. Zwycięstwo w kooperacji od ante 8 odblokowuje następną stawkę tej talii wszystkim graczom. Postęp zapisuje się osobno. Gospodarz wybiera grę.",
+    trinity_progress_help="Odblokowania solo są dostępne. Zwycięstwo w kooperacji od ante 8 odblokowuje następną stawkę tej talii wszystkim graczom. Gospodarz wybiera grę. Zaliczone zwycięstwa, naklejki i odkrycia liczą się też w zwykłym profilu; tryb szybki i własne ziarna nie.",
     trinity_balance_help="Cel ciemnej z talią i stawką, pomnożony przez współczynnik drużyny:",
     trinity_steam_friends="Znajomi Steam",
     trinity_shop_individual="Sklep: osobne oferty",
@@ -158,7 +158,7 @@ return {
     trinity_no_checkpoint="Nie znaleziono punktów kontrolnych Co-op.",
     trinity_invite_menu="Zaproszenia Steam",
     trinity_hand_ready="Ręce gotowe",
-    trinity_hand_unready="Wycofanie gotowe",
+    trinity_hand_unready="Wycofaj",
     trinity_hand_resolving="Rozwiązywanie wspólnych rąk",
     trinity_preview_focus="Większy widok",
     trinity_preview_all="Wszyscy członkowie drużyny",
@@ -198,8 +198,6 @@ return {
     trinity_give_hand="Zostaw jedną nieużywaną rękę",
     trinity_consumable="konsumpcyjne",
     trinity_send_card="Oferta wybranego spożywczego",
-    trinity_sponsor="Sponsor: zaoferuj $2 i odzyskaj $1 po akceptacji",
-    trinity_delivery="Szczęśliwa dostawa: zaoferuj pierwszą odpowiednią kartę",
     trinity_cancel="Odrzuć lub anuluj",
     trinity_accept_trade="Przyjmij transfer",
     trinity_resume="Odzyskaj zapisane lobby",
@@ -212,8 +210,6 @@ return {
     trinity_transfer_money="Pieniądze",
     trinity_transfer_hand="Ręka",
     trinity_transfer_consumable="Karta",
-    trinity_transfer_sponsor="Sponsor",
-    trinity_transfer_delivery="dostawy",
     trinity_clears="Ślepi oczyszczeni",
     trinity_best_team="Najlepszy zespół Blind",
     trinity_rules_title="Łańcuchy drużyny",
@@ -369,9 +365,7 @@ return {
     trinity_notice_unsafe_transfer_boundary="Niebezpieczne granice transferu",
     trinity_notice_hand_gifting_unavailable="Ręka darowizna niedostępna",
     trinity_notice_insufficient_actual_money="Niewystarczające pieniądze rzeczywiste",
-    trinity_notice_sponsor_unavailable="Sponsor nie dostępny",
     trinity_notice_missing_card_or_full_recipient_slots="Brak karty lub pełne sloty odbiorców",
-    trinity_notice_lucky_delivery_unavailable="Szczęśliwa dostawa niedostępna",
     trinity_notice_unknown_transfer_kind="Nieznany rodzaj transferu",
     trinity_notice_missing_offer="Brak oferty",
     trinity_notice_not_a_transfer_participant="Nie uczestnik transferu",
@@ -379,9 +373,7 @@ return {
     trinity_notice_stale_transfer="Stal transfer",
     trinity_notice_no_transferable_hand="bez przenoszonych rąk",
     trinity_notice_funds_no_longer_available="Fundusze nie są już dostępne",
-    trinity_notice_sponsor_expired="Sponsor wygasł",
     trinity_notice_card_or_slot_changed="Zmiana kart lub slotów",
-    trinity_notice_delivery_expired="Dostawa wygasła",
     trinity_notice_rejected_session_packet="Odrzucony pakiet sesji: ",
     trinity_notice_co_op_checkpoint_failed="Co-op checkpoint nie powiodł się: ",
     trinity_notice_checkpoint_could_not_be_loaded="Nie udało się wczytać zapisu: ",
@@ -421,126 +413,90 @@ return {
   descriptions={
     Mod={Trinity={name="TRINITY",text={"Wspólne ciemne dla 2–4 graczy Steam.","Poker pamięciowy to pojedynek dla dwojga.","Wersja rozwojowa. Testy sieciowe trwają."}}},
     Joker={
-      j_trinity_conductor={name="Dyrygent",text={
-        "Gdy członek drużyny punktuje po tobie,",
-        "następny inny gracz dostaje {C:chips}+20{} żetonów do",
-        "swojej ręki. Do 3 razy na ciemną.",
+      j_trinity_maestro={name="Maestro",text={
+        "Przy każdej ręce:",
+        "Wszyscy gracze: {C:mult}+#1#{} mnoż.",
       }},
-      j_trinity_relay_station={name="Stacja przekaźnikowa",text={
-        "Twoja pierwsza ręka w ciemnej daje",
-        "następnemu członkowi drużyny {C:chips}+15{} mnożnika",
-        "do jego ręki. Raz na ciemną.",
+      j_trinity_team_radio={name="Radio drużyny",text={
+        "Przy każdej ręce:",
+        "Wszyscy gracze: {C:chips}+#1#{} żetonów",
       }},
-      j_trinity_shared_spark={name="Wspólna iskra",text={
-        "Pierwszy łańcuch drużyny w ciemnej dodaje",
-        "do żetonów drużyny {C:attention}10%{} wyniku ręki",
-        "następnego innego gracza.",
+      j_trinity_kickoff={name="Pierwszy gwizdek",text={
+        "Pierwsza ręka drużyny w każdej ciemnej:",
+        "Wszyscy gracze: {C:mult}+#1#{} mnoż.",
       }},
-      j_trinity_echo_pair={name="Echo pary",text={
-        "Zagraj ten sam typ układu co członek",
-        "drużyny, który właśnie punktował. Twoja",
-        "kolejna ręka dostaje {C:chips}+30{} żetonów. Raz na",
-        "ciemną.",
+      j_trinity_mixed_bag={name="Mieszanka",text={
+        "Co najmniej {C:attention}2 różne{} układy razem:",
+        "Wszyscy gracze: {C:chips}+#1#{} żetonów",
       }},
-      j_trinity_high_card_courier={name="Kurier wysokiej karty",text={
-        "Punktuj z Wysoką kartą. Ręka następnego",
-        "członka drużyny dostaje {C:chips}+25{} żetonów. Raz na",
-        "ciemną.",
+      j_trinity_payday={name="Dzień wypłaty",text={
+        "Po każdej ciemnej:",
+        "Wszyscy gracze: {C:money}$#1#{}",
       }},
-      j_trinity_low_roller={name="Niska stawka",text={
-        "Jeśli pierwsza ręka da mniej niż {C:attention}10%{} celu",
-        "ciemnej, następna dostaje {C:chips}+25{} mnożnika. Raz",
-        "na ciemną.",
+      j_trinity_care_package={name="Paczka pomocy",text={
+        "Po każdej ciemnej:",
+        "Wszyscy gracze: {C:green}darmowe odświeżenie: #1#{}",
       }},
-      j_trinity_brotherhood={name="Braterstwo",text={
-        "Gdy wszyscy zapunktują ręką, twoja kolejna",
-        "ręka dostaje {X:mult,C:white}×1,5{} mnożnika. Raz na ciemną.",
+      j_trinity_snowball={name="Kula śnieżna",text={
+        "Przy każdej ręce:",
+        "Wszyscy gracze: {C:mult}+#2#{} mnoż.",
+        "{C:mult}+#1#{} więcej po każdej ciemnej",
       }},
-      j_trinity_chain_weaver={name="Tkacz łańcuchów",text={
-        "Weź udział w łańcuchu drużyny, by zarobić",
-        "{C:money}$2{} po pokonaniu ciemnej. Raz na ante.",
+      j_trinity_jackpot={name="Jackpot",text={
+        "Przy każdej ręce:",
+        "Wszyscy gracze: {C:mult}+#4#{} mnoż.",
+        "{C:mult}+#1#{} za każde {C:money}$#2#{} średniej drużyny",
+        "(maksymalnie {C:mult}+#3#{})",
       }},
-      j_trinity_sponsor={name="Sponsor",text={
-        "Po pokonaniu ciemnej zaoferuj członkowi",
-        "drużyny {C:money}$2{} ze swoich środków przez akcje",
-        "drużyny. Jeśli przyjmie ofertę, odzyskasz",
-        "{C:money}$1{}. Raz na ciemną.",
+      j_trinity_tune_up={name="Regulacja",text={
+        "Na początku każdej ciemnej:",
+        "Wszyscy gracze: {C:red}+#1#{} zrzutka",
       }},
-      j_trinity_accountant={name="Księgowy",text={
-        "Zarób {C:money}$2{}, jeśli drużyna pokona ciemną, a",
-        "każdy zapunktuje co najmniej jedną ręką.",
-        "Raz na ciemną.",
+      j_trinity_flare={name="Raca sygnałowa",text={
+        "Gdy ktoś zagra {C:attention}kolor{}:",
+        "Wszyscy gracze: {C:mult}+#1#{} mnoż.",
       }},
-      j_trinity_mutual_funds={name="Wspólny fundusz",text={
-        "Twoja ręka zyskuje {C:chips}+1{} żeton za każdego",
-        "dolara członków drużyny, maksymalnie {C:chips}+100{}",
-        "żetonów. Własne pieniądze się nie liczą.",
+      j_trinity_team_clover={name="Drużynowa koniczyna",text={
+        "Szansa {C:green}1 do #1#{} na rękę drużyny:",
+        "Wszyscy gracze: {X:mult,C:white}X#2#{} mnoż.",
       }},
-      j_trinity_double_shift={name="Podwójna zmiana",text={
-        "Po Parze członka drużyny twoja kolejna Para",
-        "dostaje {C:chips}+40{} mnożnika. Raz na ciemną.",
+      j_trinity_clean_sweep={name="Czysta robota",text={
+        "Ciemna pokonana w {C:attention}#2#{} ręce drużyny:",
+        "Wszyscy gracze: {C:money}$#1#{}",
       }},
-      j_trinity_full_house_party={name="Impreza z fullem",text={
-        "Po Fullu członka drużyny twoja kolejna ręka",
-        "dostaje {C:chips}+30{} żetonów. Raz na ciemną.",
+      j_trinity_anchor_chain={name="Łańcuch kotwiczny",text={
+        "Przeciw {C:attention}ciemnym z bossem{}:",
+        "Wszyscy gracze: {X:mult,C:white}X#1#{} mnoż.",
       }},
-      j_trinity_mechanic={name="Mechanik",text={
-        "Punktuj ze Stritem, by dać następnemu",
-        "innemu graczowi {C:chips}+1{} odrzucenie w tej",
-        "ciemnej. Raz na ante.",
+      j_trinity_third_act={name="Trzeci akt",text={
+        "Co {C:attention}#2#.{} ręka drużyny:",
+        "Wszyscy gracze: {X:mult,C:white}X#1#{} mnoż.",
+        "(jeszcze {C:attention}#3#{})",
       }},
-      j_trinity_flush_signal={name="Sygnał koloru",text={
-        "Twój pierwszy Kolor w ciemnej dodaje do",
-        "żetonów drużyny {C:attention}10%{} wyniku ręki następnego",
-        "członka drużyny.",
+      j_trinity_full_force={name="Pełna moc",text={
+        "Gdy wszyscy zagrają {C:attention}5 kart{}:",
+        "Wszyscy gracze: {X:mult,C:white}X#1#{} mnoż.",
       }},
-      j_trinity_four_leaf_pact={name="Pakt koniczyny",text={
-        "Jeśli dwóch różnych graczy zapunktuje",
-        "Karetą w tym samym ante, każdy dostaje {C:money}$3{}",
-        "za pokonanie ciemnej. Raz na ante.",
+      j_trinity_overtime={name="Dogrywka",text={
+        "Gdy ktoś zagra {C:attention}ostatnią rękę{}:",
+        "Wszyscy gracze: {X:mult,C:white}X#1#{} mnoż.",
       }},
-      j_trinity_mirror_friends={name="Lustrzani przyjaciele",text={
-        "Skopiuj ostatnią premię żetonów, mnożnika",
-        "lub ×mnożnika od liczbowego jokera",
-        "kooperacji członka drużyny. Bez efektów",
-        "kopiowania. Raz na ciemną.",
+      j_trinity_copycats={name="Naśladowcy",text={
+        "Co najmniej {C:attention}2 takie same{} układy razem:",
+        "Wszyscy gracze: {X:mult,C:white}X#1#{} mnoż.",
       }},
-      j_trinity_lucky_delivery={name="Szczęśliwa dostawa",text={
-        "W otwartej paczce zaoferuj pierwszą",
-        "kwalifikującą się niewybraną kartę",
-        "zużywalną w akcjach drużyny. Odbiorca musi",
-        "ją przyjąć. Raz na ante.",
+      j_trinity_golden_thread={name="Złota nić",text={
+        "Przy każdej ręce:",
+        "Wszyscy gracze: {X:mult,C:white}X#1#{} mnoż.",
+        "{X:mult,C:white}+X#2#{} za pokonaną {C:attention}ciemną z bossem{}",
       }},
-      j_trinity_cleanup_crew={name="Ekipa sprzątająca",text={
-        "Gdy członek drużyny zużyje ostatnie",
-        "odrzucenie, twoja kolejna ręka dostaje {C:chips}+30{}",
-        "żetonów. Raz na ciemną.",
+      j_trinity_reinforcements={name="Posiłki",text={
+        "Na początku każdej ciemnej:",
+        "Wszyscy gracze: {C:blue}+#1#{} ręka",
       }},
-      j_trinity_red_thread={name="Czerwona nić",text={
-        "Gdy dwóch różnych graczy zapunktuje, dodaj",
-        "{C:attention}10%{} wyniku kolejnej ręki do sumy drużyny.",
-        "Raz na ciemną.",
-      }},
-      j_trinity_sidekick={name="Pomocnik",text={
-        "Przebij wynik członka drużyny, który",
-        "właśnie zagrał. Jego następna ręka dostaje",
-        "{C:chips}+30{} żetonów. Raz na ciemną.",
-      }},
-      j_trinity_anchor={name="Kotwica",text={
-        "Jeśli boss osłabi twojego pierwszego",
-        "jokera, twoja kolejna kwalifikująca się",
-        "ręka dostaje {C:chips}+50{} żetonów. Raz na ciemną.",
-      }},
-      j_trinity_encore={name="Bis",text={
-        "Gdy drużyna zapunktuje trzema różnymi",
-        "układami, twoja następna ręka dostaje {X:mult,C:white}×1,5{}",
-        "mnożnika. Raz na ciemną.",
-      }},
-      j_trinity_syndicate={name="Syndykat",text={
-        "Gdy wszyscy zapunktują ręką, twoja kolejna",
-        "ręka dostaje {X:mult,C:white}×1,5{} mnożnika. Dodaj do sumy",
-        "drużyny {C:attention}10%{} następnej ręki każdego członka",
-        "drużyny. Raz na ante.",
+      j_trinity_inner_circle={name="Wewnętrzny krąg",text={
+        "Przy każdej ręce:",
+        "Wszyscy gracze: {X:mult,C:white}X#1#{} mnoż.",
       }},
       j_trinity_coop_handshake={name="Uścisk dłoni",text={
         "Po punktacji indywidualnej policz najlepszą",

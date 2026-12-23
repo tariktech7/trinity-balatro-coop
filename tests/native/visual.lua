@@ -107,6 +107,7 @@ test('native sequence reserves once and grants stable seats only after all displ
       local changed,next_id=Q.advance(s,members);assert(changed and next_id==(i<n and 'p'..(i+1)or nil))
     end
     assert(s.presentation_state.phase=='summary'and Q.summary_seconds==2)
+    assert(s.presentation_state.summary_seconds==Q.quiet_seconds,'a group without a team bonus must not pause')
     for j=1,n do assert(Q.ack(s,'p'..j,{round=1,volley=1,index=n+1,phase='summary'}))end
     assert(Q.advance(s,members));assert(not s.presentation and not s.presentation_state and s.total==123)
     for _,p in pairs(s.players)do assert(p.hands==3)end
@@ -246,6 +247,16 @@ test('a Blind tap keeps a request, repeats it at most twice and stops on its own
   G.FUNCS.select_blind({})
   assert(T.blind_intent and vanilla==0 and #requests==before+1 and requests[#requests].kind=='status','missing plan was swallowed')
   T.update_blind_intent()
+  -- A guest can reach the next Blind before the host: the old plan and its old
+  -- unanimous choice are still in view, and a vote for them would be refused.
+  T.blind_intent=nil;errors={}
+  T.view={plan={key='0:Boss',signature='old'},players=T.view.players,ballots={}};T.choice={key='0:Boss',signature='old'}
+  before=#requests;G.FUNCS.select_blind({});G.TIMERS.REAL=G.TIMERS.REAL+6;T.update_blind_intent()
+  for i=before+1,#requests do assert(requests[i].kind~='choice','voted on the previous Blind')end
+  assert(T.blind_intent and #errors==0,'an early tap was lost')
+  before=#requests;T.view.plan={key=T.flow.native_key(G.GAME),signature='new'};T.update_blind_intent()
+  assert(#requests==before+1 and requests[#requests].kind=='choice'and requests[#requests].data.signature=='new','the kept tap was not sent')
+  T.choice=nil
   T.view=nil;T.update_blind_intent();assert(T.blind_intent==nil,'a vanished view kept the intent')
 end)
 
@@ -323,20 +334,21 @@ test('observer acknowledgement follows the stretched tape and ignores a bad spee
   local t,G=speed_fixture()
   local stream={at=10,speed=.75,cursor=1,events={{at=.4}}}
   local p={done=true,events=1}
-  G.TIMERS.REAL=11.59
+  assert(t.replay_speed(2)==.75 and t.replay_speed(3)==1 and t.replay_speed(4)==1,'larger groups must not wait for slow motion')
+  G.TIMERS.REAL=10.92
   assert(not t.presentation_ready(p,stream),'acked before the stretched event finished')
-  G.TIMERS.REAL=11.61
+  G.TIMERS.REAL=10.95
   assert(t.presentation_ready(p,stream),'acked after the stretched event and margin')
   assert(not t.presentation_ready({done=false,events=1},stream),'acked a stage that is still running')
   stream.cursor=0
   assert(not t.presentation_ready(p,stream),'acked with events left')
   stream.cursor=1;stream.speed=.001;G.TIMERS.REAL=100
   assert(t.presentation_ready(p,stream),'a bad speed stalled the acknowledgement')
-  stream.speed=64;G.TIMERS.REAL=10.5
+  stream.speed=64;G.TIMERS.REAL=10.35
   assert(not t.presentation_ready(p,stream),'a bad speed rushed the acknowledgement')
   stream.speed=nil;G.TIMERS.REAL=10.5
   assert(not t.presentation_ready(p,stream),'a stream without a speed acked too early')
-  G.TIMERS.REAL=11.21
+  G.TIMERS.REAL=10.71
   assert(t.presentation_ready(p,stream),'a stream without a speed did not run at real time')
 end)
 

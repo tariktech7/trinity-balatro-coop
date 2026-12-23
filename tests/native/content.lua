@@ -57,36 +57,86 @@ test('native modifier reservation cancels without losing or cloning its queued e
   local s=setup();S.queue(s,{chips=20,target='p1'});local mods=grant(s,'p1');assert(mods.chips==20)
   assert(A.cancel(s,'p1',s.players.p1.pending));assert(grant(s,'p1').chips==20)
 end)
-for _,case in ipairs({{'relay_station','Pair','Pair','mult',15},{'high_card_courier','High Card','Pair','chips',25}}) do
-  test('owned Joker '..case[1]..' queues a native teammate modifier',function()
-    local s=setup();play(s,'p1',case[2],100,joker(case[1]));assert(grant(s,'p2')[case[4]]==case[5])
-    local no=setup();play(no,'p1',case[2]);assert(grant(no,'p2')[case[4]]==0)
+-- Team Jokers: one shared group of hands, released together like in a real run.
+local function group(s,ids,plans,jokers)
+  serial=serial+1
+  if jokers then S.metadata(s.players[ids[1]],{jokers=jokers}) end
+  for i,id in ipairs(ids) do local plan=plans and plans[i] or {category='Pair',cards=2}
+    assert(A.hand_ready(s,id,{run=s.run,round=s.round,action='t'..serial..id,volley=s.volley,plan=plan}))
+  end
+  return assert(A.release_hands(s))
+end
+local function finish(s,ids,grants)
+  for _,id in ipairs(ids) do assert(A.score(s,id,{run=s.run,round=s.round,action=grants[id].action,score=10,hands=s.players[id].hands,
+    fingerprint=string.rep('b',64),category='Pair'})) end
+end
+local function same(grants,ids,chips,mult,xmult,label)
+  for _,id in ipairs(ids) do local m=grants[id].mods
+    assert(m.chips==chips and m.mult==mult and math.abs(m.xmult-xmult)<1e-9,label..' '..id..': '..m.chips..'/'..m.mult..'/'..m.xmult)
+  end
+end
+local function plans(n,first,rest) local p={};for i=1,n do p[i]=i==1 and first or rest end;return p end
+local pair,flush={category='Pair',cards=2},{category='Flush',cards=5}
+for n=2,4 do
+  test('every scoring team Joker reaches all '..n..' players alike',function()
+    for _,c in ipairs({
+      {'maestro',nil,0,5,1},{'team_radio',nil,35,0,1},{'inner_circle',nil,0,0,2},{'golden_thread',nil,0,0,1.2},
+      {'mixed_bag',plans(n,flush,pair),60,0,1},{'mixed_bag',plans(n,pair,pair),0,0,1},
+      {'flare',plans(n,flush,pair),0,14,1},{'flare',plans(n,pair,pair),0,0,1},
+      {'full_force',plans(n,flush,flush),0,0,1.5},{'full_force',plans(n,flush,pair),0,0,1},
+      {'copycats',plans(n,pair,pair),0,0,1.75}}) do
+      local s,ids=setup(n);same(group(s,ids,c[2],joker(c[1])),ids,c[3],c[4],c[5],c[1])
+    end
+    local s,ids=setup(n);local p={};for i=1,n do p[i]={category='Kind '..i,cards=5} end
+    same(group(s,ids,p,joker('copycats')),ids,0,0,1,'copycats without a match')
+  end)
+  test('round, boss, last-hand and money Jokers work for all '..n..' players',function()
+    local s,ids=setup(n);local g=group(s,ids,nil,joker('kickoff'));same(g,ids,0,15,1,'kickoff');finish(s,ids,g)
+    same(group(s,ids),ids,0,0,1,'kickoff second group')
+    s,ids=setup(n);s.boss='bl_wall';same(group(s,ids,nil,joker('anchor_chain')),ids,0,0,1.5,'anchor')
+    s,ids=setup(n);s.boss='bl_big';same(group(s,ids,nil,joker('anchor_chain')),ids,0,0,1,'anchor off')
+    s,ids=setup(n);s.players[ids[n]].hands=1;same(group(s,ids,nil,joker('overtime')),ids,0,0,2,'overtime')
+    s,ids=setup(n);for _,id in ipairs(ids) do s.players[id].money=45 end
+    same(group(s,ids,nil,joker('jackpot')),ids,0,12,1,'jackpot')
+    s,ids=setup(n);S.metadata(s.players.p1,{jokers=joker('third_act')})
+    for i=1,3 do g=group(s,ids);same(g,ids,0,0,i==3 and 2 or 1,'third act '..i);finish(s,ids,g) end
+  end)
+  test('clear, resource and scaling Jokers pay all '..n..' players once',function()
+    for _,c in ipairs({{'payday','money',2},{'care_package','reroll',1},{'clean_sweep','money',4}}) do
+      local s,ids=setup(n);S.metadata(s.players.p1,{jokers=joker(c[1])});S.clear(s);S.clear(s)
+      for _,id in ipairs(ids) do local m=s.players[id].mail;assert(#m==1 and m[1].kind==c[2] and m[1].amount==c[3] and m[1].when=='clear',c[1]) end
+    end
+    local slow=setup(n);slow.hand_groups=3;S.metadata(slow.players.p1,{jokers=joker('clean_sweep')});S.clear(slow);assert(#slow.players.p1.mail==0)
+    for _,c in ipairs({{'reinforcements','hand',5},{'tune_up','discard',4}}) do
+      local s,ids=setup(n);S.metadata(s.players.p1,{jokers=joker(c[1])});A.open(s,2,100000,1)
+      for _,id in ipairs(ids) do assert(A.enter(s,id,2,4,100000));assert(A.enter(s,id,2,4,100000))
+        local m=s.players[id].mail;assert(s.players[id].hands==c[3] and #m==1 and m[1].kind==c[2],c[1]) end
+    end
+    local s,ids=setup(n);S.metadata(s.players.p1,{jokers={{key='j_trinity_snowball',uid='a'},{key='j_trinity_golden_thread',uid='b'}}})
+    S.clear(s);assert(S.team_view(s).gain['p1:a']==2 and not S.team_view(s).gain['p1:b'])
+    A.open(s,2,100000,1,'bl_wall');for _,id in ipairs(ids) do assert(A.enter(s,id,2,4,100000)) end
+    local g=group(s,ids);same(g,ids,0,2,1.2,'scaling');S.clear(s);assert(math.abs(S.team_view(s).gain['p1:b']-.2)<1e-9)
   end)
 end
-test('Conductor, Echo Pair and Sidekick use actual inventory and the correct next recipient',function()
-  local s=setup();play(s,'p1','High Card',100,joker('conductor'));play(s,'p2','Pair',200)
-  assert(grant(s,'p1').chips==20)
-  local e=setup();play(e,'p1','Pair');play(e,'p2','Pair',100,joker('echo_pair'));assert(grant(e,'p2').chips==30)
-  local k=setup();play(k,'p1','High Card',50);play(k,'p2','Pair',100,joker('sidekick'));assert(grant(k,'p1').chips==30)
+test('two owners stack their team Jokers and debuffed or sold cards stop at once',function()
+  local s,ids=setup(3);S.metadata(s.players.p2,{jokers=joker('maestro')})
+  local g=group(s,ids,nil,{{key='j_trinity_maestro',uid='x'},{key='j_trinity_inner_circle',uid='y'}});same(g,ids,0,10,2,'stack')
+  assert(#g.p3.mods.sources==3);finish(s,ids,g);S.metadata(s.players.p1,{jokers={}})
+  same(group(s,ids),ids,0,5,1,'after sale')
 end)
-test('Shared Spark, Flush Signal and Red Thread add capped labeled Co-op Chips',function()
-  local s=setup();play(s,'p1','Pair',100,joker('shared_spark'));play(s,'p2','Pair')
-  assert(play(s,'p1','High Card').bonus==20)
-  local f=setup();play(f,'p1','Flush',100,joker('flush_signal'));assert(play(f,'p2','High Card').bonus==10)
-  local r=setup();play(r,'p1','High Card',100,joker('red_thread'));play(r,'p2','Pair');assert(play(r,'p1','High Card').bonus==10)
+test('Team Clover rolls once per group and about one time in three',function()
+  local s=setup(4);local hits=0
+  for i=1,900 do
+    local a=S.random('run','clover:'..i);assert(a>=0 and a<1 and a==S.random('run','clover:'..i));if a<1/3 then hits=hits+1 end
+  end
+  assert(hits>240 and hits<360,hits);S.metadata(s.players.p1,{jokers=joker('team_clover')})
+  local g=group(s,{'p1','p2','p3','p4'});for _,id in ipairs({'p2','p3','p4'}) do assert(g[id].mods.xmult==g.p1.mods.xmult) end
 end)
-test('Chain Weaver, Accountant and Four-Leaf Pact use once-only clear payouts',function()
-  local s=setup();play(s,'p1','Pair',100,joker('chain_weaver'));play(s,'p2','Pair');assert(s.players.p1.mail[1].amount==2)
-  local a=setup();play(a,'p1','High Card',100,joker('accountant'));a.target=201;play(a,'p2','High Card',101)
-  assert(a.phase=='BLIND_COMPLETE' and a.players.p1.mail[1].amount==2);S.clear(a);assert(#a.players.p1.mail==1)
-  local f=setup();play(f,'p1','Four of a Kind',100,joker('four_leaf_pact'));play(f,'p2','Four of a Kind')
-  assert(f.players.p1.mail[1].amount==3 and f.players.p2.mail[1].amount==3)
-end)
-test('Mechanic, Cleanup Crew and Low Roller arm only after qualifying native events',function()
-  local s=setup();play(s,'p1','Straight',100,joker('mechanic'));play(s,'p2','High Card');assert(s.players.p2.mail[1].kind=='discard')
-  local c=setup();S.metadata(c.players.p1,{jokers=joker('cleanup_crew')});S.status(c,'p2',{discards=0});assert(grant(c,'p1').chips==30)
-  local l=setup();play(l,'p1','Pair',100,joker('low_roller'));assert(l.players.p1.signals.low_roller)
-  local h=setup();play(h,'p1','Pair',20000,joker('low_roller'));assert(not h.players.p1.signals.low_roller)
+test('a malformed hand announcement is ignored instead of reaching a team condition',function()
+  local s,ids=setup(2);S.metadata(s.players.p1,{jokers=joker('full_force')})
+  assert(A.hand_ready(s,'p1',{run=s.run,round=1,action='a',volley=0,plan={category={},cards=99}}))
+  assert(A.hand_ready(s,'p2',{run=s.run,round=1,action='b',volley=0,plan='x'}))
+  assert(not s.players.p1.plan.category and not s.players.p1.plan.cards);same(assert(A.release_hands(s)),ids,0,0,1,'malformed')
 end)
 test('accepted hand/cash/card transfers conserve resources and are replay safe',function()
   local s=setup();local id=assert(X.offer(s,'p1',{id='h',to='p2',kind='hand'}));assert(s.players.p1.hands==4)
@@ -121,32 +171,17 @@ test('seat scaling preserves native Ante growth and composes once with Hardcore'
     assert(math.abs(C.factor(n,1,'classic')/n-(1+.05*(n-1)))<1e-12)
   end
 end)
-test('Sponsor and Lucky Delivery require owned non-debuffed sources and apply only once',function()
-  local s=setup();s.phase='SHOPS';S.metadata(s.players.p1,{jokers=joker('sponsor')})
-  local id=assert(X.offer(s,'p1',{id='s',to='p2',kind='sponsor'}));assert(X.resolve(s,'p2',id,true,S.mail))
-  assert(s.players.p1.money==9 and s.players.p2.money==12)
-  assert(not X.offer(s,'p1',{id='s2',to='p2',kind='sponsor'}))
-  S.metadata(s.players.p1,{jokers=joker('lucky_delivery'),pack_items={{key='c_fool',set='Tarot',uid='pack'}}})
-  local gift=assert(X.offer(s,'p1',{id='d',to='p2',kind='delivery',uid='pack'}));assert(X.resolve(s,'p2',gift,true,S.mail))
-  assert(#s.players.p1.pack_items==0 and s.players.p2.free_slots==1)
-end)
 test('native target reductions settle once and disabled Silence permits Chains',function()
   local s=setup();play(s,'p1','High Card',100);play(s,'p2','High Card',100)
   assert(A.retarget(s,200,true));assert(s.phase=='BLIND_COMPLETE' and s.disabled)
   assert(not A.retarget(s,300,true))
   local t=setup();t.boss='bl_trinity_silence';assert(A.retarget(t,100000,true));play(t,'p1','Pair');play(t,'p2','Pair');assert(t.sy.count==1)
 end)
-test('owned Trinity Joker rewards work in every cooperative mode',function()
+test('team Jokers work in every cooperative mode',function()
   for _,mode in ipairs({'classic','trinity','hardcore','endless','quick'})do
-    local s=setup();s.options.mode=mode;S.metadata(s.players.p1,{jokers=joker('relay_station')})
-    play(s,'p1','High Card',100);assert(grant(s,'p2').mult==15,'Relay disabled in '..mode)
-    local t=setup();t.options.mode=mode;S.metadata(t.players.p1,{jokers=joker('accountant')})
-    t.players.p1.played=1;t.players.p2.played=1;S.clear(t);assert(#t.players.p1.mail==1,'Accountant disabled in '..mode)
-    local u=setup();u.options.mode=mode;S.metadata(u.players.p1,{discards=1});S.metadata(u.players.p2,{jokers=joker('cleanup_crew')})
-    S.status(u,'p1',{discards=0});assert(#u.sy.pending==1,'Cleanup Crew disabled in '..mode)
+    local s,ids=setup(2);s.options.mode=mode;same(group(s,ids,nil,joker('maestro')),ids,0,5,1,mode)
   end
 end)
-
 test('genuine native Mr. Bones permits a shared save at 25 percent, without lives or clear bonuses',function()
   local s=setup();s.target=1000;s.total=250
   S.metadata(s.players.p1,{jokers={{key='j_mr_bones',uid='native'}}})

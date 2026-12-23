@@ -247,20 +247,13 @@ function T.coop_qa_update(dt)
     q.layout_count=count;q.step=16;q.clock=0
   elseif q.step==16 and q.clock>.7 then
     local c=assert(T.coop_slot_card(),'Team Joker sprite is missing');local area=assert(T.coop_slot_area());local normal=assert(G.jokers.cards[1]);local count=q.layout_count
-    check(c.T.w==normal.T.w and c.T.h==normal.T.h,'Team Joker has a different native size/aspect ratio')
+    check(math.abs(c.T.w/c.T.h-normal.T.w/normal.T.h)<.001 and c.T.w<normal.T.w,'Team Joker lost the native aspect ratio')
     check(G.jokers.config.card_limit==5 and G.jokers.config.card_count==count,'Team Joker consumed a normal slot or changed its counter')
-    check(c.T.x+ c.T.w<=G.jokers.T.x+G.jokers.T.w+.2 and c.T.x>normal.T.x,'Native row overflowed into the consumable area')
+    check(c.T.y>=G.jokers.T.y+G.jokers.T.h and c.T.x+c.T.w<=G.ROOM_ATTACH.T.w and c.T.y+c.T.h<=G.deck.T.y,'Team Joker is not in its separate place')
     check(not area.children.area_uibox and T.coop_label.config.major==c,'Separate Team UI box or incorrectly anchored COOP label')
     love.graphics.captureScreenshot(function(data)T.fs.write(q.request.output..'/native-row-'..count..'.png',data:encode('png'):getString())end)
     q.layout_index=q.layout_index+1
     if q.layout_index<=4 then q.step=15 else
-      local actual=G.jokers.cards;local before=c.T.x
-      local proxy=CardArea(G.jokers.T.x,G.jokers.T.y,G.jokers.T.w,G.jokers.T.h,{card_limit=5,type='joker',highlight_limit=0})
-      proxy.parent=G.jokers;proxy.trinity_row_proxy=true
-      local other=Card(0,0,G.CARD_W,G.CARD_H,nil,G.P_CENTERS.j_joker,{bypass_discovery_center=true});proxy:emplace(other)
-      check(c.T.x<before and #proxy.cards==1,'Observer Joker row did not reserve native space for the shared card')
-      check(G.jokers.cards==actual and #actual==12,'Observer layout changed the real Joker inventory')
-      other:remove();proxy:remove();G.jokers:align_cards()
       q.step=17
     end;q.clock=0
   elseif q.step==17 then

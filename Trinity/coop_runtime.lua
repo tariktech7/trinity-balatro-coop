@@ -239,31 +239,37 @@ function Card:set_cost(...)
   end
   return result
 end
--- Share the native row's placement without adding a card to its inventory.
--- This preserves ordinary capacities and random copy/destruction candidates.
+-- The team Joker belongs to everyone, so it never sits in anybody's Joker row.
+-- It lives at the shared deck: above it when the team panel leaves room,
+-- otherwise in the gap to its left. Both stay clear of the hand, shop and Blinds.
+local slot_scale,slot_narrow=.62,.47
 local align_cards=CardArea.align_cards
 function CardArea:align_cards(...)
   if self.trinity_team_layout then return end
-  local team=T.coop_slot_card()
-  local remote=T.native_display and T.native_display.remote
-  if team and(self==G.jokers and not remote or self.trinity_row_proxy)then
-    local actual=self.cards;local layout={};for i,c in ipairs(actual)do layout[i]=c end;layout[#layout+1]=team
-    self.cards=layout;local ok,err=pcall(align_cards,self,...);self.cards=actual
-    if not ok then error(err)end
-    local index=0;for _,c in ipairs(layout)do if c~=team then index=index+1;actual[index]=c end end
-    return
-  end
   return align_cards(self,...)
+end
+local function place_slot()
+  local area,c=T.coop_slot,T.coop_slot_card()
+  if not G.deck then return end
+  local deck=G.deck.T
+  local top=G.consumeables and G.consumeables.T.y+G.consumeables.T.h or 0
+  if T.preview_box and not T.preview_box.REMOVED then top=T.preview_box.T.y+T.preview_box.T.h end
+  local above=deck.y-top>=G.CARD_H*slot_scale+.6
+  local scale=above and slot_scale or slot_narrow
+  local w,h=G.CARD_W*scale,G.CARD_H*scale
+  area.T.w=w;area.T.h=h
+  if above then area.T.x=deck.x+(deck.w-w)/2;area.T.y=deck.y-.3-h
+  else area.T.x=deck.x+.2-w;area.T.y=deck.y+deck.h-.35-h end
+  if c then c.T.w=w;c.T.h=h end
+  if c and not c.states.drag.is then c.T.x=area.T.x;c.T.y=area.T.y;c.T.r=0 end
 end
 function T.coop_slot_update()
   T.prepare_coop_atlas()
   if T.coop_slot and(T.coop_slot.REMOVED or not T.coop_slot.cards)then clean_slot()end
   local co=live()
   if not co or not G.jokers then if T.coop_slot then clean_slot()end;return end
-  local x,y
   if not T.coop_slot then
-    x=G.jokers.T.x;y=G.jokers.T.y
-    T.coop_slot=CardArea(x,y,G.jokers.T.w,G.jokers.T.h,{card_limit=1,type='joker',highlight_limit=0,no_card_count=true})
+    T.coop_slot=CardArea(G.deck and G.deck.T.x or 0,G.deck and G.deck.T.y or 0,G.CARD_W*slot_scale,G.CARD_H*slot_scale,{card_limit=1,type='joker',highlight_limit=0,no_card_count=true})
     T.coop_slot.trinity_team_layout=true
     T.coop_slot.ARGS.invisible_area_types={joker=1}
   end
@@ -283,7 +289,7 @@ function T.coop_slot_update()
     end
     if owned and not c then
       local sort=G.sort_id
-      c=Card(G.jokers.T.x+G.jokers.T.w-G.CARD_W,G.jokers.T.y,G.CARD_W,G.CARD_H,nil,G.P_CENTERS['j_trinity_coop_'..owned.key],{bypass_discovery_center=true})
+      c=Card(T.coop_slot.T.x,T.coop_slot.T.y,G.CARD_W*slot_scale,G.CARD_H*slot_scale,nil,G.P_CENTERS['j_trinity_coop_'..owned.key],{bypass_discovery_center=true})
       G.sort_id=sort;c.sort_id=-c.ID
       c.trinity_team=true;c.trinity_team_share=owned.share;c.added_to_deck=false
       c.states.drag.can=false;c.cost=owned.share*#T.coop_ids();c.sell_cost=math.floor(owned.share/2)*#T.coop_ids()
@@ -291,10 +297,10 @@ function T.coop_slot_update()
       T.coop_slot:emplace(c);c:start_materialize()
       T.coop_label=tag(c,'tm',-.02,T.loc('coop_entry'),.28,G.C.WHITE,G.C.GREEN)
     elseif kept and not offer then c:juice_up(.5,.4);play_sound('card1')end
-    if owned and offer then T.coop_price=tag(c,'bm',-.12,T.loc('coop_price',owned.share),.28,G.C.MONEY)end
+    if owned and offer then T.coop_price=tag(c,'bm',-.12,'$'..owned.share,.28,G.C.MONEY)end
     T.coop_slot_signature=sig;T.coop_card_signature=card_sig
   end
-  if T.coop_slot_card()then G.jokers:align_cards()end
+  place_slot()
 end
 local use_sell=G.UIDEF.use_and_sell_buttons
 function G.UIDEF.use_and_sell_buttons(card)

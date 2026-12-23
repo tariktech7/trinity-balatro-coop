@@ -1,17 +1,42 @@
-# Actual test report - native 0.4.27-dev
+# Actual test report - native 0.5.0-dev
 
 ## Card motion and seat counts, 23 December 2026
 
-- Unit: 247 checks green. While three game instances ran in parallel, the
+After merging the feedback round below, on one Windows PC:
+
+- Unit: 255 checks pass. While three game instances ran in parallel, the
   existing LAN bulk-frame test once hit its time limit; alone it passed in
   every run.
-- Real Balatro 1.0.1o on Windows with Steamodded 26.1104.0, isolated save and
-  mod folder: `visual_suite` (plain, and with Handshake, team card and glass),
-  `preview_suite` for 2, 3 and 4 seats, `coop_suite`. Frame sequences of the
-  stage change, trade, borrowed Jokers, buy, sell and a gifted Tarot were
-  inspected by eye.
-- The teammates in these runs are fixtures. Not tested: several real clients,
-  phones, controller input, the motion of the side panel frame by frame.
+- `duo_suite` with 2, 3 and 4 connected processes: pass.
+- `visual_suite` (Handshake, team card, glass), `coop_suite`,
+  `preview_suite` with 4 seats and team card, `shop_supply_suite`: pass.
+- `content_suite`: all 20 team Jokers score natively as expected.
+- One 3-process run of 0.5.0-dev without this change stopped at the second
+  Blind: a guest's vote was refused because the host's plan was still the old
+  one. A unit test reproduces the refused vote; three 3-process runs of the
+  merged version passed, two of them with the fix.
+- Frame sequences of the stage change (connected processes), trade, borrowed
+  Jokers, buy, sell and a gifted Tarot (fixtures) were inspected by eye.
+
+Not tested: Steam, several PCs, phones, controller input.
+
+## Feedback round, 23 December 2026
+
+One Windows PC, Balatro 1.0.1o, isolated save folders and mod folders.
+
+| Check | Result |
+|---|---|
+| `tools/Test-Native.ps1` | 253 checks pass |
+| `content_suite` | all 20 team Jokers: native score equals the expected score, next to Blueprint and Brainstorm |
+| `duo_suite`, 2 / 3 / 4 processes over LAN loopback | pass: guests withdraw and ready three times, change Select to Skip and back, win the Blind, cash out, leave the shop, start the next Blind |
+| `coop_suite`, `shop_supply_suite` | pass, including the new place of the shared Joker |
+| `preview_suite` with 2 / 3 / 4 seats | shared Joker covers neither played cards, shop, Blinds, panel nor deck |
+
+A group hand with four processes at game speed 4 took 24.8 s before and 20.0 s
+after the replay changes (one run each).
+
+Not tested: Steam lobbies with several accounts, several PCs, internet latency,
+iOS, macOS, full runs to Ante 8, balance.
 
 ## Run deletion crash on iOS, 5 December 2026
 

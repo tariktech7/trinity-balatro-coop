@@ -35,6 +35,11 @@ test('shared native Boss/tag choices require matching unanimous confirmations',f
   assert(not F.vote(s,'intruder',{key=s.plan.key,signature=s.plan.signature,action='select'}))
   assert(not vote(s,'a','skip'))
 end)
+test('everyone can change the Blind vote until it is unanimous',function()
+  local s=setup();assert(F.capture(s,'3:Small',2,{Small='bl_small',Big='bl_big',Boss='bl_wall'},{}))
+  assert(vote(s,'a','skip'));assert(vote(s,'b'));assert(vote(s,'c'));assert(not s.choice)
+  assert(vote(s,'a'));assert(s.choice and s.choice.action=='select')
+end)
 test('native Boss reroll reservation blocks competing selection and rerolls',function()
   local s=setup();local m={key=s.plan.key,id='r1'}
   assert(F.reserve(s,'a',m));assert(F.reserve(s,'a',m))
@@ -73,7 +78,7 @@ test('All native locales cover menus, formatted strings and the complete mod car
     return table.concat(result)
   end
   local function count(t) local n=0;for _ in pairs(t) do n=n+1 end;return n end
-  assert(count(en.descriptions.Joker)==27 and count(en.descriptions.Blind)==6)
+  assert(count(en.descriptions.Joker)==23 and count(en.descriptions.Blind)==6)
   for _,id in ipairs(locales) do
     local locale=read(id)
     local function check(key) return id..' / '..key end

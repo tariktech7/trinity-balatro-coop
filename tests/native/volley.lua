@@ -81,14 +81,14 @@ test('host recovers its own waiting input without attempting a Steam loopback re
   assert(not t.pending_action and sent==0 and t.status=='A player is recovering')
   TRINITY=savedT;G=savedG;package.preload.json=preload;package.loaded.json=loaded
 end)
-test('four-player Relay Station bonus survives the first group until the next native reservation',function()
-  local s,ids=setup(4);s.options.mode='trinity'
-  S.metadata(s.players.p1,{jokers={{key='j_trinity_relay_station',uid='relay'}}})
-  for _,id in ipairs(ids)do assert(ready(s,id))end;assert(A.release_hands(s))
-  for _,id in ipairs(ids)do assert(score(s,id,20))end
-  assert(s.commits==4 and s.hand_groups==1)
-  for _,id in ipairs(ids)do assert(ready(s,id,'next'))end
-  local grants=assert(A.release_hands(s));assert(grants.p2.mods.mult==15 and s.hand_groups==2)
+test('Withdraw and ready again works any number of times until the group is released',function()
+  for n=2,4 do
+    local s,ids=setup(n)
+    for i=1,5 do assert(ready(s,ids[1],'try'..i));assert(unready(s,ids[1],'try'..i)) end
+    assert(s.players[ids[1]].hands==4)
+    for _,id in ipairs(ids)do assert(ready(s,id,'final'))end
+    assert(A.release_hands(s));assert(not unready(s,ids[1],'final'),'released hands stay committed')
+  end
 end)
 test('queued buffs expire after three released groups, not readiness resets or teammate commits',function()
   local s=setup(4);s.hand_groups=1;S.queue(s,{chips=20,target='p2'})

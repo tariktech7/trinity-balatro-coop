@@ -112,20 +112,20 @@ Grenzen, gemessen am 23. Dezember 2026:
 
 ## Aufgaben
 
-Stand 23. Dezember 2026, Version 0.4.27-dev, 247 lokale Checks grün. Details zu
+Stand 23. Dezember 2026, Version 0.5.0-dev, 255 lokale Checks grün. Details zu
 Fehlern stehen in [KNOWN_ISSUES.md](KNOWN_ISSUES.md), die Diskussion in den Issues.
 
 Als Nächstes:
 
-- [ ] Mit `JoyBoyra` klären, ob es noch ungepushte Änderungen gibt.
-- [ ] Entscheiden, ob 0.4.27 als Release erscheint. Der neueste Release ist
+- [ ] Entscheiden, ob 0.5.0 als Release erscheint. Der neueste Release ist
       0.4.14; über den Installer kommt nichts Neueres an.
 - [ ] Memory Poker, Menüs und Lobby auf Optik und Übergänge durchsehen; bisher
       sind nur Run, Shop-Joker und Seitenleiste überarbeitet.
-- [ ] Neue Kartenbewegungen mit 2, 3 und 4 echten Clients und auf Telefonen
+- [ ] Neue Kartenbewegungen über Steam, auf mehreren PCs und auf Telefonen
       ansehen.
+- [ ] Balance der 20 neuen Team-Joker in ganzen Runs prüfen.
 
-Test auf echten Telefonen, alle mit 0.4.27:
+Test auf echten Telefonen, alle mit 0.5.0:
 
 - [ ] iOS-Update über die bestehende App, Spielstand bleibt erhalten.
 - [ ] Lobby erstellen, in der Liste finden und beitreten, ohne Hänger.
@@ -154,6 +154,8 @@ Vor einer öffentlichen Freigabe:
 
 Erledigt:
 
+- [x] 23. Dezember 2026: 0.5.0-dev (20 neue Team-Joker) mit den Kartenbewegungen
+      zusammengeführt, verlorene Blind-Stimme bei langsamem Host behoben.
 - [x] 23. Dezember 2026: Logik für 2, 3 und 4 Spieler geprüft; feste `/4`-Anzeige
       und Stimmenzeile behoben, Ziele, Joker und Abstimmungen waren in Ordnung.
 - [x] 23. Dezember 2026: Kartenbewegungen in Run, Tausch, Team-Joker und

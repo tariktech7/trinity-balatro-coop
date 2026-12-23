@@ -120,7 +120,7 @@ return {
     trinity_available_stakes="Apostas desbloqueadas até",
     trinity_run_details="Baralho, aposta e dificuldade",
     trinity_seed_unranked="Semente personalizada e partida rápida não desbloqueiam apostas.",
-    trinity_progress_help="Os desbloqueios do modo solo estão disponíveis. Vencer no cooperativo a partir do ante 8 libera a próxima aposta do baralho para todos. O progresso é separado. O anfitrião escolhe a partida.",
+    trinity_progress_help="Os desbloqueios do modo solo estão disponíveis. Vencer no cooperativo a partir do ante 8 libera a próxima aposta do baralho para todos. O anfitrião escolhe a partida. Vitórias válidas, adesivos e descobertas também contam no seu perfil normal; o modo rápido e seeds próprias não.",
     trinity_balance_help="Meta do blind com baralho e aposta, multiplicada pelo fator da equipe:",
     trinity_steam_friends="Amigos da Steam",
     trinity_shop_individual="Loja: ofertas individuais",
@@ -158,7 +158,7 @@ return {
     trinity_no_checkpoint="Não foram encontrados pontos de verificação co-op.",
     trinity_invite_menu="Convites de Steam",
     trinity_hand_ready="Mãos prontos",
-    trinity_hand_unready="Retirar pronto",
+    trinity_hand_unready="Retirar",
     trinity_hand_resolving="Resolução das mãos compartilhadas",
     trinity_preview_focus="Visão maior",
     trinity_preview_all="Todos os aliados",
@@ -198,8 +198,6 @@ return {
     trinity_give_hand="Oferecer uma mão inutilizada",
     trinity_consumable="Consumível",
     trinity_send_card="Oferta selecionada consumível",
-    trinity_sponsor="Patrocinador: ofereça $2 e receba $1 de volta se aceitarem",
-    trinity_delivery="Entrega da sorte: ofereça a primeira carta elegível",
     trinity_cancel="Recusar ou cancelar",
     trinity_accept_trade="Aceitar transferência",
     trinity_resume="Recuperar sala salva",
@@ -212,8 +210,6 @@ return {
     trinity_transfer_money="Dinheiro",
     trinity_transfer_hand="mão",
     trinity_transfer_consumable="Cartão",
-    trinity_transfer_sponsor="Sponsor",
-    trinity_transfer_delivery="Entrega",
     trinity_clears="Os blinds estão limpos",
     trinity_best_team="Melhor equipe blind",
     trinity_rules_title="Correntes da equipe",
@@ -369,9 +365,7 @@ return {
     trinity_notice_unsafe_transfer_boundary="Transmissão de fronteiras insegura",
     trinity_notice_hand_gifting_unavailable="Dados de mão não disponíveis",
     trinity_notice_insufficient_actual_money="Dinheiro real insuficiente",
-    trinity_notice_sponsor_unavailable="Esponsor inacessível",
     trinity_notice_missing_card_or_full_recipient_slots="Cartão perdido ou slots de recipientes completos",
-    trinity_notice_lucky_delivery_unavailable="Livros de luxo não disponíveis",
     trinity_notice_unknown_transfer_kind="Tipo desconhecido de transferência",
     trinity_notice_missing_offer="Oferta Perdida",
     trinity_notice_not_a_transfer_participant="Não um participante de transferência",
@@ -379,9 +373,7 @@ return {
     trinity_notice_stale_transfer="Transferência de aço",
     trinity_notice_no_transferable_hand="Sem mão transferível",
     trinity_notice_funds_no_longer_available="Fundo já não disponível",
-    trinity_notice_sponsor_expired="O patrocinador expirou",
     trinity_notice_card_or_slot_changed="Cartão ou slot alterado",
-    trinity_notice_delivery_expired="Entrega expirada",
     trinity_notice_rejected_session_packet="Pacote de sessão rejeitado: ",
     trinity_notice_co_op_checkpoint_failed="O ponto de verificação da Co-op falhou: ",
     trinity_notice_checkpoint_could_not_be_loaded="Não foi possível carregar a partida: ",
@@ -421,127 +413,90 @@ return {
   descriptions={
     Mod={Trinity={name="TRINITY",text={"Blinds compartilhados para 2–4 jogadores Steam.","Pôquer de memória é um duelo para dois.","Versão de desenvolvimento. Testes online em andamento."}}},
     Joker={
-      j_trinity_conductor={name="O Maestro",text={
-        "Quando um colega pontua depois de você, o",
-        "próximo jogador diferente ganha {C:chips}+20{} fichas",
-        "na mão. Até 3 vezes por blind.",
+      j_trinity_maestro={name="O Maestro",text={
+        "Em cada mão:",
+        "Todos recebem {C:mult}+#1#{} Multi",
       }},
-      j_trinity_relay_station={name="Estação de retransmissão",text={
-        "Sua primeira mão do blind dá {C:mult}+15{} Multi à",
-        "mão do próximo aliado. Uma vez por blind.",
+      j_trinity_team_radio={name="Rádio da Equipe",text={
+        "Em cada mão:",
+        "Todos recebem {C:chips}+#1#{} Fichas",
       }},
-      j_trinity_shared_spark={name="Faísca compartilhada",text={
-        "A primeira corrente de equipe do blind soma",
-        "às fichas da equipe {C:attention}10%{} da pontuação da mão",
-        "do próximo jogador diferente.",
+      j_trinity_kickoff={name="Pontapé Inicial",text={
+        "Primeira mão da equipe em cada Blind:",
+        "Todos recebem {C:mult}+#1#{} Multi",
       }},
-      j_trinity_echo_pair={name="Par em eco",text={
-        "Iguale o tipo de mão do aliado que acabou",
-        "de pontuar. Sua próxima mão ganha {C:chips}+30{}",
-        "fichas. Uma vez por blind.",
+      j_trinity_mixed_bag={name="Sortido",text={
+        "Pelo menos {C:attention}2 tipos diferentes{} de mão juntos:",
+        "Todos recebem {C:chips}+#1#{} Fichas",
       }},
-      j_trinity_high_card_courier={name="Mensageiro da carta alta",text={
-        "Pontue com Carta Alta. A mão do próximo",
-        "aliado ganha {C:chips}+25{} fichas. Uma vez por blind.",
+      j_trinity_payday={name="Dia de Pagamento",text={
+        "Após cada Blind:",
+        "Todos recebem {C:money}$#1#{}",
       }},
-      j_trinity_low_roller={name="Aposta baixa",text={
-        "Se sua primeira mão render menos de {C:attention}10%{} da",
-        "meta do blind, a próxima ganha {C:mult}+25{} Multi.",
-        "Uma vez por blind.",
+      j_trinity_care_package={name="Pacote de Ajuda",text={
+        "Após cada Blind:",
+        "Todos recebem {C:green}#1# atualização grátis{}",
       }},
-      j_trinity_brotherhood={name="Irmandade",text={
-        "Quando todos tiverem pontuado com uma mão,",
-        "sua próxima mão ganha {X:mult,C:white}×1,5{} Multi. Uma vez",
-        "por blind.",
+      j_trinity_snowball={name="Bola de Neve",text={
+        "Em cada mão:",
+        "Todos recebem {C:mult}+#2#{} Multi",
+        "{C:mult}+#1#{} a mais após cada Blind",
       }},
-      j_trinity_chain_weaver={name="Tecelão de correntes",text={
-        "Participe de uma corrente de equipe para",
-        "ganhar {C:money}$2{} quando a equipe superar o blind.",
-        "Uma vez por ante.",
+      j_trinity_jackpot={name="Jackpot",text={
+        "Em cada mão:",
+        "Todos recebem {C:mult}+#4#{} Multi",
+        "{C:mult}+#1#{} a cada {C:money}$#2#{} de média da equipe",
+        "(máximo {C:mult}+#3#{})",
       }},
-      j_trinity_sponsor={name="O Patrocinador",text={
-        "Após superar o blind, ofereça {C:money}$2{} do seu",
-        "dinheiro a um aliado nas ações da equipe.",
-        "Se ele aceitar, você recupera {C:money}$1{}. Uma vez",
-        "por blind.",
+      j_trinity_tune_up={name="Ajuste Fino",text={
+        "No início de cada Blind:",
+        "Todos recebem {C:red}+#1#{} descarte",
       }},
-      j_trinity_accountant={name="O Contador",text={
-        "Ganhe {C:money}$2{} se a equipe superar o blind e",
-        "todos tiverem pontuado com pelo menos uma",
-        "mão. Uma vez por blind.",
+      j_trinity_flare={name="Sinalizador",text={
+        "Se alguém jogar um {C:attention}Flush{}:",
+        "Todos recebem {C:mult}+#1#{} Multi",
       }},
-      j_trinity_mutual_funds={name="Fundo mútuo",text={
-        "Sua mão ganha {C:chips}+1{} ficha por dólar dos",
-        "aliados, até {C:chips}+100{} fichas. Seu próprio",
-        "dinheiro não conta.",
+      j_trinity_team_clover={name="Trevo da Equipe",text={
+        "Chance de {C:green}1 em #1#{} por mão da equipe:",
+        "Todos recebem {X:mult,C:white}X#2#{} Multi",
       }},
-      j_trinity_double_shift={name="Turno duplo",text={
-        "Depois que um aliado pontuar com um Par,",
-        "seu próximo Par ganha {C:mult}+40{} Multi. Uma vez",
-        "por blind.",
+      j_trinity_clean_sweep={name="Limpeza Total",text={
+        "Blind vencido em até {C:attention}#2#{} mãos da equipe:",
+        "Todos recebem {C:money}$#1#{}",
       }},
-      j_trinity_full_house_party={name="Festa de Full House",text={
-        "Depois de um Full House de um aliado, sua",
-        "próxima mão ganha {C:chips}+30{} fichas. Uma vez por",
-        "blind.",
+      j_trinity_anchor_chain={name="Corrente da Âncora",text={
+        "Contra {C:attention}Blinds de Chefe{}:",
+        "Todos recebem {X:mult,C:white}X#1#{} Multi",
       }},
-      j_trinity_mechanic={name="O Mecânico",text={
-        "Pontue com uma Sequência para dar {C:chips}+1{}",
-        "descarte ao próximo jogador diferente neste",
-        "blind. Uma vez por ante.",
+      j_trinity_third_act={name="Terceiro Ato",text={
+        "A cada {C:attention}#2#{} mãos da equipe:",
+        "Todos recebem {X:mult,C:white}X#1#{} Multi",
+        "(faltam {C:attention}#3#{})",
       }},
-      j_trinity_flush_signal={name="Sinal de flush",text={
-        "Seu primeiro Flush do blind soma às fichas",
-        "da equipe {C:attention}10%{} da pontuação da mão do",
-        "próximo aliado.",
+      j_trinity_full_force={name="Força Total",text={
+        "Se todos jogarem {C:attention}5 cartas{}:",
+        "Todos recebem {X:mult,C:white}X#1#{} Multi",
       }},
-      j_trinity_four_leaf_pact={name="Pacto do trevo",text={
-        "Se dois jogadores diferentes pontuarem com",
-        "uma Quadra no mesmo ante, cada um ganha {C:money}$3{}",
-        "ao superar o blind. Uma vez por ante.",
+      j_trinity_overtime={name="Prorrogação",text={
+        "Se alguém jogar a {C:attention}última mão{}:",
+        "Todos recebem {X:mult,C:white}X#1#{} Multi",
       }},
-      j_trinity_mirror_friends={name="Amigos no espelho",text={
-        "Copie o último bônus de fichas, Multi ou",
-        "×Multi que um Curinga coop numérico deu a",
-        "um aliado. Não copia efeitos de cópia. Uma",
-        "vez por blind.",
+      j_trinity_copycats={name="Imitadores",text={
+        "Pelo menos {C:attention}2 tipos iguais{} de mão juntos:",
+        "Todos recebem {X:mult,C:white}X#1#{} Multi",
       }},
-      j_trinity_lucky_delivery={name="Entrega da sorte",text={
-        "Em um pacote aberto, ofereça o primeiro",
-        "consumível elegível não escolhido nas ações",
-        "da equipe. O aliado precisa aceitar. Uma",
-        "vez por ante.",
+      j_trinity_golden_thread={name="Fio Dourado",text={
+        "Em cada mão:",
+        "Todos recebem {X:mult,C:white}X#1#{} Multi",
+        "{X:mult,C:white}+X#2#{} por {C:attention}Blind de Chefe{} vencido",
       }},
-      j_trinity_cleanup_crew={name="Equipe de limpeza",text={
-        "Quando um aliado usa o último descarte, sua",
-        "próxima mão ganha {C:chips}+30{} fichas. Uma vez por",
-        "blind.",
+      j_trinity_reinforcements={name="Reforços",text={
+        "No início de cada Blind:",
+        "Todos recebem {C:blue}+#1#{} mão",
       }},
-      j_trinity_red_thread={name="Fio vermelho",text={
-        "Quando dois jogadores diferentes tiverem",
-        "pontuado, some {C:attention}10%{} da pontuação da próxima",
-        "mão ao total da equipe. Uma vez por blind.",
-      }},
-      j_trinity_sidekick={name="Parceiro de apoio",text={
-        "Supere a pontuação do aliado que acabou de",
-        "jogar. A próxima mão dele ganha {C:chips}+30{} fichas.",
-        "Uma vez por blind.",
-      }},
-      j_trinity_anchor={name="A Âncora",text={
-        "Se o chefe enfraquecer seu primeiro",
-        "Curinga, sua próxima mão apta ganha {C:chips}+50{}",
-        "fichas. Uma vez por blind.",
-      }},
-      j_trinity_encore={name="Bis",text={
-        "Quando a equipe pontuar com três tipos de",
-        "mão diferentes, sua próxima mão ganha {X:mult,C:white}×1,5{}",
-        "Multi. Uma vez por blind.",
-      }},
-      j_trinity_syndicate={name="O Sindicato",text={
-        "Quando todos pontuarem com uma mão, sua",
-        "próxima ganha {X:mult,C:white}×1,5{} Multi e {C:attention}10%{} da próxima",
-        "mão de cada aliado vai para a equipe. Uma",
-        "vez por ante.",
+      j_trinity_inner_circle={name="O Círculo Interno",text={
+        "Em cada mão:",
+        "Todos recebem {X:mult,C:white}X#1#{} Multi",
       }},
       j_trinity_coop_handshake={name="O Aperto de mão",text={
         "Após as pontuações individuais, pontue a",

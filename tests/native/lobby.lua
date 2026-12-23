@@ -149,15 +149,16 @@ test('host loss pauses once, exposes leave menu and stops repeated timeout messa
   assert(errors==1 and menus==1)
   TRINITY=savedT;G=savedG;package.loaded.json=loaded
 end)
-test('all 24 regular Joker registrations map to unique cells in the native atlas',function()
+test('all regular Joker registrations map to unique cells in the native atlas',function()
   local savedT,savedSMODS=TRINITY,SMODS
   local registered,atlas={}
-  TRINITY={mod={}};SMODS={Atlas=function(d)atlas=d end,Joker=function(d)registered[#registered+1]=d end}
+  TRINITY={mod={},sy=assert(loadfile('Trinity/synergy.lua'))()};SMODS={Atlas=function(d)atlas=d end,Joker=function(d)registered[#registered+1]=d end}
   assert(loadfile('Trinity/content.lua'))()
-  assert(#registered==24 and atlas.px==71 and atlas.py==95)
+  assert(#registered==20 and atlas.px==71 and atlas.py==95)
   local occupied={}
   for _,j in ipairs(registered) do
     local x,y=j.pos.x,j.pos.y
+    assert(j.blueprint_compat==false,'team effects must not be copied')
     assert(j.atlas==atlas.key and x>=0 and x<6 and y>=0 and y<4)
     local cell=y*6+x
     assert(not occupied[cell])

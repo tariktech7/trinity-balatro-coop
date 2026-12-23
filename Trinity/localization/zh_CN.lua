@@ -120,7 +120,7 @@ return {
     trinity_available_stakes="已解锁至",
     trinity_run_details="牌组、赌注和难度",
     trinity_seed_unranked="自定义种子与快速对局无法解锁赌注。",
-    trinity_progress_help="单人解锁内容同样可用。合作对局在第8底注或之后获胜时，全员解锁该牌组的下一项赌注。合作进度单独保存，对局由房主选择。",
+    trinity_progress_help="单人解锁内容同样可用。合作对局在第8底注或之后获胜时，全员解锁该牌组的下一项赌注。对局由房主选择。有效胜利、贴纸和发现也会计入你的普通存档；快速模式和自定义种子除外。",
     trinity_balance_help="含牌组和赌注影响的盲注目标乘以团队系数：",
     trinity_steam_friends="Steam 好友",
     trinity_shop_individual="商店：独立商品",
@@ -158,7 +158,7 @@ return {
     trinity_no_checkpoint="没有找到Co-op 检查点。",
     trinity_invite_menu="Steam 邀请",
     trinity_hand_ready="手准备好",
-    trinity_hand_unready="退出准备",
+    trinity_hand_unready="撤回",
     trinity_hand_resolving="解决共享手",
     trinity_preview_focus="更大的视野",
     trinity_preview_all="所有队友",
@@ -198,8 +198,6 @@ return {
     trinity_give_hand="提供一只未使用的手",
     trinity_consumable="可消费",
     trinity_send_card="供选择的消费品",
-    trinity_sponsor="赞助人：提供$2，对方接受后取回$1",
-    trinity_delivery="幸运快递：提供第一张合格牌",
     trinity_cancel="拒绝或取消",
     trinity_accept_trade="接受转让",
     trinity_resume="恢复已保存的大厅",
@@ -212,8 +210,6 @@ return {
     trinity_transfer_money="金钱",
     trinity_transfer_hand="手",
     trinity_transfer_consumable="卡片",
-    trinity_transfer_sponsor="赞助商",
-    trinity_transfer_delivery="交付",
     trinity_clears="盲人清醒",
     trinity_best_team="最佳盲人",
     trinity_rules_title="团队连锁",
@@ -369,9 +365,7 @@ return {
     trinity_notice_unsafe_transfer_boundary="不安全的转移边界",
     trinity_notice_hand_gifting_unavailable="手交礼物不可用",
     trinity_notice_insufficient_actual_money="不足的实际资金",
-    trinity_notice_sponsor_unavailable="未提供的赞助商",
     trinity_notice_missing_card_or_full_recipient_slots="缺失卡或全接收器插槽",
-    trinity_notice_lucky_delivery_unavailable="幸运的交付不可用",
     trinity_notice_unknown_transfer_kind="未知转会类型",
     trinity_notice_missing_offer="缺少的报价",
     trinity_notice_not_a_transfer_participant="不是转会参与者",
@@ -379,9 +373,7 @@ return {
     trinity_notice_stale_transfer="钢铁转换",
     trinity_notice_no_transferable_hand="无可转换的手",
     trinity_notice_funds_no_longer_available="资金不再可用",
-    trinity_notice_sponsor_expired="赞助人终止",
     trinity_notice_card_or_slot_changed="卡或插槽更改",
-    trinity_notice_delivery_expired="交付终止",
     trinity_notice_rejected_session_packet="拒绝的会议包: ",
     trinity_notice_co_op_checkpoint_failed="合作 检查点失败: ",
     trinity_notice_checkpoint_could_not_be_loaded="无法加载存档： ",
@@ -421,108 +413,90 @@ return {
   descriptions={
     Mod={Trinity={name="TRINITY",text={"供2至4名Steam玩家挑战的共享盲注。","记忆扑克是双人对决。","开发版本。在线测试仍在进行。"}}},
     Joker={
-      j_trinity_conductor={name="指挥家",text={
-        "队友在你之后得分后，",
-        "下一位不同玩家的牌型获得{C:chips}+20{}筹码。",
-        "每个盲注最多3次。",
+      j_trinity_maestro={name="大指挥家",text={
+        "每次出牌:",
+        "所有玩家获得 {C:mult}+#1#{} 倍率",
       }},
-      j_trinity_relay_station={name="中继站",text={
-        "你在本盲注的首手牌为下一位队友的牌型提供{C:chips}+15{}",
-        "倍率。每个盲注一次。",
+      j_trinity_team_radio={name="团队电台",text={
+        "每次出牌:",
+        "所有玩家获得 {C:chips}+#1#{} 筹码",
       }},
-      j_trinity_shared_spark={name="共享火花",text={
-        "本盲注首次触发团队连锁后，",
-        "将下一位不同玩家牌型得分的{C:attention}10%{}额外计入团队筹",
-        "码。",
+      j_trinity_kickoff={name="开球",text={
+        "每个盲注的首次团队出牌:",
+        "所有玩家获得 {C:mult}+#1#{} 倍率",
       }},
-      j_trinity_echo_pair={name="回声对子",text={
-        "打出与刚得分队友相同的牌型，",
-        "你的下一手牌获得{C:chips}+30{}筹码。每个盲注一次。",
+      j_trinity_mixed_bag={name="什锦拼盘",text={
+        "同时打出至少{C:attention}2种不同牌型{}:",
+        "所有玩家获得 {C:chips}+#1#{} 筹码",
       }},
-      j_trinity_high_card_courier={name="高牌信使",text={
-        "以高牌得分，下一位队友的牌型获得{C:chips}+25{}筹码。",
-        "每个盲注一次。",
+      j_trinity_payday={name="发薪日",text={
+        "每个盲注结束后:",
+        "所有玩家获得 {C:money}$#1#{}",
       }},
-      j_trinity_low_roller={name="小赌怡情",text={
-        "如果你的首手牌得分不到盲注目标的{C:attention}10%{}，",
-        "下一手牌获得{C:mult}+25{}倍率。每个盲注一次。",
+      j_trinity_care_package={name="补给包",text={
+        "每个盲注结束后:",
+        "所有玩家获得 {C:green}#1#次免费重掷{}",
       }},
-      j_trinity_brotherhood={name="兄弟情谊",text={
-        "所有玩家均打出得分牌型后，",
-        "你的下一手牌获得{X:mult,C:white}×1.5{}倍率。每个盲注一次。",
+      j_trinity_snowball={name="雪球",text={
+        "每次出牌:",
+        "所有玩家获得 {C:mult}+#2#{} 倍率",
+        "每个盲注后再 {C:mult}+#1#{}",
       }},
-      j_trinity_chain_weaver={name="织链师",text={
-        "参与一次团队连锁，团队通过盲注时获得{C:money}$2{}。",
-        "每个底注一次。",
+      j_trinity_jackpot={name="头奖",text={
+        "每次出牌:",
+        "所有玩家获得 {C:mult}+#4#{} 倍率",
+        "团队平均每 {C:money}$#2#{} 提供 {C:mult}+#1#{}",
+        "(最多 {C:mult}+#3#{})",
       }},
-      j_trinity_sponsor={name="赞助人",text={
-        "通过盲注后，在团队操作中向队友提供自己的{C:money}$2{}。",
-        "对方接受后你取回{C:money}$1{}。每个盲注一次。",
+      j_trinity_tune_up={name="调校",text={
+        "每个盲注开始时:",
+        "所有玩家获得 {C:red}+#1#{} 次弃牌",
       }},
-      j_trinity_accountant={name="会计师",text={
-        "所有人至少打出一手得分牌型且团队通过盲注时，",
-        "获得{C:money}$2{}。每个盲注一次。",
+      j_trinity_flare={name="信号弹",text={
+        "有人打出{C:attention}同花{}时:",
+        "所有玩家获得 {C:mult}+#1#{} 倍率",
       }},
-      j_trinity_mutual_funds={name="共同基金",text={
-        "队友每持有{C:money}$1{}，你的牌型获得{C:chips}+1{}筹码，",
-        "最多{C:chips}+100{}筹码。不计自己的钱。",
+      j_trinity_team_clover={name="团队四叶草",text={
+        "每次团队出牌有 {C:green}1/#1#{} 几率:",
+        "所有玩家获得 {X:mult,C:white}X#2#{} 倍率",
       }},
-      j_trinity_double_shift={name="双班轮值",text={
-        "队友以对子得分后，你的下一次对子获得{C:mult}+40{}倍率。",
-        "每个盲注一次。",
+      j_trinity_clean_sweep={name="横扫",text={
+        "在{C:attention}#2#{}次团队出牌内击败盲注:",
+        "所有玩家获得 {C:money}$#1#{}",
       }},
-      j_trinity_full_house_party={name="葫芦派对",text={
-        "队友以葫芦得分后，你的下一手牌获得{C:chips}+30{}筹码。",
-        "每个盲注一次。",
+      j_trinity_anchor_chain={name="锚链",text={
+        "对抗{C:attention}Boss盲注{}时:",
+        "所有玩家获得 {X:mult,C:white}X#1#{} 倍率",
       }},
-      j_trinity_mechanic={name="修理师",text={
-        "以顺子得分，",
-        "下一位不同玩家在本盲注中获得{C:chips}+1{}次弃牌。",
-        "每个底注一次。",
+      j_trinity_third_act={name="第三幕",text={
+        "每第{C:attention}#2#{}次团队出牌:",
+        "所有玩家获得 {X:mult,C:white}X#1#{} 倍率",
+        "(还需 {C:attention}#3#{} 次)",
       }},
-      j_trinity_flush_signal={name="同花信号",text={
-        "你在本盲注首次以同花得分后，",
-        "将下一位队友牌型得分的{C:attention}10%{}额外计入团队筹码。",
+      j_trinity_full_force={name="全力以赴",text={
+        "所有人都打出{C:attention}5张牌{}时:",
+        "所有玩家获得 {X:mult,C:white}X#1#{} 倍率",
       }},
-      j_trinity_four_leaf_pact={name="四叶草盟约",text={
-        "同一底注内两名不同玩家以四条得分时，",
-        "通过盲注后两人各得{C:money}$3{}。每个底注一次。",
+      j_trinity_overtime={name="加时赛",text={
+        "有人打出{C:attention}最后一手{}时:",
+        "所有玩家获得 {X:mult,C:white}X#1#{} 倍率",
       }},
-      j_trinity_mirror_friends={name="镜中好友",text={
-        "复制队友通过数值类合作小丑获得的最新筹码、",
-        "倍率或×倍率加成。不复制复制效果。每个盲注一次。",
+      j_trinity_copycats={name="模仿者",text={
+        "同时打出至少{C:attention}2个相同牌型{}:",
+        "所有玩家获得 {X:mult,C:white}X#1#{} 倍率",
       }},
-      j_trinity_lucky_delivery={name="幸运快递",text={
-        "通过团队操作，",
-        "提供已开补充包中首张未选择的合格消耗牌。",
-        "队友接受后方可转移。每个底注一次。",
+      j_trinity_golden_thread={name="金线",text={
+        "每次出牌:",
+        "所有玩家获得 {X:mult,C:white}X#1#{} 倍率",
+        "每击败一个{C:attention}Boss盲注{} {X:mult,C:white}+X#2#{}",
       }},
-      j_trinity_cleanup_crew={name="清洁小队",text={
-        "队友用完最后一次弃牌后，",
-        "你的下一手牌获得{C:chips}+30{}筹码。每个盲注一次。",
+      j_trinity_reinforcements={name="增援",text={
+        "每个盲注开始时:",
+        "所有玩家获得 {C:blue}+#1#{} 次出牌",
       }},
-      j_trinity_red_thread={name="红线",text={
-        "两名不同玩家得分后，",
-        "将团队下一手牌得分的{C:attention}10%{}额外计入团队总分。",
-        "每个盲注一次。",
-      }},
-      j_trinity_sidekick={name="好搭档",text={
-        "超过刚出牌队友的得分，",
-        "该队友的下一手牌获得{C:chips}+30{}筹码。每个盲注一次。",
-      }},
-      j_trinity_anchor={name="船锚",text={
-        "若首张小丑牌被首领削弱，",
-        "你的下一手合格牌型获得{C:chips}+50{}筹码。每个盲注一次。",
-      }},
-      j_trinity_encore={name="返场",text={
-        "团队以三种不同牌型得分后，",
-        "你的下一手牌获得{X:mult,C:white}×1.5{}倍率。每个盲注一次。",
-      }},
-      j_trinity_syndicate={name="辛迪加",text={
-        "所有玩家均出牌得分后，",
-        "你的下一手牌获得{X:mult,C:white}×1.5{}倍率，",
-        "每位队友下一手牌得分的{C:attention}10%{}计入团队总分。",
-        "每个底注一次。",
+      j_trinity_inner_circle={name="核心圈",text={
+        "每次出牌:",
+        "所有玩家获得 {X:mult,C:white}X#1#{} 倍率",
       }},
       j_trinity_coop_handshake={name="握手",text={
         "完成个人计分后，将最强共享牌型额外计分一次。",

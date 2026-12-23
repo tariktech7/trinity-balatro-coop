@@ -64,7 +64,7 @@ Local UI QA fixtures are detached from session membership and are not online pro
 synergy.lua records only committed categories and real nondebuffed inventory metadata.
 Chains grant bounded separate Co-op Chips, native next-hand modifiers or once-only
 resource mail. Native modifiers reserve/cancel with HAND_BEGIN. content.lua registers
-24 SMODS.Joker cards; numeric effects use actual native scoring contexts and respect
+20 SMODS.Joker cards; numeric effects use actual native scoring contexts and respect
 order/Blueprint behavior. blinds.lua registers six SMODS.Blind objects. All use
 existing atlases at runtime. Classic and other baseline modes exclude this content.
 

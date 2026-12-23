@@ -310,7 +310,7 @@ function T.preview_ui_update(fixture)
     local short_name=name
     if utf8.len(short_name)>8 then short_name=short_name:sub(1,utf8.offset(short_name,9)-1) end
     source.preview_labels[id].combined=short_name..(id==source.me and ' ('..T.loc('preview_you')..')' or '')..' / '..status
-    if utf8.len(source.preview_labels[id].combined)>28 then source.preview_labels[id].combined=source.preview_labels[id].combined:sub(1,utf8.offset(source.preview_labels[id].combined,29)-1) end
+    if utf8.len(source.preview_labels[id].combined)>28 then source.preview_labels[id].combined=source.preview_labels[id].combined:sub(1,utf8.offset(source.preview_labels[id].combined,27)-1):gsub('%s+$','')..'...' end
     local name_label=text(nil,.26,G.C.UI.TEXT_LIGHT)
     name_label.config.ref_table=source.preview_labels[id];name_label.config.ref_value='name'
     local label=text(nil,.26,G.C.UI.TEXT_LIGHT)
@@ -341,9 +341,6 @@ function T.preview_ui_update(fixture)
   if source.view and source.view.presentation and source.view.sy and source.view.sy.last_chain
     and source.view.sy.last_chain_volley==source.view.presentation.volley then
     nodes[#nodes+1]=row({text(T.loc('chain')..': '..T.chain_name(source.view.sy.last_chain),.2,G.C.PURPLE)})
-  end
-  if source.pending_action and source.pending_action.stage=='begin' then
-    nodes[#nodes+1]=row({UIBox_button({button='trinity_unready_hand',label={T.loc('hand_unready')},minw=2,minh=.35,scale=.23,colour=G.C.ORANGE})})
   end
   if source==T and source.view and source.view.coop then nodes[#nodes+1]=row({UIBox_button({button='trinity_coop_menu',label={T.loc('coop_short')},minw=2,minh=.35,scale=.23,colour=G.C.GREEN})})end
   nodes[#nodes+1]=row({UIBox_button({button='trinity_team',label={T.loc('team_actions')},minw=2,minh=.35,scale=.23,colour=G.C.BLUE})})
@@ -421,6 +418,8 @@ function T.preview_qa_update(dt)
   elseif q.step==2 and G.STATE==G.STATES.SELECTING_HAND and #G.hand.cards>=5 and not G.CONTROLLER.locked then
     q.fixture={me='local',lobby='layout-only',members={['local']={name='Local',connected=true}},previews={},view={phase='BLIND_ACTIVE',players={['local']={entered=true,hands=4}}}}
     q.layout_cases={{seats=2,state='hand'},{seats=3,state='hand'},{seats=4,state='hand'},{seats=4,state='play'},{seats=4,state='focus'}}
+    if q.request.scenes then q.layout_cases={{seats=q.request.scenes,state='hand'}}end
+    if q.request.team_card then T.coop_native_fixture=true;T.coop_view=function()return {coop={owned={key='handshake',share=50}}}end;T.coop_ids=function()return {'local','fixture1'}end end
     q.layout_case=1;q.before_sort_id=G.sort_id;q.before_hand_width=G.hand.T.w;q.clock=0;q.step=3
   elseif q.step==3 then
     local source=q.fixture
@@ -447,6 +446,12 @@ function T.preview_qa_update(dt)
       local b=assert(T.preview_box).VT
       assert(b.x>=0 and b.y>=0 and b.x+b.w<=G.ROOM_ATTACH.T.w+.02,'Preview outside horizontal viewport')
       assert(b.y+b.h<=G.deck.T.y-.1,'Preview overlaps original deck')
+      local team=T.coop_slot_card()
+      if q.request.team_card then
+        local v=assert(team,'Team Joker missing').VT
+        assert(v.x+v.w<=b.x or v.y>=b.y+b.h,'Team Joker overlaps the team panel')
+        assert(v.x+v.w<=G.deck.T.x+.25 or v.y+v.h<=G.deck.T.y,'Team Joker overlaps the deck')
+      end
       local record={seats=case.seats,state=case.state,deck_top=G.deck.T.y,box={x=b.x,y=b.y,w=b.w,h=b.h},canvases={}}
       for _,obj in ipairs(G.I.MOVEABLE) do if obj.trinity_preview_canvas and not obj.REMOVED then
         local v=obj.VT;local entry={x=v.x,y=v.y,w=v.w,h=v.h,sprites={}}
@@ -465,6 +470,34 @@ function T.preview_qa_update(dt)
         q.step=4;q.clock=0
       else q.layout_case=q.layout_case+1;q.clock=0 end
     end
+  elseif q.request.scenes and q.step>=4 and q.step<=10 then
+    -- The same panel next to five played cards, the shop and the next Blinds.
+    for _,e in pairs(q.fixture.previews)do e.at=G.TIMERS.REAL end
+    q.fixture.preview_focus=nil
+    local function shot(name)
+      love.graphics.captureScreenshot(function(data)T.fs.write(q.request.output..'/scene-'..name..'.png',data:encode('png'):getString())end)
+    end
+    local function box(o)local v=o.VT;return {x=v.x,y=v.y,w=v.w,h=v.h}end
+    local function record(name,objects)
+      q.scenes=q.scenes or {};local out={panel=T.preview_box and box(T.preview_box),team=T.coop_slot_card() and box(T.coop_slot_card()),others={}}
+      for _,o in ipairs(objects)do out.others[#out.others+1]=box(o)end
+      q.scenes[name]=out;write('scenes.json',q.scenes);shot(name)
+      local a=out.team
+      if a then for _,b in ipairs(out.others)do
+        assert(a.x+.05>=b.x+b.w or a.x+a.w<=b.x+.05 or a.y+.05>=b.y+b.h or a.y+a.h<=b.y+.05,'Team Joker covers something in scene '..name)
+      end end
+    end
+    if q.step==4 and q.clock>.4 then
+      G.GAME.blind.chips=1;G.hand:unhighlight_all();for i=1,5 do G.hand:add_to_highlighted(G.hand.cards[i])end
+      G.FUNCS.play_cards_from_highlighted();q.step=5;q.clock=0
+    elseif q.step==5 and #G.play.cards==5 and q.clock>.9 then record('play',G.play.cards);q.step=6;q.clock=0
+    elseif q.step==6 and G.STATE==G.STATES.ROUND_EVAL and q.clock>2 then
+      for _,b in ipairs(G.I.UIBOX)do local e=b:get_UIE_by_ID('cash_out_button');if e and e.config.button=='cash_out' then G.FUNCS.cash_out(e);q.step=7;q.clock=0;break end end
+    elseif q.step==7 and G.STATE==G.STATES.SHOP and G.shop and q.clock>4 then record('shop',{G.shop,G.shop_jokers});q.step=8;q.clock=0
+    elseif q.step==8 and q.clock>.3 then G.FUNCS.toggle_shop();q.step=9;q.clock=0
+    elseif q.step==9 and G.STATE==G.STATES.BLIND_SELECT and G.blind_select and q.clock>3 then
+      record('blind',{G.blind_select_opts.small,G.blind_select_opts.big,G.blind_select_opts.boss});q.step=10;q.clock=0
+    elseif q.step==10 and q.clock>.5 then write('scenes-done.json',true);q.step=99 end
   elseif q.step==4 and q.clock>.4 then
         assert(G.sort_id==q.before_sort_id,'Preview must not create gameplay Card objects')
         T.preview_ui_remove();T.preview_reserve_space()

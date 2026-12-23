@@ -309,6 +309,7 @@ function T.leave()
     end
     T.discovery_before=nil
   end
+  T.progress_transferred=nil
 end
 function T.start()
   local ids=T.ids();if not T.is_host() or #ids<2 or #ids>4 then return T.error('Need 2–4 connected players') end

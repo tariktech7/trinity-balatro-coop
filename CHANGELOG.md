@@ -1,6 +1,6 @@
 # Changes
 
-## 0.4.27-dev - Cards travel instead of popping
+## 0.5.0-dev - Cards travel instead of popping
 
 - **Watching a teammate looks like native play.** Observer cards are matched by
   identity instead of rebuilt on every change: hands slide in and out, played
@@ -16,8 +16,36 @@
   card travels from hand to table and new votes bounce once.
 - **Seats for 2, 3 and 4 players.** A run shows its own seat count instead of a
   fixed `/4`, and at most two votes share a row.
-- **Tests:** 247 checks. The in-game sequence fixture now also covers a stage
+- **An early Blind tap is no longer lost.** A guest who reached the next Blind
+  before the host voted on the previous plan and was refused with "Blind
+  selection changed". The tap now waits for the host's plan.
+- **Score pop-ups sit above the played cards** while watching a teammate, as in
+  native play, and long status lines in the panel end in `...`.
+- **Tests:** 255 checks. The in-game sequence fixture now also covers a stage
   change, a card played mid-stage, a destroyed Joker and leaked cards.
+
+## 0.5.0-dev - New team Jokers, reliable Withdraw, co-op progress
+
+- **Withdraw and ready again.** The Play button now turns into Withdraw while
+  your hand is locked in and back afterwards. Vanilla disables one-press
+  buttons before the mod sees the click; every intercepted button (Play,
+  Discard, Select, Skip, buy, use, reroll) is armed again.
+- **Blind choice can be changed** between Select and Skip until everyone
+  agrees. The host's answer has to match the latest tap, not any older vote.
+- **20 new co-op Jokers replace the old 24.** Every one works for the whole
+  team with two, three or four players. None depends on "the next teammate",
+  none asks for a manual trade.
+- **The shared ultra-rare Joker left the Joker row.** Handshake, Trader and
+  Jokermania now sit at the deck and never cover the hand, shop or Blinds.
+- **Co-op wins count in the normal profile:** Deck and Stake wins, Joker
+  stickers, discoveries and unlock checks, once per run.
+- **Less waiting.** With three or four players teammate hands replay at full
+  speed, the empty pause after each replay is shorter, and the two-second
+  summary only appears when there is a team bonus to read.
+- **Tests:** a new `duo_suite` starts two to four real game processes that play
+  through the LAN transport and click the native buttons.
+- All players need this version. Co-op runs saved with an older version cannot
+  be continued; finish them before updating.
 
 ## 0.4.27-dev - QA galleries read the guarded team slot
 

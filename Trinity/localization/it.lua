@@ -120,7 +120,7 @@ return {
     trinity_available_stakes="Poste sbloccate fino a",
     trinity_run_details="Mazzo, posta e difficoltà",
     trinity_seed_unranked="Seme personalizzato e partita rapida non sbloccano poste.",
-    trinity_progress_help="Sono disponibili gli sblocchi in solitaria. Una vittoria cooperativa dall’ante 8 sblocca la posta successiva del mazzo per tutti. I progressi sono separati. L’host sceglie la partita.",
+    trinity_progress_help="Sono disponibili gli sblocchi in solitaria. Una vittoria cooperativa dall’ante 8 sblocca la posta successiva del mazzo per tutti. L’host sceglie la partita. Vittorie valide, adesivi e scoperte contano anche nel tuo profilo normale; la modalità rapida e i seed scelti no.",
     trinity_balance_help="Obiettivo del buio con mazzo e posta, moltiplicato per il fattore di squadra:",
     trinity_steam_friends="Amici di Steam",
     trinity_shop_individual="Negozio: offerte personali",
@@ -158,7 +158,7 @@ return {
     trinity_no_checkpoint="Non sono stati trovati punti di controllo cooperativa.",
     trinity_invite_menu="Invitazioni di Steam",
     trinity_hand_ready="Le mani pronte",
-    trinity_hand_unready="Ritorno pronto",
+    trinity_hand_unready="Ritira",
     trinity_hand_resolving="Risolvere le mani condivise",
     trinity_preview_focus="Visione più ampia",
     trinity_preview_all="Tutti i compagni",
@@ -198,8 +198,6 @@ return {
     trinity_give_hand="Offrire una mano inutilizzata",
     trinity_consumable="Consumo",
     trinity_send_card="Offerta selezionata consumabile",
-    trinity_sponsor="Sponsor: offri $2 e recupera $1 se accetta",
-    trinity_delivery="Consegna fortunata: offri la prima carta idonea",
     trinity_cancel="Rifiuta o annulla",
     trinity_accept_trade="Accetta trasferimento",
     trinity_resume="Recupera lobby salvata",
@@ -212,8 +210,6 @@ return {
     trinity_transfer_money="Il denaro",
     trinity_transfer_hand="La mano",
     trinity_transfer_consumable="La carta",
-    trinity_transfer_sponsor="Sponsor",
-    trinity_transfer_delivery="consegna",
     trinity_clears="I bui chiari",
     trinity_best_team="Miglior squadra cieca",
     trinity_rules_title="Catene di squadra",
@@ -369,9 +365,7 @@ return {
     trinity_notice_unsafe_transfer_boundary="Il confine di trasferimento non sicuro",
     trinity_notice_hand_gifting_unavailable="Il dono di mano non disponibile",
     trinity_notice_insufficient_actual_money="Il denaro reale insufficiente",
-    trinity_notice_sponsor_unavailable="Sponsor non disponibile",
     trinity_notice_missing_card_or_full_recipient_slots="Carte mancanti o slot di ricevente completo",
-    trinity_notice_lucky_delivery_unavailable="Fortunato Fornitura non disponibile",
     trinity_notice_unknown_transfer_kind="Tipo di trasferimento sconosciuto",
     trinity_notice_missing_offer="L’offerta mancanti",
     trinity_notice_not_a_transfer_participant="Non un partecipante di trasferimento",
@@ -379,9 +373,7 @@ return {
     trinity_notice_stale_transfer="Trasferimento in acciaio",
     trinity_notice_no_transferable_hand="Nessuna mano trasferibile",
     trinity_notice_funds_no_longer_available="I fondi non sono più disponibili",
-    trinity_notice_sponsor_expired="Sponsore scaduto",
     trinity_notice_card_or_slot_changed="Modifica di slot o slot",
-    trinity_notice_delivery_expired="La consegna è scaduta",
     trinity_notice_rejected_session_packet="Il pacchetto di sessione rifiutato: ",
     trinity_notice_co_op_checkpoint_failed="Il checkpoint di cooperativa è fallito: ",
     trinity_notice_checkpoint_could_not_be_loaded="Impossibile caricare il salvataggio: ",
@@ -421,132 +413,90 @@ return {
   descriptions={
     Mod={Trinity={name="TRINITY",text={"Bui condivisi per 2–4 giocatori Steam.","Poker di memoria in un duello a due.","Versione di sviluppo. Test online in corso."}}},
     Joker={
-      j_trinity_conductor={name="Il Direttore",text={
-        "Quando un compagno fa punti dopo di te, il",
-        "prossimo giocatore diverso ottiene {C:chips}+20{}",
-        "fiches sulla sua mano. Fino a 3 volte per",
-        "buio.",
+      j_trinity_maestro={name="Il Maestro",text={
+        "A ogni mano:",
+        "Tutti ottengono {C:mult}+#1#{} Molt",
       }},
-      j_trinity_relay_station={name="Stazione di rilancio",text={
-        "La tua prima mano del buio dà {C:mult}+15{} Molt alla",
-        "mano del prossimo compagno. Una volta per",
-        "buio.",
+      j_trinity_team_radio={name="Radio di squadra",text={
+        "A ogni mano:",
+        "Tutti ottengono {C:chips}+#1#{} fiche",
       }},
-      j_trinity_shared_spark={name="Scintilla condivisa",text={
-        "La prima catena di squadra del buio",
-        "aggiunge alle fiches di squadra il {C:attention}10%{} del",
-        "punteggio della mano del prossimo giocatore",
-        "diverso.",
+      j_trinity_kickoff={name="Calcio d'inizio",text={
+        "Prima mano di squadra di ogni Buio:",
+        "Tutti ottengono {C:mult}+#1#{} Molt",
       }},
-      j_trinity_echo_pair={name="Coppia eco",text={
-        "Gioca lo stesso tipo di mano del compagno",
-        "che ha appena fatto punti. La tua mano",
-        "successiva ottiene {C:chips}+30{} fiches. Una volta",
-        "per buio.",
+      j_trinity_mixed_bag={name="Assortimento",text={
+        "Almeno {C:attention}2 tipi diversi{} di mano insieme:",
+        "Tutti ottengono {C:chips}+#1#{} fiche",
       }},
-      j_trinity_high_card_courier={name="Corriere della carta alta",text={
-        "Fai punti con Carta alta. La mano del",
-        "prossimo compagno ottiene {C:chips}+25{} fiches. Una",
-        "volta per buio.",
+      j_trinity_payday={name="Giorno di paga",text={
+        "Dopo ogni Buio:",
+        "Tutti ottengono {C:money}$#1#{}",
       }},
-      j_trinity_low_roller={name="Piccola puntata",text={
-        "Se la tua prima mano fa meno del {C:attention}10%{} del",
-        "bersaglio del buio, la prossima ottiene {C:chips}+25{}",
-        "Molt. Una volta per buio.",
+      j_trinity_care_package={name="Pacco di aiuti",text={
+        "Dopo ogni Buio:",
+        "Tutti ottengono {C:green}#1# riassortimento gratis{}",
       }},
-      j_trinity_brotherhood={name="Fratellanza",text={
-        "Quando tutti hanno fatto punti con una",
-        "mano, la tua prossima mano ottiene {X:mult,C:white}×1,5{}",
-        "Molt. Una volta per buio.",
+      j_trinity_snowball={name="Palla di neve",text={
+        "A ogni mano:",
+        "Tutti ottengono {C:mult}+#2#{} Molt",
+        "{C:mult}+#1#{} in più dopo ogni Buio",
       }},
-      j_trinity_chain_weaver={name="Tessitore di catene",text={
-        "Partecipa a una catena di squadra per",
-        "guadagnare {C:money}$2{} quando la squadra batte il",
-        "buio. Una volta per ante.",
+      j_trinity_jackpot={name="Jackpot",text={
+        "A ogni mano:",
+        "Tutti ottengono {C:mult}+#4#{} Molt",
+        "{C:mult}+#1#{} ogni {C:money}$#2#{} di media della squadra",
+        "(massimo {C:mult}+#3#{})",
       }},
-      j_trinity_sponsor={name="Lo Sponsor",text={
-        "Dopo aver battuto il buio, offri {C:money}$2{} dei",
-        "tuoi fondi a un compagno nelle azioni di",
-        "squadra. Se accetta, recuperi {C:money}$1{}. Una volta",
-        "per buio.",
+      j_trinity_tune_up={name="Messa a punto",text={
+        "All'inizio di ogni Buio:",
+        "Tutti ottengono {C:red}+#1#{} scarto",
       }},
-      j_trinity_accountant={name="Il Contabile",text={
-        "Guadagni {C:money}$2{} se la squadra batte il buio e",
-        "tutti hanno fatto punti con almeno una",
-        "mano. Una volta per buio.",
+      j_trinity_flare={name="Razzo di segnalazione",text={
+        "Se qualcuno gioca un {C:attention}Colore{}:",
+        "Tutti ottengono {C:mult}+#1#{} Molt",
       }},
-      j_trinity_mutual_funds={name="Fondo comune",text={
-        "La tua mano ottiene {C:chips}+1{} fiche per ogni",
-        "dollaro dei compagni, fino a {C:chips}+100{} fiches. I",
-        "tuoi soldi non contano.",
+      j_trinity_team_clover={name="Trifoglio di squadra",text={
+        "{C:green}1 probabilità su #1#{} per mano di squadra:",
+        "Tutti ottengono {X:mult,C:white}X#2#{} Molt",
       }},
-      j_trinity_double_shift={name="Doppio turno",text={
-        "Dopo una Coppia di un compagno, la tua",
-        "prossima Coppia ottiene {C:mult}+40{} Molt. Una volta",
-        "per buio.",
+      j_trinity_clean_sweep={name="Piazza pulita",text={
+        "Buio battuto entro {C:attention}#2#{} mani di squadra:",
+        "Tutti ottengono {C:money}$#1#{}",
       }},
-      j_trinity_full_house_party={name="Festa del Full",text={
-        "Dopo un Full di un compagno, la tua",
-        "prossima mano ottiene {C:chips}+30{} fiches. Una volta",
-        "per buio.",
+      j_trinity_anchor_chain={name="Catena dell'ancora",text={
+        "Contro i {C:attention}Bui Boss{}:",
+        "Tutti ottengono {X:mult,C:white}X#1#{} Molt",
       }},
-      j_trinity_mechanic={name="Il Meccanico",text={
-        "Fai punti con una Scala per dare {C:chips}+1{} scarto",
-        "al prossimo giocatore diverso in questo",
-        "buio. Una volta per ante.",
+      j_trinity_third_act={name="Terzo atto",text={
+        "Ogni {C:attention}#2#{} mani di squadra:",
+        "Tutti ottengono {X:mult,C:white}X#1#{} Molt",
+        "(ancora {C:attention}#3#{})",
       }},
-      j_trinity_flush_signal={name="Segnale di colore",text={
-        "Il tuo primo Colore del buio aggiunge alle",
-        "fiches di squadra il {C:attention}10%{} del punteggio",
-        "della mano del prossimo compagno.",
+      j_trinity_full_force={name="Piena potenza",text={
+        "Se tutti giocano {C:attention}5 carte{}:",
+        "Tutti ottengono {X:mult,C:white}X#1#{} Molt",
       }},
-      j_trinity_four_leaf_pact={name="Patto del quadrifoglio",text={
-        "Se due giocatori diversi fanno punti con un",
-        "Poker nello stesso ante, ciascuno guadagna",
-        "{C:money}$3{} battendo il buio. Una volta per ante.",
+      j_trinity_overtime={name="Tempi supplementari",text={
+        "Se qualcuno gioca la sua {C:attention}ultima mano{}:",
+        "Tutti ottengono {X:mult,C:white}X#1#{} Molt",
       }},
-      j_trinity_mirror_friends={name="Amici allo specchio",text={
-        "Copia l’ultimo bonus di fiches, Molt o",
-        "×Molt dato a un compagno da un Jolly coop",
-        "numerico. Esclude gli effetti di copia. Una",
-        "volta per buio.",
+      j_trinity_copycats={name="Imitatori",text={
+        "Almeno {C:attention}2 tipi uguali{} di mano insieme:",
+        "Tutti ottengono {X:mult,C:white}X#1#{} Molt",
       }},
-      j_trinity_lucky_delivery={name="Consegna fortunata",text={
-        "Da una busta aperta offri la prima carta",
-        "consumabile idonea non scelta tramite le",
-        "azioni di squadra. Il compagno deve",
-        "accettare. Una volta per ante.",
+      j_trinity_golden_thread={name="Filo d'oro",text={
+        "A ogni mano:",
+        "Tutti ottengono {X:mult,C:white}X#1#{} Molt",
+        "{X:mult,C:white}+X#2#{} per ogni {C:attention}Buio Boss{} battuto",
       }},
-      j_trinity_cleanup_crew={name="Squadra delle pulizie",text={
-        "Quando un compagno usa l’ultimo scarto, la",
-        "tua prossima mano ottiene {C:chips}+30{} fiches. Una",
-        "volta per buio.",
+      j_trinity_reinforcements={name="Rinforzi",text={
+        "All'inizio di ogni Buio:",
+        "Tutti ottengono {C:blue}+#1#{} mano",
       }},
-      j_trinity_red_thread={name="Filo rosso",text={
-        "Dopo che due giocatori diversi hanno fatto",
-        "punti, aggiungi al totale di squadra il {C:attention}10%{}",
-        "dalla prossima mano. Una volta per buio.",
-      }},
-      j_trinity_sidekick={name="La Spalla",text={
-        "Supera il punteggio del compagno che ha",
-        "appena giocato. La sua prossima mano",
-        "ottiene {C:chips}+30{} fiches. Una volta per buio.",
-      }},
-      j_trinity_anchor={name="L’Ancora",text={
-        "Se il boss indebolisce il tuo primo Jolly,",
-        "la tua prossima mano idonea ottiene {C:chips}+50{}",
-        "fiches. Una volta per buio.",
-      }},
-      j_trinity_encore={name="Bis",text={
-        "Quando la squadra fa punti con tre tipi di",
-        "mano diversi, la tua prossima mano ottiene",
-        "{X:mult,C:white}×1,5{} Molt. Una volta per buio.",
-      }},
-      j_trinity_syndicate={name="Il Sindacato",text={
-        "Dopo che tutti hanno fatto punti con una",
-        "mano, la tua prossima ottiene {X:mult,C:white}×1,5{} Molt.",
-        "Aggiungi alla squadra il {C:attention}10%{} della prossima",
-        "mano di ogni compagno. Una volta per ante.",
+      j_trinity_inner_circle={name="La cerchia ristretta",text={
+        "A ogni mano:",
+        "Tutti ottengono {X:mult,C:white}X#1#{} Molt",
       }},
       j_trinity_coop_handshake={name="La Stretta di mano",text={
         "Dopo i punteggi individuali, calcola ancora",

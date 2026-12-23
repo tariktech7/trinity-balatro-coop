@@ -1,4 +1,5 @@
--- Co-op progression only; never changes native profile tables or achievements.
+-- Co-op progression. P.record keeps the co-op ledger; P.transfer copies rated
+-- wins and discoveries into the player's normal Balatro profile exactly once.
 local P={}
 function P.new() return {schema=1,decks={},discoveries={},runs={}} end
 function P.valid(p)
@@ -9,6 +10,14 @@ function P.valid(p)
   end
   for id,v in pairs(p.runs) do if type(id)~='string' or v~=true then return false end end
   for id,v in pairs(p.discoveries) do if type(id)~='string' or v~=true then return false end end
+  if p.pending~=nil then
+    if type(p.pending)~='table' then return false end
+    for _,w in ipairs(p.pending) do
+      if type(w)~='table' or type(w.run)~='string' or type(w.deck)~='string' or type(w.stake)~='number' or w.stake%1~=0
+        or w.stake<1 or w.stake>8 or type(w.jokers)~='table' then return false end
+      for _,key in ipairs(w.jokers) do if type(key)~='string' then return false end end
+    end
+  end
   return true
 end
 function P.rated(o)
@@ -41,13 +50,52 @@ function P.deck_available(p,center,profile,centers)
   end
   return false
 end
-function P.record(p,o,run)
+function P.record(p,o,run,jokers)
   if not P.rated(o) or type(run)~='string' or #run<1 or p.runs[run] then return false end
   if type(o.deck)~='string' or type(o.stake)~='number' or o.stake%1~=0 or o.stake<1 or o.stake>8 then return false end
   local wins=p.decks[o.deck] or {};p.decks[o.deck]=wins
   wins[o.stake]=(wins[o.stake] or 0)+1
   -- Native set_deck_win also fills the lower stakes on a higher-stake victory.
   for i=1,o.stake-1 do wins[i]=wins[i] or 1 end
-  p.runs[run]=true;return true
+  p.runs[run]=true
+  p.pending=p.pending or {};p.pending[#p.pending+1]={run=run,deck=o.deck,stake=o.stake,jokers=jokers or {}}
+  return true
+end
+local function usage(list,key,order)
+  local u=list[key] or {count=1,order=order,wins={},losses={}};list[key]=u;u.wins=u.wins or {}
+  return u.wins
+end
+-- Mirrors set_deck_win, set_joker_win and the win counter. trinity_runs lives in
+-- the same profile file as the wins, so a crash between both saves cannot count
+-- a run twice.
+function P.transfer(p,profile,centers)
+  local changed=false
+  profile.deck_usage=profile.deck_usage or {};profile.joker_usage=profile.joker_usage or {}
+  profile.trinity_runs=profile.trinity_runs or {}
+  for _,w in ipairs(p.pending or {}) do if not profile.trinity_runs[w.run] then
+    local deck=centers[w.deck]
+    if deck then
+      local wins=usage(profile.deck_usage,w.deck,deck.order)
+      wins[w.stake]=(wins[w.stake] or 0)+1
+      for i=1,w.stake do wins[i]=wins[i] or 1 end
+    end
+    for _,key in ipairs(w.jokers) do local c=centers[key];if c and not c.mod then
+      local wins=usage(profile.joker_usage,key,c.order);wins[w.stake]=(wins[w.stake] or 0)+1
+    end end
+    profile.career_stats=profile.career_stats or {}
+    profile.career_stats.c_wins=(profile.career_stats.c_wins or 0)+1
+    profile.stake=math.max(profile.stake or 1,math.min(8,w.stake+1))
+    profile.trinity_runs[w.run]=true;changed=true
+  end end
+  p.pending=nil
+  -- Wins from builds that only kept the separate ledger are filled in once.
+  if not p.backfilled then
+    for key,won in pairs(p.decks) do local deck=centers[key];if deck then
+      local wins=usage(profile.deck_usage,key,deck.order)
+      for stake,n in pairs(won) do if not wins[stake] then wins[stake]=n;changed=true end end
+    end end
+    p.backfilled=true
+  end
+  return changed
 end
 return P

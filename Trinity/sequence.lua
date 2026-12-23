@@ -1,12 +1,21 @@
 -- Host-owned presentation gate. Scoring/reservations stay in authority.lua.
-local Q={summary_seconds=2,max_events=512}
+-- The two-second pause exists to read a team bonus. Without one there is nothing
+-- to show, so the next hand may start almost at once.
+local Q={summary_seconds=2,quiet_seconds=.25,max_events=512}
+local function pause(s)
+  for _,r in pairs(s.show and s.show.results or {})do if (r.bonus or 0)>0 then return Q.summary_seconds end end
+  if s.sy and s.sy.last_chain and s.sy.last_chain_volley==s.volley then return Q.summary_seconds end
+  local hand=s.coop and s.coop.last_hand
+  if hand and hand.round==s.round and hand.volley==s.volley then return Q.summary_seconds end
+  return Q.quiet_seconds
+end
 local function ids(s)local out={};for id in pairs(s.players)do out[#out+1]=id end;table.sort(out);return out end
 local function project(s)
   local q=s.presentation
   if not q then s.presentation_state=nil;return end
   local seat;for i,id in ipairs(ids(s))do if id==q.order[q.index]then seat=i end end
   s.presentation_state={round=s.round,volley=s.volley,index=q.index,seat=seat,
-    phase=q.phase,done=q.done==true,canceled=q.canceled==true,events=q.events or 0,summary_seconds=Q.summary_seconds}
+    phase=q.phase,done=q.done==true,canceled=q.canceled==true,events=q.events or 0,summary_seconds=pause(s)}
   s.seq=s.seq+1
 end
 function Q.start(s,grants)

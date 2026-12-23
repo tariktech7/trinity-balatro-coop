@@ -120,7 +120,7 @@ return {
     trinity_available_stakes="해제된 스테이크",
     trinity_run_details="덱, 스테이크 및 난이도",
     trinity_seed_unranked="사용자 지정 시드와 빠른 게임으로는 스테이크를 해제할 수 없습니다.",
-    trinity_progress_help="솔로에서 해제한 항목도 사용할 수 있습니다. 앤티 8 이후 협동에서 승리하면 팀원 모두 해당 덱의 다음 스테이크가 해제됩니다. 협동 진행은 별도로 저장되며 호스트가 게임을 고릅니다.",
+    trinity_progress_help="솔로에서 해제한 항목도 사용할 수 있습니다. 앤티 8 이후 협동에서 승리하면 팀원 모두 해당 덱의 다음 스테이크가 해제됩니다. 호스트가 게임을 고릅니다. 정식 승리, 스티커, 발견은 일반 프로필에도 반영됩니다. 빠른 모드와 지정 시드는 제외됩니다.",
     trinity_balance_help="덱과 스테이크가 적용된 블라인드 목표에 팀 배율을 곱합니다.",
     trinity_steam_friends="Steam 친구",
     trinity_shop_individual="상점: 개별 상품",
@@ -158,7 +158,7 @@ return {
     trinity_no_checkpoint="협동 체크 포인트가 발견되지 않았습니다.",
     trinity_invite_menu="스테임 초대장",
     trinity_hand_ready="손 준비",
-    trinity_hand_unready="추출 준비",
+    trinity_hand_unready="취소",
     trinity_hand_resolving="공유 손 해결",
     trinity_preview_focus="더 큰 시각",
     trinity_preview_all="모든 팀원",
@@ -198,8 +198,6 @@ return {
     trinity_give_hand="사용되지 않은 손을 제공합니다.",
     trinity_consumable="소비자",
     trinity_send_card="선택된 소비자 제공",
-    trinity_sponsor="후원자: $2를 제안하고 수락 시 $1 돌려받기",
-    trinity_delivery="행운 배달: 첫 대상 카드 제안",
     trinity_cancel="거절 또는 취소",
     trinity_accept_trade="양도 받기",
     trinity_resume="저장된 로비 복구",
@@ -212,8 +210,6 @@ return {
     trinity_transfer_money="돈",
     trinity_transfer_hand="손으로",
     trinity_transfer_consumable="카드",
-    trinity_transfer_sponsor="스폰서",
-    trinity_transfer_delivery="배달",
     trinity_clears="눈먼 자가 깨끗해진",
     trinity_best_team="최고의 팀 눈먼",
     trinity_rules_title="팀 연쇄",
@@ -369,9 +365,7 @@ return {
     trinity_notice_unsafe_transfer_boundary="불안정한 전송 경계",
     trinity_notice_hand_gifting_unavailable="손 선물 불가능",
     trinity_notice_insufficient_actual_money="실제 돈이 부족하다",
-    trinity_notice_sponsor_unavailable="스폰서가 없음",
     trinity_notice_missing_card_or_full_recipient_slots="실종된 카드 또는 전체 수신자 슬롯",
-    trinity_notice_lucky_delivery_unavailable="운이 좋지 않은 배달",
     trinity_notice_unknown_transfer_kind="알려지지 않은 전송 유형",
     trinity_notice_missing_offer="잃어버린 제안",
     trinity_notice_not_a_transfer_participant="전송 참가자가 아닌",
@@ -379,9 +373,7 @@ return {
     trinity_notice_stale_transfer="스테인레스 스테인레스",
     trinity_notice_no_transferable_hand="전송할 수 없는 손",
     trinity_notice_funds_no_longer_available="자금은 더 이상 사용할 수 없습니다",
-    trinity_notice_sponsor_expired="스폰서 종료",
     trinity_notice_card_or_slot_changed="카드 또는 슬롯 변경",
-    trinity_notice_delivery_expired="배달 종료",
     trinity_notice_rejected_session_packet="거부된 세션 패키지: ",
     trinity_notice_co_op_checkpoint_failed="협동 체크 포인트 실패: ",
     trinity_notice_checkpoint_could_not_be_loaded="저장 파일을 불러오지 못했습니다: ",
@@ -421,100 +413,90 @@ return {
   descriptions={
     Mod={Trinity={name="TRINITY",text={"Steam 플레이어 2~4명이 함께하는 블라인드.","기억 포커는 2인 대결입니다.","개발 버전입니다. 온라인 테스트 진행 중."}}},
     Joker={
-      j_trinity_conductor={name="지휘자",text={
-        "내 뒤에 팀원이 점수를 내면 그다음 다른 플레이어의 핸드에 {C:chips}+20{} 칩.",
-        "블라인드당 최대 3회.",
+      j_trinity_maestro={name="마에스트로",text={
+        "모든 핸드에서:",
+        "모든 플레이어: {C:mult}+#1#{} 배수",
       }},
-      j_trinity_relay_station={name="중계소",text={
-        "이 블라인드의 내 첫 핸드가 다음 팀원의 핸드에 {C:mult}+15{} 배수를 부여.",
-        "블라인드당 1회.",
+      j_trinity_team_radio={name="팀 라디오",text={
+        "모든 핸드에서:",
+        "모든 플레이어: {C:chips}+#1#{} 칩",
       }},
-      j_trinity_shared_spark={name="공동 불꽃",text={
-        "이 블라인드의 첫 팀 연쇄가 다음 다른 플레이어의 핸드 점수 {C:attention}10%{}를",
-        "팀 칩에 추가.",
+      j_trinity_kickoff={name="킥오프",text={
+        "각 블라인드의 첫 팀 핸드:",
+        "모든 플레이어: {C:mult}+#1#{} 배수",
       }},
-      j_trinity_echo_pair={name="메아리 페어",text={
-        "직전에 점수를 낸 팀원과 같은 족보를 내면 내 다음 핸드에 {C:chips}+30{} 칩.",
-        "블라인드당 1회.",
+      j_trinity_mixed_bag={name="종합 선물",text={
+        "{C:attention}서로 다른 족보 2개{} 이상을 함께 플레이:",
+        "모든 플레이어: {C:chips}+#1#{} 칩",
       }},
-      j_trinity_high_card_courier={name="하이 카드 배달원",text={
-        "하이 카드로 점수를 내면 다음 팀원의 핸드에 {C:chips}+25{} 칩. 블라인드당",
-        "1회.",
+      j_trinity_payday={name="월급날",text={
+        "각 블라인드 후:",
+        "모든 플레이어: {C:money}$#1#{}",
       }},
-      j_trinity_low_roller={name="작은 베팅",text={
-        "첫 핸드가 블라인드 목표의 {C:attention}10%{} 미만이면 내 다음 핸드에 {C:chips}+25{}",
-        "배수. 블라인드당 1회.",
+      j_trinity_care_package={name="구호 물자",text={
+        "각 블라인드 후:",
+        "모든 플레이어: {C:green}무료 새로고침 #1#회{}",
       }},
-      j_trinity_brotherhood={name="형제애",text={
-        "모두 핸드로 점수를 내고 나면 내 다음 핸드에 {X:mult,C:white}×1.5{} 배수.",
-        "블라인드당 1회.",
+      j_trinity_snowball={name="눈덩이",text={
+        "모든 핸드에서:",
+        "모든 플레이어: {C:mult}+#2#{} 배수",
+        "블라인드마다 {C:mult}+#1#{} 추가",
       }},
-      j_trinity_chain_weaver={name="사슬 직조공",text={
-        "팀 연쇄에 참여하고 팀이 블라인드를 이기면 {C:money}$2{} 획득. 앤티당 1회.",
+      j_trinity_jackpot={name="잭팟",text={
+        "모든 핸드에서:",
+        "모든 플레이어: {C:mult}+#4#{} 배수",
+        "팀 평균 {C:money}$#2#{}마다 {C:mult}+#1#{}",
+        "(최대 {C:mult}+#3#{})",
       }},
-      j_trinity_sponsor={name="후원자",text={
-        "블라인드 승리 후 팀 행동에서 내 돈 {C:money}$2{}를 팀원에게 제안. 수락하면",
-        "{C:money}$1{}을 돌려받음. 블라인드당 1회.",
+      j_trinity_tune_up={name="튜닝",text={
+        "각 블라인드 시작 시:",
+        "모든 플레이어: {C:red}+#1#{} 버리기",
       }},
-      j_trinity_accountant={name="회계사",text={
-        "모두 한 번 이상 점수를 내고 블라인드를 이기면 {C:money}$2{} 획득. 블라인드당",
-        "1회.",
+      j_trinity_flare={name="신호탄",text={
+        "누군가 {C:attention}플러시{}를 플레이하면:",
+        "모든 플레이어: {C:mult}+#1#{} 배수",
       }},
-      j_trinity_mutual_funds={name="공동 기금",text={
-        "팀원의 보유금 {C:money}$1{}당 내 핸드에 {C:chips}+1{} 칩, 최대 {C:chips}+100{} 칩. 내 돈은",
-        "제외.",
+      j_trinity_team_clover={name="팀 클로버",text={
+        "팀 핸드마다 {C:green}#1#분의 1{} 확률:",
+        "모든 플레이어: {X:mult,C:white}X#2#{} 배수",
       }},
-      j_trinity_double_shift={name="이중 근무",text={
-        "팀원이 페어로 점수를 낸 뒤 내 다음 페어에 {C:mult}+40{} 배수. 블라인드당",
-        "1회.",
+      j_trinity_clean_sweep={name="싹쓸이",text={
+        "팀 핸드 {C:attention}#2#번{} 이내에 블라인드 격파:",
+        "모든 플레이어: {C:money}$#1#{}",
       }},
-      j_trinity_full_house_party={name="풀 하우스 파티",text={
-        "팀원이 풀 하우스로 점수를 낸 뒤 내 다음 핸드에 {C:chips}+30{} 칩.",
-        "블라인드당 1회.",
+      j_trinity_anchor_chain={name="닻줄",text={
+        "{C:attention}보스 블라인드{} 상대로:",
+        "모든 플레이어: {X:mult,C:white}X#1#{} 배수",
       }},
-      j_trinity_mechanic={name="정비공",text={
-        "스트레이트로 점수를 내면 다음 다른 플레이어가 이 블라인드에서 {C:chips}+1{}",
-        "버리기 획득. 앤티당 1회.",
+      j_trinity_third_act={name="제3막",text={
+        "{C:attention}#2#번째{} 팀 핸드마다:",
+        "모든 플레이어: {X:mult,C:white}X#1#{} 배수",
+        "({C:attention}#3#{}번 남음)",
       }},
-      j_trinity_flush_signal={name="플러시 신호",text={
-        "이 블라인드의 내 첫 플러시가 다음 팀원의 핸드 점수 {C:attention}10%{}를 팀 칩에",
-        "추가.",
+      j_trinity_full_force={name="전력투구",text={
+        "모두 {C:attention}카드 5장{}을 플레이하면:",
+        "모든 플레이어: {X:mult,C:white}X#1#{} 배수",
       }},
-      j_trinity_four_leaf_pact={name="네잎 약속",text={
-        "같은 앤티에서 서로 다른 두 플레이어가 포카드로 점수를 내면 블라인드",
-        "승리 시 둘 다 {C:money}$3{} 획득. 앤티당 1회.",
+      j_trinity_overtime={name="연장전",text={
+        "누군가 {C:attention}마지막 핸드{}를 플레이하면:",
+        "모든 플레이어: {X:mult,C:white}X#1#{} 배수",
       }},
-      j_trinity_mirror_friends={name="거울 친구",text={
-        "팀원이 수치형 협동 조커에서 얻은 마지막 칩, 배수 또는 ×배수",
-        "보너스를 복제. 복제 효과는 제외. 블라인드당 1회.",
+      j_trinity_copycats={name="따라쟁이",text={
+        "{C:attention}같은 족보 2개{} 이상을 함께 플레이:",
+        "모든 플레이어: {X:mult,C:white}X#1#{} 배수",
       }},
-      j_trinity_lucky_delivery={name="행운 배달",text={
-        "열린 팩에서 선택하지 않은 첫 대상 소모품을 팀 행동으로 제안. 팀원이",
-        "수락해야 획득. 앤티당 1회.",
+      j_trinity_golden_thread={name="황금 실",text={
+        "모든 핸드에서:",
+        "모든 플레이어: {X:mult,C:white}X#1#{} 배수",
+        "{C:attention}보스 블라인드{} 격파마다 {X:mult,C:white}+X#2#{}",
       }},
-      j_trinity_cleanup_crew={name="청소반",text={
-        "팀원이 마지막 버리기를 쓰면 내 다음 핸드에 {C:chips}+30{} 칩. 블라인드당",
-        "1회.",
+      j_trinity_reinforcements={name="지원군",text={
+        "각 블라인드 시작 시:",
+        "모든 플레이어: {C:blue}+#1#{} 핸드",
       }},
-      j_trinity_red_thread={name="붉은 실",text={
-        "서로 다른 두 플레이어가 점수를 내면 팀의 다음 핸드 점수 {C:attention}10%{}를 팀",
-        "합계에 추가. 블라인드당 1회.",
-      }},
-      j_trinity_sidekick={name="조력자",text={
-        "직전에 플레이한 팀원보다 높은 점수를 내면 그 팀원의 다음 핸드에",
-        "{C:chips}+30{} 칩. 블라인드당 1회.",
-      }},
-      j_trinity_anchor={name="닻",text={
-        "보스가 내 첫 조커를 약화시키면 내 다음 대상 핸드에 {C:chips}+50{} 칩.",
-        "블라인드당 1회.",
-      }},
-      j_trinity_encore={name="앙코르",text={
-        "팀이 서로 다른 족보 3종으로 점수를 내면 내 다음 핸드에 {X:mult,C:white}×1.5{}",
-        "배수. 블라인드당 1회.",
-      }},
-      j_trinity_syndicate={name="신디케이트",text={
-        "모두 핸드로 점수를 내면 내 다음 핸드에 {X:mult,C:white}×1.5{} 배수. 각 팀원의",
-        "다음 핸드 점수 {C:attention}10%{}도 팀 합계에 추가. 앤티당 1회.",
+      j_trinity_inner_circle={name="이너 서클",text={
+        "모든 핸드에서:",
+        "모든 플레이어: {X:mult,C:white}X#1#{} 배수",
       }},
       j_trinity_coop_handshake={name="악수",text={
         "개인 채점 후 최고의 공유 핸드를 한 번 더 채점. 카드 보너스는",

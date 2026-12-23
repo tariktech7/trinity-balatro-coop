@@ -16,9 +16,28 @@
   Leiste erhaelt sie, neue Stimmen huepfen kurz.
 - Spielerzahl: ein laufender Run zeigt `2/2` oder `3/3` statt `/4`; bei 3 und 4
   Spielern stehen hoechstens zwei Stimmen in einer Zeile.
-- Test: 247 Checks; im echten Spiel (isolierte Kopie, Windows) `visual_suite`
-  auch mit Handschlag und Glaskarte, `preview_suite` mit 2/3/4 Sitzen und
-  `coop_suite`. Nicht geprueft: mehrere echte Clients, Telefone, Controller.
+- Blind-Wahl: Ist ein Gast vor dem Host im naechsten Blind, wartet sein Tipp auf
+  den neuen Plan. Vorher lehnte der Host ihn ab und der Tipp war verloren.
+- Punkte-Einblendungen stehen beim Zuschauen ueber den gespielten Karten.
+- Test nach dem Zusammenfuehren mit der Feedback-Runde: 255 Checks; `duo_suite`
+  mit 2, 3 und 4 verbundenen Prozessen, `visual_suite`, `coop_suite`,
+  `preview_suite`. Nicht geprueft: Steam, mehrere PCs, Telefone, Controller.
+
+# Feedback-Runde 0.5.0-dev - 23. Dezember 2026
+
+- Zurueckziehen/Bereit und Blind-Umwahl: abgefangene One-Press-Buttons werden
+  wieder scharf gestellt (`T.rearm_button`); Play wird zu Zurueckziehen.
+- 20 neue Team-Joker (`S.jokers`, `S.team_mods` in `synergy.lua`) ersetzen die
+  24 alten. Der Host rechnet, jeder Sitz bekommt dieselben Boni; 2, 3, 4 Spieler.
+- Der gemeinsame Ultra-Rare-Joker liegt am Deck statt in der Jokerreihe
+  (`place_slot` in `coop_runtime.lua`).
+- Koop-Siege landen einmalig im normalen Profil (`P.transfer`,
+  `T.transfer_coop_progress`).
+- Tempo: keine Zeitlupe ab drei Spielern, kuerzere Nachlaufzeit. Gemessen mit
+  vier Prozessen bei 4x: eine Gruppenhand 24,8 s vorher, 20,0 s nachher.
+- Geprueft: lokale Suite, native Wertung aller 20 Joker, Layout mit 2-4 Sitzen,
+  `duo_suite` mit 2, 3 und 4 echten Prozessen ueber LAN-Loopback.
+- Offen: Runs ueber Steam mit mehreren PCs, iOS, Balance der neuen Joker.
 
 # Absturz beim Run-Loeschen - 5. Dezember 2026
 
