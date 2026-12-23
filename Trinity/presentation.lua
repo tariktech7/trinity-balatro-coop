@@ -6,6 +6,7 @@ local function now()return G.TIMERS.REAL end
 -- rate, never Balatro's own speed setting: its options cycle only knows
 -- 0.5/1/2/4 and turns any other value into a nil write (see repair_gamespeed).
 local SLOWMO=.75
+local retire -- ends a stage visibly; defined with the display below
 local function key(round,volley)return tostring(T.run_id)..':'..round..':'..volley end
 local function seat_ids()return T.visual.seats(T.view and T.view.players)end
 local function passive(c)
@@ -72,7 +73,7 @@ local function show_hand(values)
   end
 end
 function T.native_begin()
-  T.presentation_remove()
+  retire()
   T.native_completed=nil
   T.native_tape={round=T.view.round,volley=T.view.volley,index=T.view.presentation.index,at=now(),events={},sent=0,speed=SLOWMO}
   T.native_tape.frame=T.preview.begin_frame(G,(T.preview_serial or 0)+1,T.native_tape.volley)
@@ -145,51 +146,197 @@ function T.native_receive(owner,message,final)
   end
   return #stream.events
 end
-local function make_area(frame,which,rect,scale)
-  local limit=which=='play' and 5 or which=='hand' and math.max(1,#frame.hand) or frame.joker_limit or 5
-  local area=CardArea(rect.x,rect.y,rect.w,rect.h,{card_limit=limit,type=which=='hand' and 'hand' or which=='play' and 'play' or 'joker',no_card_count=which=='hand',highlight_limit=0})
-  area.trinity_row_proxy=which=='jokers'and scale==1
-  if scale==1 then area.parent=G[which]end
-  local descriptors=frame[which]
-  for i,d in ipairs(descriptors or {})do
-    local center=G.P_CENTERS[which=='play'and(d.center or 'c_base')or(d.key or '')]
-    local front=which=='play'and d.front and G.P_CARDS[d.front]
-    local known=center~=nil
-    center=center or G.P_CENTERS.c_base
-    local sort_id=G.sort_id
-    local c=Card(rect.x,rect.y,G.CARD_W*scale,G.CARD_H*scale,front,center,{bypass_discovery_center=true,bypass_discovery_ui=true})
-    G.sort_id=sort_id;c.sort_id=-c.ID;c.native_id=d.id;c.trinity_display_only=true;passive(c)
-    c.edition=d.edition and {[d.edition]=true}or nil;c.seal=d.seal;c.debuff=d.debuff==true
-    if which=='hand' or not known or which=='play'and not d.front and not d.center then c.facing='back';c.sprite_facing='back'end
-    area:emplace(c,nil,true)
-  end
+-- Seconds: the outgoing cards leave first, then the next hand comes in, then
+-- the played cards travel from that hand to the table one after another.
+local ENTER,PLAY,STEP,OUT=.18,.55,.1,.45
+local function away(which,y)
+  if which=='jokers'then return -G.CARD_H*1.6 end
+  if which=='hand'then return G.ROOM.T.h+1 end
+  return y
+end
+local function describe(d,which)
+  local center=G.P_CENTERS[which=='jokers'and(d.key or '')or(d.center or 'c_base')]
+  local front=which~='jokers'and d.front and G.P_CARDS[d.front]or nil
+  return center or G.P_CENTERS.c_base,front,center~=nil and(which=='jokers'or d.front~=nil or d.center~=nil)
+end
+local function descriptor_signature(d)
+  return table.concat({d.key or '',d.front or '',d.center or '',d.edition or '',d.seal or '',tostring(d.debuff==true)},':')
+end
+local function decorate(c,d)
+  c.edition=d.edition and {[d.edition]=true}or nil;c.seal=d.seal;c.debuff=d.debuff==true
+  c.trinity_signature=descriptor_signature(d)
+end
+local function make_card(frame,d,which,x,y)
+  local center,front,known=describe(d,which)
+  local back=G.P_CENTERS[frame.back or 'b_red']
+  if not back or back.set~='Back'then back=G.P_CENTERS.b_red end
+  local sort_id=G.sort_id
+  local c=Card(x,y,G.CARD_W,G.CARD_H,front,center,{bypass_discovery_center=true,bypass_discovery_ui=true,bypass_back=back.pos})
+  G.sort_id=sort_id;c.sort_id=-c.ID;c.native_id=d.id;c.trinity_display_only=true;passive(c)
+  decorate(c,d);c.trinity_known=known
+  if which~='jokers'or not known then c.facing='back';c.sprite_facing='back'end
+  return c
+end
+local function make_area(frame,which,rect,limit)
+  local area=CardArea(rect.x,rect.y,rect.w,rect.h,{card_limit=limit,type=which=='hand'and 'hand'or which=='play'and 'play'or 'joker',no_card_count=which=='hand',highlight_limit=0})
+  area.trinity_row_proxy=which=='jokers'
+  area.parent=G[which]
   return area
 end
-function T.presentation_remove()
-  local display=T.native_display
-  if display then
-    for _,area in ipairs(display.areas or {}) do if not area.REMOVED then area:remove() end end
-    if display.caption then display.caption:remove()end
-    if display.saved_hud and G.GAME and G.GAME.current_round then
-      local hud=G.GAME.current_round.current_hand
-      if hud==display.hud then
-        for field in pairs(hud) do if display.saved_hud[field]==nil then hud[field]=nil end end
-        for field,value in pairs(display.saved_hud) do hud[field]=value end
+local function identity(d,index)return d.id or 'index'..index end
+-- Seat the played card in the hand where its owner held it.
+local function hand_position(owner,id)
+  local entry=T.previews and T.previews[owner]
+  for _,c in ipairs(entry and entry.frame.hand or {})do if c.id==id then return c.x end end
+  return .5
+end
+local function land(display,due)
+  for i=1,#display.travel do
+    if #display.travel==0 or display.travel[1].at>due then return end
+    local item=table.remove(display.travel,1);local c=item.card
+    if not c.REMOVED and c.area==display.hand then
+      display.hand:remove_card(c);c.highlighted=false
+      display.play:emplace(c,nil,not c.trinity_known)
+      play_sound('card1',.85+.04*#display.play.cards,.6)
+    end
+  end
+end
+local function order(area,list,cards)
+  local rank={};for i,d in ipairs(list)do local c=cards[identity(d,i)];if c then rank[c]=i end end
+  table.sort(area.cards,function(a,b)return (rank[a]or a.trinity_rank or 0)<(rank[b]or b.trinity_rank or 0)end)
+  area:align_cards()
+end
+-- Bring the stage in line with the owner's newest public frame. Cards keep
+-- their object for as long as the owner has them; nothing is ever rebuilt.
+local function sync(display,frame,owner,opening)
+  -- Table before hand: a played card must be claimed before its hand slot closes.
+  for _,which in ipairs({'play','hand','jokers'})do
+    local area,cards=display[which],display.cards[which];local present={}
+    for i,d in ipairs(frame[which]or {})do
+      local id=identity(d,i);present[id]=true
+      local c=cards[id]
+      if which=='play'and not c and display.cards.hand[id]then
+        -- A formerly hidden hand card was just played.
+        c=display.cards.hand[id];display.cards.hand[id]=nil;cards[id]=c
+        local center,front,known=describe(d,'play')
+        c:set_ability(center,true);if front then c:set_base(front,true)end
+        decorate(c,d);c.trinity_known=known
+        display.travel[#display.travel+1]={card=c,at=now()}
+      elseif not c and not display.gone[which..tostring(id)]then
+        local target=which=='play'and opening and display.hand or area
+        local x,y
+        if which=='jokers'then x,y=area.T.x+area.T.w/2,away('jokers')
+        elseif opening then x,y=target.T.x+target.T.w/2,away('hand')
+        elseif which=='hand'then x,y=G.deck.T.x,G.deck.T.y
+        else x,y=display.hand.T.x+display.hand.T.w/2,display.hand.T.y end
+        c=make_card(frame,d,which,x,y);cards[id]=c
+        if which=='play'and opening then
+          c.highlighted=true;c.trinity_rank=1+hand_position(owner,d.id)*math.max(1,#frame.hand)
+          display.hand:emplace(c,nil,true);display.travel[#display.travel+1]={card=c,at=now()+PLAY+(i-1)*STEP}
+        else area:emplace(c,nil,which~='play'or not c.trinity_known)end
+        if which=='jokers'and not opening then c.VT.y=c.T.y;c.VT.x=c.T.x;c:start_materialize()end
+      elseif c and not c.REMOVED and c.trinity_signature~=descriptor_signature(d)then
+        local center,front,known=describe(d,which)
+        if which~='hand'then c:set_ability(center,true);if front then c:set_base(front,true)end end
+        decorate(c,d);native_juice(c,.3,.3)
+        if known and not c.trinity_known and c.area==area and c.facing=='back'then native_motion.flip(c)end
+        c.trinity_known=known
       end
     end
+    for id,c in pairs(cards)do if not present[id]then
+      cards[id]=nil
+      if not c.REMOVED and c.area then
+        if which=='jokers'then native_motion.start_dissolve(c)
+        else c.area:remove_card(c);display.leaving[#display.leaving+1]={card=c,at=now()} end
+      end
+    end end
+    if area.cards and #area.cards>0 then order(area,frame[which]or {},cards)end
+  end
+  display.jokers.config.card_limit=frame.joker_limit or 5
+end
+local function leave_cards(list,all)
+  for i=#list,1,-1 do
+    local item=list[i]
+    if all or item.card.REMOVED or now()-item.at>OUT then
+      if not item.card.REMOVED then item.card:remove()end
+      table.remove(list,i)
+    else item.card.T.x=G.ROOM.T.w+2 end
+  end
+end
+local function hold(display)
+  if not display.hold then return end
+  -- The cards wait outside until the previous owner's cards have left.
+  for _,which in ipairs({'hand','jokers'})do for _,c in ipairs(display[which].cards or {})do
+    c.VT.y=away(which);c.velocity.x=0;c.velocity.y=0;c.VT.x=c.T.x;c.VT.r=c.T.r
+  end end
+  if now()-display.at>=ENTER then display.hold=nil end
+end
+local function restore_hud(display)
+  if display.saved_hud and G.GAME and G.GAME.current_round then
+    local hud=G.GAME.current_round.current_hand
+    if hud==display.hud then
+      for field in pairs(hud) do if display.saved_hud[field]==nil then hud[field]=nil end end
+      for field,value in pairs(display.saved_hud) do hud[field]=value end
+    end
+  end
+end
+local function drop_leaving()
+  local old=T.native_leaving;T.native_leaving=nil
+  if old then for _,area in ipairs(old.areas)do if not area.REMOVED then area:remove()end end end
+end
+-- End a stage visibly: played cards go to the discard side, the hand sinks,
+-- the Jokers rise. Cleanup paths use presentation_remove instead.
+function retire()
+  local display=T.native_display
+  if not display then return end
+  if not display.remote then return T.presentation_remove()end
+  drop_leaving();leave_cards(display.leaving,true)
+  display.play.T.x=G.ROOM.T.w+2
+  display.hand.T.y=away('hand');display.jokers.T.y=away('jokers')
+  display.jokers.trinity_row_proxy=false
+  for _,area in ipairs(display.areas)do area.ARGS.invisible_area_types={joker=1,hand=1,play=1}end
+  if display.caption then display.caption:remove()end
+  restore_hud(display)
+  T.native_leaving={areas=display.areas,play=display.play,jokers=display.jokers,hand=display.hand,at=now()}
+  T.native_display=nil;T.native_own_at=now()
+end
+function T.presentation_remove()
+  drop_leaving();T.native_own_at=nil
+  local display=T.native_display
+  if display then
+    if display.leaving then leave_cards(display.leaving,true)end
+    for _,area in ipairs(display.areas or {}) do if not area.REMOVED then area:remove() end end
+    if display.caption then display.caption:remove()end
+    restore_hud(display)
   end
   T.native_display=nil
 end
 local native_area_draw=CardArea.draw
+-- Slide the player's own cards without touching their real positions.
+local function draw_shifted(area,offset,...)
+  love.graphics.push();love.graphics.translate(0,offset*G.TILESCALE*G.TILESIZE)
+  native_area_draw(area,...)
+  love.graphics.pop()
+end
 function CardArea:draw(...)
-  local display=T.native_display
+  local display,leaving=T.native_display,T.native_leaving
+  if not display and not leaving and not T.native_own_at then return native_area_draw(self,...)end
+  local which=self==G.play and 'play'or self==G.jokers and 'jokers'or self==G.hand and 'hand'
+  local top=self==G.consumeables
+  if not which and not top then return native_area_draw(self,...)end
+  local distance=which=='hand'and G.CARD_H*1.8 or which=='play'and 0 or -G.CARD_H*1.6
+  if leaving and which and leaving[which].cards then native_area_draw(leaving[which],...)end
   if display and display.remote then
-    if self==G.play then return native_area_draw(display.play,...)end
-    if self==G.jokers then return native_area_draw(display.jokers,...)end
-    if self==G.hand then return native_area_draw(display.hand,...)end
-    if self==G.consumeables then return end
+    if display.own_out and now()-display.at<ENTER and which~='play'then
+      local t=(now()-display.at)/ENTER
+      draw_shifted(self,distance*t*t,...)
+    elseif which then native_area_draw(display[which],...)end
+    return
   end
-  return native_area_draw(self,...)
+  local t=T.native_own_at and(now()-T.native_own_at-ENTER)/.3
+  if not t or t>=1 then return native_area_draw(self,...)end
+  if t<0 then if which=='play'then native_area_draw(self,...)end;return end
+  return draw_shifted(self,distance*(1-t)^3,...)
 end
 -- A stream's speed is a playback rate, bounded so a bad or mixed-version
 -- value can neither stall nor rush the acknowledgement the host waits for.
@@ -215,6 +362,8 @@ local function replay(display,stream)
       show_hand(e.values)
     else
       local c
+      -- An effect on the table means the owner's cards have already arrived.
+      if e.area=='play'then land(display,math.huge)end
       local area=e.area=='coop'and(T.coop_slot_area and T.coop_slot_area())or display[e.area]
       if area and area.cards then
         if e.id and e.area~='coop'then for _,candidate in ipairs(area.cards)do if candidate.native_id==e.id then c=candidate;break end end
@@ -222,7 +371,9 @@ local function replay(display,stream)
       end
       if c then
         if e.kind=='juice'then native_juice(c,e.a,e.b)
-        elseif e.kind=='motion'then native_motion[e.action](c)
+        elseif e.kind=='motion'then
+          if e.action~='flip'then display.gone[e.area..tostring(c.native_id)]=true end
+          native_motion[e.action](c)
         else
           local original_area=c.area;c.area=area
           native_status(c,e.eval,e.amt,e.percent,e.dir,visible_status(e.extra));c.area=original_area
@@ -233,8 +384,15 @@ local function replay(display,stream)
 end
 local function label(value,scale,colour)return {n=G.UIT.T,config={text=value,scale=scale or .3,colour=colour or G.C.WHITE}}end
 local function row(nodes)return {n=G.UIT.R,config={align='cm',padding=.04},nodes=nodes}end
+-- Named in the consumable row, which is empty while a teammate is on stage.
 local function caption(seat)
-  return UIBox{definition={n=G.UIT.ROOT,config={align='cm',padding=.02,colour={0,0,0,0}},nodes={row({label(T.loc('show_player')..' '..seat,.3,G.C.GREEN)})}},config={instance_type='POPUP',align='tmi',offset={x=.35,y=2.5},major=G.ROOM_ATTACH,bond='Weak'}}
+  local member=T.members and T.members[seat_ids()[seat]]
+  local name=member and tostring(member.name or ''):gsub('[%c]','')or ''
+  local utf8=require('utf8')
+  if name==''or not utf8.len(name)then name=T.loc('show_player')..' '..seat
+  elseif utf8.len(name)>16 then name=name:sub(1,utf8.offset(name,17)-1)..'...'end
+  local title=DynaText({string={name},colours={G.C.WHITE},shadow=true,float=true,silent=true,pop_in=.1,scale=.45})
+  return UIBox{definition={n=G.UIT.ROOT,config={align='cm',padding=.02,colour={0,0,0,0}},nodes={row({{n=G.UIT.O,config={object=title}}})}},config={instance_type='POPUP',align='cm',offset={x=0,y=0},major=G.consumeables or G.ROOM_ATTACH,bond='Weak'}}
 end
 local function save_hud(display)
   display.hud=G.GAME.current_round.current_hand
@@ -255,13 +413,6 @@ local function summary(p,k)
   end
   display.bonus=bonus
   show_hand{handname=title,level='',chips=bonus,mult=1,chip_total=bonus}
-end
-local function frame_signature(frame)
-  local parts={tostring(#frame.hand),frame.back or ''}
-  for _,area in ipairs({'play','jokers'})do for _,d in ipairs(frame[area]or{})do
-    parts[#parts+1]=table.concat({tostring(d.id or d.key),d.front or '',d.center or '',d.edition or '',d.seal or '',tostring(d.debuff)},':')
-  end end
-  return table.concat(parts,'|')
 end
 -- Balatro's speed cycle only offers 0.5/1/2/4 and computes its own index as
 -- GAMESPEED + 1. Trinity up to 0.4.24 wrote GAMESPEED*0.75 there, so the next
@@ -292,7 +443,13 @@ end
 function T.presentation_update(source)
   if source~=T then return end -- Old layout fixtures are not real player stages.
   local p=T.view and T.view.presentation
-  if not p or not T.active()and not T.presentation_fixture then T.presentation_remove();return end
+  if T.native_leaving and now()-T.native_leaving.at>OUT then drop_leaving()end
+  if T.native_own_at and now()-T.native_own_at>1 then T.native_own_at=nil end
+  if not T.active()and not T.presentation_fixture then T.presentation_remove();return end
+  if not p then
+    if G.STATE==G.STATES.BLIND_SELECT then T.presentation_remove()else retire()end
+    return
+  end
   -- The Blind screen owns its cards: a stale hand display drawn over them hid
   -- the Blinds and no tap could reach them. The display is dropped, but the
   -- finished presentation still has to be acknowledged: Q.advance has no
@@ -308,7 +465,7 @@ function T.presentation_update(source)
   end
   local k=key(p.round,p.volley)
   if T.native_group~=k then
-    T.presentation_remove();T.native_group=k;T.native_ack_key=nil
+    retire();T.native_group=k;T.native_ack_key=nil
     -- Old groups never retain native objects or public card data indefinitely.
     for id,entry in pairs(T.native_snapshots or {})do if entry.key~=k then T.native_snapshots[id]=nil end end
     for id,entry in pairs(T.native_streams or {})do if entry.key~=k then T.native_streams[id]=nil end end
@@ -316,30 +473,36 @@ function T.presentation_update(source)
   local stage=k..':'..p.index..':'..p.phase
   local ready=false
   if p.canceled then
-    T.presentation_remove();ready=true
+    retire();ready=true
   elseif p.phase=='summary'then
-    if not T.native_display or T.native_display.key~=k..':summary'then T.presentation_remove();summary(p,k)end
+    if not T.native_display or T.native_display.key~=k..':summary'then retire();summary(p,k)end
     ready=now()-T.native_display.at>=(p.summary_seconds or Q.summary_seconds)
   else
     local id=seat_ids()[p.seat]
     if id==T.me then
-      if not T.native_display or T.native_display.key~=stage then T.presentation_remove();T.native_display={key=stage,areas={},caption=caption(p.seat)}end
+      if not T.native_display or T.native_display.key~=stage then retire();T.native_display={key=stage,areas={},caption=caption(p.seat)}end
       ready=p.done and not T.local_scoring and not T.native_tape
     else
       local stream=T.native_streams and T.native_streams[id]
       if stream and stream.key==k then
-        local signature=frame_signature(stream.frame)
-        if not T.native_display or T.native_display.key~=stage or T.native_display.signature~=signature then
-          T.presentation_remove()
-          local display=save_hud{key=stage,signature=signature,remote=true,areas={}}
+        local display=T.native_display
+        if not display or display.key~=stage then
+          -- Between two teammates the player's own cards were never on stage.
+          local own_visible=not(display and display.remote)
+          retire()
+          display=save_hud{key=stage,remote=true,areas={},at=now(),hold=true,own_out=own_visible,
+            cards={play={},jokers={},hand={}},travel={},leaving={},gone={}}
           local play_rect=copy_table(G.play.T)
           play_rect.y=math.min(play_rect.y,G.hand.T.y-G.CARD_H-.15)
-          display.play=make_area(stream.frame,'play',play_rect,1)
-          display.jokers=make_area(stream.frame,'jokers',G.jokers.T,1)
-          display.hand=make_area(stream.frame,'hand',G.hand.T,1)
+          local frame=stream.frame
+          display.play=make_area(frame,'play',play_rect,5)
+          display.jokers=make_area(frame,'jokers',G.jokers.T,frame.joker_limit or 5)
+          display.hand=make_area(frame,'hand',G.hand.T,math.max(1,#frame.hand+#frame.play))
           display.areas={display.play,display.jokers,display.hand};display.caption=caption(p.seat);T.native_display=display
+          sync(display,frame,id,true);display.frame=frame
           show_hand(stream.hud or {chips=0,mult=0,handname='',level='',chip_total=0})
-        end
+        elseif display.frame~=stream.frame then sync(display,stream.frame,id);display.frame=stream.frame end
+        hold(display);land(display,now());leave_cards(display.leaving)
         replay(T.native_display,stream)
         ready=T.presentation_ready(p,stream)
       end
@@ -400,6 +563,30 @@ function T.sequence_qa_update(dt)
     if q.frames>=600 and q.seconds>1 then
       assert(#G.I.MOVEABLE<=q.object_baseline+2,'Native objects grow per frame')
       q.object_end=#G.I.MOVEABLE
+      -- Hand over to a second teammate, whose frame then changes mid-hand.
+      T.view.players.viewer2={}
+      local d=T.native_display;q.native_cards=#G.I.CARD-#d.play.cards-#d.jokers.cards-#d.hand.cards
+      T.view.presentation={round=G.GAME.round,volley=1,index=2,seat=3,phase='player',done=false,events=0}
+      T.native_receive('viewer2',{round=G.GAME.round,volley=1,frame=q.frame,offset=0,events={}},false)
+      q.step=51;q.clock=0
+    end
+  elseif q.step==51 and q.clock>1.1 then
+    local d=assert(T.native_display,'Second teammate has no stage');assert(d.key:find(':2:player',1,true)and not T.native_leaving,'Stage change left the old cards behind')
+    assert(#d.play.cards==#q.frame.play and #d.travel==0,'Played cards did not reach the table')
+    local f=copy_table(q.frame);local moved=table.remove(f.hand,1)
+    q.travelling=d.cards.hand[moved.id];f.play[#f.play+1]={id=moved.id,front='S_A'}
+    f.hand[#f.hand+1]={id=999999,x=1,y=0};f.jokers={}
+    T.native_receive('viewer2',{round=G.GAME.round,volley=1,frame=f,offset=0,events={}},false)
+    q.step=52;q.clock=0
+  elseif q.step==52 and q.clock>1.1 then
+    local d=T.native_display
+    assert(q.travelling and q.travelling.area==d.play and q.travelling.facing=='front','A played hand card was replaced instead of moved')
+    assert(#d.hand.cards==#q.frame.hand and #d.jokers.cards==0,'Drawn or destroyed cards are out of step')
+    T.view.presentation=nil;q.step=53;q.clock=0
+  elseif q.step==53 and q.clock>1.1 then
+    assert(not T.native_display and not T.native_leaving and not T.native_own_at,'The stage did not end')
+    assert(#G.I.CARD==q.native_cards,'Stage cards leaked: '..#G.I.CARD..' / '..q.native_cards)
+    do
       q.summary_players=2;q.summary_bounds={};q.step=61;q.clock=.3
     end
   elseif q.step==61 and q.clock>.2 then

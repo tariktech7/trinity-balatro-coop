@@ -1,5 +1,24 @@
 # Changes
 
+## 0.4.27-dev - Cards travel instead of popping
+
+- **Watching a teammate looks like native play.** Observer cards are matched by
+  identity instead of rebuilt on every change: hands slide in and out, played
+  cards lift, fly to the table and flip, destroyed ones stay gone. Card backs
+  now follow the teammate's deck (they were always red), and the caption shows
+  the player's name in the free consumable row.
+- **Swaps, gifts and borrowed Jokers fly between players.** `motion.lua` moves
+  display copies only; decks, areas and the ledger still change at once.
+- **The team Joker behaves like a shop card.** Buying keeps the card, selling
+  and rerolling dissolve it, new offers materialize. Price and Co-op tag are
+  readable and the menu uses the native description box.
+- **The side panel keeps its cards.** A redraw no longer redeals them, a played
+  card travels from hand to table and new votes bounce once.
+- **Seats for 2, 3 and 4 players.** A run shows its own seat count instead of a
+  fixed `/4`, and at most two votes share a row.
+- **Tests:** 247 checks. The in-game sequence fixture now also covers a stage
+  change, a card played mid-stage, a destroyed Joker and leaked cards.
+
 ## 0.4.27-dev - QA galleries read the guarded team slot
 
 - **The same nil crash is removed from both QA galleries.** `coop_qa.lua` and

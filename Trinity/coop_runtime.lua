@@ -92,6 +92,7 @@ function T.apply_mail()
         local incoming=clone(m.swap.incoming,false)
         G.playing_card=(G.playing_card or #G.playing_cards)+1;incoming.playing_card=G.playing_card
         -- Construct before deleting anything; exchange one real deck member for one.
+        T.motion.depart(outgoing,m.swap.with);T.motion.arrive(incoming,m.swap.with)
         outgoing:remove_from_deck();outgoing:remove()
         incoming:add_to_deck();G.playing_cards[#G.playing_cards+1]=incoming;G.hand:emplace(incoming)
         incoming.ability.trinity_coop_uid=m.swap.incoming.uid;registry[m.swap.incoming.uid]=incoming
@@ -137,7 +138,7 @@ function T.coop_begin_native(grant)
   T.coop_borrowed={}
   for _,item in ipairs(grant.coop_borrowed or {})do
     local c=clone(item,true);c.facing='front';c.sprite_facing='front';c.trinity_borrowed=true
-    G.jokers:emplace(c);T.coop_borrowed[#T.coop_borrowed+1]=c
+    T.motion.arrive(c,T.motion.owner(item.uid));G.jokers:emplace(c);T.coop_borrowed[#T.coop_borrowed+1]=c
   end
   local mania=T.coop_slot_card()
   if grant.coop_mania and mania then
@@ -145,8 +146,11 @@ function T.coop_begin_native(grant)
     attention_text{ text=localize{type='name_text',set='Joker',key='j_trinity_coop_mania'}..'!',scale=.8,hold=1.5,align='cm',major=G.jokers,colour=G.C.GREEN}
   end
 end
-function T.coop_finish_native()
-  for _,card in ipairs(T.coop_borrowed or {})do remove_virtual(card)end
+function T.coop_finish_native(silent)
+  for _,card in ipairs(T.coop_borrowed or {})do
+    if not silent and not card.REMOVED and not card.removed then T.motion.depart(card,T.motion.owner(card.ability.trinity_coop_uid))end
+    remove_virtual(card)
+  end
   T.coop_borrowed=nil
 end
 local areas=SMODS.get_card_areas
@@ -186,17 +190,32 @@ for i,key in ipairs(C.keys)do
     blueprint_compat=false,eternal_compat=false,perishable_compat=false,
     in_pool=function()return false end,calculate=function()end}
 end
+local function clear_tag(field)
+  local box=T[field];T[field]=nil
+  if box and not box.REMOVED then box:remove()end
+end
+local function clear_tags()clear_tag('coop_label');clear_tag('coop_price')end
+local function tag(card,align,y,value,scale,colour,fill)
+  return UIBox{definition={n=G.UIT.ROOT,config={align='cm',colour=darken(G.C.BLACK,.2),shadow=true,r=.05,padding=.04},nodes={
+      {n=G.UIT.R,config={align='cm',colour=fill or lighten(G.C.BLACK,.1),r=.1,emboss=.05,padding=.05},nodes={
+        {n=G.UIT.T,config={text=value,scale=scale,colour=colour,shadow=true}}}}}},
+    config={align=align,offset={x=0,y=y},major=card,bond='Weak'}}
+end
+-- The slot is free at once; only the detached picture dissolves like a sold Joker.
+local function retire(card)
+  T.coop_slot:remove_card(card);T.motion.passive(card)
+  for _,name in ipairs({'h_popup','use_button'})do if card.children[name]then card.children[name]:remove();card.children[name]=nil end end
+  card:start_dissolve()
+end
 local function clean_slot()
   local area=T.coop_slot;T.coop_slot=nil
   if area and not area.REMOVED and area.cards then
     for i=#area.cards,1,-1 do remove_virtual(area.cards[i])end;area:remove()
   end
-  if T.coop_label then if not T.coop_label.REMOVED then T.coop_label:remove()end;T.coop_label=nil end
-  if T.coop_price then if not T.coop_price.REMOVED then T.coop_price:remove()end;T.coop_price=nil end
-  T.coop_slot_signature=nil
+  clear_tags();T.coop_slot_signature=nil;T.coop_card_signature=nil
 end
 function T.coop_remove()
-  T.coop_finish_native();clean_slot()
+  T.coop_finish_native(true);clean_slot()
   if T.coop_worker then for _,card in ipairs(T.coop_worker.cards or {})do remove_virtual(card)end end
   T.coop_worker=nil;T.coop_fault=nil
 end
@@ -250,23 +269,30 @@ function T.coop_slot_update()
   end
   local owned=co.owned or G.STATE==G.STATES.SHOP and co.offer
   local offer=owned and not co.owned
-  local sig=(owned and owned.key..':'..tostring(owned.edition)..':'..owned.share or 'empty')..':'..tostring(offer)
+  local card_sig=owned and owned.key..':'..tostring(owned.edition)..':'..owned.share or 'empty'
+  local sig=card_sig..':'..tostring(offer)
   if T.coop_slot_signature~=sig then
-    if T.coop_label then T.coop_label:remove();T.coop_label=nil end
-    if T.coop_price then T.coop_price:remove();T.coop_price=nil end
-    for i=#T.coop_slot.cards,1,-1 do remove_virtual(T.coop_slot.cards[i])end
-    if owned then
+    local c=T.coop_slot_card()
+    -- Buying keeps the very same card on the table; only its price tag goes.
+    local kept=c and T.coop_card_signature==card_sig
+    clear_tag('coop_price')
+    if not kept then
+      clear_tags()
+      for i=#T.coop_slot.cards,1,-1 do retire(T.coop_slot.cards[i])end
+      c=nil
+    end
+    if owned and not c then
       local sort=G.sort_id
-      local c=Card(G.jokers.T.x,G.jokers.T.y,G.CARD_W,G.CARD_H,nil,G.P_CENTERS['j_trinity_coop_'..owned.key],{bypass_discovery_center=true})
+      c=Card(G.jokers.T.x+G.jokers.T.w-G.CARD_W,G.jokers.T.y,G.CARD_W,G.CARD_H,nil,G.P_CENTERS['j_trinity_coop_'..owned.key],{bypass_discovery_center=true})
       G.sort_id=sort;c.sort_id=-c.ID
       c.trinity_team=true;c.trinity_team_share=owned.share;c.added_to_deck=false
       c.states.drag.can=false;c.cost=owned.share*#T.coop_ids();c.sell_cost=math.floor(owned.share/2)*#T.coop_ids()
       if owned.edition then c:set_edition({[owned.edition]=true},true,true)end
-      T.coop_slot:emplace(c)
-      T.coop_label=UIBox{definition={n=G.UIT.ROOT,config={colour=G.C.CLEAR,align='cm'},nodes={{n=G.UIT.T,config={text=T.loc('coop_entry'),scale=.25,colour=G.C.GREEN}}}},config={align='tm',offset={x=0,y=-.12},major=c,bond='Weak'}}
-      if offer then T.coop_price=UIBox{definition={n=G.UIT.ROOT,config={colour=G.C.CLEAR,align='cm'},nodes={{n=G.UIT.T,config={text=T.loc('coop_price',owned.share),scale=.18,colour=G.C.MONEY}}}},config={align='bm',offset={x=0,y=.06},major=c,bond='Weak'}}end
-    end
-    T.coop_slot_signature=sig
+      T.coop_slot:emplace(c);c:start_materialize()
+      T.coop_label=tag(c,'tm',-.02,T.loc('coop_entry'),.28,G.C.WHITE,G.C.GREEN)
+    elseif kept and not offer then c:juice_up(.5,.4);play_sound('card1')end
+    if owned and offer then T.coop_price=tag(c,'bm',-.12,T.loc('coop_price',owned.share),.28,G.C.MONEY)end
+    T.coop_slot_signature=sig;T.coop_card_signature=card_sig
   end
   if T.coop_slot_card()then G.jokers:align_cards()end
 end

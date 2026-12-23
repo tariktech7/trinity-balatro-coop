@@ -23,7 +23,10 @@ function T.coop_menu()
     local key='j_trinity_coop_'..card.key
     local localization=G.localization.descriptions.Joker[key]
     nodes[#nodes+1]=row({text(localization.name,.5)})
-    for _,line in ipairs(localization and localization.text or {})do nodes[#nodes+1]=row({text(line:gsub('{[^}]*}',''),.28)})end
+    -- The game's own description box, so highlights read like on every Joker.
+    local lines,rows={},{};localize{type='descriptions',key=key,set='Joker',nodes=lines,vars={}}
+    for _,line in ipairs(lines)do rows[#rows+1]={n=G.UIT.R,config={align='cm',padding=.015},nodes=line}end
+    nodes[#nodes+1]={n=G.UIT.R,config={align='cm',colour=G.C.WHITE,r=.1,padding=.1,emboss=.05},nodes=rows}
   end
   if co.pending then nodes[#nodes+1]=row({text(T.loc('coop_pending'),.28,G.C.ORANGE)})
   elseif G.STATE==G.STATES.SHOP then

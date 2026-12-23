@@ -66,8 +66,8 @@ function X.resolve(s,actor,id,accept,mail)
     end
     for i,v in ipairs(items) do if v.uid==o.item.uid then table.remove(items,i);break end end
     q.free_slots=q.free_slots-((o.item.edition and o.item.edition.negative) and 0 or 1)
-    local debit=mail(s,o.from,'remove_card',0,id);debit.card=o.item;debit.pack=o.kind=='delivery'
-    local credit=mail(s,o.to,'receive_card',0,id);credit.card=o.item
+    local debit=mail(s,o.from,'remove_card',0,id);debit.card=o.item;debit.with=o.to;debit.pack=o.kind=='delivery'
+    local credit=mail(s,o.to,'receive_card',0,id);credit.card=o.item;credit.with=o.from
   end
   o.state='accepted';p.offering=nil;s.seq=s.seq+1;return true
 end

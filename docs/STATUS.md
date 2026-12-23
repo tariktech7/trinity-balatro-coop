@@ -1,3 +1,25 @@
+# Kartenbewegung und Spielerzahl - 23. Dezember 2026
+
+- Zuschaueransicht: Karten werden nicht mehr bei jeder Aenderung neu gebaut,
+  sondern anhand ihrer ID abgeglichen. Die eigene Hand gleitet hinaus, die des
+  Mitspielers herein, gespielte Karten fliegen einzeln auf den Tisch und drehen
+  sich dort um. Beim Wechsel gehen sie zur Ablage. Die Kartenruecken zeigen
+  jetzt das Deck des Mitspielers statt immer Rot; sein Name steht in der freien
+  Verbrauchskarten-Reihe statt unter den Jokern.
+- `motion.lua` (neu): getauschte Handkarten, verschenkte Verbrauchskarten und
+  geliehene Joker fliegen vom und zum Feld des Mitspielers. Nur eine
+  Anzeigekopie bewegt sich; Deck, Bereiche und Konto aendern sich sofort.
+- Team-Joker: gekaufte Karte bleibt liegen, Verkauf und Reroll loesen auf,
+  neue Angebote materialisieren. Preis und Koop-Schild sind lesbar, das Menue
+  nutzt Balatros Beschreibungsfeld.
+- Seitenleiste: Karten wandern von der Hand auf den Tisch, ein Neuaufbau der
+  Leiste erhaelt sie, neue Stimmen huepfen kurz.
+- Spielerzahl: ein laufender Run zeigt `2/2` oder `3/3` statt `/4`; bei 3 und 4
+  Spielern stehen hoechstens zwei Stimmen in einer Zeile.
+- Test: 247 Checks; im echten Spiel (isolierte Kopie, Windows) `visual_suite`
+  auch mit Handschlag und Glaskarte, `preview_suite` mit 2/3/4 Sitzen und
+  `coop_suite`. Nicht geprueft: mehrere echte Clients, Telefone, Controller.
+
 # Absturz beim Run-Loeschen - 5. Dezember 2026
 
 - `coop_runtime.lua:140: attempt to get length of field 'cards' (a nil value)`:

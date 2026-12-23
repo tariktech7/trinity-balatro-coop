@@ -1,5 +1,14 @@
 # Known limits — 0.4.27-dev
 
+## Card motion — 23 December 2026
+
+- **Only seen with fixtures on Windows:** the new card flights and stage
+  changes ran in the real game, but with simulated teammates. Real latency and
+  the frame rate on phones still need a run with two or more devices.
+- **LAN bulk-frame test under load:** it uses a wall-clock limit and can fail
+  when the computer is busy. Run it again on its own before suspecting the
+  transport.
+
 ## Deleting a run — 5 December 2026
 
 - **The `cards` crash is fixed in code, not seen on hardware:** starting a new

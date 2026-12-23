@@ -131,7 +131,7 @@ function T.apply_mail()
       elseif m.kind=='remove_card' then
         local found=false
         for _,area in ipairs({G.consumeables,G.pack_cards or {cards={}}}) do for _,c in ipairs(area.cards) do
-          if tostring(c.sort_id)==m.card.uid then c:remove_from_deck();c:remove();found=true;break end
+          if tostring(c.sort_id)==m.card.uid then T.motion.depart(c,m.with);c:remove_from_deck();c:remove();found=true;break end
         end end
         if not found then T.error('Transfer recovery: source card is missing');return end
       elseif m.kind=='receive_card' then
@@ -141,7 +141,7 @@ function T.apply_mail()
         end
         local c=create_card(m.card.set,G.consumeables,nil,nil,nil,nil,m.card.key,'trinity_transfer')
         if m.card.edition and next(m.card.edition) then c:set_edition(m.card.edition,true) end
-        c:add_to_deck();G.consumeables:emplace(c)
+        T.motion.arrive(c,m.with);c:add_to_deck();G.consumeables:emplace(c)
       end
       G.GAME.trinity_mail[m.id]=true
     end

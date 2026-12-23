@@ -176,7 +176,7 @@ function C.pick(s,id,m,connected,mail)
   local theirs=find(q,other.uid);if not theirs then return nil,'Partner card changed; choose again' end
   own=snapshot;theirs=other.card
   c.swaps=c.swaps+1
-  transaction(s,'swap',mail,0,{[id]={out=own,incoming=theirs},[m.to]={out=theirs,incoming=own}})
+  transaction(s,'swap',mail,0,{[id]={out=own,incoming=theirs,with=m.to},[m.to]={out=theirs,incoming=own,with=id}})
   p.coop_hand=nil;q.coop_hand=nil;return true
 end
 function C.prepare(s,grants)

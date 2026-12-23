@@ -364,7 +364,7 @@ test('the Blind rows name the player and the picked Blind',function()
   local env=setmetatable({TRINITY=t,G={UIT={C=1,T=2,O=3,R=4},C={GREEN={},RED={},ORANGE={}}},
     text=function(str,scale)return {n=0,config={text=str,scale=scale}}end,
     row=function(nodes)return {nodes=nodes}end,Sprite=function()return {}end,
-    Moveable=function()return {states={click={},drag={},hover={},collide={}}}end,
+    Moveable=function()return {states={click={},drag={},hover={},collide={}},juice_up=function()end}end,
     prep_draw=function()end},{__index=_G})
   env._G=env;local chunk=assert(loadfile('Trinity/preview_ui.lua'));setfenv(chunk,env);chunk()
   local source={members=t.members,view={phase='BLIND_SELECT',
@@ -434,6 +434,54 @@ test('a unanimous Blind choice is applied exactly once',function()
   local r=G.GAME.round_resets
   assert(r.blind_choices.Boss=='bl_wall' and r.blind_choices.Small=='bl_small','shared Blind choices were not synced')
   assert(r.blind_tags.Small=='t1' and r.blind_tags.Big=='t2','shared Blind tags were not synced')
+end)
+
+test('the panel counts the seats of this run and never squeezes four votes into one row',function()
+  local t={visual=V,flow={native_key=function()return 'k'end},loc=function(key)return key end,lobby_capacity=function()return 4 end}
+  local moveable=function()return {states={click={},drag={},hover={},collide={}},juice_up=function(self)self.juiced=true end}end
+  local env=setmetatable({TRINITY=t,G={UIT={C=1,T=2,O=3,R=4},C={GREEN={},RED={},ORANGE={}},FUNCS={}},Sprite=moveable,Moveable=moveable},{__index=_G})
+  env._G=env;local chunk=assert(loadfile('Trinity/preview_ui.lua'));setfenv(chunk,env);chunk()
+  for n=2,4 do
+    assert(t.seat_total({run_id='r'},n)==n,'a run of '..n..' was shown as four seats')
+    local source={members={},view={phase='SHOPS',round=1,players={}}}
+    for i=1,n do source.members['p'..i]={connected=true,name='P'..i};source.view.players['p'..i]={ready=i==1}end
+    local function marks()
+      local all={}
+      for _,r in ipairs(t.vote_ui_nodes(source,'shop'))do
+        local here=0
+        for _,column in ipairs(r.nodes)do local object=column.nodes and column.nodes[1].nodes[1].config.object
+          if object then here=here+1;all[#all+1]=object end end
+        assert(here<=2,'more than two votes share a row')
+      end
+      return all
+    end
+    local first=marks();assert(#first==n and first[1].juiced and not first[2].juiced,'a new vote is not highlighted')
+    assert(not marks()[1].juiced,'an old vote jumps again on every redraw')
+  end
+  assert(t.seat_total({},2)==4,'an open lobby hides its free seats')
+end)
+
+test('a card copy leaves for the teammate without touching deck, sort order or Joker pool',function()
+  local made,events={}, {}
+  local G={ROOM={T={w=20,h=12}},CARD_W=1,CARD_H=1.4,sort_id=7,GAME={used_jokers={j_joker=true}},P_CARDS={},
+    E_MANAGER={add_event=function(_,e)events[#events+1]=e end}}
+  local t={};local stub=function()end
+  local function states()return {click={},drag={},hover={},collide={}}end
+  local env=setmetatable({TRINITY=t,G=G,play_sound=stub,Event=function(e)return e end,
+    Card=function(x,y,w,h,front,center)
+      G.sort_id=G.sort_id+1;G.GAME.used_jokers[center.key]=true
+      local c={ID=50,T={x=x,y=y,w=w,h=h},VT={},states=states(),config={center=center}}
+      function c:remove()self.REMOVED=true;G.GAME.used_jokers[center.key]=nil end
+      made[#made+1]=c;return c
+    end},{__index=_G})
+  local chunk=assert(loadfile('Trinity/motion.lua'));setfenv(chunk,env);chunk()
+  assert(t.motion.owner('765:3:12')=='765' and not t.motion.owner('x'))
+  local card={T={x=1,y=2,w=1,h=1.4},VT={x=1,y=2,r=0,scale=1},config={center={key='j_blueprint'},card={}},facing='front'}
+  t.preview_canvases={b={VT={x=15,y=5,w=3,h=1}}}
+  local copy=t.motion.depart(card,'b')
+  assert(copy.T.x==16 and copy.T.x~=copy.VT.x and copy.VT.x==1,'the copy does not travel from the card to the teammate')
+  assert(G.sort_id==7 and not G.GAME.used_jokers.j_blueprint and not copy.area and copy.states.click.can==false)
+  assert(events[1].blocking==false and events[1].func()and copy.REMOVED and G.GAME.used_jokers.j_joker)
 end)
 
 end

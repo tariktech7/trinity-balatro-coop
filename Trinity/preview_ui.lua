@@ -9,7 +9,7 @@ local function canvas(id,source,focus,others,show_mode)
   obj.trinity_preview_canvas=true
   obj.preview_height=obj.T.h;obj.preview_scale=1
   if show_mode and focus then obj.preview_scale=1.35;obj.preview_height=3.1 end
-  obj.sprites={};passive(obj)
+  obj.sprites={};obj.leaving={};passive(obj)
   function obj:draw()
     local entry=source.previews and source.previews[id]
     if show_mode and id==source.me then entry=source.visual_self and source.visual_self[id] end
@@ -19,7 +19,9 @@ local function canvas(id,source,focus,others,show_mode)
     local play=T.preview.presentation(entry,G.TIMERS.REAL)
     if #f.play>0 and not self.actual_play then self.flip_at=G.TIMERS.REAL end
     self.actual_play=#f.play>0
-    local function card(key,x,y,w,h,front,center_key,joker,native)
+    -- squeeze narrows a flipping card around its own centre.
+    local function card(key,x,y,w,h,front,center_key,joker,native,squeeze)
+      squeeze=squeeze or 1
       local scale=self.preview_scale
       x=(self.T.w-3.15*scale)/2+x*scale
       y=math.max(.02,math.min(y,self.preview_height-h-.02))*scale
@@ -53,8 +55,17 @@ local function canvas(id,source,focus,others,show_mode)
         return
       end
       local sprite=self.sprites[key]
+      local from=not sprite and key:sub(1,1)=='p'and 'h'..key:sub(2)
+      if from and self.sprites[from]then
+        -- The played card is the hand card, so it keeps its sprite and travels.
+        sprite=self.sprites[from];self.sprites[key]=sprite;self.sprites[from]=nil
+        self.sprites[key..':base'],self.sprites[from..':base']=self.sprites[from..':base'],nil
+        if sprite.atlas~=atlas or sprite.sprite_pos.x~=pos.x or sprite.sprite_pos.y~=pos.y then sprite.atlas=atlas;sprite:set_sprite_pos(pos)end
+      end
       if not sprite then
-        sprite=Sprite(self.VT.x+x,self.VT.y+y,w,h,atlas,pos);sprite.parent=self;passive(sprite);self.sprites[key]=sprite
+        -- New cards are dealt from the right edge once the panel has been shown.
+        local start=self.seen and not show_mode and self.T.w-w or x
+        sprite=Sprite(self.VT.x+start,self.VT.y+y,w,h,atlas,pos);sprite.preview_w=w;sprite.parent=self;passive(sprite);self.sprites[key]=sprite
         if show_mode and not G.SETTINGS.reduced_motion and not (joker and joker.debuff) then sprite:juice_up(.2,.15) end
       elseif sprite.atlas~=atlas or sprite.sprite_pos.x~=pos.x or sprite.sprite_pos.y~=pos.y then
         sprite.atlas=atlas;sprite:set_sprite_pos(pos)
@@ -66,7 +77,9 @@ local function canvas(id,source,focus,others,show_mode)
       local blend=1-math.exp(-18*(G.real_dt or .016))
       sprite.VT.x=sprite.VT.x+(target_x-sprite.VT.x)*blend
       sprite.VT.y=sprite.VT.y+(target_y-sprite.VT.y)*blend
-      sprite.T.w=w;sprite.T.h=h;sprite.VT.w=w;sprite.VT.h=h
+      sprite.preview_w=(sprite.preview_w or w)+(w-(sprite.preview_w or w))*blend
+      sprite.T.w=w;sprite.T.h=h;sprite.VT.w=sprite.preview_w*squeeze;sprite.VT.h=sprite.VT.h+(h-sprite.VT.h)*blend
+      local settled=sprite.VT.x;sprite.VT.x=settled+sprite.preview_w*(1-squeeze)/2
       -- Front atlases contain just the rank/suit ink; draw the native card base first.
       if base then
         local backing=self.sprites[key..':base']
@@ -83,6 +96,7 @@ local function canvas(id,source,focus,others,show_mode)
       sprite:draw()
       if joker and joker.edition and G.SHADERS[joker.edition] then sprite:draw_shader(joker.edition,nil,nil,true) end
       if joker and joker.debuff and G.SHADERS.debuff then sprite:draw_shader('debuff',nil,nil,true) end
+      sprite.VT.x=settled
     end
     local playing=#play>0
     -- Give the relevant row most of the space. Selection rises like the native hand.
@@ -113,16 +127,38 @@ local function canvas(id,source,focus,others,show_mode)
       local front=flip>=.5 and c.front or nil;local center=flip>=.5 and c.center or nil
       local native
       if show_mode and id==source.me and (front or center) then for _,candidate in ipairs(G.play and G.play.cards or {})do if candidate.sort_id==c.id then native=candidate end end end
-      card('p'..c.id,(3.15-width-step*(#play-1))/2+(i-1)*step+(width-width*scale)/2,
-        (show_mode and 1.05 or focus and .65 or others==2 and .28 or .24)+(1-flip)*.16,width*scale,width*1.36,front,center,nil,native)
+      card('p'..c.id,(3.15-width-step*(#play-1))/2+(i-1)*step,
+        (show_mode and 1.05 or focus and .65 or others==2 and .28 or .24)+(1-flip)*.16,width,width*1.36,front,center,nil,native,scale)
     end
-    for key,sprite in pairs(self.sprites) do if not used[key] then sprite:remove();self.sprites[key]=nil end end
+    for key,sprite in pairs(self.sprites) do if not used[key] then
+      self.sprites[key]=nil
+      if show_mode then sprite:remove()else self.leaving[#self.leaving+1]={sprite=sprite,at=G.TIMERS.REAL,base=key:sub(-5)==':base',w=sprite.VT.w,h=sprite.VT.h,x=sprite.VT.x,y=sprite.VT.y}end
+    end end
+    -- Cards that left the hand shrink away towards the discard side.
+    for layer=1,2 do for i=#self.leaving,1,-1 do
+      local item=self.leaving[i];local t=(G.TIMERS.REAL-item.at)/.22
+      if t>=1 then item.sprite:remove();table.remove(self.leaving,i)
+      elseif item.base==(layer==1)then
+        local v=item.sprite.VT;v.w=item.w*(1-t);v.h=item.h*(1-t)
+        v.x=item.x+(self.VT.x+self.T.w-item.x)*t*t;v.y=item.y+(item.h-v.h)/2
+        item.sprite:draw()
+      end
+    end end
+    self.seen=true
   end
   function obj:remove()
     for _,sprite in pairs(self.sprites) do sprite:remove() end
-    self.sprites={};Moveable.remove(self)
+    for _,item in ipairs(self.leaving) do item.sprite:remove() end
+    self.sprites={};self.leaving={};Moveable.remove(self)
   end
   return obj
+end
+-- A rebuilt panel takes over its predecessor's cards instead of redealing them.
+local function inherit(obj,old)
+  for _,field in ipairs({'sprites','leaving'})do obj[field],old[field]=old[field],{}end
+  for _,sprite in pairs(obj.sprites)do sprite.parent=obj end
+  for _,item in ipairs(obj.leaving)do item.sprite.parent=obj end
+  obj.actual_play,obj.flip_at,obj.seen=old.actual_play,old.flip_at,old.seen
 end
 local function row(nodes) return {n=G.UIT.R,config={align='cm',padding=.025},nodes=nodes} end
 local function text(value,scale,colour) return {n=G.UIT.T,config={text=value,scale=scale,colour=colour or G.C.WHITE}} end
@@ -179,12 +215,22 @@ function T.vote_ui_nodes(source,context,key,probe)
 
   if model.required>0 then
     local dots={}
+    -- Three or four names do not fit side by side in the narrow panel.
+    local per_row=#model.dots>2 and 2 or #model.dots
+    source.vote_marks=source.vote_marks or {}
     for _,dot in ipairs(model.dots)do
+      local mark=vote_dot(dot.seat,dot.action~=nil)
+      local state=model.kind..':'..tostring(dot.action)
+      if source.vote_marks[dot.seat]~=state then
+        source.vote_marks[dot.seat]=state
+        if dot.action then mark:juice_up(.6,.3)end
+      end
       local label=tostring(dot.name or dot.seat)..': '..dot_label(dot,model.kind=='blind' and blind_key or nil)
-      dots[#dots+1]={n=G.UIT.C,config={align='cm',padding=.015},nodes={row({{n=G.UIT.O,config={object=vote_dot(dot.seat,dot.action~=nil)}}}),row({text(label,.16)})}}
+      dots[#dots+1]={n=G.UIT.C,config={align='cm',padding=.015},nodes={row({{n=G.UIT.O,config={object=mark}}}),row({text(label,.16)})}}
       signature[#signature+1]=dot.seat..':'..(dot.action or '-')
+      if #dots==per_row then nodes[#nodes+1]=row(dots);dots={}end
     end
-    nodes[#nodes+1]=row(dots)
+    if #dots>0 then nodes[#nodes+1]=row(dots)end
     local summary={text(model.count..'/'..model.required..' '..T.loc(model.conflict and 'vote_disagree' or 'vote_'..(model.action or 'open')),.21)}
     if model.unanimous then
       local check=Sprite(0,0,.22,.22,G.ASSET_ATLAS.icons,{x=1,y=0});passive(check)
@@ -211,6 +257,11 @@ function T.preview_ui_remove()
     T.preview_hand_area=nil
   end
 end
+-- A run is full with the seats it started with; only an open lobby has room.
+function T.seat_total(source,seats)
+  if source.run_id or source.view then return seats end
+  return T.lobby_capacity()
+end
 function T.preview_ui_update(fixture)
   local source=fixture or T
   if T.presentation_fixture then T.presentation_update(T);return end
@@ -223,7 +274,7 @@ function T.preview_ui_update(fixture)
   local connected,seats=T.preview.count(source.members)
   if seats==2 and not focus then for id in pairs(source.members) do if id~=source.me then focus=id end end end
   source.preview_labels=source.preview_labels or {}
-  local nodes={row({text(T.loc('lobby')..' '..connected..'/4',.28,G.C.GREEN)})}
+  local nodes={row({text(T.loc('lobby')..' '..connected..'/'..T.seat_total(source,seats),.28,G.C.GREEN)})}
   local _,vote_signature=T.vote_ui_nodes(source,source.qa_context,source.qa_key,true)
   if source.view then
     source.preview_summary=source.preview_summary or {}
@@ -298,7 +349,13 @@ function T.preview_ui_update(fixture)
   nodes[#nodes+1]=row({UIBox_button({button='trinity_team',label={T.loc('team_actions')},minw=2,minh=.35,scale=.23,colour=G.C.BLUE})})
   local key=table.concat(signature,'|')
   if key==T.preview_ui_signature then return end
-  T.preview_ui_remove();T.preview_ui_signature=key
+  -- Detach the live cards first; removing the box would delete them.
+  local previous={}
+  for id,obj in pairs(T.preview_canvases or {})do if not obj.REMOVED then
+    previous[id]={sprites=obj.sprites,leaving=obj.leaving,actual_play=obj.actual_play,flip_at=obj.flip_at,seen=obj.seen}
+    obj.sprites={};obj.leaving={}
+  end end
+  T.preview_ui_remove();T.preview_ui_signature=key;T.preview_canvases={}
   -- Without a plan there is nothing to vote on yet; say so instead of showing a
   -- Blind screen that looks like a dead button.
   local insert_at=2
@@ -313,9 +370,15 @@ function T.preview_ui_update(fixture)
   for _,r in ipairs(nodes) do for _,n in ipairs(r.nodes) do
     if n.config.preview_id then
       n.config.object=canvas(n.config.preview_id,source,focus~=nil,seats-1)
+      local id=n.config.preview_id;T.preview_canvases[id]=n.config.object
+      if previous[id]then inherit(n.config.object,previous[id]);previous[id]=nil end
       canvases[#canvases+1]=n.config.object;canvas_height=canvas_height+n.config.object.T.h
     end
   end end
+  for _,old in pairs(previous)do
+    for _,sprite in pairs(old.sprites)do sprite:remove()end
+    for _,item in ipairs(old.leaving)do item.sprite:remove()end
+  end
   T.preview_box=UIBox({definition={n=G.UIT.ROOT,config={align='cm',colour=G.C.BLACK,r=.1,padding=.06},nodes=nodes},
     config={align='tri',offset={x=-.08,y=2.95},major=G.ROOM_ATTACH,bond='Weak'}})
   local bottom=G.ROOM_ATTACH.T.h-.12

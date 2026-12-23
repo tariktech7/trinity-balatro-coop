@@ -22,7 +22,7 @@ beiden gleich sein.
 | Host-Autorität, Handabgabe, Punktekonto | `authority.lua`, `transactions.lua` |
 | Ablauf, Blinds, Spiel-Hooks | `flow.lua`, `gameplay.lua`, `blinds.lua`, `scaling.lua` |
 | Joker, Chains, Team-Joker | `content.lua`, `synergy.lua`, `coop.lua`, `coop_runtime.lua`, `coop_ui.lua` |
-| Anzeige | `ui.lua`, `preview.lua`, `preview_ui.lua`, `presentation.lua`, `sequence.lua`, `visual.lua` |
+| Anzeige | `ui.lua`, `preview.lua`, `preview_ui.lua`, `motion.lua`, `presentation.lua`, `sequence.lua`, `visual.lua` |
 | Speichern, Fortschritt | `storage.lua`, `progression.lua`, `run_progress.lua` |
 | Memory Poker | `memory*.lua` |
 | Updater, Texte | `updater.lua`, `messages.lua`, `localization/` (15 Sprachen) |
@@ -112,7 +112,7 @@ Grenzen, gemessen am 23. Dezember 2026:
 
 ## Aufgaben
 
-Stand 23. Dezember 2026, Version 0.4.27-dev, 245 lokale Checks grün. Details zu
+Stand 23. Dezember 2026, Version 0.4.27-dev, 247 lokale Checks grün. Details zu
 Fehlern stehen in [KNOWN_ISSUES.md](KNOWN_ISSUES.md), die Diskussion in den Issues.
 
 Als Nächstes:
@@ -120,12 +120,10 @@ Als Nächstes:
 - [ ] Mit `JoyBoyra` klären, ob es noch ungepushte Änderungen gibt.
 - [ ] Entscheiden, ob 0.4.27 als Release erscheint. Der neueste Release ist
       0.4.14; über den Installer kommt nichts Neueres an.
-- [ ] Logik für 2, 3 und 4 Spieler prüfen: nichts darf fest mit 4 rechnen
-      (Ziele, Joker-Werte, Abstimmungen, Layout, Texte).
-- [ ] Animationen und Übergänge auf Balatro-Niveau: Karten bewegen sich, statt
-      zu verschwinden oder aufzuploppen.
-- [ ] Code und UI/UX allgemein durchsehen und verbessern. Vor Änderungen an den
-      Koop-Jokern den Stand des zweiten Autors holen.
+- [ ] Memory Poker, Menüs und Lobby auf Optik und Übergänge durchsehen; bisher
+      sind nur Run, Shop-Joker und Seitenleiste überarbeitet.
+- [ ] Neue Kartenbewegungen mit 2, 3 und 4 echten Clients und auf Telefonen
+      ansehen.
 
 Test auf echten Telefonen, alle mit 0.4.27:
 
@@ -156,4 +154,8 @@ Vor einer öffentlichen Freigabe:
 
 Erledigt:
 
+- [x] 23. Dezember 2026: Logik für 2, 3 und 4 Spieler geprüft; feste `/4`-Anzeige
+      und Stimmenzeile behoben, Ziele, Joker und Abstimmungen waren in Ordnung.
+- [x] 23. Dezember 2026: Kartenbewegungen in Run, Tausch, Team-Joker und
+      Seitenleiste.
 - [x] 23. Dezember 2026: Codegraph eingerichtet, diese Datei angelegt.

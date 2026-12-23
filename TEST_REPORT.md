@@ -1,5 +1,18 @@
 # Actual test report - native 0.4.27-dev
 
+## Card motion and seat counts, 23 December 2026
+
+- Unit: 247 checks green. While three game instances ran in parallel, the
+  existing LAN bulk-frame test once hit its time limit; alone it passed in
+  every run.
+- Real Balatro 1.0.1o on Windows with Steamodded 26.1104.0, isolated save and
+  mod folder: `visual_suite` (plain, and with Handshake, team card and glass),
+  `preview_suite` for 2, 3 and 4 seats, `coop_suite`. Frame sequences of the
+  stage change, trade, borrowed Jokers, buy, sell and a gifted Tarot were
+  inspected by eye.
+- The teammates in these runs are fixtures. Not tested: several real clients,
+  phones, controller input, the motion of the side panel frame by frame.
+
 ## Run deletion crash on iOS, 5 December 2026
 
 `coop_runtime.lua:140: attempt to get length of field 'cards' (a nil value)`

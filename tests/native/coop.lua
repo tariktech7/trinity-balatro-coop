@@ -127,7 +127,8 @@ test('Trader activation and three mutually agreed swaps use one team budget',fun
   for i=1,3 do
     for j,id in ipairs(ids)do C.metadata(s,id,{coop_hand={card(id..i,j==1 and 'H_7'or 'S_9')}})end
     assert(pick(s,ids[1],ids[2],ids[1]..i));assert(s.coop.swaps==i-1)
-    assert(pick(s,ids[2],ids[1],ids[2]..i));assert(s.coop.swaps==i);ack(s)
+    assert(pick(s,ids[2],ids[1],ids[2]..i));assert(s.coop.swaps==i)
+    for j=1,2 do local mail=s.players[ids[j]].mail;assert(mail[#mail].swap.with==ids[3-j],'the swap does not name its partner')end;ack(s)
   end
   assert(not C.pick(s,ids[1],{round=1,to=ids[2],uid='missing'},true,Sy.mail))
 end)
