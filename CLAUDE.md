@@ -117,9 +117,8 @@ Fehlern stehen in [KNOWN_ISSUES.md](KNOWN_ISSUES.md), die Diskussion in den Issu
 
 Als Nächstes:
 
-- [ ] Entscheiden, ob 0.5.1 als Release erscheint. Der neueste Release ist
-      0.5.0-dev, ohne Kartenbewegungen und gemeinsamen neuen Run; über den
-      Updater kommt nichts Neueres an.
+- [ ] Update-Knöpfe im Koop-Menü mit installiertem TRINITY-Setup im laufenden
+      Spiel prüfen.
 - [ ] Memory Poker, Menüs und Lobby auf Optik und Übergänge durchsehen; bisher
       sind nur Run, Shop-Joker und Seitenleiste überarbeitet.
 - [ ] Neue Kartenbewegungen über Steam, auf mehreren PCs und auf Telefonen
@@ -155,6 +154,8 @@ Vor einer öffentlichen Freigabe:
 
 Erledigt:
 
+- [x] 23. Dezember 2026: v0.5.1-dev als Release veröffentlicht, Prüfsummen und
+      Inhalt des ZIP gegen das Repo geprüft.
 - [x] 23. Dezember 2026: 0.5.1-dev. „New Run“ startet im Koop gemeinsam neu,
       Teamkauf hängt nicht mehr, 0.5.0 und Kartenbewegungen zusammen geprüft.
 - [x] 23. Dezember 2026: 0.5.0-dev (20 neue Team-Joker) mit den Kartenbewegungen
