@@ -1,6 +1,24 @@
 # Changes
 
-## 0.5.0-dev - Cards travel instead of popping
+## 0.5.1-dev - New runs together
+
+Contains the new team Jokers of 0.5.0-dev and the card motion below.
+
+- **New Run keeps the team together.** New Run in the pause menu, after a win or
+  a defeat, or by holding the key now asks every player. Once all agree, the
+  host starts a fresh run with the same lobby, deck, stake and mode. One refusal
+  keeps the current run. Before, New Run closed the lobby for everyone.
+- **A team purchase no longer hangs after everyone accepted.** If a teammate's
+  menu or animation was still open at the last vote, the purchase now completes
+  as soon as it ends.
+- **The team bonus title is readable.** Title and total were drawn into each
+  other ("Trinity28").
+- **Tests:** 257 checks; `duo_suite` also refuses and accepts a new run and
+  starts one from the defeat screen.
+- All players need this version. Co-op runs saved with an older version cannot
+  be continued; finish them before updating.
+
+## Card motion, first released in 0.5.1-dev - Cards travel instead of popping
 
 - **Watching a teammate looks like native play.** Observer cards are matched by
   identity instead of rebuilt on every change: hands slide in and out, played

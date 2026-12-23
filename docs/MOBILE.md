@@ -117,7 +117,7 @@ immediately.
 
 The IPA keeps the bundle identifier `org.htf65jud.balatro`; only its version
 changes. `tools/Embed-IosMods.py` derives the iOS version from Trinity:
-`0.5.0-dev` becomes marketing version `1.5.0` and build `1005000`. That is
+`0.5.1-dev` becomes marketing version `1.5.1` and build `1005001`. That is
 higher than the old test builds (`1.0.8`), so AltStore or Sideloadly installs
 the new IPA as an update over the existing app. iOS keeps the app container,
 including `Documents/game/Mods` and the save files. Do not delete the app
@@ -312,7 +312,7 @@ private source is generated locally from your own build and is meant for your
 own devices, not as a public distribution channel.
 
 In AltStore: **Sources → +**, enter the private source URL, then install or
-update from **My Apps**. The source version (`1.5.0` for TRINITY `0.5.0-dev`)
+update from **My Apps**. The source version (`1.5.1` for TRINITY `0.5.1-dev`)
 is above the old test builds and the bundle identifier stays the same, so
 AltStore should install it over the running app; saves and mods live in the
 preserved app container. That in-place update is **expected but not yet

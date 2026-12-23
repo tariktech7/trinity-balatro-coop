@@ -95,7 +95,10 @@ function C.clean_card(item,joker)
   end
   return {uid=item.uid,save=saved}
 end
-function C.metadata(s,id,m)
+-- With `mail` (every seat connected) a decision that only waited for a
+-- teammate's animation is completed as soon as that seat reports itself ready.
+local settle_decision
+function C.metadata(s,id,m,mail)
   local p=s.players[id];if not p or type(m)~='table'then return end
   p.in_shop=m.coop_shop==true
   if m.coop_safe~=nil then p.coop_safe=m.coop_safe==true end
@@ -114,6 +117,7 @@ function C.metadata(s,id,m)
     for _,ack in ipairs(m.ack_mail)do if pending.waiting[id]==ack then pending.waiting[id]=nil end end
     if not next(pending.waiting)then s.coop.pending=nil;s.seq=s.seq+1 end
   end
+  if mail and s.coop and s.coop.action and(s.phase=='SHOPS'or s.phase=='BLIND_COMPLETE')then settle_decision(s,mail)end
 end
 local function transaction(s,kind,mail,amount,items,event_card)
   local c=s.coop;c.revision=c.revision+1;c.pending={kind=kind,waiting={}}
@@ -127,6 +131,27 @@ local function transaction(s,kind,mail,amount,items,event_card)
   end
   c.votes={};c.action=nil;c.picks={};s.seq=s.seq+1
 end
+local function share_of(c,action)
+  if action=='buy'and not c.spent and c.offer then return c.offer.share
+  elseif action=='reroll'and not c.spent and c.offer then return C.reroll+50*(c.draw-1)
+  elseif action=='sell'and c.owned then return -math.floor(c.owned.share/2)end
+end
+function settle_decision(s,mail)
+  local c=s.coop;local action=c.action;local share=share_of(c,action)
+  if c.pending or not share then return true end
+  local waiting=false
+  for who,q in pairs(s.players)do
+    if not c.votes[who]then return true end
+    if not finite(q.money)or share>0 and q.money<share then return nil,'A player must return to the shop with enough money'end
+    if not q.in_shop or not q.coop_safe or q.ready or q.pending or q.offering then waiting=true end
+  end
+  if waiting then return true end
+  local event_card=c.owned or c.offer
+  if action=='buy'then c.owned=copy(c.offer);c.spent=true;c.offer=nil
+  elseif action=='reroll'then C.offer(s)
+  else c.owned=nil end
+  transaction(s,action,mail,-share,nil,event_card);return true
+end
 function C.vote(s,id,m,connected,mail)
   local c=s.coop;local p=s.players[id]
   if not c or not p or not connected or m.round~=s.round or m.revision~=c.revision or c.pending then return nil,'Team offer changed or a transaction is pending' end
@@ -134,22 +159,11 @@ function C.vote(s,id,m,connected,mail)
   if s.phase~='SHOPS'and s.phase~='BLIND_COMPLETE'then return nil,'Team purchases are only available in the shop' end
   if not p.in_shop or not p.coop_safe or p.ready or p.pending or p.offering then return nil,'Return to the shop, wait for animations and withdraw Ready first' end
   if c.action and c.action~=m.action then return nil,'Cancel the current team decision first' end
-  local share
-  if m.action=='buy'and not c.spent and c.offer then share=c.offer.share
-  elseif m.action=='reroll'and not c.spent and c.offer then share=C.reroll+50*(c.draw-1)
-  elseif m.action=='sell'and c.owned then share=-math.floor(c.owned.share/2)
-  else return nil,'This run has already used its team purchase' end
+  local share=share_of(c,m.action)
+  if not share then return nil,'This run has already used its team purchase' end
   if share>0 and(not finite(p.money)or p.money<share)then return nil,'Every player must afford their own full share' end
   c.action=m.action;c.votes[id]=true;p.ready=false;s.seq=s.seq+1
-  for who,q in pairs(s.players)do
-    if not c.votes[who]then return true end
-    if not q.in_shop or not q.coop_safe or q.ready or q.pending or q.offering or not finite(q.money)or share>0 and q.money<share then return nil,'A player must return to the shop with enough money' end
-  end
-  local event_card=c.owned or c.offer
-  if m.action=='buy'then c.owned=copy(c.offer);c.spent=true;c.offer=nil
-  elseif m.action=='reroll'then C.offer(s)
-  else c.owned=nil end
-  transaction(s,m.action,mail,-share,nil,event_card);return true
+  return settle_decision(s,mail)
 end
 function C.activate(s,id,m,connected)
   if not s.players[id]or not connected or m.round~=s.round or s.phase~='BLIND_ACTIVE'or s.presentation or C.pending(s)or not C.owns(s,'trader')then return nil,'The Trader is not available right now' end

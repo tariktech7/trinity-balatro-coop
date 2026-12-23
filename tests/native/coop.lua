@@ -232,4 +232,39 @@ test('status refresh cannot replace an already confirmed private exchange snapsh
   assert(pick(s,ids[2],ids[1],ids[2])and s.coop.swaps==1)
   assert(s.players[ids[2]].mail[1].swap.incoming.save.save_fields.card=='H_7')
 end)
+test('a team purchase completes once a teammate\'s menu animation ends',function()
+  for n=2,4 do
+    local s,ids=setup(n);s.phase='SHOPS'
+    for _,id in ipairs(ids)do s.players[id].money=100;s.players[id].in_shop=true;s.players[id].coop_safe=true end
+    local share=s.coop.offer.share
+    for i=1,n-1 do assert(vote(s,ids[i],'buy'))end
+    C.metadata(s,ids[1],{coop_shop=true,coop_safe=false},Sy.mail)
+    assert(vote(s,ids[n],'buy'),'the last approval was refused')
+    assert(not s.coop.owned and not s.coop.pending and s.coop.votes[ids[n]],'bought during an animation')
+    C.metadata(s,ids[1],{coop_shop=true,coop_safe=true},Sy.mail)
+    assert(s.coop.owned and s.coop.pending and not next(s.coop.votes),'unanimous purchase stayed stuck')
+    for _,id in ipairs(ids)do assert(s.players[id].money==100-share,'charged twice or not at all')end
+    C.metadata(s,ids[1],{coop_shop=true,coop_safe=true},Sy.mail);assert(s.players[ids[1]].money==100-share)
+  end
+end)
+test('New Run needs every connected seat and one refusal keeps the run',function()
+  local started,native,menus,funcs=0,0,0,{}
+  local t={in_run=true,me='a',run_id='old',authority={},members={a={connected=true},b={connected=true},c={connected=true}},
+    active=function()return true end,is_host=function()return true end,restart_run=function()started=started+1;return true end}
+  local names={'setup_run','notify_then_setup_run','start_setup_run'}
+  for _,k in ipairs(names)do funcs[k]=function()native=native+1 end end
+  local env=setmetatable({TRINITY=t,G={FUNCS=funcs,STATES={GAME_OVER=4},STATE=1,CONTROLLER={}}},{__index=_G})
+  setfenv(assert(loadfile('Trinity/new_run.lua')),env)()
+  assert(t.new_run_vote('a',true)and t.new_run_vote('b',true)and started==0)
+  assert(t.new_run_vote('c',false)and not t.new_run_votes and started==0,'a refusal did not withdraw the proposal')
+  t.new_run_vote('a',true);t.new_run_vote('b',true);t.members.b.connected=false
+  t.new_run_vote('c',true);assert(started==0,'restarted without a disconnected seat')
+  assert(not t.new_run_vote('stranger',true))
+  t.members.b.connected=true;t.new_run_update();assert(started==1,'a reconnect did not complete the vote')
+  t.new_run_menu=function()menus=menus+1 end
+  for _,k in ipairs(names)do funcs[k]({config={}})end
+  assert(native==0 and menus==3,'co-op opened the solo run setup')
+  t.active=function()return false end
+  for _,k in ipairs(names)do funcs[k]({config={}})end;assert(native==3)
+end)
 end

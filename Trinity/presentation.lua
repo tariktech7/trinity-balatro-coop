@@ -416,7 +416,7 @@ local function summary(p,k)
     title=T.loc('summary_handshake')
   end
   display.bonus=bonus
-  show_hand{handname=title,level='',chips=bonus,mult=1,chip_total=bonus}
+  show_hand{handname=title,level='',chips=bonus,mult=1,chip_total=0}
 end
 -- Balatro's speed cycle only offers 0.5/1/2/4 and computes its own index as
 -- GAMESPEED + 1. Trinity up to 0.4.24 wrote GAMESPEED*0.75 there, so the next

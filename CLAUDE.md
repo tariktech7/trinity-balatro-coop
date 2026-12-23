@@ -17,7 +17,7 @@ beiden gleich sein.
 | Bereich | Dateien |
 |---|---|
 | Einstieg, Ladereihenfolge | `Trinity/main.lua` |
-| Lobby, Sitze, Nachrichten | `session.lua`, `handover.lua`, `lobby_code.lua` |
+| Lobby, Sitze, Nachrichten | `session.lua`, `new_run.lua`, `handover.lua`, `lobby_code.lua` |
 | Transport | `net/steam.lua`, `net/lan.lua` (WLAN, iOS/Android) |
 | Host-Autorität, Handabgabe, Punktekonto | `authority.lua`, `transactions.lua` |
 | Ablauf, Blinds, Spiel-Hooks | `flow.lua`, `gameplay.lua`, `blinds.lua`, `scaling.lua` |
@@ -112,20 +112,21 @@ Grenzen, gemessen am 23. Dezember 2026:
 
 ## Aufgaben
 
-Stand 23. Dezember 2026, Version 0.5.0-dev, 255 lokale Checks grün. Details zu
+Stand 23. Dezember 2026, Version 0.5.1-dev, 257 lokale Checks grün. Details zu
 Fehlern stehen in [KNOWN_ISSUES.md](KNOWN_ISSUES.md), die Diskussion in den Issues.
 
 Als Nächstes:
 
-- [ ] Entscheiden, ob 0.5.0 als Release erscheint. Der neueste Release ist
-      0.4.14; über den Installer kommt nichts Neueres an.
+- [ ] Entscheiden, ob 0.5.1 als Release erscheint. Der neueste Release ist
+      0.5.0-dev, ohne Kartenbewegungen und gemeinsamen neuen Run; über den
+      Updater kommt nichts Neueres an.
 - [ ] Memory Poker, Menüs und Lobby auf Optik und Übergänge durchsehen; bisher
       sind nur Run, Shop-Joker und Seitenleiste überarbeitet.
 - [ ] Neue Kartenbewegungen über Steam, auf mehreren PCs und auf Telefonen
       ansehen.
 - [ ] Balance der 20 neuen Team-Joker in ganzen Runs prüfen.
 
-Test auf echten Telefonen, alle mit 0.5.0:
+Test auf echten Telefonen, alle mit 0.5.1:
 
 - [ ] iOS-Update über die bestehende App, Spielstand bleibt erhalten.
 - [ ] Lobby erstellen, in der Liste finden und beitreten, ohne Hänger.
@@ -154,6 +155,8 @@ Vor einer öffentlichen Freigabe:
 
 Erledigt:
 
+- [x] 23. Dezember 2026: 0.5.1-dev. „New Run“ startet im Koop gemeinsam neu,
+      Teamkauf hängt nicht mehr, 0.5.0 und Kartenbewegungen zusammen geprüft.
 - [x] 23. Dezember 2026: 0.5.0-dev (20 neue Team-Joker) mit den Kartenbewegungen
       zusammengeführt, verlorene Blind-Stimme bei langsamem Host behoben.
 - [x] 23. Dezember 2026: Logik für 2, 3 und 4 Spieler geprüft; feste `/4`-Anzeige

@@ -91,6 +91,9 @@ cleanly instead of keeping a second lobby. Only lobbies without an active run ar
 transferable: the authoritative ledger is never copied, so a mid-run loss still requires
 matching checkpoints.
 
+new_run.lua turns the native New Run buttons into a team vote; session.lua swaps
+the run (`T.restart_run`, `T.next_run`) without touching the lobby.
+
 ui.lua adds native menus, a compact HUD, Team actions, Chain browser and native
 solo content test. qa.lua is inert without local qa.request. It drives the actual
 Steam game for fixtures and guards the user's save/profile. Ledger fixtures are

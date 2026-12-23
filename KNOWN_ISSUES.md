@@ -1,4 +1,13 @@
-# Known limits — 0.5.0-dev
+# Known limits — 0.5.1-dev
+
+## New run together — 23 December 2026
+
+- **Loopback only:** tested with two to four game processes on one PC. The
+  defeat screen was opened by the test, and the win screen uses the same button
+  hook but was not played. Not tested over Steam or on phones.
+- **Every seat must be connected:** a new run waits for a disconnected player.
+- **Deck, stake and mode stay the same.** To change them, leave to the main menu
+  and host again.
 
 ## Card motion — 23 December 2026
 
@@ -16,7 +25,7 @@
 - **Balance of the 20 new Jokers is a first draft** and needs full runs.
 - **Old co-op runs:** checkpoints from 0.4.x are rejected by the version check.
   Finish those runs before updating.
-- **Everyone needs 0.5.0-dev;** older versions are rejected when joining.
+- **Everyone needs 0.5.1-dev;** older versions are rejected when joining.
 
 ## Deleting a run — 5 December 2026
 
@@ -26,7 +35,7 @@
   cleared or removed slot, and `Game:delete_run` removes the team objects
   before the native delete. If a run still crashes while being deleted, send
   `Trinity/lan-trace.txt` and the message; the header must read
-  `TRINITY 0.5.0-dev`.
+  `TRINITY 0.5.1-dev`.
 
 ## Game speed — 5 December 2026
 
@@ -34,18 +43,18 @@
   reported `game.lua:2734: attempt to perform arithmetic on field 'GAMESPEED'
   (a nil value)`. The presentation no longer writes the setting and the update
   wrapper repairs a missing or legacy fractional value before the native
-  update reads it. If the game still crashes after installing 0.5.0-dev,
+  update reads it. If the game still crashes after installing 0.5.1-dev,
   send `Trinity/lan-trace.txt` and the message; the header must read
-  `TRINITY 0.5.0-dev`.
+  `TRINITY 0.5.1-dev`.
 - **Update both phones:** a 0.4.24 or 0.4.25 device still writes the fractional
   speed while it scores, receives the slow playback speed as a viewer and still
   crashes when a run is deleted, so it can hit either reported crash on its own.
-  Install 0.5.0-dev on every phone.
+  Install 0.5.1-dev on every phone.
 
 ## iOS updates and the private source — 5 December 2026
 
 - **The in-place update is not device-tested:** the IPA now keeps its bundle
-  ID and reports `1.5.0` (build `1005000`) instead of `1.0.8`, and the hosted
+  ID and reports `1.5.1` (build `1005001`) instead of `1.0.8`, and the hosted
   source serves exactly that IPA, but no iPhone has installed it over an old
   build yet. If AltStore shows no update, check the installed version and use
   the same Apple ID as the previous install. Switching certificates can still
@@ -90,7 +99,7 @@
   real-socket listener check, a source guard and an unreachable-address join
   cover this on Windows; the iOS/macOS calls still need a device run.
 - **If Create lobby still freezes:** the co-op menu header must read
-  `TRINITY 0.5.0-dev`; an older header means the old mods are still installed.
+  `TRINITY 0.5.1-dev`; an older header means the old mods are still installed.
   0.4.18 was reported to freeze as well, so the LAN fixes do not claim the device
   bug is gone until a device report shows the trace taking the non-blocking path. It
   draws the lobby page once before the listener opens and writes

@@ -428,13 +428,14 @@ for _,key in ipairs({'save_progress','save_settings'}) do
 end
 refs.delete=Game.delete_run
 function Game:delete_run(...)
+  local restart=T.restarting
   local active=T.active() or T.solo_content
-  if active then save_run() end
+  if active and not restart then save_run() end
   -- Remove detachable team objects before the native pass clears every
   -- CardArea; otherwise a removed slot is still reachable from Joker lookups.
   if T.coop_remove then T.coop_remove() end
   local result=refs.delete(self,...)
-  if active then T.leave() end
+  if restart then T.next_run(restart) elseif active then T.leave() end
   return result
 end
 for _,key in ipairs({'skip_booster','end_consumeable'}) do
@@ -454,6 +455,7 @@ end
 local native_start=Game.start_run
 function Game:start_run(args)
   local solo=T.solo_start;T.solo_start=nil
+  if T.restarting then T.restarting=nil;T.begin_run() end
   if not solo and not T.active()then T.solo_content=false end
   if solo then T.solo_content=true end
   native_start(self,args)
@@ -467,20 +469,29 @@ function Game:start_run(args)
   if T.active() and T.options and T.options.mode=='quick' then G.GAME.win_ante=4 end
   if T.active() and T.options and T.options.mode=='endless' then G.GAME.win_notified=true end
 end
+-- Shared by the first run of a lobby and every restart.
+function T.begin_run()
+  T.profile_before=copy_table(G.PROFILES)
+  T.discovery_before={}
+  for key,c in pairs(G.P_CENTERS) do T.discovery_before[key]={discovered=c.discovered,unlocked=c.unlocked,alerted=c.alerted} end
+  T.in_run=true;T.status='';T.choices_applied={};T.native_target=nil;T.entered_round=nil;T.ended_round=nil;T.round_exit_latch=nil
+  T.blind_intent=nil;T.blind_choice_status=nil
+  T.options=T.options or {mode='classic'}
+  G.GAME.viewed_back=Back(G.P_CENTERS[T.options.deck or 'b_red'])
+end
 function T.gameplay_update()
   if T.flush_coop_progress then T.flush_coop_progress() end
   if T.transfer_coop_progress then T.transfer_coop_progress() end
   if T.pending_run then
     local d=T.pending_run;T.pending_run=nil
+    if d.restart and T.active() then
+      T.restarting=d
+      if G.OVERLAY_MENU then G.FUNCS.exit_overlay_menu() end
+      G.FUNCS.start_run(nil,{stake=d.stake,seed=d.seed});return
+    end
     if G.STAGE==G.STAGES.RUN then T.error('Finish or leave the Solo run before starting Co-op');return end
     if T.clear_visuals then T.clear_visuals() end
-    T.profile_before=copy_table(G.PROFILES)
-    T.discovery_before={}
-    for key,c in pairs(G.P_CENTERS) do T.discovery_before[key]={discovered=c.discovered,unlocked=c.unlocked,alerted=c.alerted} end
-    T.in_run=true;T.status='';T.choices_applied={};T.native_target=nil;T.entered_round=nil;T.ended_round=nil
-    T.blind_intent=nil;T.blind_choice_status=nil
-    T.options=d.options or {mode='classic'}
-    G.GAME.viewed_back=Back(G.P_CENTERS[T.options.deck or 'b_red'])
+    T.options=d.options or {mode='classic'};T.begin_run()
     G.FUNCS.exit_overlay_menu()
     if d.resume then
       if not T.restored or T.restored.run~=d.run then T.error('Matching local checkpoint missing');return end

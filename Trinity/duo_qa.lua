@@ -141,8 +141,37 @@ function T.duo_qa_update(dt)
   elseif q.step==16 and G.STATE==G.STATES.BLIND_SELECT and G.blind_select and T.view.plan and T.view.phase=='BLIND_SELECT' and not G.CONTROLLER.locked and q.clock>1 then
     press(blind_button('select_blind_button'),'second Blind');go(17)
   elseif q.step==17 and playable()then
-    shot('second-blind')
-    write('duo.json',{ok=true,seat=R().seat,seats=R().seats,checks=q.checks,withdrawn=q.withdrawn,hands=q.hands,first_total=q.total,group_seconds=q.group_seconds,
+    shot('second-blind');q.old_run=T.run_id;go(18)
+  elseif q.step==18 and q.clock>1 then flag('second-ready');go(18.5)
+  elseif q.step==18.5 and others('second-ready')and q.clock>.5 then
+    -- The guests' question opens by itself; seat 2 refuses the first one.
+    if R().seat==1 then G.FUNCS.setup_run({config={id='restart_button'}});G.FUNCS.trinity_new_run_yes();flag('asked');go(19)
+    elseif T.new_run_votes and next(T.new_run_votes)and G.OVERLAY_MENU then shot('new-run');flag('asked');go(18.7)end
+  elseif q.step==18.7 and others('asked')and q.clock>.5 then
+    if R().seat==2 then G.FUNCS.trinity_new_run_no()end;go(19)
+  elseif q.step==19 and not T.new_run_votes and q.clock>1.5 then
+    check(T.run_id==q.old_run and not T.restarting and T.in_run,'A refusal ended the run')
+    check(not G.OVERLAY_MENU,'The refused question stayed open');flag('refused');go(20)
+  elseif q.step==20 and others('refused')and q.clock>1 then
+    G.FUNCS.setup_run({config={id='restart_button'}});G.FUNCS.trinity_new_run_yes();go(21)
+  elseif q.step==21 and T.run_id~=q.old_run and T.in_run and not T.restarting and G.STATE==G.STATES.BLIND_SELECT and G.blind_select
+    and T.view and T.view.plan and not G.CONTROLLER.locked and q.clock>2 then
+    check(#T.ids()==R().seats and T.connected(),'A player lost the lobby on New Run')
+    check(G.GAME.round==0 and #G.jokers.cards==0 and T.view.total==0,'The new run kept old progress')
+    shot('new-run-blind');press(blind_button('select_blind_button'),'new run Blind');go(22)
+  elseif q.step==22 and playable()then
+    check(T.view.round==1,'The new run did not reach its first Blind');shot('new-run-hand')
+    flag('defeat');go(23)
+  elseif q.step==23 and others('defeat')and q.clock>1 then
+    -- The native defeat screen, then its own New Run button on every seat.
+    q.old_run=T.run_id;G.STATE=G.STATES.GAME_OVER;G.STATE_COMPLETE=false;go(24)
+  elseif q.step==24 and G.OVERLAY_MENU and q.clock>4 then
+    if R().seat==1 then shot('defeat');G.FUNCS.notify_then_setup_run({config={id='from_game_over'}});G.FUNCS.trinity_new_run_yes();go(25)
+    elseif T.new_run_votes and next(T.new_run_votes)then shot('defeat-vote');G.FUNCS.trinity_new_run_yes();go(25)end
+  elseif q.step==25 and T.run_id~=q.old_run and T.in_run and not T.restarting and G.STATE==G.STATES.BLIND_SELECT and G.blind_select
+    and T.view and T.view.plan and not G.CONTROLLER.locked and q.clock>2 then
+    check(#T.ids()==R().seats and T.connected()and G.GAME.round==0,'Defeat did not lead to a shared new run')
+    write('duo.json',{ok=true,new_run=true,seat=R().seat,seats=R().seats,checks=q.checks,withdrawn=q.withdrawn,hands=q.hands,first_total=q.total,group_seconds=q.group_seconds,
       mods=q.mods,transport='lan-loopback',processes=R().seats})
     go(99)
   end

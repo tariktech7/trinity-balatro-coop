@@ -765,6 +765,7 @@ function T.ui_update()
   if T.menu_open and G.OVERLAY_MENU==T.menu_box and G.TIMERS.REAL-(T.menu_refresh or 0)>0.25
     and not (G.CONTROLLER and G.CONTROLLER.text_input_hook)
     and T.menu_signature~=menu_signature() then T.menu() end
+  if T.new_run_update then T.new_run_update() end
   if not T.active() then hud_remove();return end
   if G.STATE==G.STATES.SHOP and G.shop then
     local b=G.shop:get_UIE_by_ID('next_round_button')

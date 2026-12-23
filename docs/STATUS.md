@@ -1,3 +1,17 @@
+# Gemeinsamer neuer Run 0.5.1-dev - 23. Dezember 2026
+
+- `new_run.lua` (neu): "New Run" im Koop fragt alle Spieler. Stimmen alle zu,
+  startet der Host in derselben Lobby neu (`T.restart_run`, `T.next_run` in
+  `session.lua`). Eine Ablehnung laesst den Run weiterlaufen. Vorher rief
+  `Game:delete_run` `T.leave()` auf und loeste die Lobby auf.
+- `T.end_run` raeumt nur den Run auf, `T.leave` zusaetzlich die Lobby.
+- Teamkauf: wartet auf Menue oder Animation eines Mitspielers und schliesst dann
+  ab (`settle_decision` in `coop.lua`), statt nach "Angenommen" zu haengen.
+- Team-Bonus: Titel und Summe ueberlagern sich nicht mehr.
+- Geprueft: 257 Checks; `duo_suite` mit 2, 3 und 4 verbundenen Prozessen samt
+  Ablehnung, Zustimmung und neuem Run vom Niederlage-Bildschirm.
+- Offen: Steam, mehrere PCs, Telefone; neuer Run nach einem echten Sieg.
+
 # Kartenbewegung und Spielerzahl - 23. Dezember 2026
 
 - Zuschaueransicht: Karten werden nicht mehr bei jeder Aenderung neu gebaut,

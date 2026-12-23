@@ -1,4 +1,17 @@
-# Actual test report - native 0.5.0-dev
+# Actual test report - native 0.5.1-dev
+
+## New runs together, 23 December 2026
+
+On one Windows PC:
+
+- Unit: 257 checks pass, including the vote rules and the delayed team purchase.
+- `duo_suite` with 2, 3 and 4 connected processes: seat 2 refuses a new run and
+  the old one goes on; then all accept and reach the first hand of the new run
+  with every seat connected. With 3 and 4 processes the same from the native
+  defeat screen, which the test opens itself.
+- `visual_suite`, `coop_suite` and `preview_suite`: pass.
+
+Not tested: Steam, several PCs, phones, a new run after a real win.
 
 ## Card motion and seat counts, 23 December 2026
 

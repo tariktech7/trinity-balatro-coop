@@ -137,7 +137,7 @@ function T.publish()
   if SN.directory_set_open then SN.directory_set_open(not T.in_run and not T.run_id and #T.ids()<T.lobby_capacity()) end
   for id in pairs(T.members) do if id~=T.me then
     T.send(id,'state',{members=T.members,short_code=T.short_code,state=T.authority and T.A.view(T.authority,id) or nil,
-      memory=T.memory_state and T.memory_state(id),choice=T.choice,shop_go=T.shop_go,settings=T.settings,ping_at=now()})
+      memory=T.memory_state and T.memory_state(id),choice=T.choice,shop_go=T.shop_go,new_run=T.new_run_votes,settings=T.settings,ping_at=now()})
   end end
   if T.memory_match then
     local v=T.memory_state(T.me)
@@ -266,6 +266,26 @@ function T.hand_over(target)
   T.leave()
   return true
 end
+-- Everything that belongs to one run. The lobby itself is not touched.
+function T.end_run()
+  T.in_run=false;T.status='';T.choice=nil;T.shop_go=nil;T.leaving_shop=nil;T.pending_action=nil
+  T.view=nil;T.new_run_votes=nil;T.unready_result=nil
+  T.blind_choice_status=nil;T.blind_intent=nil
+  T.boss_pending=nil;T.boss_granted=nil;T.boss_queue=nil
+  T.native_mods=nil;T.hand_context=nil
+  T.waiting_offer=nil;T.waiting_transfer=nil;T.granted=nil;T.local_scoring=false
+  T.save_deferred=false;T.last_croupier=nil
+  if T.preview_ui_remove then T.preview_ui_remove() end
+  if T.profile_before then G.PROFILES=T.profile_before;T.profile_before=nil end
+  if T.discovery_before then
+    for key,v in pairs(T.discovery_before) do
+      local c=G.P_CENTERS[key]
+      if c then c.discovered=v.discovered;c.unlocked=v.unlocked;c.alerted=v.alerted end
+    end
+    T.discovery_before=nil
+  end
+  T.progress_transferred=nil
+end
 function T.leave()
   if T.host and T.is_host() and not T.handed_over and H and H.successor
     and T.STEAMNET.kind ~= 'lan' and not T.in_run and not T.run_id then
@@ -289,27 +309,14 @@ function T.leave()
   T.host=nil;T.lobby=nil;T.members={};T.authority=nil;T.view=nil;T.joining=false;T.run_id=nil
   T.memory_match=nil;T.memory_view=nil;T.memory_closed_run=nil;T.memory_terminal=nil
   if T.memory_ui_close then T.memory_ui_close() end
-  T.in_run=false;T.status='';T.choice=nil;T.shop_go=nil;T.leaving_shop=nil;T.pending_action=nil
   T.unready_result=nil;T.preview_focus=nil
-  T.blind_choice_status=nil;T.blind_intent=nil
-  T.boss_pending=nil;T.boss_granted=nil;T.boss_queue=nil
   for id in pairs(T.pending_connections or {}) do SN.close(id) end
   T.pending_connections={};T.code_join_enabled=false;T.join_by_code=false;T.join_started=nil;T.menu_page='root'
-  T.solo_content=false;T.resuming=false;T.loading_resume=false;T.native_mods=nil;T.hand_context=nil
+  T.solo_content=false;T.resuming=false;T.loading_resume=false
   T.handed_over=nil;T.host_lost=nil
-  T.waiting_offer=nil;T.waiting_transfer=nil;T.granted=nil;T.local_scoring=false
-  T.restored=nil;T.pending_run=nil;T.recovering=false;T.save_deferred=false;T.last_croupier=nil
+  T.restored=nil;T.pending_run=nil;T.restarting=nil;T.recovering=false
   T.previews={};T.preview_epochs={};T.preview_serial=0;T.preview_sent_at=nil
-  if T.preview_ui_remove then T.preview_ui_remove() end
-  if T.profile_before then G.PROFILES=T.profile_before;T.profile_before=nil end
-  if T.discovery_before then
-    for key,v in pairs(T.discovery_before) do
-      local c=G.P_CENTERS[key]
-      if c then c.discovered=v.discovered;c.unlocked=v.unlocked;c.alerted=v.alerted end
-    end
-    T.discovery_before=nil
-  end
-  T.progress_transferred=nil
+  T.end_run()
 end
 function T.start()
   local ids=T.ids();if not T.is_host() or #ids<2 or #ids>4 then return T.error('Need 2–4 connected players') end
@@ -324,6 +331,25 @@ function T.start()
   end
   local data={run=T.run_id,resume=T.resuming,seed=type(T.options.seed)=='string' and T.options.seed~='' and T.options.seed or tostring(love.math.random(10000000,99999999)),ids=ids,stake=T.options.stake or 1,options=T.options}
   T.broadcast('start',data);T.pending_run=data;T.publish()
+end
+-- Same lobby, next run. Every seat swaps to the new run only when its native
+-- table is cleared, so packets of the old run can never reach the new one.
+function T.restart_run()
+  local ids=T.ids()
+  if not T.is_host() or not T.in_run or T.pending_run or T.restarting then return nil,'All players must be ready and connected' end
+  if #ids<2 or not T.connected() then return nil,'All players must be ready and connected' end
+  local options=copy_table(T.settings or T.options)
+  options.seed='' -- a typed seed belongs to the run it was typed for
+  if T.validate_run_settings then local ok,err=T.validate_run_settings(options);if not ok then return nil,err end end
+  T.new_run_votes=nil
+  local data={run=uid(),restart=true,seed=tostring(love.math.random(10000000,99999999)),ids=ids,stake=options.stake or 1,options=options}
+  T.broadcast('restart',data);T.pending_run=data;return true
+end
+-- Called between the two native tables of a restart.
+function T.next_run(d)
+  T.end_run()
+  T.votes={};T.shop_go=nil;T.run_id=d.run;T.options=d.options
+  T.previews={};T.authority=T.is_host() and T.A.new(d.run,d.ids,d.options) or nil
 end
 function T.request(kind,data)
   if not T.host then return end
@@ -376,6 +402,11 @@ local function host_action(from,kind,d)
     return
   end
   if not s or d.run~=s.run then return end
+  if kind=='new_run' then
+    local ok,err=T.new_run_vote(from,d.value)
+    if not ok then if from==T.me then T.error(err) else T.send(from,'error',{reason=err}) end end
+    T.publish();return
+  end
   local ok,err
   if kind=='reroll_begin' or kind=='reroll_commit' then
     local result
@@ -425,7 +456,7 @@ local function host_action(from,kind,d)
     if kind=='coop_vote'then ok,err=T.coop.vote(s,from,d,all_connected(),T.sy.mail)
     elseif kind=='coop_activate'then ok,err=T.coop.activate(s,from,d,all_connected())
     else ok,err=T.coop.pick(s,from,d,all_connected(),T.sy.mail)end
-  elseif kind=='status' and type(d.metadata)=='table' then T.sy.status(s,from,d.metadata);if T.coop then T.coop.metadata(s,from,d.metadata)end;s.seq=s.seq+1;ok=true
+  elseif kind=='status' and type(d.metadata)=='table' then T.sy.status(s,from,d.metadata);if T.coop then T.coop.metadata(s,from,d.metadata,all_connected()and T.sy.mail or nil)end;s.seq=s.seq+1;ok=true
   elseif kind=='offer' then
     if type(d.metadata)=='table' then T.sy.metadata(s.players[from],d.metadata) end
     local id;id,err=T.X.offer(s,from,d);ok=id~=nil
@@ -623,10 +654,13 @@ function T.handle(from,m)
       if type(d.ping_at)=='number' then T.send(T.host,'heartbeat',{echo=d.ping_at}) end
       if type(d.state)=='table' and d.state.run==T.run_id and (not T.view or d.state.seq>=T.view.seq) then T.view=d.state end
       T.choice=d.choice;T.shop_go=d.shop_go
+      T.new_run_votes=type(d.new_run)=='table' and d.new_run or nil
       if d.memory and T.memory_receive then T.memory_receive(d.memory) end
       return
     elseif kind=='start' and not T.in_run and type(d.run)=='string' and type(d.seed)=='string' and type(d.ids)=='table' and #d.ids>=2 and #d.ids<=4 then
       T.run_id=d.run;T.options=d.options or {mode='classic'};T.pending_run=d;return
+    elseif kind=='restart' and T.in_run and not T.restarting and type(d.run)=='string' and d.run~=T.run_id and type(d.seed)=='string' and type(d.ids)=='table' and #d.ids>=2 and #d.ids<=4 then
+      d.restart=true;d.options=type(d.options)=='table' and d.options or T.options;T.pending_run=d;return
     elseif kind=='grant' and T.pending_action and d.action==T.pending_action.id then T.granted=d;return
     elseif kind=='unready_result' then T.unready_result=d;return
     elseif kind=='reject' then
