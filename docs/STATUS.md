@@ -1,3 +1,13 @@
+# FPS-Leck behoben 0.5.3-dev - 24. Dezember 2026
+
+- `preview_ui.lua`: `T.preview_ui_update` baute alle 0,1 s je Spieler einen
+  Sitzpunkt (`vote_dot`), auch wenn das Feld danach unveraendert blieb. Die
+  Punkte blieben in `G.I.MOVEABLE` und bremsten jedes Bild. Jetzt beschreibt die
+  Funktion sie nur (`config.dot`) und erzeugt sie erst nach der Signaturpruefung.
+- Regel: Vor dieser Pruefung nie Moveable, Sprite, DynaText oder UIBox erzeugen.
+- `duo_suite` Schritt 18 zaehlt alle Objekte in `G.I` und schlaegt bei Lecks an.
+- Geprueft: siehe `TEST_REPORT.md`. Offen: Steam, mehrere PCs, Telefone.
+
 # Native Team-Wertung 0.5.2-dev - 23. Dezember 2026
 
 - `tally.lua` (neu): Koop-Hand, Bonus und Team-Gesamt laufen in Balatros eigenem

@@ -235,6 +235,9 @@ function T.preview_ui_update(fixture)
   local connected,seats=T.preview.count(source.members)
   if seats==2 and not focus then for id in pairs(source.members) do if id~=source.me then focus=id end end end
   source.preview_labels=source.preview_labels or {}
+  -- This runs ten times a second and mostly ends at the signature check below.
+  -- Describe objects here and create them after it: every Moveable, Sprite or
+  -- DynaText made before that check would stay in G.I forever and cost FPS.
   local nodes={row({text(T.loc('lobby')..' '..connected..'/'..T.seat_total(source,seats),.28,G.C.GREEN)})}
   local _,vote_signature=T.vote_ui_nodes(source,source.qa_context,source.qa_key,true)
   if source.view then
@@ -284,9 +287,9 @@ function T.preview_ui_update(fixture)
     label.config.ref_table=source.preview_labels[id];label.config.ref_value='status'
     if seats>=3 then
       local combined=text(nil,.22,locked and G.C.GREEN or G.C.UI.TEXT_LIGHT);combined.config.ref_table=source.preview_labels[id];combined.config.ref_value='combined'
-      nodes[#nodes+1]=row({{n=G.UIT.O,config={object=vote_dot(seat,locked)}},combined})
+      nodes[#nodes+1]=row({{n=G.UIT.O,config={dot={seat,locked}}},combined})
     else
-      nodes[#nodes+1]=row({{n=G.UIT.O,config={object=vote_dot(seat,locked)}},name_label});nodes[#nodes+1]=row({label})
+      nodes[#nodes+1]=row({{n=G.UIT.O,config={dot={seat,locked}}},name_label});nodes[#nodes+1]=row({label})
       if p and source.view.phase=='BLIND_ACTIVE' and id~=source.me then
         local stock=text(nil,.24,G.C.MONEY);stock.config.ref_table=source.preview_labels[id];stock.config.ref_value='stock';nodes[#nodes+1]=row({stock})
       end
@@ -337,6 +340,7 @@ function T.preview_ui_update(fixture)
   for _,node in ipairs(vote_nodes)do table.insert(nodes,insert_at,node);insert_at=insert_at+1 end
   local canvases={};local canvas_height=0
   for _,r in ipairs(nodes) do for _,n in ipairs(r.nodes) do
+    if n.config.dot then n.config.object=vote_dot(n.config.dot[1],n.config.dot[2]) end
     if n.config.preview_id then
       n.config.object=canvas(n.config.preview_id,source,focus~=nil,seats-1)
       local id=n.config.preview_id;T.preview_canvases[id]=n.config.object

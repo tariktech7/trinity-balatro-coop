@@ -112,7 +112,7 @@ Grenzen, gemessen am 23. Dezember 2026:
 
 ## Aufgaben
 
-Stand 23. Dezember 2026, Version 0.5.2-dev, 259 lokale Checks grün. Details zu
+Stand 24. Dezember 2026, Version 0.5.3-dev, 259 lokale Checks grün. Details zu
 Fehlern stehen in [KNOWN_ISSUES.md](KNOWN_ISSUES.md), die Diskussion in den Issues.
 
 Als Nächstes:
@@ -125,7 +125,7 @@ Als Nächstes:
       ansehen.
 - [ ] Balance der 20 neuen Team-Joker in ganzen Runs prüfen.
 
-Test auf echten Telefonen, alle mit 0.5.2:
+Test auf echten Telefonen, alle mit 0.5.3:
 
 - [ ] iOS-Update über die bestehende App, Spielstand bleibt erhalten.
 - [ ] Lobby erstellen, in der Liste finden und beitreten, ohne Hänger.
@@ -154,6 +154,8 @@ Vor einer öffentlichen Freigabe:
 
 Erledigt:
 
+- [x] 24. Dezember 2026: 0.5.3-dev. FPS-Leck der Seitenleiste behoben (Objekte
+      vor der Signaturprüfung erzeugt), Leck-Prüfung in `duo_suite`.
 - [x] 23. Dezember 2026: v0.5.2-dev als Release veröffentlicht, Prüfsummen und
       Inhalt des ZIP gegen das Repo geprüft.
 - [x] 23. Dezember 2026: 0.5.2-dev. Team-Wertung im Balatro-Feld, Hänger an der

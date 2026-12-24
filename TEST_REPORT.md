@@ -1,4 +1,24 @@
-# Actual test report - native 0.5.2-dev
+# Actual test report - native 0.5.3-dev
+
+## Frame rate in co-op, 24 December 2026
+
+On one Windows PC with integrated graphics, two connected game processes at
+1920x1080 running at the same time, V-Sync off:
+
+| Host / guest FPS | 0.5.2-dev | 0.5.3-dev |
+|---|---|---|
+| Hand screen, start of the run | 95 / 131 | 137 / 184 |
+| Same screen after the panel updates of 15 minutes | 7 / 7 | 134 / 180 |
+
+- The 15 minutes were simulated by running the panel's 9,000 updates at once.
+  Unused objects grew from 345 to 18,415 before and stay at 71 now.
+- Three Blinds with The Handshake: object counts grow no faster than in a run
+  without TRINITY, apart from a few boxes in the Boss round.
+- The new object check in `duo_suite` fails on 0.5.2-dev (776 to 1,176 objects).
+- A solo run with TRINITY installed costs no measurable frame rate. Co-op still
+  costs about one millisecond per frame for the panel and the team slot.
+
+Not tested: Steam, several PCs, phones, a long run played by people.
 
 ## Native team score, 23 December 2026
 

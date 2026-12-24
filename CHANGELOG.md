@@ -1,5 +1,15 @@
 # Changes
 
+## 0.5.3-dev - Steady frame rate
+
+- **Co-op no longer gets slower the longer you play.** Since 0.5.2-dev the side
+  panel created one unused seat marker per player ten times a second and never
+  removed it. After a while the game updated tens of thousands of them every
+  frame. Markers are now only created when the panel really changes.
+- **Tests:** the connected `duo_suite` fails if an unchanged side panel leaves
+  objects behind.
+- All players need this version.
+
 ## 0.5.2-dev - The team score, told natively
 
 - **The team score runs in Balatro's own score field.** After your hand and your

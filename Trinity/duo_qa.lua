@@ -142,7 +142,14 @@ function T.duo_qa_update(dt)
     press(blind_button('select_blind_button'),'second Blind');go(17)
   elseif q.step==17 and playable()then
     shot('second-blind');q.old_run=T.run_id;go(18)
-  elseif q.step==18 and q.clock>1 then flag('second-ready');go(18.5)
+  elseif q.step==18 and q.clock>1 then
+    -- An unchanged side panel must not create anything: leftovers slow the game
+    -- down more and more the longer a run lasts.
+    local function objects()local n=0;for _,list in pairs(G.I)do n=n+#list end;return n end
+    T.preview_layout_at=nil;T.preview_ui_update();local before=objects()
+    for i=1,200 do T.preview_layout_at=nil;T.preview_ui_update()end
+    check(objects()==before,'The idle side panel leaks objects: '..before..' -> '..objects())
+    flag('second-ready');go(18.5)
   elseif q.step==18.5 and others('second-ready')and q.clock>.5 then
     -- The guests' question opens by itself; seat 2 refuses the first one.
     if R().seat==1 then G.FUNCS.setup_run({config={id='restart_button'}});G.FUNCS.trinity_new_run_yes();flag('asked');go(19)
