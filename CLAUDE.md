@@ -154,6 +154,8 @@ Vor einer öffentlichen Freigabe:
 
 Erledigt:
 
+- [x] 24. Dezember 2026: v0.5.3-dev als Release veröffentlicht, Prüfsummen und
+      Inhalt des ZIP gegen das Repo geprüft.
 - [x] 24. Dezember 2026: 0.5.3-dev. FPS-Leck der Seitenleiste behoben (Objekte
       vor der Signaturprüfung erzeugt), Leck-Prüfung in `duo_suite`.
 - [x] 23. Dezember 2026: v0.5.2-dev als Release veröffentlicht, Prüfsummen und
