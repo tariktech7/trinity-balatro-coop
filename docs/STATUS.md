@@ -1,3 +1,24 @@
+# Run gemeinsam fortsetzen 0.5.4-dev - 24. Dezember 2026
+
+- Ursachen: `T.restore_checkpoint` erzeugte keinen Lobby-Code, `T.publish`
+  schloss die Lobby, sobald `run_id` gesetzt war, und der Host verlangte vom
+  Gast einen exakt gleichen Checkpoint. `storage.lua` lehnte jeden Checkpoint
+  einer anderen Mod-Version ab.
+- `recovery.lua` (neu, ohne Spielobjekte): Position eines Spielstands, Auswahl
+  der passenden Kopie und Nachholen der Blind-Entscheidung.
+- Der Gast schickt beim Beitritt eine kurze Liste seiner Kopien
+  (`P.copies`), der Host waehlt (`R.pick`) und sein Konto gilt. Beitritt geht per
+  Code, Einladung, Freundesanfrage und Wiederherstellen, auch in einen laufenden
+  Run (`T.release_seat`). Offene Spiele laden neu, wenn der Host neu startet.
+- Checkpoints haengen nur noch an `P.format`, nicht an der Version. Neue Felder
+  im Konto muessen fehlen duerfen.
+- Balatro setzt seine Uhr im Hauptmenue zurueck. Zeitmarken (`last_beat`,
+  Paketgrenze usw.) lagen dann in der Zukunft und die Sitzung schwieg minutenlang.
+  `follow_clock` in `session.lua` setzt sie zurueck. Neue Zeitmarken dort eintragen.
+- LAN: Der Host raeumt geschlossene Verbindungen sofort weg, der Gast sucht den
+  Host mit dem gespeicherten Code erneut.
+- Geprueft: siehe `TEST_REPORT.md`. Offen: Steam, mehrere PCs, Telefone.
+
 # FPS-Leck behoben 0.5.3-dev - 24. Dezember 2026
 
 - `preview_ui.lua`: `T.preview_ui_update` baute alle 0,1 s je Spieler einen

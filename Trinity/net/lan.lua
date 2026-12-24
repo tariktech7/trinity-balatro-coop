@@ -1325,7 +1325,10 @@ function Transport:read_socket(sock, source_id, pending_sock)
       -- An orderly close before the greeting is dead weight: reap it instead
       -- of polling it forever. A would-block error keeps the socket for the
       -- next readable frame.
-      if pending_sock and (n == 0 or not would_block(last_error())) then self:drop_pending(sock) end
+      if pending_sock and (n == 0 or not would_block(last_error())) then self:drop_pending(sock)
+      -- The other game was closed. A dead entry would refuse its next greeting.
+      elseif n == 0 and self.role == 'host' then self:drop(source_id)
+      elseif n == 0 and sock == self.host_socket then close_socket(sock); self.host_socket = nil end
       break
     end
     reads = reads + 1
@@ -1450,6 +1453,11 @@ function Transport:accept(id)
   return true
 end
 
+-- A guest needs a new connection once the host's game was restarted.
+function Transport:linked()
+  return self.host_socket ~= nil and not self.find
+end
+
 function Transport:connection_state(id)
   if id == self.id then return 3 end
   return self.peers[id] and 3 or nil
@@ -1538,7 +1546,7 @@ end
 -- transport; anything else stays nil, exactly like before.
 local API = {}
 for _, name in ipairs({ 'available', 'failure_code', 'my_id', 'my_name', 'send', 'receive',
-  'is_friend', 'friend_name', 'friends_in_game', 'accept', 'close', 'connection_state',
+  'is_friend', 'friend_name', 'friends_in_game', 'accept', 'close', 'connection_state', 'linked',
   'directory_host', 'directory_find', 'directory_set_open', 'directory_cancel_find',
   'directory_browse', 'directory_browse_stop', 'lan_blocked', 'lan_foreign', 'lan_reason',
   'directory_close', 'directory_update', 'invite_dialog', 'set_connect', 'launch_line',

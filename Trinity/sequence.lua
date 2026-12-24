@@ -50,6 +50,12 @@ function Q.cancel(s,id)
   local q=s.presentation;if not q or Q.current(s)~=id then return end
   q.canceled=true;q.done=true;q.events=0;project(s);return true
 end
+-- A restarted game has neither the running animation nor its hand any more.
+function Q.drop(s,id)
+  local q=s.presentation;if not q then return end
+  q.absent=q.absent or {};q.absent[id]=true
+  if Q.current(s)==id and not q.done then Q.cancel(s,id)end
+end
 function Q.ack(s,id,m)
   local q=s.presentation
   if not q or not s.players[id] or m.round~=s.round or m.volley~=s.volley
@@ -58,12 +64,14 @@ function Q.ack(s,id,m)
 end
 function Q.advance(s,members)
   local q=s.presentation;if not q then return end
-  for id in pairs(s.players)do if not members[id] or not members[id].connected or not q.acks[id]then return end end
+  for id in pairs(s.players)do if not members[id] or not members[id].connected or not(q.acks[id]or q.absent and q.absent[id])then return end end
   if q.phase=='player'and q.index==#q.order and s.coop and s.coop.handshake then return end
   if q.phase=='summary'then s.presentation=nil;project(s);return true end
   q.index=q.index+1;q.acks={};q.done=false;q.canceled=nil;q.events=0
   if q.index>#q.order then q.phase='summary';project(s);return true end
-  project(s);local id=q.order[q.index];return true,id,q.grants[id]
+  local id=q.order[q.index]
+  if q.absent and q.absent[id]then q.done=true;q.canceled=true;project(s);return true end
+  project(s);return true,id,q.grants[id]
 end
 -- Only a small primitive tree is allowed across the wire. Never deserialize Lua
 -- objects/functions or invoke a remote Joker's calculate/set_ability callback.

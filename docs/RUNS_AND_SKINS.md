@@ -29,7 +29,8 @@ Koop-Daten liegen pro Steam-Konto und ausgewaehltem Balatro-Profil separat unter
 `Balatro/Trinity/progress-<owner-hash>.jkr`. Kein Solo-Sieg, Steam-Achievement oder
 Solo-Save wird dadurch geschrieben. Pruefsumme, atomare Ersetzung und Backup
 schuetzen die Datei; das stabile Fortschrittsformat ist unabhaengig vom Mod-Quellhash.
-Checkpoints laufender Runs benoetigen weiterhin exakt passende Moddateien.
+Checkpoints laufender Runs ueberstehen Mod-Updates seit 0.5.4 ebenfalls, siehe
+[SAVE_FORMAT.md](SAVE_FORMAT.md).
 
 ## Balance
 

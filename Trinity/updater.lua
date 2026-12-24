@@ -36,7 +36,7 @@ function U.info()
   if U.cached then return U.cached end
   -- Retry a missing helper every couple of seconds instead of caching the miss
   -- for the whole session; a re-run setup must be picked up without a restart.
-  if U.cached==false and now()-(U.info_at or 0)<2 then return nil end
+  if U.cached==false and math.abs(now()-(U.info_at or 0))<2 then return nil end
   U.info_at=now();U.cached=false
   local text=love and love.filesystem and love.filesystem.read and love.filesystem.read('Trinity/updater.json')
   if not text then return nil end
@@ -152,7 +152,7 @@ function U.update(dt)
     U.state='error';U.reason='timeout';return
   end
   -- The helper writes a few kilobytes; four reads a second are plenty.
-  if U.polled and now()-U.polled<0.25 then return end
+  if U.polled and math.abs(now()-U.polled)<0.25 then return end
   U.polled=now()
   local text=love and love.filesystem and love.filesystem.read and love.filesystem.read('Trinity/update-result.json')
   if not text then return end

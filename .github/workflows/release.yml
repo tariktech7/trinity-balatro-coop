@@ -158,7 +158,7 @@ jobs:
             "$status [Notes on Edge and Defender](${guide}#windows-reports-an-unknown-publisher-or-a-threat)."
             ''
             'Downloads are available to GitHub accounts with access to this private repository.'
-            'Co-op needs the same mod version on every PC. Older co-op saves stay bound to their original build.'
+            'Co-op needs the same mod version on every PC. Saved co-op runs can be resumed after the update.'
             'A build with -dev in its name still waits for the full online acceptance run with separate Steam clients.'
             ''
             "[Installation guide](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:RELEASE_TAG/INSTALL_WINDOWS_STEAM.md) · [Changes](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:RELEASE_TAG/CHANGELOG.md)"

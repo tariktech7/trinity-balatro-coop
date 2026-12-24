@@ -41,8 +41,8 @@ The release page states whether Setup has a trusted Authenticode signature.
 SHA256SUMS.txt and corresponding source are published with the release.
 See the [Windows warning guide](../INSTALL_WINDOWS_STEAM.md#windows-reports-an-unknown-publisher-or-a-threat).
 
-Both players need identical mod files and a new lobby after an update. Older
-co-op checkpoints remain bound to their original build. Releases are development
+Both players need identical mod files and a new lobby after an update. Saved
+co-op runs can be resumed after the update. Releases are development
 builds until the real multi-client acceptance gates are complete.
 
 ## Building and checking source (developers only)

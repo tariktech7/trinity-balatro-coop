@@ -95,6 +95,5 @@ retriggering Jokers, 2/3/4 seats, disconnect/rejoin and next-Blind transitions.
 Real-client latency, per-effect timing, long campaigns and all special combinations
 are still UNVERIFIED. Native fixtures and CI do not establish online acceptance.
 
-The user authorized this source to main and an installer Release. Older co-op
-checkpoints remain version-fingerprint bound: preserve them and the old build if
-an unfinished run must be resumed; the updater never rewrites those saves.
+The user authorized this source to main and an installer Release. Co-op
+checkpoints survive mod updates since 0.5.4; the updater never rewrites them.

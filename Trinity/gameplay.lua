@@ -84,7 +84,8 @@ G.FUNCS.play_cards_from_highlighted=function(e,...)
     ids[#ids+1]=c.sort_id;seen[c.sort_id]=true
   end
   if #ids<1 or #ids>5 or G.GAME.current_round.hands_left<1 then return end
-  T.action_serial=math.max(T.action_serial or 0,G.GAME.trinity_serial or 0)+1
+  local seat=T.view.players[T.me]
+  T.action_serial=math.max(T.action_serial or 0,G.GAME.trinity_serial or 0,T.recovery.last_serial(seat and seat.last))+1
   G.GAME.trinity_serial=T.action_serial
   if T.view.hand_barrier and T.view.hand_barrier.active then return end
   T.pending_action={id=T.me..'-'..round()..'-'..T.action_serial,cards=ids,stage='begin',at=-10,volley=T.view.volley or 0,plan=hand_plan(),locked_at=G.TIMERS.REAL}
@@ -408,11 +409,11 @@ function save_run()
     local unsafe=(T.view and T.view.presentation)~=nil or T.pending_action~=nil or T.local_scoring or T.boss_pending~=nil or T.authority and T.authority.reroll~=nil
     if T.view and T.view.coop and(T.view.coop.pending or T.view.coop.action or next(T.view.coop.picks or {}))then unsafe=true end
     for _,p in pairs(T.authority and T.authority.players or {}) do if p.pending or p.hand_ready or p.offering then unsafe=true end end
+    if T.in_run and not T.view then unsafe=true end -- a run that is still loading
     if unsafe then T.save_deferred=true;return end
-    local dir=love.filesystem.getSaveDirectory()..((T.qa or T.solo_content) and '/TrinityQA' or '/Trinity')
-    local fs=T.fs
-    fs.createDirectory(dir)
-    local ok,err=pcall(T.storage.write,dir..'/checkpoint.jkr',{run=T.run_id,me=T.me,host=T.host,
+    local path=T.storage.path()
+    T.fs.createDirectory((path:gsub('/[^/]*$','')))
+    local ok,err=pcall(T.storage.write,path,{code=T.short_code,run=T.run_id,me=T.me,host=T.host,
       lobby=T.lobby,members=T.members,authority=T.authority,view=T.view,native=native,options=T.options})
     if not ok then T.error('Co-op checkpoint failed: '..tostring(err)) end
   end
@@ -430,7 +431,9 @@ refs.delete=Game.delete_run
 function Game:delete_run(...)
   local restart=T.restarting
   local active=T.active() or T.solo_content
-  if active and not restart then save_run() end
+  -- Only the places where Balatro saves by itself can be loaded again.
+  local stable=G.STATE==G.STATES.SELECTING_HAND or G.STATE==G.STATES.ROUND_EVAL or G.STATE==G.STATES.SHOP or G.STATE==G.STATES.BLIND_SELECT
+  if active and not restart and stable then save_run() end
   -- Remove detachable team objects before the native pass clears every
   -- CardArea; otherwise a removed slot is still reachable from Joker lookups.
   if T.coop_remove then T.coop_remove() end
@@ -455,7 +458,11 @@ end
 local native_start=Game.start_run
 function Game:start_run(args)
   local solo=T.solo_start;T.solo_start=nil
-  if T.restarting then T.restarting=nil;T.begin_run() end
+  local restart=T.restarting
+  if restart then
+    T.restarting=nil;T.begin_run()
+    if restart.resume then T.native_target=T.restored.view.target end
+  end
   if not solo and not T.active()then T.solo_content=false end
   if solo then T.solo_content=true end
   native_start(self,args)
@@ -489,12 +496,23 @@ function T.gameplay_update()
       if G.OVERLAY_MENU then G.FUNCS.exit_overlay_menu() end
       G.FUNCS.start_run(nil,{stake=d.stake,seed=d.seed});return
     end
+    if d.resume then
+      local data=T.is_host() and T.restored or T.storage.copy(type(d.copies)=='table' and d.copies[T.me])
+      if not data or data.run~=d.run then T.error('Matching local checkpoint missing');return end
+      T.restored=data;T.follow=not T.is_host();T.align=true
+      if T.active() then
+        -- This game stayed open while the host restarted.
+        T.recovering=false;T.loading_resume=true
+        T.restarting=d
+        if G.OVERLAY_MENU then G.FUNCS.exit_overlay_menu() end
+        G.FUNCS.start_run(nil,{savetext=data.native});return
+      end
+    end
     if G.STAGE==G.STAGES.RUN then T.error('Finish or leave the Solo run before starting Co-op');return end
     if T.clear_visuals then T.clear_visuals() end
     T.options=d.options or {mode='classic'};T.begin_run()
     G.FUNCS.exit_overlay_menu()
     if d.resume then
-      if not T.restored or T.restored.run~=d.run then T.error('Matching local checkpoint missing');return end
       T.loading_resume=true;T.native_target=T.restored.view.target
       G.FUNCS.start_run(nil,{savetext=T.restored.native})
     else G.FUNCS.start_run(nil,{stake=d.stake,seed=d.seed}) end
@@ -505,7 +523,7 @@ function T.gameplay_update()
     if suit~=T.last_croupier then T.last_croupier=suit;for _,c in ipairs(G.playing_cards) do G.GAME.blind:debuff_card(c) end;G.GAME.blind:set_text() end
   end
   if not T.active() then return end
-  if T.loading_resume and G.STATE==T.restored.native.STATE then T.loading_resume=false;T.resuming=false end
+  if T.loading_resume and not T.restarting and G.STATE==T.restored.native.STATE then T.loading_resume=false;T.resuming=false end
   local reroll=T.boss_pending
   if reroll then
     local response=T.boss_granted
@@ -533,6 +551,11 @@ function T.gameplay_update()
   T.update_blind_intent()
   update_blind_plan()
   local native_key=T.flow.native_key(G.GAME)
+  if T.follow and T.view and native_key then
+    if G.STATE==G.STATES.BLIND_SELECT and not T.choice then T.choice=T.recovery.follow(T.view,native_key) end
+    local plan=T.view.plan
+    if T.view.round==round() and (T.view.phase~='BLIND_SELECT' or plan and plan.key==native_key) then T.follow=nil end
+  end
   if native_key and T.choice and G.STATE==G.STATES.BLIND_SELECT and G.blind_select and not G.CONTROLLER.locked then
     local c=T.choice;T.choices_applied=T.choices_applied or {}
     if c.key==native_key and not T.choices_applied[c.key] then
@@ -606,6 +629,9 @@ function T.gameplay_update()
     if p and p.stage=='score' and s.players[T.me] and s.players[T.me].last==p.id and (not s.presentation or s.presentation.done or s.presentation.phase=='summary' or s.presentation.index>(p.presentation and p.presentation.index or 0))then T.pending_action=nil;T.hand_context=nil;T.native_mods=nil;T.save_deferred=true end
     if safe() then
       G.GAME.chips=s.total
+      -- The ledger knows how many hands this seat has really played.
+      local seat=T.align and s.players[T.me]
+      if seat and seat.entered then T.align=nil;G.GAME.current_round.hands_left=seat.hands end
       if T.save_deferred then T.save_deferred=false;save_run() end
       if (s.phase=='BLIND_COMPLETE' or s.phase=='DEFEAT' or s.cleared_round==round()) and T.connected() then
         G.STATE=G.STATES.NEW_ROUND;G.STATE_COMPLETE=false

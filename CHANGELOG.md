@@ -1,5 +1,27 @@
 # Changes
 
+## 0.5.4-dev - Resume a run together
+
+- **A resumed run can be joined again.** The recovery lobby never got a code and
+  closed itself to the Steam search, and a teammate who used a code was refused.
+  Now the host resumes and the lobby shows its old code again. Teammates join
+  with that code, a Steam invite, a friend request or Resume. Each game finds
+  its matching saved run by itself, and joining counts as Ready.
+- **Back into a run that is still going.** A player whose game was closed can
+  join again and continues from the last save. A hand that was in the air is
+  given back. If only the host restarted, the teammates' open games wait and
+  reload the run as soon as the host starts it again.
+- **A mod update no longer loses the run.** Saves of older versions, including
+  0.5.2-dev and 0.5.3-dev, load normally. Everyone still needs the same new
+  version. A save from a newer version or with cards of a missing mod is refused
+  with a reason and stays untouched.
+- **Small differences between the saves are fine.** The host's score counts, and
+  a player who saved slightly earlier catches up on their own.
+- **No silence after a trip to the main menu.** Balatro sets its clock back there.
+  A longer session then stopped sending and dropped messages for minutes, so
+  joining again seemed to do nothing.
+- All players need this version.
+
 ## 0.5.3-dev - Steady frame rate
 
 - **Co-op no longer gets slower the longer you play.** Since 0.5.2-dev the side

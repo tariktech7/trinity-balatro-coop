@@ -223,7 +223,7 @@ function T.menu(page)
       nodes[#nodes+1]=row({text(T.short_code,.54,G.C.GREEN)})
       nodes[#nodes+1]=btn('trinity_copy_code',T.loc('copy_code'),G.C.GREEN)
     else nodes[#nodes+1]=btn('trinity_code_menu',T.loc('share_code')) end
-    if T.is_host() and not T.run_id then
+    if T.is_host() and (not T.run_id or T.resuming) then
       nodes[#nodes+1]=btn('trinity_invite',T.loc('invite'),G.C.PURPLE)
       if next(T.friend_requests or {}) then
         nodes[#nodes+1]=btn('trinity_requests_menu',T.loc('friend_requests'),G.C.GREEN)

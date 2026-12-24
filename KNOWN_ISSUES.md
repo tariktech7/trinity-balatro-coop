@@ -1,4 +1,4 @@
-# Known limits — 0.5.3-dev
+# Known limits — 0.5.4-dev
 
 ## Team score and side panel — 23 December 2026
 
@@ -30,9 +30,9 @@
 - **Not yet played over Steam or on several PCs.** Two, three and four real game
   processes played through the LAN transport on one PC.
 - **Balance of the 20 new Jokers is a first draft** and needs full runs.
-- **Old co-op runs:** checkpoints from 0.4.x are rejected by the version check.
-  Finish those runs before updating.
-- **Everyone needs 0.5.3-dev;** older versions are rejected when joining.
+- **Old co-op runs:** saves load across versions since 0.5.4-dev. Tested with
+  saves of 0.5.2-dev and 0.5.3-dev, not with 0.4.x.
+- **Everyone needs 0.5.4-dev;** older versions are rejected when joining.
 
 ## Deleting a run — 5 December 2026
 
@@ -42,7 +42,7 @@
   cleared or removed slot, and `Game:delete_run` removes the team objects
   before the native delete. If a run still crashes while being deleted, send
   `Trinity/lan-trace.txt` and the message; the header must read
-  `TRINITY 0.5.3-dev`.
+  `TRINITY 0.5.4-dev`.
 
 ## Game speed — 5 December 2026
 
@@ -50,13 +50,13 @@
   reported `game.lua:2734: attempt to perform arithmetic on field 'GAMESPEED'
   (a nil value)`. The presentation no longer writes the setting and the update
   wrapper repairs a missing or legacy fractional value before the native
-  update reads it. If the game still crashes after installing 0.5.3-dev,
+  update reads it. If the game still crashes after installing 0.5.4-dev,
   send `Trinity/lan-trace.txt` and the message; the header must read
-  `TRINITY 0.5.3-dev`.
+  `TRINITY 0.5.4-dev`.
 - **Update both phones:** a 0.4.24 or 0.4.25 device still writes the fractional
   speed while it scores, receives the slow playback speed as a viewer and still
   crashes when a run is deleted, so it can hit either reported crash on its own.
-  Install 0.5.3-dev on every phone.
+  Install 0.5.4-dev on every phone.
 
 ## iOS updates and the private source — 5 December 2026
 
@@ -106,7 +106,7 @@
   real-socket listener check, a source guard and an unreachable-address join
   cover this on Windows; the iOS/macOS calls still need a device run.
 - **If Create lobby still freezes:** the co-op menu header must read
-  `TRINITY 0.5.3-dev`; an older header means the old mods are still installed.
+  `TRINITY 0.5.4-dev`; an older header means the old mods are still installed.
   0.4.18 was reported to freeze as well, so the LAN fixes do not claim the device
   bug is gone until a device report shows the trace taking the non-blocking path. It
   draws the lobby page once before the listener opens and writes
@@ -189,7 +189,7 @@ while the separate three-card team offer is guaranteed until the one-time purcha
   transfers it automatically while no run is active. A silent host is replaced
   after a short grace window by the connected player with the lowest Steam ID.
   A running run cannot be transferred because the score ledger lives on the host;
-  the matching local checkpoints still apply there.
+  the original host has to resume it.
 - **Split lobby view:** If a host that was already replaced comes back, two
   lobbies can exist side by side. Guests then have to join again; without a
   distributed journal the mod cannot resolve that.
@@ -220,8 +220,8 @@ release. Network, proxy or write permissions can block installations; errors are
 shown and backups kept. GitHub and Steam sign-in require the user in the official
 browser or client. Private releases stay accessible only to permitted accounts;
 GitHub device login with a one-time code in the browser, no separate TRINITY OAuth
-app. Public releases need no login. Old co-op checkpoints stay bound to their
-source build. New framework pins require an updated Setup. No evidence from a
+app. Public releases need no login. Saved co-op runs continue
+after an update. New framework pins require an updated Setup. No evidence from a
 second clean Windows system or for all third-party mod combinations.
 
 ## 0.3.1-dev: current visual fix
@@ -232,8 +232,7 @@ Local native measurements are stable; two-PC FPS, exact remote timing and long
 runs still need both players to retest. Standard display events are capped at 512
 per hand and 32 Jokers; foreign mod callbacks are never executed remotely. The old
 full/short/off show and its historical screenshots no longer describe current
-behavior. A new version needs identical files and a new lobby; old co-op
-checkpoints stay bound to their old source build.
+behavior. A new version needs identical files and a new lobby.
 
 ## Menu feedback fix, 17 November
 
@@ -293,11 +292,11 @@ remains installed.
   complete scoring animations. A short preview flip, result hold and single view
   exist. Boss-hidden cards stay hidden. Upper bound 128 hand cards and 5 played
   cards; arbitrarily large modified hands are not displayed in full.
-- **Recovery:** Implemented, but only local atomic storage, checksum, Unicode path
-  and backup fallback are checked natively. After a process loss every participant
-  needs a matching local checkpoint and the original host account. A host handover
-  is only possible in the lobby without a running run; no mid-run host change, no
-  distributed commit journal and no guarantee of merging every differing autosave.
+- **Recovery:** Tested with connected game processes on one PC, not over Steam or
+  between several PCs. Only the original host can resume a run. If the host's save
+  is older than both copies of a teammate, that teammate is refused; the host can
+  then try the previous checkpoint in the expert options. After resuming from an
+  older copy, a player can miss a small reward that was already credited.
 - **Trust:** Foreign native scores are not recomputed on the host. Identity, round,
   action, hand budget and repetitions are checked; no anti-cheat and no trusted
   ranking format.

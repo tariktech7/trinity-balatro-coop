@@ -19,9 +19,8 @@ the installation. The login is remembered for updates. Only accounts with
 repository access can download private releases.
 
 Balatro must be closed for updates. Solo saves and other mods stay untouched;
-old mod folders and loaders go to the local installer backup. Co-op checkpoints
-are bound to the source build: finish running runs before updating and continue
-old intermediate states with the backed-up old build if needed. The installer
+old mod folders and loaders go to the local installer backup. Saved co-op
+runs continue after the update once every player has the new version. The installer
 and the mod ZIP ship in the same release with a SHA-256 list.
 
 ## Windows reports an unknown publisher or a threat

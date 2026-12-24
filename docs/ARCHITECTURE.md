@@ -76,8 +76,9 @@ or Blind-select state to avoid changing money before normal interest evaluation.
 
 storage.lua wraps complete native serializer output with shared ledger/view and
 identity/options. SHA-256 envelope, temp validation, UTF-16 Windows MoveFileExW,
-previous valid backup, exact version/fingerprint checks. Mid-score/offer saves are
-deferred. Recovery requires matching checkpoints and original seats/host; no host
+previous valid backup, layout number instead of a version check. Mid-score/offer saves
+are deferred. recovery.lua picks each seat's copy that fits the host's ledger; the
+original seats and host are required. No host
 migration or distributed durable event journal is claimed. See SAVE_FORMAT.md.
 
 handover.lua elects a deterministic successor: the connected member with the lowest

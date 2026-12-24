@@ -1,4 +1,35 @@
-# Actual test report - native 0.5.3-dev
+# Actual test report - native 0.5.4-dev
+
+## Resuming a run together, 24 December 2026
+
+On one Windows PC, isolated profiles, real game processes over the LAN
+transport. Before the fix, 0.5.3-dev failed as reported: the resumed host got
+no code and a teammate using Resume never arrived.
+
+Every case below played on to the next Blind with the same run, round and score:
+
+| Players | Before | Way back |
+|---|---|---|
+| 2 | Run saved in the shop by 0.5.3-dev, then updated | Code |
+| 2 | Run saved in a hand by 0.5.2-dev, then updated | Code |
+| 2 | Both games closed in the middle of a played hand | Resume |
+| 2 | Both left through the main menu at the Blind selection | Resume |
+| 2 | Only the host closed, the teammate's game stayed open | By itself |
+| 2 | Only the teammate closed, the host kept playing | Code |
+| 4 | Closed, open and main menu mixed, in the shop | Code |
+
+- The rows for the 0.5.3-dev update and the open teammate's game were repeated
+  with the final build. The others ran shortly before the last small fixes.
+- `duo_suite` with 2, 3 and 4 processes: pass. New: everyone leaves, the host
+  resumes, seat 2 joins by code and the others with Resume.
+- Unit: 268 checks pass. The LAN check for large frames failed once while
+  several games were running and then passed in every later run.
+- `preview_suite`, `visual_suite`, `memory_suite` and `menu_cleanup`: pass. The
+  last two used a LAN lobby, because Steam was not running.
+
+Not tested: Steam (code search, invite, friend request into a resumed run),
+several PCs, phones, saves older than 0.5.2-dev.
+
 
 ## Frame rate in co-op, 24 December 2026
 

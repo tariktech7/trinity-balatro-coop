@@ -72,7 +72,8 @@ function T.ensure_short_code()
   local token=T.lobby;T.code_creating=true;T.short_code=nil
   local ok,err=pcall(function()
     T.trace('code:generate')
-    local code=T.lobby_code.generate(uid())
+    -- A resumed lobby keeps its old code, so the code in the group chat still works.
+    local code=T.saved_code or T.lobby_code.generate(uid());T.saved_code=nil
     T.trace('code:directory-host')
     SN.directory_host(code,token,T.fingerprint(),function(info,reason)
       T.trace('code:callback')
@@ -82,7 +83,7 @@ function T.ensure_short_code()
       local handled,late_err=pcall(function()
         if T.lobby~=token then return end
         T.code_creating=false
-        if info then T.short_code=info.code;T.status='';T.trace('code:publish');T.publish();T.trace('code:published') else T.error(reason) end
+        if info then T.short_code=info.code;if not T.resuming then T.status='' end;T.trace('code:publish');T.publish();T.trace('code:published') else T.error(reason) end
       end)
       if not handled then host_abort('Lobby code failed: '..tostring(late_err)) end
     end)
@@ -127,6 +128,17 @@ function T.lan_join(entry)
   if type(entry) ~= 'table' or type(entry.code) ~= 'string' then return end
   return T.join_code(entry.code)
 end
+-- The host has a saved run open, but it has not been started again yet.
+local function resuming_lobby() return T.resuming and not T.in_run end
+-- A new lobby takes anyone; a run only takes its own missing players back.
+local function seat_open(id)
+  if not T.is_host() or not T.lobby then return false end
+  if not T.run_id then return not T.in_run and #T.ids()<T.lobby_capacity() end
+  if not T.authority then return false end
+  if id then return T.members[id]~=nil and not T.members[id].connected end
+  for _,m in pairs(T.members) do if not m.connected then return true end end
+  return false
+end
 function T.publish()
   if not T.is_host() then return end
   if T.authority and T.active() and G.STATE==G.STATES.BLIND_SELECT and not T.boss_pending then
@@ -134,9 +146,9 @@ function T.publish()
     T.choice=T.authority.choice
   end
   T.view=T.authority and T.A.view(T.authority,T.me) or nil
-  if SN.directory_set_open then SN.directory_set_open(not T.in_run and not T.run_id and #T.ids()<T.lobby_capacity()) end
+  if SN.directory_set_open then SN.directory_set_open(seat_open()) end
   for id in pairs(T.members) do if id~=T.me then
-    T.send(id,'state',{members=T.members,short_code=T.short_code,state=T.authority and T.A.view(T.authority,id) or nil,
+    T.send(id,'state',{members=T.members,short_code=T.short_code,state=T.authority and T.A.view(T.authority,id) or nil,resuming=resuming_lobby() or nil,
       memory=T.memory_state and T.memory_state(id),choice=T.choice,shop_go=T.shop_go,new_run=T.new_run_votes,settings=T.settings,ping_at=now()})
   end end
   if T.memory_match then
@@ -206,9 +218,6 @@ function T.join(host,token,by_code)
   T.host=host;T.lobby=token;T.members={};T.joining=true;T.last_join=-10;T.status=T.message('Joining host...');SN.accept(host)
   return true
 end
-local function lobby_accepts_requests()
-  return T.is_host() and T.lobby and not T.in_run and not T.run_id and #T.ids()<T.lobby_capacity()
-end
 local request_lifetime=60
 function T.request_friend_join(id)
   if T.lobby or T.in_run or T.code_lookup_pending or not SN.is_friend(id) then return end
@@ -225,7 +234,7 @@ end
 function T.answer_friend_join(id,approve)
   local request=T.friend_requests and T.friend_requests[id]
   if not request or now()-request.at>=request_lifetime then return end
-  if not T.send(id,'friend_join_reply',{nonce=request.nonce,token=approve and lobby_accepts_requests() and T.lobby or nil}) then
+  if not T.send(id,'friend_join_reply',{nonce=request.nonce,token=approve and seat_open(id) and T.lobby or nil}) then
     T.status=T.loc('friend_request_failed')
     return
   end
@@ -312,7 +321,7 @@ function T.leave()
   T.unready_result=nil;T.preview_focus=nil
   for id in pairs(T.pending_connections or {}) do SN.close(id) end
   T.pending_connections={};T.code_join_enabled=false;T.join_by_code=false;T.join_started=nil;T.menu_page='root'
-  T.solo_content=false;T.resuming=false;T.loading_resume=false
+  T.solo_content=false;T.resuming=false;T.loading_resume=false;T.saved_code=nil;T.copies=nil;T.follow=nil;T.align=nil;T.linking=nil
   T.handed_over=nil;T.host_lost=nil
   T.restored=nil;T.pending_run=nil;T.restarting=nil;T.recovering=false
   T.previews={};T.preview_epochs={};T.preview_serial=0;T.preview_sent_at=nil
@@ -329,7 +338,11 @@ function T.start()
     T.run_id=uid();T.options=copy_table(T.settings or {mode='classic',deck='b_red',stake=1})
     T.authority=T.A.new(T.run_id,ids,T.options)
   end
-  local data={run=T.run_id,resume=T.resuming,seed=type(T.options.seed)=='string' and T.options.seed~='' and T.options.seed or tostring(love.math.random(10000000,99999999)),ids=ids,stake=T.options.stake or 1,options=T.options}
+  local copies
+  if T.resuming then
+    copies={};for id,m in pairs(T.members) do copies[id]=m.copy;m.copy=nil end
+  end
+  local data={run=T.run_id,resume=T.resuming,copies=copies,seed=type(T.options.seed)=='string' and T.options.seed~='' and T.options.seed or tostring(love.math.random(10000000,99999999)),ids=ids,stake=T.options.stake or 1,options=T.options}
   T.broadcast('start',data);T.pending_run=data;T.publish()
 end
 -- Same lobby, next run. Every seat swaps to the new run only when its native
@@ -360,6 +373,11 @@ local function phase_key() return T.flow.native_key(G.GAME) end
 local function all_connected()
   for _,m in pairs(T.members) do if not m.connected then return false end end;return true
 end
+-- The own game keeps its table; joining again happens by itself.
+local function lose_host(message)
+  T.recovering=true;T.copies=nil;T.last_join=nil;T.error(message)
+  if T.STEAMNET.kind=='lan' then SN.close(T.host) end
+end
 local function grant_hand(id,grant)
   if id==T.me then T.granted=grant else T.send(id,'grant',grant) end
 end
@@ -376,10 +394,21 @@ local function release_hands()
     local id,grant=T.sequence.start(s,grants);grant_hand(id,grant)
   else for id,grant in pairs(grants or {})do grant_hand(id,grant)end end
 end
-function T.connected() return T.host~=nil and next(T.members)~=nil and not T.joining and all_connected() end
+-- A restarted game lost everything it had in the air: give its hand back and
+-- free the others. What it already scored stays in the ledger.
+function T.release_seat(id)
+  local s=T.authority;local p=s and s.players[id];if not p then return end
+  T.sequence.drop(s,id)
+  if p.pending then T.A.cancel(s,id,p.pending) end
+  p.ready=false
+  for key,offer in pairs(T.X.view(s)) do if offer.from==id or offer.to==id then T.X.resolve(s,id,key,false) end end
+  if s.reroll and s.reroll.owner==id then s.reroll=nil;s.seq=s.seq+1 end
+end
+function T.connected() return T.host~=nil and not(T.in_run and T.recovering) and next(T.members)~=nil and not T.joining and all_connected() end
 local function host_action(from,kind,d)
   local s=T.authority
   if kind=='ready' and not T.in_run then T.members[from].ready=d.value==true;T.publish();return end
+  if resuming_lobby() then return end -- a game that is still open has to load its copy first
   if kind=='choice' then
     -- Never drop a tap silently: the player otherwise sees a dead Blind button.
     if not s then
@@ -496,10 +525,12 @@ function T.handle(from,m)
   if kind=='friend_join_request' then
     if not valid_token(d.nonce) or not SN.is_friend(from) then return end
     local compatible=d.fingerprint==T.fingerprint()
-    if not lobby_accepts_requests() or not compatible then
+    if not seat_open(from) or not compatible then
       T.send(from,'friend_join_reply',{nonce=d.nonce,incompatible=not compatible})
       return
     end
+    -- An original player of this run does not have to be approved again.
+    if T.run_id then T.send(from,'friend_join_reply',{nonce=d.nonce,token=T.lobby});return end
     T.friend_requests=T.friend_requests or {}
     T.friend_requests[from]={nonce=d.nonce,at=now(),name=SN.friend_name(from)}
     return
@@ -520,7 +551,7 @@ function T.handle(from,m)
   if not T.lobby or m.lobby~=T.lobby then
     -- An out-of-date Steam invite should fail immediately, using its original
     -- token so the joining client can authenticate the reply against its attempt.
-    if kind=='join' and valid_token(m.lobby) and SN.is_friend(from) then
+    if kind=='join' and valid_token(m.lobby) and SN.is_friend(from) and not (d.waiting and not T.lobby) then
       SN.send(from,{protocol=1,kind='error',lobby=m.lobby,data={reason='Invalid or expired Steam invite'}})
     end
     return
@@ -557,19 +588,20 @@ function T.handle(from,m)
     return
   end
   if kind=='join' and T.is_host() then
-    if not SN.is_friend(from) and not (T.code_join_enabled and d.by_code==true) then return end
+    if not SN.is_friend(from) and not (T.code_join_enabled and d.by_code==true) and not (T.run_id and T.members[from]) then return end
     if d.fingerprint~=T.fingerprint() then T.send(from,'error',{reason='Version/mod fingerprint mismatch'});return end
     if T.run_id and not T.members[from] then T.send(from,'error',{reason='Run already started; no late join'});return end
     if not T.members[from] and #T.ids()>=T.lobby_capacity() then T.send(from,'error',{reason='Lobby full'});return end
-    if T.resuming and (not d.checkpoint or d.checkpoint.run~=T.run_id or d.checkpoint.round~=T.authority.round or d.checkpoint.total~=T.authority.total) then
-      T.send(from,'error',{reason='Matching original checkpoint required for recovery'});return
-    end
-    if T.resuming then
-      for id,p in pairs(T.authority.players) do
-        local q=d.checkpoint.players and d.checkpoint.players[id]
-        if not q or q.last~=p.last or q.played~=p.played or q.hands~=p.hands then
-          T.send(from,'error',{reason='Checkpoint action/hand state mismatch; recover matching backup'});return
-        end
+    -- A game that kept running only lost the connection. Everyone else resumes
+    -- from the saved copy that fits this ledger.
+    local copy
+    if T.authority and not (T.in_run and d.live==true and m.run==T.run_id) then
+      local p=T.authority.players[from]
+      copy=T.recovery.pick(T.recovery.ledger_position(T.authority),d.copies,T.run_id,p and p.hands)
+      if not copy then
+        local known=false
+        for _,c in ipairs(type(d.copies)=='table' and d.copies or {}) do if type(c)=='table' and c.run==T.run_id then known=true end end
+        T.send(from,'error',{reason=known and 'Checkpoint action/hand state mismatch; recover matching backup' or 'Matching original checkpoint required for recovery'});return
       end
     end
     T.members[from]=T.members[from] or {name=SN.friend_name(from),ready=false}
@@ -579,10 +611,21 @@ function T.handle(from,m)
     -- A rejoining process starts its ephemeral sequence at one again.
     if T.previews then T.previews[from]=nil end
     T.preview_epochs=T.preview_epochs or {};T.preview_epochs[from]=(T.preview_epochs[from] or 0)+1
+    if copy then
+      T.members[from].ready=true
+      if T.in_run then
+        T.release_seat(from)
+        T.send(from,'start',{run=T.run_id,resume=true,copies={[from]=copy.id},seed='',ids=T.ids(),stake=T.options.stake or 1,options=T.options})
+        release_hands()
+      else T.members[from].copy=copy.id end
+    end
     T.publish();return
   end
   if from~=T.host and not T.members[from] then return end
-  if T.members[from] then T.members[from].seen=now();T.members[from].connected=true end
+  if T.members[from] then
+    T.members[from].seen=now()
+    if not (T.is_host() and resuming_lobby()) or T.members[from].copy then T.members[from].connected=true end
+  end
   if kind=='heartbeat' then
     if T.is_host() and type(d.echo)=='number' and d.echo<=now() and now()-d.echo<10 then T.members[from].ping=math.floor((now()-d.echo)*1000) end
     return
@@ -621,7 +664,9 @@ function T.handle(from,m)
       return
     end
     if T.authority then T.A.reset_hand_ready(T.authority) end
-    if T.in_run then T.members[from].connected=false;T.members[from].seen=-100
+    if T.in_run or T.resuming then
+      T.members[from].connected=false;T.members[from].seen=-100;T.members[from].copy=nil
+      if not T.in_run then T.members[from].ready=false end
     else T.members[from]=nil end
     T.publish();return
   end
@@ -641,13 +686,21 @@ function T.handle(from,m)
         T.leave()
         T.status=T.loc('memory_interrupted')
         if T.menu then T.menu('join') end
-      elseif T.in_run then T.recovering=true;T.error('Host disconnected. Run paused; keep game open for recovery.')
+      elseif T.in_run then lose_host('Host disconnected. Run paused; keep game open for recovery.')
       else T.leave() end;return
     end
     if kind=='state' then
       if type(d.members)~='table' or not d.members[T.me] then return end
+      -- A run already lists its missing players; only the answer to the own join counts.
+      if T.joining and d.members[T.me].connected==false then return end
       if T.joining then T.status='';T.join_started=nil end
       T.host_lost=nil
+      if T.in_run and d.resuming and not T.pending_run then
+        -- The host reopened this run. Stay paused until it starts again.
+        T.members=d.members;T.recovering=true
+        if type(d.ping_at)=='number' then T.send(T.host,'heartbeat',{echo=d.ping_at}) end
+        return
+      end
       T.members=d.members;T.joining=false;T.recovering=false;T.settings=d.settings or T.settings
       if T.invites then T.invites[from]=nil end
       if d.short_code and T.lobby_code then T.short_code=T.lobby_code.normalize(d.short_code) end
@@ -657,7 +710,7 @@ function T.handle(from,m)
       T.new_run_votes=type(d.new_run)=='table' and d.new_run or nil
       if d.memory and T.memory_receive then T.memory_receive(d.memory) end
       return
-    elseif kind=='start' and not T.in_run and type(d.run)=='string' and type(d.seed)=='string' and type(d.ids)=='table' and #d.ids>=2 and #d.ids<=4 then
+    elseif kind=='start' and (not T.in_run or d.resume and T.recovering and d.run==T.run_id) and type(d.run)=='string' and type(d.seed)=='string' and type(d.ids)=='table' and #d.ids>=2 and #d.ids<=4 then
       T.run_id=d.run;T.options=d.options or {mode='classic'};T.pending_run=d;return
     elseif kind=='restart' and T.in_run and not T.restarting and type(d.run)=='string' and d.run~=T.run_id and type(d.seed)=='string' and type(d.ids)=='table' and #d.ids>=2 and #d.ids<=4 then
       d.restart=true;d.options=type(d.options)=='table' and d.options or T.options;T.pending_run=d;return
@@ -676,10 +729,25 @@ function T.handle(from,m)
     return host_action(from,kind,d)
   end
 end
+-- Balatro restarts its clock on the way to the main menu. Every "not before"
+-- mark of the last run would then lie minutes ahead: packets were dropped and
+-- nothing was sent until the new clock had caught up.
+local function follow_clock()
+  local t=now()
+  if t<(T.clock or 0) then
+    for _,mark in ipairs({'last_scan','last_beat','last_join','last_link','last_status','hud_at','preview_sent_at',
+      'preview_layout_at','menu_refresh','coop_menu_at','progress_retry','native_ack_at','native_own_at'}) do T[mark]=nil end
+    T.rates={}
+    if T.host_seen then T.host_seen=t end
+    for _,m in pairs(T.members) do if m.seen and m.seen>t then m.seen=t end end
+  end
+  T.clock=t
+end
 function T.session_update()
   local ok,err=xpcall(function()
   if not SN.available() then return end
   T.me=T.me or SN.my_id()
+  follow_clock()
   if not T.registered_session_request and SN.on_session_requested then
     T.registered_session_request=SN.on_session_requested(function(id)
       if id==T.host or T.members[id] or SN.is_friend(id) then SN.accept(id);return end
@@ -725,7 +793,7 @@ function T.session_update()
     T.friend_request=nil;T.status=T.loc('friend_request_expired')
   end
   for id,request in pairs(T.friend_requests or {}) do
-    if t-request.at>=request_lifetime or not lobby_accepts_requests() then T.friend_requests[id]=nil end
+    if t-request.at>=request_lifetime or not seat_open(id) then T.friend_requests[id]=nil end
   end
   for id,at in pairs(T.pending_connections or {}) do
     if T.members[id] then T.pending_connections[id]=nil
@@ -755,9 +823,17 @@ function T.session_update()
     end
   end
   if T.native_flush then T.native_flush()end
-  if T.joining and t-(T.last_join or -10)>2 then
+  local rejoining=T.in_run and T.recovering and not T.is_host() and not T.pending_run
+  -- LAN needs a new socket after the host restarted; Steam finds it by its id.
+  if (T.joining or rejoining) and T.short_code and SN.linked and not SN.linked() and not T.linking and t-(T.last_link or -10)>3 then
+    T.last_link=t;T.linking=true
+    SN.directory_find(T.short_code,function() T.linking=nil end)
+  end
+  if (T.joining or rejoining) and not T.linking and t-(T.last_join or -10)>2 then
     T.last_join=t
-    local sent=T.send(T.host,'join',{fingerprint=T.fingerprint(),by_code=T.join_by_code,checkpoint=T.restored and T.restored.view})
+    T.copies=T.copies or T.storage and T.storage.copies() or {}
+    local sent=T.send(T.host,'join',{fingerprint=T.fingerprint(),by_code=T.join_by_code,copies=T.copies,
+      live=rejoining or nil,waiting=(rejoining or T.restored~=nil) or nil})
     if sent~=T.last_join_sent then
       T.debug('Join handshake queued by Steam: %s',tostring(sent))
       T.last_join_sent=sent
@@ -798,7 +874,7 @@ function T.session_update()
           end
         else T.host_lost=t end
       elseif T.in_run and not T.recovering and t-(T.host_seen or t)>12 then
-        T.recovering=true;T.error('Host connection lost; transitions and input paused')
+        lose_host('Host connection lost; transitions and input paused')
         if T.menu then T.menu('lobby') end
       end
     end

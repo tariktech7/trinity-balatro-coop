@@ -63,7 +63,8 @@ function T.duo_qa_update(dt)
   q.clock=q.clock+dt;local host=R().seat==1
   if q.clock>(q.step==13 and 45 or 25)then
     error('Timeout in step '..q.step..' status='..tostring(T.status)..' state='..tostring(G.STATE)..' phase='..tostring(T.view and T.view.phase)
-      ..' pending='..tostring(T.pending_action and T.pending_action.stage)..' members='..#T.ids())
+      ..' pending='..tostring(T.pending_action and T.pending_action.stage)..' members='..#T.ids()
+      ..' overlay='..tostring(G.OVERLAY_MENU~=nil)..' votes='..tostring(T.new_run_votes~=nil)..' recovering='..tostring(T.recovering)..' connected='..tostring(T.connected()))
   end
   if q.step==0 and G.STAGE==G.STAGES.MAIN_MENU and G.MAIN_MENU_UI and G.TIMERS.REAL>3 then
     check(T.STEAMNET.kind=='lan','LAN transport is not active')
@@ -168,7 +169,30 @@ function T.duo_qa_update(dt)
     shot('new-run-blind');press(blind_button('select_blind_button'),'new run Blind');go(22)
   elseif q.step==22 and playable()then
     check(T.view.round==1,'The new run did not reach its first Blind');shot('new-run-hand')
-    flag('defeat');go(23)
+    q.saved={run=T.run_id,round=G.GAME.round,hands=G.GAME.current_round.hands_left,money=G.GAME.dollars}
+    flag('resume');go(22.1)
+  elseif q.step==22.1 and others('resume')and q.clock>1 then
+    -- Everyone leaves. Then the host resumes and nobody has to do more than join.
+    G.FUNCS.go_to_menu();go(22.2)
+  elseif q.step==22.2 and G.STAGE==G.STAGES.MAIN_MENU and G.MAIN_MENU_UI and not T.lobby and not G.CONTROLLER.locked and q.clock>2 then
+    if host then
+      G.FUNCS.trinity_resume();check(T.resuming and T.run_id==q.saved.run,'The host could not resume: '..tostring(T.status));go(22.3)
+    elseif R().seat~=2 then G.FUNCS.trinity_resume();check(T.joining,'Resume did not wait for the host: '..tostring(T.status));go(22.5)
+    else go(22.4)end
+  elseif q.step==22.3 then
+    if T.short_code and not q.republished then
+      q.republished=true;local f=assert(io.open(R().shared..'/code-resumed','wb'));f:write(T.short_code);f:close()
+    end
+    local ready=T.short_code~=nil
+    for _,m in pairs(T.members)do ready=ready and m.ready and m.connected end
+    if ready then shot('resumed-lobby');T.start();go(22.5)end
+  elseif q.step==22.4 then
+    local code=read('code-resumed');if code then T.join_code(code);go(22.5)end
+  elseif q.step==22.5 and T.in_run and not T.loading_resume and playable()and q.clock>1 then
+    check(T.run_id==q.saved.run and G.GAME.round==q.saved.round and G.GAME.dollars==q.saved.money,'Resume changed the run')
+    check(G.GAME.current_round.hands_left==q.saved.hands and mine().hands==q.saved.hands,'Resume changed the hands')
+    check(#T.ids()==R().seats and T.connected(),'A player is missing after Resume')
+    shot('resumed');flag('defeat');go(23)
   elseif q.step==23 and others('defeat')and q.clock>1 then
     -- The native defeat screen, then its own New Run button on every seat.
     q.old_run=T.run_id;G.STATE=G.STATES.GAME_OVER;G.STATE_COMPLETE=false;go(24)

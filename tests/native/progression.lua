@@ -52,7 +52,7 @@ test('buttons answered by co-op stay clickable and Play toggles into Withdraw',f
   local requests={}
   local t={in_run=true,host='host',me='me',action_serial=0,members={me={}},connected=function()return true end,resource_pending=function()return false end,
     request=function(kind)requests[#requests+1]=kind end,loc=function(k)return k end,message=function(m)return m end,is_host=function()return false end,error=function(m)error(m)end,
-    flow=assert(loadfile('Trinity/flow.lua'))(),view={phase='BLIND_ACTIVE',volley=0,hand_barrier={active=false},players={me={}}}}
+    flow=assert(loadfile('Trinity/flow.lua'))(),recovery=assert(loadfile('Trinity/recovery.lua'))(),view={phase='BLIND_ACTIVE',volley=0,hand_barrier={active=false},players={me={}}}}
   local env=setmetatable({TRINITY=t,Game={},Card={},CardArea={},Blind={},localize=function()return 'Play Hand' end},{__index=_G})
   env.require=function(name)if name=='json'then return {}else return require(name)end end
   local hand={};local card={sort_id=7,area=hand};hand.highlighted={card}
@@ -151,7 +151,7 @@ test('gameplay hook scales preview and native Blind once and leaves Solo unchang
     self.chips=env.get_blind_amount(env.G.GAME.round_resets.ante)*self.mult*env.G.GAME.starting_params.ante_scaling
   end
   setfenv(assert(loadfile('Trinity/gameplay.lua')),env)()
-  t.flow=assert(loadfile('Trinity/flow.lua'))();t.view={plan={ante=1,key='0:Small'}}
+  t.flow=assert(loadfile('Trinity/flow.lua'))();t.recovery=assert(loadfile('Trinity/recovery.lua'))();t.view={plan={ante=1,key='0:Small'}}
   t.update_blind_plan()
   for n=2,4 do
     t.members={};for i=1,n do t.members[tostring(i)]={connected=i~=n} end

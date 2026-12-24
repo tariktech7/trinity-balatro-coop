@@ -144,6 +144,7 @@ test('host loss pauses once, exposes leave menu and stops repeated timeout messa
       accept=function()end,receive=function()return {}end,send=function()return true end,friends_in_game=function()return {}end}}
   TRINITY=t;G={TIMERS={REAL=30}};assert(loadfile('Trinity/session.lua'))()
   t.error=function()errors=errors+1 end
+  t.fingerprint=function()return 'same' end;t.debug=function()end
   t.session_update();assert(t.recovering and errors==1 and menus==1)
   for i=31,50 do G.TIMERS.REAL=i;t.session_update()end
   assert(errors==1 and menus==1)

@@ -49,8 +49,8 @@ observed evidence; they do not sign off an unexecuted release gate.
 6. Exercise every added Joker/Chain and six new Blinds in actual Trinity runs;
    Blueprint/Brainstorm/negative/debuff/edition/seal/retrigger/Planet combinations.
 7. Kill guest process, reconnect same slot; kill host mid-hand/payout; restore matching
-   primary/backup checkpoints on original accounts. Corrupt/version-mismatch must
-   preserve data. Verify Solo save/progress before/after leaving and restart.
+   primary/backup checkpoints on original accounts. Corrupt saves must
+   preserve data; saves of an older version must load. Verify Solo save/progress before/after leaving and restart.
 8. Full Classic/Trinity three-player eight-Antes, 2/4-player soak, Quick Ante-4 win,
    Hardcore no hand gifts, Endless beyond Ante 8, native victory/defeat and statistics.
 9. Human balance seeds across 2/3/4 players, early no-Joker viability and varied builds.

@@ -1,4 +1,4 @@
-TRINITY={mod=SMODS.current_mod,version='0.5.3-dev',status='',members={},invites={},in_run=false}
+TRINITY={mod=SMODS.current_mod,version='0.5.4-dev',status='',members={},invites={},in_run=false}
 TRINITY.id=TRINITY.mod.id
 local T=TRINITY
 T.fs=require('SMODS.nativefs')
@@ -15,6 +15,7 @@ T.A=T.load('authority.lua')
 T.scaling=T.load('scaling.lua')
 T.progression=T.load('progression.lua')
 T.flow=T.load('flow.lua')
+T.recovery=T.load('recovery.lua')
 T.preview=T.load('preview.lua')
 T.visual=T.load('visual.lua')
 T.sequence=T.load('sequence.lua')
