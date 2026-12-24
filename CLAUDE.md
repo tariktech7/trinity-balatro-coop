@@ -162,6 +162,8 @@ Erledigt:
 
 - [x] 24. Dezember 2026: 0.5.7-dev. Zehn Team-Chains geben echten Mult in der
       nächsten Hand statt später angehängter Chips, für alle sichtbar.
+- [x] 24. Dezember 2026: v0.5.7-dev als Release veröffentlicht, Prüfsummen und
+      Inhalt des ZIP gegen das Repo geprüft.
 - [x] 24. Dezember 2026: v0.5.6-dev als Release veröffentlicht, Prüfsummen und
       Inhalt des ZIP gegen das Repo geprüft.
 - [x] 24. Dezember 2026: 0.5.6-dev. Wertung der Mitspieler läuft Effekt für
