@@ -1,4 +1,22 @@
-# Actual test report - native 0.5.5-dev
+# Actual test report - native 0.5.6-dev
+
+## Teammates' scoring and Tag packs, 24 December 2026
+
+On one Windows PC, isolated profiles, real game processes over the LAN transport.
+
+- New check in `duo_suite`: every text and wobble on a card is written down on
+  the owner's screen and on each teammate's screen, then compared in order and
+  time. 0.5.5-dev failed: 19 effects became 23, in another order and on other
+  cards. Now all of them match, in every pairing of 2 and of 4 players, and with
+  one player at game speed 1 and the other at 4.
+- With 2 players a teammate's hand still plays in slow motion (0.75x), on purpose.
+- Skipping the Big Blind after a shop with a Charm Tag: failed before for both
+  players, now the pack opens and can be left.
+- `preview_suite` and `visual_suite`: pass.
+- Unit: 271 checks pass.
+
+Not tested: Steam, several PCs, phones, picking a card out of the Tag pack, every
+Joker's own effect, bonuses from consumables such as Observatory (not shown).
 
 ## Native menus and deck choice, 24 December 2026
 

@@ -378,12 +378,17 @@ function T.update_shop_exit()
   T.leaving_shop=true
   refs.shop()
 end
+-- Ready stays set until the next Blind starts, but it only closes the shop. On the
+-- Blind screen a pack from a skip Tag has to open and cards can be used again.
+local function shop_closed()
+  local p=T.view and T.view.players[T.me]
+  return G.STATE==G.STATES.SHOP and p~=nil and p.ready
+end
 for _,key in ipairs({'can_buy','can_buy_and_use','can_open','can_reroll','can_use_consumeable','can_sell_card','can_select_card','can_skip_booster'}) do
   local original=G.FUNCS[key]
   if original then G.FUNCS[key]=function(e,...)
     original(e,...)
-    local p=T.view and T.view.players[T.me]
-    if T.active() and (not T.connected() or T.pending_action or T.resource_pending() or p and p.ready) then
+    if T.active() and (not T.connected() or T.pending_action or T.resource_pending() or shop_closed()) then
       e.config.button=nil;e.config.colour=G.C.UI.BACKGROUND_INACTIVE
     end
   end end
@@ -391,7 +396,10 @@ end
 for _,key in ipairs({'buy_from_shop','use_card','reroll_shop'}) do
   local original=G.FUNCS[key]
   if original then G.FUNCS[key]=function(e,...)
-    if T.active() and (not T.connected() or T.pending_action or T.resource_pending() or T.view and T.view.players[T.me] and T.view.players[T.me].ready) then return rearm(e) end
+    -- A Tag opens its pack once. Refusing it would leave the pack lying around.
+    local card=key=='use_card'and e and e.config and e.config.ref_table
+    local free=type(card)=='table'and card.from_tag and card.ability.set=='Booster'
+    if T.active() and not free and (not T.connected() or T.pending_action or T.resource_pending() or shop_closed()) then return rearm(e) end
     return original(e,...)
   end end
 end
@@ -451,7 +459,7 @@ end
 for _,key in ipairs({'sell_card','use_consumeable'}) do
   local original=Card[key]
   if original then Card[key]=function(self,...)
-    if T.active() and (not T.connected() or T.pending_action or T.resource_pending() or T.view and T.view.players[T.me] and T.view.players[T.me].ready) then return end
+    if T.active() and (not T.connected() or T.pending_action or T.resource_pending() or shop_closed()) then return end
     return original(self,...)
   end end
 end

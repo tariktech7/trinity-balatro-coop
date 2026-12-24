@@ -81,19 +81,21 @@ function Q.clean_event(e)
   if e.kind~='status' and e.kind~='juice' and e.kind~='hand' and e.kind~='motion' then return end
   local out={kind=e.kind,at=e.at}
   if e.kind~='hand'then
-    if e.area~='play' and e.area~='jokers' and e.area~='coop'then return end
-    if type(e.index)~='number' or e.index%1~=0 or e.index<1 or e.index>(e.area=='play' and 5 or e.area=='coop'and 1 or 64)then return end
+    -- A bonus from a held card is public, but not which hidden card gave it.
+    if e.area~='play' and e.area~='jokers' and e.area~='coop' and (e.area~='hand' or e.kind~='status')then return end
+    if type(e.index)~='number' or e.index%1~=0 or e.index<1 or e.index>(e.area=='play' and 5 or (e.area=='coop'or e.area=='hand')and 1 or 64)then return end
     out.area=e.area;out.index=e.index
-    if type(e.id)=='number' and e.id%1==0 and e.id>0 and e.id<2147483648 then out.id=e.id end
+    if e.area~='hand'and type(e.id)=='number' and e.id%1==0 and e.id>0 and e.id<2147483648 then out.id=e.id end
   end
   if e.kind=='status'then
     if type(e.eval)~='string' or #e.eval>32 then return end
     out.eval=e.eval;out.amt=scalar(e.amt) and e.amt or nil
     out.percent=scalar(e.percent) and e.percent or nil
     out.dir=e.dir=='down' and 'down' or nil
+    out.pace=scalar(e.pace) and e.pace>=.25 and e.pace<=64 and e.pace or nil
     out.extra={}
     for k,v in pairs(type(e.extra)=='table' and e.extra or {})do
-      if ({message=true,edition=true,mult_mod=true,chip_mod=true,Xmult_mod=true,delay=true,instant=true,level_up=true})[k]
+      if ({message=true,edition=true,mult_mod=true,chip_mod=true,Xmult_mod=true,Xchip_mod=true,swap=true,no_juice=true,delay=true,level_up=true})[k]
         and (type(v)=='boolean' or scalar(v) or type(v)=='string' and #v<=160)then out.extra[k]=v end
     end
     if type(e.extra)=='table' and type(e.extra.colour)=='table'then
@@ -101,7 +103,7 @@ function Q.clean_event(e)
       if scalar(c[1])and scalar(c[2])and scalar(c[3])then out.extra.colour={c[1],c[2],c[3],scalar(c[4])and c[4]or 1}end
     end
   elseif e.kind=='motion'then
-    if not ({flip=true,shatter=true,start_dissolve=true})[e.action]then return end
+    if not ({flip=true,shatter=true,start_dissolve=true,raise=true,lower=true})[e.action]then return end
     out.action=e.action
   elseif e.kind=='hand'then
     out.values={}
@@ -124,6 +126,12 @@ function Q.merge_frame(old,new)
       if index then list[index]=d
       elseif #list<(area=='play'and 5 or 64)then list[#list+1]=d;seen[id]=#list end
     end
+    -- Cards the owner still has keep the owner's order around the lost ones.
+    local rest,taken={},0
+    for i,d in ipairs(new[area])do rest[d.id or ('index'..i)]=true end
+    for i,d in ipairs(list)do if rest[d.id or ('index'..i)]then
+      taken=taken+1;list[i]=new[area][taken]or d
+    end end
     new[area]=list
   end
   local played={}

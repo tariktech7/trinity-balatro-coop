@@ -141,12 +141,41 @@ test('native sequence freezes on disconnect and rejects stale acknowledgement ep
   for id in pairs(m)do assert(Q.ack(s,id,{round=2,volley=3,index=1,phase='player'}))end
   assert(not Q.advance(s,m));m.b.connected=true;local _,id=Q.advance(s,m);assert(id=='b')
 end)
+test('a teammate sees cards in the owner\'s order',function()
+  local old={play={{id=1},{id=2},{id=3}},jokers={{id=7},{id=8},{id=9}},hand={}}
+  local merged=Q.merge_frame(old,{play={{id=3},{id=1}},jokers={{id=9},{id=8},{id=7}},hand={}})
+  local function ids(list)local out={};for i,d in ipairs(list)do out[i]=d.id end;return table.concat(out,',')end
+  assert(ids(merged.jokers)=='9,8,7','moved Jokers kept their old order')
+  assert(ids(merged.play)=='3,2,1','a lost card did not keep its place')
+end)
+test('a scoring text is recorded when it appears and brings its own wobble',function()
+  local stub,queue=function()end,{}
+  local G={TIMERS={REAL=10},SPEEDFACTOR=2,SETTINGS={GAMESPEED=1},hand={cards={}},jokers={cards={}},play={},
+    E_MANAGER=setmetatable({},{__index={add_event=function(_,e)queue[#queue+1]=e end}})}
+  local Card={juice_up=stub,highlight=stub}
+  local card=setmetatable({sort_id=5},{__index=Card});G.play.cards={card}
+  local t={run_id='run',me='a',local_scoring=true,native_tape={at=10,events={}},sequence=Q,
+    visual={seats=function()return {}end},loc=function(k)return k end}
+  local env=setmetatable({TRINITY=t,CardArea={draw=stub},Card=Card,Game={update=stub},UIBox=stub,G=G,
+    card_eval_status_text=function(c)G.E_MANAGER:add_event{func=function()c:juice_up(.6,.1);return true end}end},{__index=_G})
+  local chunk=assert(loadfile('Trinity/presentation.lua'));setfenv(chunk,env);chunk()
+  env.card_eval_status_text(card,'chips',11);env.card_eval_status_text(card,'mult',4)
+  assert(#t.native_tape.events==0 and #queue==2,'recorded while it was only queued')
+  G.TIMERS.REAL=11;queue[1].func();G.TIMERS.REAL=12;queue[2].func()
+  local tape=t.native_tape.events
+  assert(#tape==2 and tape[1].kind=='status'and tape[2].kind=='status','the wobble was recorded a second time')
+  assert(tape[1].at==1 and tape[2].at==2 and tape[1].amt==11 and tape[2].amt==4 and tape[1].pace==2)
+  card:juice_up(.1);assert(#tape==3 and tape[3].kind=='juice','a wobble of its own was lost')
+end)
 test('native presentation events retain display values while rejecting executable and oversized data',function()
   local e=Q.clean_event{kind='status',at=.3,area='jokers',index=1,eval='extra',extra={message='+10',func=function()end,colour={1,.2,.3,1}}}
   assert(e.extra.message=='+10'and not e.extra.func and e.extra.colour[2]==.2)
   assert(not Q.clean_event{kind='score',at=0})
   assert(not Q.clean_event{kind='juice',at=0/0,area='play',index=1})
-  assert(not Q.clean_event{kind='status',at=0,area='hand',index=1,eval='chips'})
+  local held=Q.clean_event{kind='status',at=0,area='hand',index=1,id=77,eval='h_x_mult',amt=1.5}
+  assert(held and held.amt==1.5 and not held.id,'a held bonus is missing or names its hidden card')
+  assert(not Q.clean_event{kind='status',at=0,area='hand',index=2,eval='chips'})
+  assert(not Q.clean_event{kind='juice',at=0,area='hand',index=1})
   local hand=Q.clean_event{kind='hand',at=0,values={chips=10,mult=2,handname='Pair',run='secret'}}
   assert(hand.values.chips==10 and not hand.values.run)
 end)

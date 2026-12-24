@@ -103,7 +103,10 @@ end
 function P.begin_frame(g,seq,volley)
   local f=P.capture(g,seq,volley);if not f then return end
   local selected={};f.play={}
-  for _,c in ipairs(g.hand.highlighted or {})do
+  -- Balatro plays from left to right, not in the order the cards were clicked.
+  local picked={};for i,c in ipairs(g.hand.highlighted or {})do picked[i]=c end
+  table.sort(picked,function(a,b)return a.T.x<b.T.x end)
+  for _,c in ipairs(picked)do
     if #f.play>=5 then break end
     selected[c.sort_id]=true;f.play[#f.play+1]=public_card(c)
   end

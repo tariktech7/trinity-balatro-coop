@@ -34,15 +34,11 @@ end
 local function blind_button(id)
   return G.blind_select_opts[G.GAME.blind_on_deck:lower()]:get_UIE_by_ID(id)
 end
-local function skip_button()
-  local found
-  local function walk(e)
-    if e.config and e.config.button=='skip_blind'then found=e end
-    for _,c in pairs(e.children or {})do walk(c)end
-  end
-  walk(G.blind_select_opts[G.GAME.blind_on_deck:lower()].UIRoot)
-  return found
+local function find_button(e,action)
+  if e.config and e.config.button==action then return e end
+  for _,c in pairs(e.children or {})do local found=find_button(c,action);if found then return found end end
 end
+local function skip_button()return find_button(G.blind_select_opts[G.GAME.blind_on_deck:lower()].UIRoot,'skip_blind')end
 local function own_vote()
   if not T.view or T.view.phase~='BLIND_SELECT' then return end
   for seat,id in ipairs(T.visual.seats(T.view.players))do if id==T.me then
@@ -53,6 +49,54 @@ local function playable()
   return G.STATE==G.STATES.SELECTING_HAND and not G.CONTROLLER.locked and G.buttons and #G.hand.cards>=5
     and T.view and T.view.phase=='BLIND_ACTIVE' and not T.view.presentation and not T.pending_action
     and not(T.view.hand_barrier and T.view.hand_barrier.active) and not T.resource_pending()
+end
+-- What a player really sees while a hand is counted: every text and every wobble
+-- on a card, in order. The owner's own screen is the reference for the others.
+local seen={}
+local function witness(what,card,text)
+  local p=T.view and T.view.presentation
+  if not p or p.phase~='player'or type(card)~='table'then return end
+  local own=T.native_tape and T.local_scoring
+  local d=T.native_display;if not own and not(d and d.remote)then return end
+  for _,which in ipairs({'play','jokers','hand'})do
+    local area=own and G[which]or d[which]
+    -- Held cards are hidden: teammates see the bonus over the whole hand.
+    if which=='hand'and what=='juice'then return end
+    for i,c in ipairs(which=='hand'and not own and {area}or area.cards or {})do if c==card then
+      local key=p.volley..'-'..p.seat..(own and '-own'or '-watch'..R().seat)
+      seen[key]=seen[key]or {};local list=seen[key]
+      if which=='hand'and not own and not T.qa.held then T.qa.held=true;shot('watching')end
+      list[#list+1]={what=what..' '..which..(which=='hand'and ''or i)..' '..(text or ''),at=G.TIMERS.REAL}
+      return
+    end end
+  end
+end
+local function watch_effects()
+  local text,juice=attention_text,Moveable.juice_up
+  attention_text=function(args)witness('text',args and args.major,type(args.text)=='string'and args.text);return text(args)end
+  Moveable.juice_up=function(self,...)witness('juice',self);return juice(self,...)end
+end
+local function save_effects()
+  for key,list in pairs(seen)do
+    local f=assert(io.open(R().shared..'/effects-'..key,'wb'));f:write(json.encode(list));f:close()
+  end
+  flag('effects')
+end
+-- One slow frame may show two effects at once, so only a clear drift fails.
+local function compare_effects()
+  local own,rate=0,T.replay_speed(R().seats)
+  for volley=1,8 do for seat=1,R().seats do if seat~=R().seat then
+    local raw=read('effects-'..volley..'-'..seat..'-own')
+    if raw then
+      local mine=seen[volley..'-'..seat..'-watch'..R().seat]or {};local theirs=json.decode(raw);own=own+#theirs
+      for i=1,math.max(#theirs,#mine)do
+        local a,b=theirs[i],mine[i]
+        check(a and b and a.what==b.what,'Effect '..i..' of hand '..volley..'/'..seat..' differs: '..tostring(a and a.what)..' / '..tostring(b and b.what))
+        check(math.abs((b.at-mine[1].at)*rate-(a.at-theirs[1].at))<.35,'Effect '..i..' of hand '..volley..'/'..seat..' is out of time')
+      end
+    end
+  end end end
+  check(own>10,'No teammate effect was compared');T.qa.effects=own
 end
 local function play_button()return G.buttons and G.buttons:get_UIE_by_ID('play_button')end
 local function cash_button()
@@ -100,6 +144,17 @@ function T.duo_qa_update(dt)
     press(blind_button('select_blind_button'),'select');go(9)
   elseif q.step==9 and playable()and q.clock>1 then
     q.withdrawn=q.withdrawn or 0
+    if not q.dressed then
+      -- Scoring cards, held cards and Jokers that all have something to show.
+      q.dressed=true;watch_effects()
+      for i,c in ipairs(G.hand.cards)do
+        if i%4==0 then c:set_edition({foil=true},true,true)
+        else c:set_ability(G.P_CENTERS[({'m_mult','m_bonus','m_steel'})[i%4]])end
+      end
+      for _,key in ipairs({'j_joker','j_even_steven','j_odd_todd'})do
+        local joker=create_card('Joker',G.jokers,nil,nil,nil,nil,key,'duo');joker:add_to_deck();G.jokers:emplace(joker)
+      end
+    end
     G.hand:unhighlight_all();for i=1,5 do G.hand:add_to_highlighted(G.hand.cards[i])end
     go(10)
   elseif q.step==10 and q.clock>.4 then
@@ -132,14 +187,28 @@ function T.duo_qa_update(dt)
       check(q.mods.mult==5,'Maestro did not reach this seat')
       if R().seats>=3 then check(q.mods.chips==35,'Team Radio did not reach this seat')end
       check(T.view.total>=T.view.target,'Blind ended below its target')
-      q.total=T.view.total;q.group_seconds=q.clock;go(14)
+      q.total=T.view.total;q.group_seconds=q.clock;save_effects();go(13.5)
     elseif playable()and q.clock>1 then
       check(T.view.total>0,'Group did not score');go(9)
     end
+  elseif q.step==13.5 and others('effects')then compare_effects();go(14)
   elseif q.step==14 and q.clock>1 and cash_button()then G.FUNCS.cash_out(cash_button());go(15)
   elseif q.step==15 and G.STATE==G.STATES.SHOP and G.shop and not G.CONTROLLER.locked and q.clock>2 then
     shot('shop');G.FUNCS.toggle_shop();go(16)
   elseif q.step==16 and G.STATE==G.STATES.BLIND_SELECT and G.blind_select and T.view.plan and T.view.phase=='BLIND_SELECT' and not G.CONTROLLER.locked and q.clock>1 then
+    -- Skip for a free Mega Pack. It must open and be usable after a visit to the shop.
+    G.blind_select_opts.big:get_UIE_by_ID('tag_container').config.ref_table=Tag('tag_charm',false,'Big')
+    check(mine().ready,'This check needs a player who was Ready in the shop')
+    press(skip_button(),'skip for a pack');go(16.1)
+  elseif q.step==16.1 then
+    local button=G.booster_pack and G.pack_cards and G.pack_cards.cards and #G.pack_cards.cards==5 and find_button(G.booster_pack.UIRoot,'skip_booster')
+    check(button or q.clock<25,'The Mega Pack from the tag did not open')
+    if button and q.clock>1 and not G.CONTROLLER.locked then q.pack_at=q.pack_at or q.clock end
+    if q.pack_at and q.clock>q.pack_at+1.5 then
+      if not q.pack_shot then q.pack_shot=true;shot('tag-pack');return end
+      press(button,'leave the pack');go(16.2)
+    end
+  elseif q.step==16.2 and G.STATE==G.STATES.BLIND_SELECT and not G.booster_pack and G.blind_select and T.view.plan and T.view.plan.key==T.flow.native_key(G.GAME)and not G.CONTROLLER.locked and q.clock>1 then
     press(blind_button('select_blind_button'),'second Blind');go(17)
   elseif q.step==17 and playable()then
     shot('second-blind');q.old_run=T.run_id;go(18)

@@ -1,5 +1,21 @@
 # Changes
 
+## 0.5.6-dev - Teammates' hands count exactly like yours
+
+- **Same order, no extra wobble.** While a teammate's hand was counted, the
+  "+11" and "+3 Mult" texts and the card wobbles ran on two different clocks, so
+  cards wobbled a second time without a bonus. Every effect is now recorded when
+  it appears and shown once, at that moment.
+- **Played cards lie in the right order.** They were shown in the order they were
+  clicked instead of from left to right.
+- Scoring cards rise like on your own screen, and bonuses from held cards such as
+  Steel now appear over the teammate's hand. Which hidden card gave it stays
+  secret.
+- **Packs from skipped Blinds open again.** After the first shop, a Mega Pack
+  from a skip Tag stayed on the screen as a loose card. Selling and using cards
+  on the Blind screen was blocked for the same reason.
+- All players need this version.
+
 ## 0.5.5-dev - Menus that look like Balatro
 
 - **Choose the deck like in single player.** Deck and stake now open the game's

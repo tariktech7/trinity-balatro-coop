@@ -113,7 +113,7 @@ Grenzen, gemessen am 23. Dezember 2026:
 
 ## Aufgaben
 
-Stand 24. Dezember 2026, Version 0.5.5-dev, 269 lokale Checks grün. Details zu
+Stand 24. Dezember 2026, Version 0.5.6-dev, 271 lokale Checks grün. Details zu
 Fehlern stehen in [KNOWN_ISSUES.md](KNOWN_ISSUES.md), die Diskussion in den Issues.
 
 Als Nächstes:
@@ -126,7 +126,7 @@ Als Nächstes:
       ansehen.
 - [ ] Balance der 20 neuen Team-Joker in ganzen Runs prüfen.
 
-Test auf echten Telefonen, alle mit 0.5.5:
+Test auf echten Telefonen, alle mit 0.5.6:
 
 - [ ] iOS-Update über die bestehende App, Spielstand bleibt erhalten.
 - [ ] Lobby erstellen, in der Liste finden und beitreten, ohne Hänger.
@@ -155,6 +155,9 @@ Vor einer öffentlichen Freigabe:
 
 Erledigt:
 
+- [x] 24. Dezember 2026: 0.5.6-dev. Wertung der Mitspieler läuft Effekt für
+      Effekt wie beim Besitzer, Packs aus Skip-Tags öffnen nach dem Shop wieder,
+      beides in `duo_suite` geprüft.
 - [x] 24. Dezember 2026: v0.5.5-dev als Release veröffentlicht, Prüfsummen und
       Inhalt des ZIP gegen das Repo geprüft.
 - [x] 24. Dezember 2026: 0.5.5-dev. Deck und Einsatz auf Balatros eigener

@@ -1,3 +1,20 @@
+# Wertung der Mitspieler und Skip-Packs 0.5.6-dev - 24. Dezember 2026
+
+- Ursache Wertung: `card_eval_status_text` wurde beim Einreihen aufgezeichnet,
+  das Wackeln beim Abspielen, und das Abspielen des Textes wackelte selbst noch
+  einmal. `presentation.lua` zeichnet den Text jetzt auf, wenn er erscheint, ohne
+  sein eigenes Wackeln, und zeigt ihn beim Mitspieler sofort (`show_status`).
+- `P.begin_frame` sortiert nach Lage statt Klickreihenfolge, `Q.merge_frame`
+  uebernimmt die Reihenfolge des Besitzers. Geaenderte Karten warten auf ihre
+  Zeit auf dem Band (`stream.due`).
+- Boni von Handkarten gehen ohne Karten-Id und Platz ueber die Leitung, damit
+  keine verdeckte Karte erkennbar wird.
+- Ursache Packs: `ready` aus dem Shop bleibt bis zum naechsten Blind gesetzt und
+  sperrte `use_card`. `shop_closed` in `gameplay.lua` gilt nur noch im Shop.
+- `duo_suite` vergleicht jeden Text und jedes Wackeln zwischen Besitzer und
+  Zuschauern und oeffnet nach dem Shop ein Pack aus einem Tag.
+- Geprueft: siehe `TEST_REPORT.md`. Offen: Steam, mehrere PCs, Telefone.
+
 # Native Menues und Deckauswahl 0.5.5-dev - 24. Dezember 2026
 
 - `ui_kit.lua` (neu): `T.kit` mit Knopf, PLAY-Knopf, schwarzem Feld, weisser

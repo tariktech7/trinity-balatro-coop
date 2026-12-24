@@ -24,8 +24,8 @@ local function record(e)
 end
 local function target(c)
   if T.coop_slot_card and T.coop_slot_card()==c then return 'coop',1 end
-  for _,area in ipairs({'play','jokers'})do
-    for i,card in ipairs(G[area] and G[area].cards or {})do if card==c then return area,i,c.sort_id end end
+  for _,area in ipairs({'play','jokers','hand'})do
+    for i,card in ipairs(G[area] and G[area].cards or {})do if card==c then if area=='hand'then return area,1 end;return area,i,c.sort_id end end
   end
 end
 local native_status=card_eval_status_text
@@ -38,12 +38,30 @@ local function visible_status(extra)
   end
   return extra
 end
+-- Balatro scores a whole hand at once and queues the texts. A text belongs on the
+-- tape when it appears, not when it is queued; its own wobble comes with it.
 function card_eval_status_text(card,eval,amt,percent,dir,extra)
-  if T.native_tape and T.local_scoring then
-    local area,index,id=target(extra and extra.focus or card)
-    if area then record{kind='status',area=area,index=index,id=id,eval=eval,amt=amt,percent=percent,dir=dir,extra=extra}end
+  if not T.native_tape or not T.local_scoring then return native_status(card,eval,amt,percent,dir,visible_status(extra))end
+  local shown=extra and extra.focus or card
+  local area,index,id=target(shown)
+  local function show(play,...)
+    local a,i,sort=target(shown);if not a then a,i,sort=area,index,id end
+    if a then record{kind='status',area=a,index=i,id=sort,eval=eval,amt=amt,percent=percent,dir=dir,extra=extra,pace=G.SPEEDFACTOR}end
+    local before=T.native_motion_recording
+    T.native_motion_recording=true
+    local result=play(...);T.native_motion_recording=before;return result
   end
-  return native_status(card,eval,amt,percent,dir,visible_status(extra))
+  if extra and extra.instant then return show(native_status,card,eval,amt,percent,dir,visible_status(extra))end
+  local manager=G.E_MANAGER;local add=rawget(manager,'add_event')
+  manager.add_event=function(self,event,...)
+    self.add_event=add -- only the text itself, not what it triggers
+    local func=event.func
+    event.func=function(...)return show(func,...)end
+    return self:add_event(event,...)
+  end
+  local result=native_status(card,eval,amt,percent,dir,visible_status(extra))
+  manager.add_event=add
+  return result
 end
 local native_juice=Card.juice_up
 function Card:juice_up(a,b,...)
@@ -63,13 +81,26 @@ for _,name in ipairs({'flip','shatter','start_dissolve'})do
     local result=original(self,...);T.native_motion_recording=nil;return result
   end
 end
+-- Scoring cards rise on the table and sink again.
+local native_highlight=Card.highlight
+function Card:highlight(on,...)
+  if T.native_tape and T.local_scoring and self.area==G.play then
+    local area,index,id=target(self)
+    if area then record{kind='motion',action=on and 'raise'or 'lower',area=area,index=index,id=id}end
+  end
+  return native_highlight(self,on,...)
+end
 function T.capture_hand_display(values)
   if T.native_tape and T.local_scoring then record{kind='hand',values=values} end
 end
 local function show_hand(values)
   local hud=G.GAME.current_round.current_hand
   for _,field in ipairs({'chips','mult','handname','chip_total'}) do
-    if values[field]~=nil then hud[field]=values[field] end
+    if values[field]~=nil then
+      local box=(field=='chips'or field=='mult')and hud[field]~=values[field]and G.hand_text_area and G.hand_text_area[field]
+      hud[field]=values[field]
+      if box then box:update(0);box:juice_up()end
+    end
   end
   if values.level~=nil then
     hud.hand_level=values.level=='' and '' or ' '..localize('k_lvl')..tostring(values.level)
@@ -94,7 +125,7 @@ function T.native_flush(force)
   repeat
     local events={};local offset=tape.sent
     for i=offset+1,math.min(#tape.events,offset+32)do events[#events+1]=tape.events[i]end
-    emit{run=T.run_id,round=tape.round,volley=tape.volley,frame=tape.frame,offset=offset,events=events,speed=tape.speed}
+    emit{run=T.run_id,round=tape.round,volley=tape.volley,frame=tape.frame,at=tape.flushed-tape.at,offset=offset,events=events,speed=tape.speed}
     tape.sent=tape.sent+#events
   until not force or tape.sent>=#tape.events
 end
@@ -130,7 +161,7 @@ function T.native_receive(owner,message,final)
   local k=key(p.round,p.volley)
   T.native_streams=T.native_streams or {};T.native_snapshots=T.native_snapshots or {}
   local stream=T.native_streams[owner]
-  if not stream or stream.key~=k then stream={key=k,at=now(),events={},cursor=0};T.native_streams[owner]=stream end
+  if not stream or stream.key~=k then stream={key=k,at=now(),events={},cursor=0,stage=frame,due={}};T.native_streams[owner]=stream end
   if not final then
     local clean={}
     for i,e in ipairs(message.events)do clean[i]=Q.clean_event(e);if not clean[i]then return 0 end end
@@ -140,9 +171,13 @@ function T.native_receive(owner,message,final)
   end
   if final and (type(message.count)~='number' or message.count%1~=0 or message.count<0 or message.count>Q.max_events or #stream.events~=message.count)then return nil end
   if type(message.speed)=='number' and message.speed>0 and message.speed<=64 then stream.speed=message.speed end
+  -- A changed card waits for its place on the tape, like every effect.
+  local last=stream.events[#stream.events]
+  local at=type(message.at)=='number'and message.at>=0 and message.at<3600 and message.at or last and last.at or 0
+  if #stream.due<Q.max_events then stream.due[#stream.due+1]={at=at,frame=frame}end
   stream.frame=frame;T.native_snapshots[owner]={key=k,frame=frame}
   if T.is_host()then
-    local packet={owner=owner,round=p.round,volley=p.volley,frame=frame,offset=offset,events=message.events or {},speed=stream.speed}
+    local packet={owner=owner,round=p.round,volley=p.volley,frame=frame,at=at,offset=offset,events=message.events or {},speed=stream.speed}
     -- Final snapshots are sent after the streamed event chunks, before done state.
     if final then packet.offset=#stream.events;packet.events={} end
     T.broadcast('presentation',packet)
@@ -240,7 +275,7 @@ local function sync(display,frame,owner,opening)
       elseif c and not c.REMOVED and c.trinity_signature~=descriptor_signature(d)then
         local center,front,known=describe(d,which)
         if which~='hand'then c:set_ability(center,true);if front then c:set_base(front,true)end end
-        decorate(c,d);native_juice(c,.3,.3)
+        decorate(c,d)
         if known and not c.trinity_known and c.area==area and c.facing=='back'then native_motion.flip(c)end
         c.trinity_known=known
       end
@@ -349,10 +384,27 @@ local function playback_rate(stream)
   return speed
 end
 local function elapsed(stream)return (now()-stream.at)*playback_rate(stream)end
+local function staged(stream)
+  while stream.due[1]and stream.due[1].at<=elapsed(stream)do stream.stage=table.remove(stream.due,1).frame end
+  return stream.stage
+end
 function T.presentation_ready(p,stream)
   if not (p and stream and p.done) then return false end
   local last=stream.events and stream.events[#stream.events]
   return (stream.cursor or 0)>=(p.events or 0)and elapsed(stream)>=(last and last.at or 0)+TAIL
+end
+-- The text exactly as its owner saw it, without the viewer's own event queue.
+-- Its length follows the owner's game speed and the replay rate.
+local function show_status(c,e,rate)
+  local extra=copy_table(visible_status(e.extra)or {});extra.instant=true
+  if e.area=='hand'then extra.no_juice=true end
+  local text=attention_text
+  attention_text=function(args)
+    args.hold=(args.hold or 0)*(G.SPEEDFACTOR or 1)/((e.pace or 1)*rate)
+    return text(args)
+  end
+  native_status(c,e.eval,e.amt,e.percent,e.dir,extra)
+  attention_text=text
 end
 local function replay(display,stream)
   while stream.cursor<#stream.events do
@@ -368,21 +420,24 @@ local function replay(display,stream)
       -- An effect on the table means the owner's cards have already arrived.
       if e.area=='play'then land(display,math.huge)end
       local area=e.area=='coop'and(T.coop_slot_area and T.coop_slot_area())or display[e.area]
-      if area and area.cards then
+      if e.area=='hand'then c=area
+      elseif area and area.cards then
         if e.id and e.area~='coop'then for _,candidate in ipairs(area.cards)do if candidate.native_id==e.id then c=candidate;break end end
         else c=area.cards[e.index]end
       end
       if c then
         if e.kind=='juice'then native_juice(c,e.a,e.b)
+        elseif e.action=='raise'or e.action=='lower'then
+          c.highlighted=e.action=='raise';play_sound('cardSlide1',.85+.04*e.index)
         elseif e.kind=='motion'then
           if e.action~='flip'then display.gone[e.area..tostring(c.native_id)]=true end
           native_motion[e.action](c)
         else
-          -- Native text sits above cards in G.play and below all others.
-          local original_area,table_area=c.area,G.play;c.area=area
-          if e.area=='play'then G.play=area end
-          native_status(c,e.eval,e.amt,e.percent,e.dir,visible_status(e.extra))
-          c.area=original_area;G.play=table_area
+          -- Native text looks at the area to pick its side and distance.
+          local original_area,table_area=c.area,G[e.area];c.area=area
+          if e.area~='coop'then G[e.area]=area end
+          show_status(c,e,playback_rate(stream))
+          c.area=original_area;G[e.area]=table_area
         end
       end
     end
@@ -491,14 +546,17 @@ function T.presentation_update(source)
             cards={play={},jokers={},hand={}},travel={},leaving={},gone={}}
           local play_rect=copy_table(G.play.T)
           play_rect.y=math.min(play_rect.y,G.hand.T.y-G.CARD_H-.15)
-          local frame=stream.frame
+          local frame=staged(stream)
           display.play=make_area(frame,'play',play_rect,5)
           display.jokers=make_area(frame,'jokers',G.jokers.T,frame.joker_limit or 5)
           display.hand=make_area(frame,'hand',G.hand.T,math.max(1,#frame.hand+#frame.play))
           display.areas={display.play,display.jokers,display.hand};display.caption=caption(p.seat);T.native_display=display
           sync(display,frame,id,true);display.frame=frame
           show_hand(stream.hud or {chips=0,mult=0,handname='',level='',chip_total=0})
-        elseif display.frame~=stream.frame then sync(display,stream.frame,id);display.frame=stream.frame end
+        else
+          local frame=staged(stream)
+          if display.frame~=frame then sync(display,frame,id);display.frame=frame end
+        end
         hold(display);land(display,now());leave_cards(display.leaving)
         replay(T.native_display,stream)
         ready=T.presentation_ready(p,stream)
