@@ -58,6 +58,16 @@ function T.record_coop_win()
   end
   if P.record(p,T.options,T.run_id,jokers) then persist() end
 end
+local unlock_native=unlock_card
+-- A co-op run is seeded for all seats, so Balatro ignores what it would unlock.
+-- Rated runs remember it here and unlock it for real in the main menu.
+function unlock_card(card,...)
+  if T.active() and P.rated(T.options) and card and card.key and card.unlocked==false and not card.mod and not card.wip then
+    local p=T.coop_progress();p.unlocks=p.unlocks or {}
+    if not p.unlocks[card.key] then p.unlocks[card.key]=true;persist() end
+  end
+  return unlock_native(card,...)
+end
 -- During a run the native profile is a scratch copy that T.leave throws away, so
 -- the transfer waits for the main menu, where the real profile is loaded again.
 function T.transfer_coop_progress()
@@ -70,6 +80,12 @@ function T.transfer_coop_progress()
   if T.progress_error or not native then return end
   local before=not p.backfilled or p.pending~=nil
   local changed=P.transfer(p,native,G.P_CENTERS)
+  -- Steamodded reads wins through its own index, which a fresh entry lacks.
+  if convert_save_data then convert_save_data(native,true) end
+  for key in pairs(p.unlocks or {}) do
+    local c=G.P_CENTERS[key]
+    if c and c.unlocked==false then unlock_native(c);changed=true end
+  end
   for key in pairs(p.discoveries) do
     local c=G.P_CENTERS[key] or G.P_BLINDS[key] or G.P_TAGS[key]
     if c and not c.discovered and c.unlocked~=false then c.discovered=true;c.alert=true;changed=true end

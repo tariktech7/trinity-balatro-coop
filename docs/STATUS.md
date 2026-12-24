@@ -1,3 +1,20 @@
+# Native Menues und Deckauswahl 0.5.5-dev - 24. Dezember 2026
+
+- `ui_kit.lua` (neu): `T.kit` mit Knopf, PLAY-Knopf, schwarzem Feld, weisser
+  Textbox, Reitern, Deckstapel und Einsatzfeld. Neue Menues nur daraus bauen.
+- `run_setup.lua` (neu): zeigt fuer die Lobby Steamoddeds Auswahl
+  (`run_select_galdur`) oder die klassische (`run_setup_option`). Deck-Pool,
+  Seiten, `last_choices` und `MEMORY` werden danach zurueckgesetzt. Abgefangen
+  sind `RunSelect.Functions.start_run` und `start_setup_run`. Nur Originaldecks
+  und die acht originalen Einsaetze stehen zur Wahl.
+- `T.menu`: Seiten `host`, `join`, `recovery` sind Reiter; `root` und `more`
+  entfallen. Mit Spielstand oeffnet Koop auf "Fortsetzen".
+- Fortschritt: `P.transfer` legte neue Eintraege ohne `wins_by_key` an, den
+  Index von Steamodded. `convert_save_data` ergaenzt ihn. `p.unlocks` merkt sich
+  Freischaltungen aus gewerteten Runs, weil Balatro sie bei Seeds verwirft.
+- `copy_table` auf `G.P_CENTERS.b_plasma` endet nie (Selbstbezug in Steamodded).
+- Geprueft: siehe `TEST_REPORT.md`. Offen: Steam, mehrere PCs, Telefone, Controller.
+
 # Run gemeinsam fortsetzen 0.5.4-dev - 24. Dezember 2026
 
 - Ursachen: `T.restore_checkpoint` erzeugte keinen Lobby-Code, `T.publish`

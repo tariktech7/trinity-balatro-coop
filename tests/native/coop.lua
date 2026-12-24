@@ -249,7 +249,7 @@ test('a team purchase completes once a teammate\'s menu animation ends',function
 end)
 test('New Run needs every connected seat and one refusal keeps the run',function()
   local started,native,menus,funcs=0,0,0,{}
-  local t={in_run=true,me='a',run_id='old',authority={},members={a={connected=true},b={connected=true},c={connected=true}},
+  local t={kit={},in_run=true,me='a',run_id='old',authority={},members={a={connected=true},b={connected=true},c={connected=true}},
     active=function()return true end,is_host=function()return true end,restart_run=function()started=started+1;return true end}
   local names={'setup_run','notify_then_setup_run','start_setup_run'}
   for _,k in ipairs(names)do funcs[k]=function()native=native+1 end end

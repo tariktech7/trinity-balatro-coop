@@ -10,6 +10,8 @@ function P.valid(p)
   end
   for id,v in pairs(p.runs) do if type(id)~='string' or v~=true then return false end end
   for id,v in pairs(p.discoveries) do if type(id)~='string' or v~=true then return false end end
+  if p.unlocks~=nil and type(p.unlocks)~='table' then return false end
+  for id,v in pairs(p.unlocks or {}) do if type(id)~='string' or v~=true then return false end end
   if p.pending~=nil then
     if type(p.pending)~='table' then return false end
     for _,w in ipairs(p.pending) do

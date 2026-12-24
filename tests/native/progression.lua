@@ -108,6 +108,37 @@ test('only a canonical completed Ante-eight Boss records local co-op progress',f
   assert(G.PROFILES[1].deck_usage.b_red==nil)
   TRINITY=oldT;G=oldG;love=oldLove;discover_card=oldDiscover
 end)
+test('a rated co-op win and its unlocks reach the Solo profile in a form Solo can read',function()
+  local names={'TRINITY','G','love','discover_card','unlock_card','convert_save_data','check_for_unlock','set_challenge_unlock','set_discover_tallies','set_profile_progress'}
+  local saved={};for _,k in ipairs(names)do saved[k]=_G[k]end
+  local nothing=function()end
+  local active,converted=true,0
+  local t={progression=P,STEAMNET={my_id=function()return 'local' end},digest=function()return 'digest' end,
+    fs={createDirectory=function()return true end,getInfo=function()return nil end},
+    storage={load=function()return nil end,write=function()return true end},
+    options={mode='classic',deck='b_blue',stake=1,seed=''},run_id='won',in_run=true,active=function()return active end,error=function(e)error(e)end}
+  TRINITY=t
+  G={SETTINGS={profile=1},PROFILES={{deck_usage={},joker_usage={}}},GAME={round=24,blind_on_deck='Boss',round_resets={ante=8}},STAGE=1,STAGES={MAIN_MENU=1},
+    MAIN_MENU_UI={},P_BLINDS={},P_TAGS={},P_CENTERS={b_blue={key='b_blue',order=2,unlocked=true},j_locked={key='j_locked',unlocked=false},j_mod={key='j_mod',unlocked=false,mod={}}},
+    FILE_HANDLER={},save_progress=nothing,save_settings=nothing}
+  love={filesystem={getSaveDirectory=function()return 'fixture' end}};discover_card=nothing
+  -- Balatro ignores unlocks while a seeded run is active.
+  unlock_card=function(c)if not active then c.unlocked=true end end
+  convert_save_data=function(profile)converted=converted+1;for _,v in pairs(profile.deck_usage)do v.wins_by_key={stake_white=v.wins[1]}end end
+  check_for_unlock,set_challenge_unlock,set_discover_tallies,set_profile_progress=nothing,nothing,nothing,nothing
+  assert(loadfile('Trinity/run_progress.lua'))()
+  t.view={round=24,ante=8,phase='BLIND_COMPLETE'};t.record_coop_win()
+  unlock_card(G.P_CENTERS.j_locked);unlock_card(G.P_CENTERS.j_mod)
+  assert(not G.P_CENTERS.j_locked.unlocked and t.progress.unlocks.j_locked and not t.progress.unlocks.j_mod)
+  assert(P.valid(t.progress))
+  t.transfer_coop_progress();assert(converted==0,'transferred into the scratch profile of a run')
+  active=false;t.in_run=false;t.transfer_coop_progress()
+  assert(G.PROFILES[1].deck_usage.b_blue.wins_by_key.stake_white==1,'the New Run screen cannot see the win')
+  assert(G.P_CENTERS.j_locked.unlocked and not G.P_CENTERS.j_mod.unlocked)
+  t.options.seed='CUSTOM';active=true;G.P_CENTERS.j_other={key='j_other',unlocked=false};unlock_card(G.P_CENTERS.j_other)
+  assert(not t.progress.unlocks.j_other,'an unrated run unlocked a card')
+  for _,k in ipairs(names)do _G[k]=saved[k]end
+end)
 test('canonical clear receipt survives shop readiness but not the next Blind',function()
   local A=assert(loadfile('Trinity/authority.lua'))();local s=A.new('run',{'one','two'})
   A.open(s,24,100,8,'bl_final_bell');A.enter(s,'one',24,4,100);A.enter(s,'two',24,4,100)

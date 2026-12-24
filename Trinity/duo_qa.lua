@@ -175,6 +175,11 @@ function T.duo_qa_update(dt)
     -- Everyone leaves. Then the host resumes and nobody has to do more than join.
     G.FUNCS.go_to_menu();go(22.2)
   elseif q.step==22.2 and G.STAGE==G.STAGES.MAIN_MENU and G.MAIN_MENU_UI and not T.lobby and not G.CONTROLLER.locked and q.clock>2 then
+    -- A saved run opens the co-op menu on its Continue tab.
+    G.FUNCS.trinity_open_coop();check(T.menu_page=='recovery','The co-op menu hides the saved run');go(22.25)
+  elseif q.step==22.25 and q.clock>3 then
+    if not q.continue_shot then q.continue_shot=true;shot('continue');return end
+    if q.clock<4 then return end
     if host then
       G.FUNCS.trinity_resume();check(T.resuming and T.run_id==q.saved.run,'The host could not resume: '..tostring(T.status));go(22.3)
     elseif R().seat~=2 then G.FUNCS.trinity_resume();check(T.joining,'Resume did not wait for the host: '..tostring(T.status));go(22.5)

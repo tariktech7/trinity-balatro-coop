@@ -71,7 +71,7 @@ Steam store.
    To check the mod alone, enable expert mode under Host → More options and use
    Try content → Start solo content test. No teammates are simulated.
    Normal solo play stays available from the original Play menu.
-6. Under Host → Create lobby, open a lobby. Game Mode picks the mode, Game rules
+6. Under Host → Create lobby, open a lobby. the red mode button picks the mode, Deck and stake opens the game's own New Run screen, Game rules
    opens the matching settings. Invite players shows the lobby code and Steam
    invites. The six-character code can also be clicked directly in the lobby
    header. Guests enter the code under Join. Joining by code needs no Steam

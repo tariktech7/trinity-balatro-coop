@@ -1,4 +1,4 @@
-TRINITY={mod=SMODS.current_mod,version='0.5.4-dev',status='',members={},invites={},in_run=false}
+TRINITY={mod=SMODS.current_mod,version='0.5.5-dev',status='',members={},invites={},in_run=false}
 TRINITY.id=TRINITY.mod.id
 local T=TRINITY
 T.fs=require('SMODS.nativefs')
@@ -40,8 +40,10 @@ T.load('gameplay.lua')
 T.load('content.lua')
 T.load('blinds.lua')
 T.load('skins.lua')
+T.load('ui_kit.lua')
 T.load('ui.lua')
 T.load('new_run.lua')
+T.load('run_setup.lua')
 T.load('motion.lua')
 T.load('preview_ui.lua')
 T.load('presentation.lua')

@@ -22,7 +22,8 @@ beiden gleich sein.
 | Host-Autorität, Handabgabe, Punktekonto | `authority.lua`, `transactions.lua` |
 | Ablauf, Blinds, Spiel-Hooks | `flow.lua`, `gameplay.lua`, `blinds.lua`, `scaling.lua` |
 | Joker, Chains, Team-Joker | `content.lua`, `synergy.lua`, `coop.lua`, `coop_runtime.lua`, `coop_ui.lua` |
-| Anzeige | `ui.lua`, `preview.lua`, `preview_ui.lua`, `motion.lua`, `presentation.lua`, `sequence.lua`, `tally.lua`, `visual.lua` |
+| Menüs | `ui_kit.lua` (Bausteine), `ui.lua`, `run_setup.lua` (Deckauswahl), `new_run.lua`, `coop_ui.lua` |
+| Anzeige | `preview.lua`, `preview_ui.lua`, `motion.lua`, `presentation.lua`, `sequence.lua`, `tally.lua`, `visual.lua` |
 | Speichern, Fortschritt | `storage.lua`, `progression.lua`, `run_progress.lua` |
 | Memory Poker | `memory*.lua` |
 | Updater, Texte | `updater.lua`, `messages.lua`, `localization/` (15 Sprachen) |
@@ -112,20 +113,20 @@ Grenzen, gemessen am 23. Dezember 2026:
 
 ## Aufgaben
 
-Stand 24. Dezember 2026, Version 0.5.4-dev, 268 lokale Checks grün. Details zu
+Stand 24. Dezember 2026, Version 0.5.5-dev, 269 lokale Checks grün. Details zu
 Fehlern stehen in [KNOWN_ISSUES.md](KNOWN_ISSUES.md), die Diskussion in den Issues.
 
 Als Nächstes:
 
 - [ ] Update-Knöpfe im Koop-Menü mit installiertem TRINITY-Setup im laufenden
       Spiel prüfen.
-- [ ] Memory Poker, Menüs und Lobby auf Optik und Übergänge durchsehen; bisher
-      sind nur Run, Shop-Joker und Seitenleiste überarbeitet.
+- [ ] Memory-Poker-Duell auf Optik und Übergänge durchsehen; Menüs und Lobby
+      sind seit 0.5.5 im Balatro-Stil.
 - [ ] Neue Kartenbewegungen über Steam, auf mehreren PCs und auf Telefonen
       ansehen.
 - [ ] Balance der 20 neuen Team-Joker in ganzen Runs prüfen.
 
-Test auf echten Telefonen, alle mit 0.5.4:
+Test auf echten Telefonen, alle mit 0.5.5:
 
 - [ ] iOS-Update über die bestehende App, Spielstand bleibt erhalten.
 - [ ] Lobby erstellen, in der Liste finden und beitreten, ohne Hänger.
@@ -154,6 +155,9 @@ Vor einer öffentlichen Freigabe:
 
 Erledigt:
 
+- [x] 24. Dezember 2026: 0.5.5-dev. Deck und Einsatz auf Balatros eigener
+      Auswahl, alle Koop-Menüs aus nativen Bausteinen, Siege und Freischaltungen
+      kommen lesbar im Einzelspieler-Profil an.
 - [x] 24. Dezember 2026: v0.5.4-dev als Release veröffentlicht, Prüfsummen und
       Inhalt des ZIP gegen das Repo geprüft.
 - [x] 24. Dezember 2026: 0.5.4-dev. Wiederhergestellte Runs sind wieder per Code,

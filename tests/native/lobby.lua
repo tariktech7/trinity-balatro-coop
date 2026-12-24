@@ -180,7 +180,7 @@ local function menu_fixture(GameUpdate)
   t.lan_scan_start=function()t.lan_scans=(t.lan_scans or 0)+1 end
   t.lan_scan_stop=function()end
   local g={FUNCS={},ROOM={jiggle=0},TIMERS={REAL=1},SETTINGS={language='en-us'},
-    UIT={T=1,R=2},C={WHITE={},BLUE={},GREEN={},ORANGE={},RED={},PURPLE={},UI={TEXT_LIGHT={}}}}
+    UIT={T=1,R=2,C=3},C={WHITE={},BLUE={},GREEN={},ORANGE={},RED={},PURPLE={},UI={TEXT_LIGHT={},TEXT_DARK={},TEXT_INACTIVE={},BACKGROUND_INACTIVE={}}}}
   local env=setmetatable({TRINITY=t,G=g,Game={update=GameUpdate},localize=function(key)return key end,
     create_UIBox_main_menu_buttons=function()end,create_UIBox_win=function()end,create_UIBox_game_over=function()end,
     UIBox_button=function(args)return args end,create_UIBox_generic_options=function(args)return args end,
@@ -198,7 +198,8 @@ local function menu_fixture(GameUpdate)
     t.offset=args.config and args.config.offset.y or 10
     g.ROOM.jiggle=g.ROOM.jiggle+1;g.OVERLAY_MENU={definition=args.definition}
   end
-  local chunk=assert(loadfile('Trinity/ui.lua'));setfenv(chunk,env);chunk()
+  for _,file in ipairs({'ui_kit','ui'}) do local chunk=assert(loadfile('Trinity/'..file..'.lua'));setfenv(chunk,env);chunk() end
+  t.kit.cards=function()return {} end -- needs the real renderer
   return t,g,env.love,env.Game
 end
 
@@ -415,10 +416,8 @@ test('normal navigation hides empty recovery and expert tools while keeping real
     return false
   end
   g.FUNCS.trinity_host_menu()
-  assert(has('trinity_create') and has('trinity_more_menu'))
+  assert(has('trinity_create') and has('trinity_expert_menu'))
   assert(not has('trinity_content_menu') and not has('trinity_recovery_menu'))
-  g.FUNCS.trinity_more_menu()
-  assert(#t.menu_buttons==1 and has('trinity_expert_menu'))
   g.FUNCS.trinity_expert_menu()
   assert(not has('trinity_content_menu') and not has('trinity_resume_previous'))
   t.fs.getInfo=function(path) return path=='fixture.bak' and {} or nil end

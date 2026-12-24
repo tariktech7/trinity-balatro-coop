@@ -1,5 +1,21 @@
 # Changes
 
+## 0.5.5-dev - Menus that look like Balatro
+
+- **Choose the deck like in single player.** Deck and stake now open the game's
+  own New Run screen with deck stacks, descriptions, stake chips, win stickers,
+  locks, random choice and seed. The last button applies the choice to the lobby
+  and leaves your Solo selection alone.
+- **One progress for Solo and co-op.** The screen shows your real unlocks. Rated
+  co-op wins on a new deck now appear there at once instead of after a restart.
+  Cards unlocked during a rated co-op run are unlocked in your profile too.
+- **All co-op menus are rebuilt from the game's own parts.** Host, Join and
+  Continue are tabs like in the Play menu, and Continue shows the saved run. The
+  lobby shows every seat, the deck and the stake to all players. Rules, modes,
+  invitations, New Run and the team Joker menu follow the same style.
+- Fixed a few misspelled German and Russian texts.
+- All players need this version.
+
 ## 0.5.4-dev - Resume a run together
 
 - **A resumed run can be joined again.** The recovery lobby never got a code and

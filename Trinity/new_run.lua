@@ -2,9 +2,8 @@
 -- starts a fresh run for the same lobby. Nobody leaves and nobody is removed.
 local T=TRINITY
 local menu_box,prompted,menu_votes
-local function text(s,scale,colour)return {n=G.UIT.T,config={text=tostring(s),scale=scale or .3,colour=colour or G.C.WHITE,shadow=true}}end
-local function row(nodes)return {n=G.UIT.R,config={align='cm',padding=.07},nodes=nodes}end
-local function button(fn,label,colour)return UIBox_button{button=fn,label={label},minw=5,minh=.6,scale=.4,colour=colour}end
+local K=T.kit
+local text,button=K.text,K.button
 local function over()return G.STATE==G.STATES.GAME_OVER end
 local function unanimous()
   if not T.new_run_votes then return false end
@@ -27,12 +26,14 @@ end
 function T.new_run_menu()
   if not T.active()then return end
   local votes=T.new_run_votes or {}
-  local nodes={row({text(T.loc('new_run_title'),.5,G.C.GREEN)})}
-  for _,line in ipairs(T.ui_lines(T.loc('new_run_help'),52))do nodes[#nodes+1]=row({text(line,.32)})end
+  local nodes={K.title(T.loc('new_run_title')),K.note(T.loc('new_run_help'),{minw=6.6})}
+  local seats={}
   for _,id in ipairs(T.ids())do
-    nodes[#nodes+1]=row({text(tostring(T.members[id].name or '?')..' - '..T.loc(votes[id]and 'vote_accepted'or 'vote_queued'),.32,votes[id]and G.C.GREEN or G.C.UI.TEXT_INACTIVE)})
+    seats[#seats+1]=K.row({K.col({text(T.members[id].name or '?',.4)},{align='cl',minw=3.6,maxw=3.6}),
+      K.col({text(T.loc(votes[id]and 'vote_accepted'or 'vote_queued'),.36,votes[id]and G.C.GREEN or G.C.JOKER_GREY)},{align='cr',minw=2.6,maxw=2.6})})
   end
-  if not votes[T.me]then nodes[#nodes+1]=button('trinity_new_run_yes',T.loc('new_run_yes'),G.C.GREEN)end
+  nodes[#nodes+1]=K.panel(seats,{minw=6.6,padding=.1})
+  if not votes[T.me]then nodes[#nodes+1]=K.play('trinity_new_run_yes',T.loc('new_run_yes'))end
   if next(votes)then nodes[#nodes+1]=button('trinity_new_run_no',T.loc('new_run_no'),G.C.RED)end
   -- After a defeat there is no table to go back to.
   if over()then nodes[#nodes+1]=button('go_to_menu',localize('b_main_menu'),G.C.ORANGE)end

@@ -250,7 +250,7 @@ function T.qa_update(dt)
     q.step=111;q.clock=0
   elseif q.step==111 and q.clock>.3 then
     for i=1,16 do G.FUNCS.trinity_rule_next() end
-    T.create();T.settings_menu();q.step=12;q.clock=0
+    T.create();T.run_setup_menu();q.step=12;q.clock=0
   elseif q.step==12 and q.clock>2 then
     love.graphics.captureScreenshot(function(data) T.fs.write(q.request.output..'/native-settings.png',data:encode('png'):getString()) end)
     q.step=121;q.clock=0
@@ -446,7 +446,7 @@ function T.menu_cleanup_qa_update(dt)
   local q=T.qa
   if q.step==99 then return end
   q.clock=q.clock+dt
-  if q.clock>35 then error('Menu cleanup QA timeout at '..q.step) end
+  if q.clock>40 then error('Menu cleanup QA timeout at '..q.step) end
   local function capture(name)
     love.graphics.captureScreenshot(function(data)
       assert(T.fs.write(q.request.output..'/'..name..'.png',data:encode('png'):getString()))
@@ -476,9 +476,8 @@ function T.menu_cleanup_qa_update(dt)
     T.mod.config=T.mod.config or {}
     T.mod.config.expert_menu=false
     G.FUNCS.trinity_open_coop()
-    assert(#T.menu_buttons==3)
-    G.FUNCS.trinity_host_menu()
-    assert(has('trinity_create') and has('trinity_more_menu') and not has('trinity_content_menu'))
+    assert(T.menu_page=='host' and has('trinity_host_menu') and has('trinity_join_menu') and has('trinity_update_menu'))
+    assert(has('trinity_create') and has('trinity_expert_menu') and not has('trinity_content_menu'))
     enter(1)
   elseif q.step==1 and q.clock>1 then
     capture('01-host')
@@ -492,7 +491,6 @@ function T.menu_cleanup_qa_update(dt)
     enter(21)
   elseif q.step==21 and q.clock>.2 then
     G.FUNCS.trinity_host_menu()
-    G.FUNCS.trinity_more_menu()
     G.FUNCS.trinity_expert_menu()
     assert(not has('trinity_content_menu'))
     G.FUNCS.trinity_expert_toggle()
@@ -522,14 +520,56 @@ function T.menu_cleanup_qa_update(dt)
     G.FUNCS.trinity_lobby_menu()
     G.FUNCS.trinity_rules()
     G.FUNCS.trinity_settings()
-    assert(not G.OVERLAY_MENU:get_UIE_by_ID('trinity_advanced_settings'))
+    assert(T.run_setup_open() and G.OVERLAY_MENU:get_UIE_by_ID('trinity_run_setup'))
+    q.solo_choice=json.encode(G.PROFILES[G.SETTINGS.profile].last_choices or {})
     enter(6)
   elseif q.step==6 and q.clock>1 then
     capture('06-deck-and-stake')
     enter(61)
   elseif q.step==61 and q.clock>.2 then
+    local F,S=SMODS.RunSelect.Functions,SMODS.RunSelect.Setup
+    SMODS.RunSelect.Pages.deck_choice:handle_choice({config={center=G.P_CENTERS.b_blue}})
+    F.change_page(assert(G.OVERLAY_MENU:get_UIE_by_ID('next_selection')))
+    enter(62)
+  elseif q.step==62 and q.clock>1.5 then
+    capture('06b-stake')
+    enter(63)
+  elseif q.step==63 and q.clock>.2 then
+    assert(SMODS.RunSelect.Internals.next_button_text==T.loc('setup_apply'),'the last button still starts a Solo run')
+    G.FUNCS.run_select_start_run()
+    assert(T.menu_page=='lobby' and T.lobby and not T.run_setup_open(),'the choice did not return to the lobby')
+    assert(T.settings.deck=='b_blue' and T.settings.stake==1,'the chosen deck was not applied')
+    assert(q.solo_choice==json.encode(G.PROFILES[G.SETTINGS.profile].last_choices or {}),'the Solo choice was changed')
+    assert(#SMODS.RunSelect.Pages.deck_choice.pool==#G.P_CENTER_POOLS.Back,'the Solo deck pool was not restored')
+    enter(64)
+  elseif q.step==64 and q.clock>1 then
+    capture('06c-lobby-chosen')
+    enter(65)
+  elseif q.step==65 and q.clock>.2 then
+    -- Escape ends the visit too, without a choice.
+    G.FUNCS.trinity_settings();G.FUNCS.exit_overlay_menu();T.run_setup_update()
+    assert(not T.run_setup_open() and T.settings.deck=='b_blue')
+    -- The classic New Run screen, for players who prefer it.
+    local config=SMODS.config.vanilla_run_select
+    SMODS.config.vanilla_run_select=true
+    q.solo_memory=json.encode(G.PROFILES[G.SETTINGS.profile].MEMORY)
+    G.FUNCS.trinity_settings();SMODS.config.vanilla_run_select=config
+    enter(66)
+  elseif q.step==66 and q.clock>1 then
+    capture('06d-classic-screen')
+    enter(67)
+  elseif q.step==67 and q.clock>.2 then
+    for i,c in ipairs(G.P_CENTER_POOLS.Back) do if c.key=='b_yellow' then G.FUNCS.change_viewed_back({to_key=i,to_val=c.name}) end end
+    G.FUNCS.start_setup_run()
+    assert(T.settings.deck=='b_blue' and T.menu_page=='lobby' and T.status~='','a locked deck reached the lobby')
+    local config=SMODS.config.vanilla_run_select
+    SMODS.config.vanilla_run_select=true;G.FUNCS.trinity_settings();SMODS.config.vanilla_run_select=config
+    for i,c in ipairs(G.P_CENTER_POOLS.Back) do if c.key=='b_red' then G.FUNCS.change_viewed_back({to_key=i,to_val=c.name}) end end
+    G.FUNCS.start_setup_run()
+    assert(T.settings.deck=='b_red' and T.status=='','classic screen did not apply its deck')
+    assert(q.solo_memory==json.encode(G.PROFILES[G.SETTINGS.profile].MEMORY),'the Solo memory was changed')
     T.mod.config.expert_menu=true
-    G.FUNCS.trinity_settings()
+    G.FUNCS.trinity_rules()
     assert(G.OVERLAY_MENU:get_UIE_by_ID('trinity_advanced_settings'))
     G.FUNCS.trinity_advanced_settings()
     enter(7)
@@ -540,6 +580,24 @@ function T.menu_cleanup_qa_update(dt)
     T.mod.config.expert_menu=false
     G.FUNCS.trinity_lobby_menu()
     G.FUNCS.trinity_mode()
+    enter(72)
+  elseif q.step==72 and q.clock>1 then
+    capture('07b-modes')
+    enter(73)
+  elseif q.step==73 and q.clock>.2 then
+    G.FUNCS.trinity_lobby_menu();G.FUNCS.trinity_rules()
+    enter(74)
+  elseif q.step==74 and q.clock>1 then
+    capture('07c-rules')
+    enter(75)
+  elseif q.step==75 and q.clock>.2 then
+    G.FUNCS.trinity_run_details()
+    enter(76)
+  elseif q.step==76 and q.clock>1 then
+    capture('07d-progress')
+    enter(77)
+  elseif q.step==77 and q.clock>.2 then
+    G.FUNCS.trinity_lobby_menu();G.FUNCS.trinity_mode()
     G.FUNCS.trinity_mode_select_memory()
     G.FUNCS.trinity_rules()
     assert(G.OVERLAY_MENU:get_UIE_by_ID('memory_rounds_cycle'))
@@ -577,7 +635,7 @@ function T.menu_qa_update(dt)
     end
     if q.request.width and not q.sized then q.sized=true;assert(love.window.setMode(q.request.width,q.request.height,{resizable=true}));q.clock=0;return end
     G.FUNCS.trinity_open_coop()
-    assert(#T.menu_buttons==3 and T.menu_buttons[1]=='trinity_host_menu' and T.menu_buttons[2]=='trinity_join_menu' and T.menu_buttons[3]=='trinity_update_menu','Co-op root must contain only Host, Join and Update')
+    assert(T.menu_page=='host' and T.menu_buttons[1]=='trinity_host_menu' and T.menu_buttons[2]=='trinity_join_menu' and T.menu_buttons[#T.menu_buttons]=='trinity_update_menu','Co-op opens on Host with Join and Update in reach')
     q.step=1;q.clock=0
   elseif q.step==1 and q.clock>1 then
     capture('menu-root');q.step=11;q.clock=0
@@ -631,7 +689,7 @@ function T.menu_qa_update(dt)
     end)
   elseif q.step==61 and q.clock>2 then
     capture('menu-root');q.step=99;q.clock=0
-    T.fs.write(q.request.output..'/menu-suite.json',json.encode({host_join_only=true,root_buttons=3,join_input=true,short_code_length=6,steam_directory_lookup=q.code_checked,
+    T.fs.write(q.request.output..'/menu-suite.json',json.encode({host_join_tabs=true,join_input=true,short_code_length=6,steam_directory_lookup=q.code_checked,
       session_callback_registered=true,ctrl_v=true,steam_friends_menu=true,joker_descriptions=#T.catalog,real_lobby_members=1,multiplayer_verified=false,
       width=love.graphics.getWidth(),height=love.graphics.getHeight(),language=G.SETTINGS.language}))
   end
@@ -658,12 +716,11 @@ function T.run_qa_update(dt)
     T.create();T.coop_progress()
     -- Detached QA-only progress in TrinityQA; never awards an actual account win.
     T.progress=T.progression.new();T.progression.record(T.progress,{mode='classic',deck='b_red',stake=7},'qa-ui-only')
-    T.settings={mode='classic',deck='b_red',stake=8,seed=''};T.settings_menu();q.step=1;q.clock=0
+    T.settings={mode='classic',deck='b_red',stake=8,seed=''};T.menu('lobby');q.step=1;q.clock=0
   elseif q.step==1 and q.clock>1 then capture('run-settings');q.step=11;q.clock=0
   elseif q.step==11 and q.clock>.2 then G.FUNCS.trinity_run_details();q.step=2;q.clock=0
   elseif q.step==2 and q.clock>1 then capture('run-rules-gold');q.step=21;q.clock=0
   elseif q.step==21 and q.clock>.2 then
-    for i=1,8 do G.FUNCS.trinity_info_stake() end
     local checks=0
     for row,d in ipairs(T.anime_skins) do
       G.SETTINGS.CUSTOM_DECK.Collabs[d.suit]='trinity_'..d.key

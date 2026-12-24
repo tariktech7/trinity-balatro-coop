@@ -1,4 +1,26 @@
-# Actual test report - native 0.5.4-dev
+# Actual test report - native 0.5.5-dev
+
+## Native menus and deck choice, 24 December 2026
+
+On one Windows PC, isolated profiles, real game processes, LAN transport.
+
+- `menu_cleanup` at 1280x720 in German: opens every co-op page, chooses a deck
+  through the new and the classic New Run screen, refuses a locked deck, leaves
+  with Escape, and checks that the Solo choice and deck list stay unchanged.
+- `duo_suite` with 2 and 4 processes: pass, including the Continue tab.
+- `memory_suite`, `menu_feedback_suite`, `ui_suite`, `coop_suite` and
+  `shop_supply_suite`: pass.
+- Progress, with a prepared win instead of a played one: a win on the Blue Deck
+  at Red Stake showed its sticker, opened Green Stake on the New Run screen at
+  once and unlocked the recorded Joker.
+- All 15 decks and 8 stakes were drawn in the lobby. That found a crash with the
+  Plasma Deck, fixed before release.
+- Pages checked by eye in German and Russian, partly in English.
+- Unit: 269 checks pass. The LAN check for large frames failed once and then
+  passed in every later run.
+
+Not tested: Steam, several PCs, phones, controller, other languages by eye, a
+full run played to a rated win.
 
 ## Resuming a run together, 24 December 2026
 

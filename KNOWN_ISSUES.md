@@ -1,4 +1,4 @@
-# Known limits — 0.5.4-dev
+# Known limits — 0.5.5-dev
 
 ## Team score and side panel — 23 December 2026
 
@@ -32,7 +32,7 @@
 - **Balance of the 20 new Jokers is a first draft** and needs full runs.
 - **Old co-op runs:** saves load across versions since 0.5.4-dev. Tested with
   saves of 0.5.2-dev and 0.5.3-dev, not with 0.4.x.
-- **Everyone needs 0.5.4-dev;** older versions are rejected when joining.
+- **Everyone needs 0.5.5-dev;** older versions are rejected when joining.
 
 ## Deleting a run — 5 December 2026
 
@@ -42,7 +42,7 @@
   cleared or removed slot, and `Game:delete_run` removes the team objects
   before the native delete. If a run still crashes while being deleted, send
   `Trinity/lan-trace.txt` and the message; the header must read
-  `TRINITY 0.5.4-dev`.
+  `TRINITY 0.5.5-dev`.
 
 ## Game speed — 5 December 2026
 
@@ -50,13 +50,13 @@
   reported `game.lua:2734: attempt to perform arithmetic on field 'GAMESPEED'
   (a nil value)`. The presentation no longer writes the setting and the update
   wrapper repairs a missing or legacy fractional value before the native
-  update reads it. If the game still crashes after installing 0.5.4-dev,
+  update reads it. If the game still crashes after installing 0.5.5-dev,
   send `Trinity/lan-trace.txt` and the message; the header must read
-  `TRINITY 0.5.4-dev`.
+  `TRINITY 0.5.5-dev`.
 - **Update both phones:** a 0.4.24 or 0.4.25 device still writes the fractional
   speed while it scores, receives the slow playback speed as a viewer and still
   crashes when a run is deleted, so it can hit either reported crash on its own.
-  Install 0.5.4-dev on every phone.
+  Install 0.5.5-dev on every phone.
 
 ## iOS updates and the private source — 5 December 2026
 
@@ -106,7 +106,7 @@
   real-socket listener check, a source guard and an unreachable-address join
   cover this on Windows; the iOS/macOS calls still need a device run.
 - **If Create lobby still freezes:** the co-op menu header must read
-  `TRINITY 0.5.4-dev`; an older header means the old mods are still installed.
+  `TRINITY 0.5.5-dev`; an older header means the old mods are still installed.
   0.4.18 was reported to freeze as well, so the LAN fixes do not claim the device
   bug is gone until a device report shows the trace taking the non-blocking path. It
   draws the lobby page once before the listener opens and writes
@@ -313,9 +313,9 @@ remains installed.
 - **Balance:** 2.1/3.3/4.6 and Hardcore additionally 1.25 are starting values. No
   real three-player campaign or human balance sample yet. Quick Run uses a legal
   Red or chosen Deck, a normal start and a win after Ante 4, not a separate game.
-- **Stake progression:** Separate co-op ladder per account and profile, solo
-  unlocks as an available base, eight colors and native Deck conditions
-  implemented. Random runs count despite an internally shared seed; own seeds,
+- **Stake progression:** One ladder with solo. Rated co-op wins, stickers,
+  discoveries and card unlocks reach the normal profile in the main menu. Career
+  counters other than wins, high scores and achievements earned mid-run do not. Random runs count despite an internally shared seed; own seeds,
   Quick and tests do not. Local victory, replay and shop-race fixtures passed. No
   real team has played through Ante 8 with a shared win and a following restart yet.
 - **Anime skins:** Twelve generated court cards, normal and high-contrast 1x/2x

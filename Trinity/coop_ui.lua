@@ -1,7 +1,7 @@
 local T=TRINITY
-local function text(s,scale,colour)return {n=G.UIT.T,config={text=tostring(s),scale=scale or .3,colour=colour or G.C.WHITE,shadow=true}}end
-local function row(nodes)return {n=G.UIT.R,config={align='cm',padding=.07},nodes=nodes}end
-local function button(fn,label,colour)return UIBox_button{button=fn,label={label},minw=5,minh=.5,scale=.3,colour=colour or G.C.BLUE}end
+local K=T.kit
+local text,button=K.text,K.button
+local function row(nodes)return K.row(nodes)end
 local function state()local view=T.coop_view();return view and view.coop end
 local function send(kind,values)
   if T.coop_solo_state()then
@@ -17,28 +17,27 @@ function T.coop_menu()
   local co=state();if not co then return end
   local view,me,ids=T.coop_view(),T.coop_me(),T.coop_ids()
   T.coop_menu_open=true
-  local nodes={row({text(T.loc('coop_title'),.5,G.C.GREEN)})}
+  local nodes={K.title(T.loc('coop_title'))}
   local card=co.owned or co.offer
   if card then
     local key='j_trinity_coop_'..card.key
     local localization=G.localization.descriptions.Joker[key]
-    nodes[#nodes+1]=row({text(localization.name,.5)})
     -- The game's own description box, so highlights read like on every Joker.
-    local lines,rows={},{};localize{type='descriptions',key=key,set='Joker',nodes=lines,vars={}}
-    for _,line in ipairs(lines)do rows[#rows+1]={n=G.UIT.R,config={align='cm',padding=.015},nodes=line}end
-    nodes[#nodes+1]={n=G.UIT.R,config={align='cm',colour=G.C.WHITE,r=.1,padding=.1,emboss=.05},nodes=rows}
+    local lines={};localize{type='descriptions',key=key,set='Joker',nodes=lines,vars={}}
+    nodes[#nodes+1]=K.panel({{n=G.UIT.C,config={align='cm'},nodes={K.cards({key},G.CARD_W)}},
+      K.col({row({text(localization.name,.5)}),K.note(lines,{minw=4,minh=1.5})})})
   end
   if co.pending then nodes[#nodes+1]=row({text(T.loc('coop_pending'),.28,G.C.ORANGE)})
   elseif G.STATE==G.STATES.SHOP then
     if co.owned then
       nodes[#nodes+1]=button('trinity_coop_sell',T.loc('coop_sell',math.floor(co.owned.share/2)),G.C.ORANGE)
-      nodes[#nodes+1]=row({text(T.loc('coop_no_buyback'),.25,G.C.ORANGE)})
+      nodes[#nodes+1]=row({text(T.loc('coop_no_buyback'),.33,G.C.ORANGE)})
     elseif not co.spent then
       nodes[#nodes+1]=button('trinity_coop_buy',T.loc('coop_buy',co.offer.share),G.C.GREEN)
       nodes[#nodes+1]=button('trinity_coop_reroll',T.loc('coop_reroll',co.reroll),G.C.RED)
     else nodes[#nodes+1]=row({text(T.loc('coop_spent'),.3,G.C.ORANGE)})end
   elseif view.solo_test then
-    nodes[#nodes+1]=row({text(T.loc('coop_needs_partners'),.25,G.C.ORANGE)})
+    nodes[#nodes+1]=row({text(T.loc('coop_needs_partners'),.33,G.C.ORANGE)})
   elseif co.owned and co.owned.key=='trader'and view.phase=='BLIND_ACTIVE'then
     if not co.revealed then nodes[#nodes+1]=button('trinity_coop_activate',T.loc('coop_activate'),G.C.GREEN)
     else
@@ -48,9 +47,9 @@ function T.coop_menu()
       local who=T.members[T.coop_partner]
       local partner=T.loc('coop_partner')..': '..(who and who.name or '?')
       nodes[#nodes+1]=#others>1 and button('trinity_coop_partner',partner) or row({text(partner)})
-      nodes[#nodes+1]=row({text(T.loc('coop_pick_help'),.28)})
+      nodes[#nodes+1]=row({text(T.loc('coop_pick_help'),.33)})
       nodes[#nodes+1]=button('trinity_coop_pick',T.loc('coop_pick'),G.C.GREEN)
-      nodes[#nodes+1]=row({text(T.loc('coop_exchange_help'),.25)})
+      nodes[#nodes+1]=row({text(T.loc('coop_exchange_help'),.33)})
     end
   end
   local trading=next(co.picks)~=nil
@@ -60,13 +59,13 @@ function T.coop_menu()
     for _,id in ipairs(ids)do
       local member=T.coop_member(id)
       local status=co.votes[id]and T.loc('vote_accepted')or co.picks[id]and T.loc('coop_card_offered')or T.loc('vote_queued')
-      nodes[#nodes+1]=row({text((member and member.name or '?')..' — '..status,.25)})
+      nodes[#nodes+1]=row({text((member and member.name or '?')..' - '..status,.33)})
     end
   end
   if co.votes[me]or next(co.picks)then nodes[#nodes+1]=button('trinity_coop_cancel',T.loc('coop_cancel'),G.C.ORANGE)end
   if T.status and T.status~=''then
     local msg=T.status
-    for _,line in ipairs(T.ui_lines(msg,65)) do nodes[#nodes+1]=row({text(line,.22,G.C.ORANGE)}) end
+    nodes[#nodes+1]=K.warn(msg)
   end
   T.menu_overlay{definition=create_UIBox_generic_options{back_func='exit_overlay_menu',contents=nodes}}
   T.coop_menu_box=G.OVERLAY_MENU;T.coop_menu_signature=nil
