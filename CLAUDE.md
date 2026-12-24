@@ -155,6 +155,8 @@ Vor einer öffentlichen Freigabe:
 
 Erledigt:
 
+- [x] 24. Dezember 2026: v0.5.5-dev als Release veröffentlicht, Prüfsummen und
+      Inhalt des ZIP gegen das Repo geprüft.
 - [x] 24. Dezember 2026: 0.5.5-dev. Deck und Einsatz auf Balatros eigener
       Auswahl, alle Koop-Menüs aus nativen Bausteinen, Siege und Freischaltungen
       kommen lesbar im Einzelspieler-Profil an.
