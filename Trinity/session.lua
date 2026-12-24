@@ -386,7 +386,7 @@ local function release_hands()
   local s=T.authority
   if T.sequence and s.presentation then
     local changed,id,grant=T.sequence.advance(s,T.members)
-    if id then grant_hand(id,grant)end
+    if id then T.A.late_mods(s,id);grant_hand(id,grant)end
     return changed
   end
   local grants=T.A.release_hands(s)

@@ -14,15 +14,15 @@ function Q.tally(s,round,volley)
   end
   local hand=s.coop and s.coop.last_hand
   if not hand or hand.round~=round or hand.volley~=volley or not(hand.score>0)then hand=nil end
-  if #rows==0 or #rows==1 and bonus==0 and not hand then return end
   local chain=s.sy and s.sy.last_chain_volley==volley and s.sy.last_chain or nil
+  if #rows==0 or #rows==1 and bonus==0 and not hand and not chain then return end
   if bonus>0 then rows[#rows+1]={kind='bonus',score=bonus}end
   if hand then rows[#rows+1]={kind='hand',score=hand.score,category=hand.category}end
   total=total+bonus+(hand and hand.score or 0)
   local dealt=hand and hand.frame and hand.frame.play and #hand.frame.play>0
   local count=dealt and Q.deal_seconds+#(hand.steps or {})*Q.count_step+Q.count_hold or 0
   return {rows=rows,total=total,bonus=bonus,chain=chain,hand=hand,count_seconds=count,
-    seconds=count+(bonus>0 and Q.bonus_seconds or 0)+Q.name_seconds+Q.hold_seconds+Q.drain_seconds+.05}
+    seconds=count+((bonus>0 or chain)and Q.bonus_seconds or 0)+Q.name_seconds+Q.hold_seconds+Q.drain_seconds+.05}
 end
 local function pause(s)local model=Q.tally(s,s.round,s.volley);return model and model.seconds or Q.quiet_seconds end
 local function ids(s)local out={};for id in pairs(s.players)do out[#out+1]=id end;table.sort(out);return out end

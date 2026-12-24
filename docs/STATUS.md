@@ -1,3 +1,15 @@
+# Chain-Mult 0.5.7-dev - 24. Dezember 2026
+
+- `synergy.lua`: Chains haben `xmult`/`mult` statt `pct`/`fixed`. `S.consume_native`
+  legt sie als `mods.chain` auf die naechste Hand eines anderen Spielers, zusammen
+  hoechstens `S.chain_cap` (X2). Abgebrochene Haende geben sie zurueck.
+- `A.late_mods`: Eine Chain, die in derselben Gruppe fertig wird, erreicht noch die
+  Hand, die auf ihren Auftritt wartet.
+- `content.lua` wertet sie in `final_scoring_step` und zeigt alle Team-Boni auf der
+  gespielten Hand. `trinity_chain:<Name>:<Wert>` wird je Sprache uebersetzt.
+- Alte Checkpoints: Ein noch offener Prozentbonus verfaellt einmalig.
+- Geprueft: siehe `TEST_REPORT.md`. Offen: Balance, Steam, mehrere PCs, Telefone.
+
 # Wertung der Mitspieler und Skip-Packs 0.5.6-dev - 24. Dezember 2026
 
 - Ursache Wertung: `card_eval_status_text` wurde beim Einreihen aufgezeichnet,

@@ -65,7 +65,15 @@ local function witness(what,card,text)
     for i,c in ipairs(which=='hand'and not own and {area}or area.cards or {})do if c==card then
       local key=p.volley..'-'..p.seat..(own and '-own'or '-watch'..R().seat)
       seen[key]=seen[key]or {};local list=seen[key]
+      -- The owner's cards wobble once more while they are being discarded.
+      if own and which=='play'and what=='juice'then
+        list.table=math.max(list.table or 0,#area.cards);if #area.cards<list.table then return end
+      end
       if which=='hand'and not own and not T.qa.held then T.qa.held=true;shot('watching')end
+      -- Saving a picture stalls the game, so only the slower two-player replay does it.
+      if R().seats==2 and tostring(text):find('X1.5',1,true)and which=='play'and not T.qa['chain'..key]then T.qa['chain'..key]=true;local name=own and 'chain-own'or 'chain-watched'
+        G.E_MANAGER:add_event(Event{trigger='after',timer='REAL',delay=.12,blocking=false,blockable=false,func=function()shot(name);return true end})
+      end
       list[#list+1]={what=what..' '..which..(which=='hand'and ''or i)..' '..(text or ''),at=G.TIMERS.REAL}
       return
     end end
@@ -78,7 +86,7 @@ local function watch_effects()
 end
 local function save_effects()
   for key,list in pairs(seen)do
-    local f=assert(io.open(R().shared..'/effects-'..key,'wb'));f:write(json.encode(list));f:close()
+    local f=assert(io.open(R().shared..'/effects-'..key,'wb'));list.table=nil;f:write(json.encode(list));f:close()
   end
   flag('effects')
 end
@@ -97,10 +105,25 @@ local function compare_effects()
     end
   end end end
   check(own>10,'No teammate effect was compared');T.qa.effects=own
+  -- The Chain pays the next player who did not finish it: seat 3 in the same
+  -- group, or seat 1 with the next hand when only two play.
+  local lucky=R().seats==2 and 1 or 3;local chain,shown=T.qa.chain,false
+  check((R().seat==lucky)==(chain~=nil),'The Chain bonus reached the wrong seat')
+  check(not chain or chain.name=='Double Flush'and chain.xmult==1.5,'The Chain bonus has the wrong size')
+  for key,list in pairs(seen)do for _,e in ipairs(list)do
+    if e.what:find('^text play')and e.what:find(T.chain_name('Double Flush')..' X1.5',1,true)then shown=key:match('%-(%d)%-')==tostring(lucky)end
+  end end
+  check(shown,'The Chain mult was not visible on the hand')
 end
 local function play_button()return G.buttons and G.buttons:get_UIE_by_ID('play_button')end
 local function cash_button()
   for _,box in ipairs(G.I.UIBOX)do local b=box:get_UIE_by_ID('cash_out_button');if b and b.config.button=='cash_out'then return b end end
+end
+-- Two players need a second hand to see their Chain pay out.
+local blind_amount=get_blind_amount
+function get_blind_amount(...)
+  local amount=blind_amount(...)
+  return T.qa and R().test=='duo_suite'and R().seats==2 and amount*60 or amount
 end
 function T.duo_qa_update(dt)
   local q=T.qa;if q.step==99 then return end
@@ -148,6 +171,7 @@ function T.duo_qa_update(dt)
       -- Scoring cards, held cards and Jokers that all have something to show.
       q.dressed=true;watch_effects()
       for i,c in ipairs(G.hand.cards)do
+        c:set_base(G.P_CARDS['H_'..c.config.card_key:sub(3)]) -- two Flushes make a Chain
         if i%4==0 then c:set_edition({foil=true},true,true)
         else c:set_ability(G.P_CENTERS[({'m_mult','m_bonus','m_steel'})[i%4]])end
       end
@@ -180,6 +204,7 @@ function T.duo_qa_update(dt)
       q.withdrawn=q.withdrawn+1;go(10)
     end
   elseif q.step==13 then
+    if T.native_mods and T.native_mods.chain then q.chain=T.native_mods.chain[1]end
     if T.native_mods then q.mods={chips=T.native_mods.chips,mult=T.native_mods.mult,xmult=T.native_mods.xmult}end
     if q.clock>1 and T.view.presentation and not q.watched then q.watched=true;shot('group')end
     if cash_button()then

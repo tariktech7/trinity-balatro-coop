@@ -1,22 +1,23 @@
 -- Host-side post-score cooperation. Never evaluates cards or native Joker scoring.
-local S={}
+-- Chain mult is counted by Balatro inside the receiving player's next hand.
+local S={chain_cap=2}
 S.chains={
- {key='twin_pair',name='Twin Pair',a='Pair',b='Pair',pct=.10},
+ {key='twin_pair',name='Twin Pair',a='Pair',b='Pair',xmult=1.2},
  {key='build_up',name='Build Up',a='Pair',b='Three of a Kind',money=1},
- {key='big_brother',name='Big Brother',a='Pair',b='Four of a Kind',pct=.15},
+ {key='big_brother',name='Big Brother',a='Pair',b='Four of a Kind',xmult=1.4},
  {key='double_up',name='Double Up',a='Two Pair',b='Two Pair',discard=1},
- {key='house_edge',name='House Edge',a='Two Pair',b='Full House',fixed=40},
- {key='threefold',name='Threefold',a='Three of a Kind',b='Three of a Kind',pct=.12},
- {key='heavy_hit',name='Heavy Hit',a='Three of a Kind',b='Four of a Kind',pct=.20},
+ {key='house_edge',name='House Edge',a='Two Pair',b='Full House',mult=10},
+ {key='threefold',name='Threefold',a='Three of a Kind',b='Three of a Kind',xmult=1.3},
+ {key='heavy_hit',name='Heavy Hit',a='Three of a Kind',b='Four of a Kind',xmult=1.5},
  {key='sequence',name='Sequence',a='Straight',b='Straight',discard=1},
  {key='cross_pattern',name='Cross Pattern',a='Straight',b='Full House',money=1},
- {key='cross_suit',name='Cross Suit',a='Straight',b='Flush',pct=.15},
- {key='double_flush',name='Double Flush',a='Flush',b='Flush',pct=.15},
+ {key='cross_suit',name='Cross Suit',a='Straight',b='Flush',xmult=1.4},
+ {key='double_flush',name='Double Flush',a='Flush',b='Flush',xmult=1.5},
  {key='full_tide',name='Full Tide',a='Flush',b='Full House',reroll=1,ante=true},
  {key='house_party',name='House Party',a='Full House',b='Full House',discard=1},
- {key='fourfold',name='Fourfold',a='Four of a Kind',b='Four of a Kind',pct=.25},
- {key='royal_link',name='Royal Link',a='Straight Flush',b='Flush',pct=.25},
- {key='trinity',name='Trinity',pct=.20}
+ {key='fourfold',name='Fourfold',a='Four of a Kind',b='Four of a Kind',xmult=1.75},
+ {key='royal_link',name='Royal Link',a='Straight Flush',b='Flush',xmult=1.75},
+ {key='trinity',name='Trinity',xmult=1.5}
 }
 function S.open(s,ante)
   if s.ante~=ante or not s.sy_ante then s.sy_ante={used={},fours={}} end
@@ -43,11 +44,18 @@ local function expired(s,b)
   if b.expires_group then return (s.hand_groups or 0)>b.expires_group end
   return b.expires<(s.commits or 0)
 end
-function S.consume_native(s,id)
+function S.consume_native(s,id,cap)
   local mods={chips=0,mult=0}
-  local reserved={}
+  local reserved,room={},cap or S.chain_cap
   for i=#s.sy.pending,1,-1 do local b=s.sy.pending[i]
     if expired(s,b) then table.remove(s.sy.pending,i)
+    elseif b.chain then
+      if b.exclude~=id and s.players[id] then
+        local x=b.xmult and math.min(b.xmult,room)
+        if x then room=room/x end
+        mods.chain=mods.chain or {};mods.chain[#mods.chain+1]={name=b.chain,xmult=x and x>1 and x or nil,mult=b.mult}
+        reserved[#reserved+1]=b;table.remove(s.sy.pending,i)
+      end
     elseif (b.chips or b.mult) and (not b.target or b.target==id) and b.exclude~=id then
       mods.chips=mods.chips+(b.chips or 0);mods.mult=mods.mult+(b.mult or 0);reserved[#reserved+1]=b;table.remove(s.sy.pending,i)
     end
@@ -160,17 +168,6 @@ function S.team_view(s)
   for ref,n in pairs(s.team and s.team.gain or {}) do v.gain[ref]=n end
   return v
 end
-local function bonus(s,id,raw)
-  local pct,fixed=0,0
-  for i=#s.sy.pending,1,-1 do local b=s.sy.pending[i]
-    if expired(s,b) then table.remove(s.sy.pending,i)
-    elseif (b.pct or b.fixed) and b.exclude~=id and (not b.target or b.target==id) then
-      pct=pct+(b.pct or 0);fixed=fixed+(b.fixed or 0);table.remove(s.sy.pending,i)
-    end
-  end
-  local remaining=math.max(0,s.target-s.total)
-  return math.floor(math.min(raw*math.min(.35,pct)+fixed,remaining*.20)),math.min(.35,pct)
-end
 local function detect(s,id,category)
   local h=s.sy.history;h[#h+1]={player=id,category=category,used=false}
   if #h>3 then table.remove(h,1) end
@@ -181,7 +178,7 @@ local function detect(s,id,category)
     and ((n==2 and (a.player~=b.player or b.player~=c.player)) or (a.player~=b.player and a.player~=c.player and b.player~=c.player))
     and not s.sy.used.chain_trinity then
     a.used=true;b.used=true;c.used=true
-    return S.chains[16],{a.player,b.player,c.player},n==2 and .12 or .20
+    return S.chains[16],{a.player,b.player,c.player},n==2 and 1.3 or nil
   end
   a,b=h[#h-1],h[#h]
   if not a or a.used or b.used or a.player==b.player then return end
@@ -194,14 +191,14 @@ local function detect(s,id,category)
 end
 function S.after_score(s,id,m)
   local p=s.players[id];local raw=m.score
-  local extra,pct=bonus(s,id,raw)
+  local extra=0
   local all_before=true;for who,v in pairs(s.players) do if who==id and v.played<2 or who~=id and v.played<1 then all_before=false end end
-  if all_before and once(s,'collaboration') then extra=extra+math.floor(math.min(raw*math.min(.10,math.max(0,.35-pct)),math.max(0,s.target-s.total)*.10)) end
+  if all_before and once(s,'collaboration') then extra=math.floor(math.min(raw*.10,math.max(0,s.target-s.total)*.10)) end
   if s.options.mode=='trinity' then
     local ch,participants,override=detect(s,id,m.category)
     if ch then
       once(s,'chain_'..ch.key,ch.ante);s.sy.count=s.sy.count+1;s.sy.last_chain=ch.name;s.sy.last_chain_volley=s.volley
-      if ch.pct or ch.fixed then S.queue(s,{pct=override or ch.pct,fixed=ch.fixed,exclude=id,source=ch.key}) end
+      if ch.xmult or ch.mult then S.queue(s,{chain=ch.name,xmult=override or ch.xmult,mult=ch.mult,exclude=id,source=ch.key}) end
       if ch.discard then S.mail(s,id,'discard',1,ch.key) end
       local unique={};for _,who in ipairs(participants) do unique[who]=true end
       for who in pairs(unique) do

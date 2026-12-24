@@ -26,8 +26,9 @@ for i=1,15 do local ch=S.chains[i]
     local s=setup();play(s,'p1',ch.a);play(s,'p2',ch.b)
     assert(s.sy.last_chain==ch.name and s.sy.count==1)
     assert(s.sy.history[1].used and s.sy.history[2].used)
-    if ch.pct or ch.fixed then
-      local r=play(s,'p1','High Card');assert(r.bonus==(ch.fixed or math.floor(100*ch.pct)))
+    if ch.xmult or ch.mult then
+      local own=grant(s,'p2').chain;assert(not own,'the player who finished the Chain got its bonus')
+      local got=grant(s,'p1').chain;assert(#got==1 and got[1].name==ch.name and got[1].xmult==ch.xmult and got[1].mult==ch.mult)
     elseif ch.discard then assert(s.players.p2.mail[1].kind=='discard' and s.players.p2.mail[1].amount==1)
     elseif ch.money then assert(s.players.p1.mail[1].amount==1 and s.players.p2.mail[1].amount==1 and s.players.p1.mail[1].when=='clear')
     elseif ch.reroll then assert(s.players.p1.mail[1].kind=='reroll' and s.players.p2.mail[1].kind=='reroll') end
@@ -37,21 +38,31 @@ test('Trinity priority and two-player alternative require distinct categories/pa
   for n=2,4 do
     local s=setup(n);play(s,'p1','High Card');play(s,'p2','Straight');play(s,n==2 and 'p1' or 'p3','Flush')
     assert(s.sy.last_chain=='Trinity' and s.sy.count==1)
-    local r=play(s,'p2','High Card');assert(r.bonus==(n==2 and 12 or 20))
+    assert(grant(s,'p2').chain[1].xmult==(n==2 and 1.3 or 1.5))
   end
   local s=setup();play(s,'p1','Pair');play(s,'p1','Pair');assert(s.sy.count==0)
 end)
 test('Chain caps, expiry, no reused hands, Silence and once-per-Ante rerolls',function()
   local s=setup();play(s,'p1','Pair');play(s,'p2','Pair')
   play(s,'p1','Pair');play(s,'p2','Pair');assert(s.sy.count==1)
-  S.queue(s,{pct=1,target='p1'});local r=play(s,'p1','High Card',100);assert(r.bonus==35)
-  S.queue(s,{pct=.25,target='p1'});s.target=s.total+10;local cap=play(s,'p1','High Card',100);assert(cap.bonus<=2)
-  local t=setup();S.queue(t,{pct=.1,target='p1'});for i=1,4 do play(t,'p2','High Card') end
-  assert(play(t,'p1','High Card').bonus==0)
+  local w=setup();S.queue(w,{chain='A',xmult=1.75,exclude='p2'});S.queue(w,{chain='B',xmult=1.5,exclude='p2'})
+  local x=1;for _,c in ipairs(grant(w,'p1').chain)do x=x*(c.xmult or 1)end;assert(math.abs(x-2)<1e-9,'Chains together exceed X2')
+  local t=setup();S.queue(t,{chain='A',xmult=1.5,exclude='p2'});for i=1,4 do play(t,'p2','High Card') end
+  assert(not grant(t,'p1').chain,'an expired Chain was paid')
   local u=setup();u.boss='bl_trinity_silence';play(u,'p1','Pair');play(u,'p2','Pair');assert(u.sy.count==0)
   local v=setup();play(v,'p1','Flush');play(v,'p2','Full House');assert(#v.players.p1.mail==1)
   A.open(v,2,100000,1);for id in pairs(v.players) do assert(A.enter(v,id,2,4,100000)) end
   play(v,'p1','Flush');play(v,'p2','Full House');assert(v.sy.count==0)
+end)
+test('a Chain finished in a group reaches the hand that still waits, and a canceled hand returns it',function()
+  local s=setup(3);local ids={'p1','p2','p3'}
+  for _,id in ipairs(ids)do assert(A.hand_ready(s,id,{run=s.run,round=s.round,action='late'..id,volley=s.volley,plan={}}))end
+  local grants=assert(A.release_hands(s))
+  local function score(id)assert(A.score(s,id,{run=s.run,round=s.round,action='late'..id,score=100,hands=3,fingerprint=string.rep('b',64),category='Flush'}))end
+  score('p1');score('p2');assert(not grants.p3.mods.chain)
+  A.late_mods(s,'p3');A.late_mods(s,'p3')
+  assert(#grants.p3.mods.chain==1 and grants.p3.mods.chain[1].xmult==1.5,'the waiting hand missed the Chain')
+  assert(A.cancel(s,'p3','latep3'));assert(grant(s,'p1').chain[1].xmult==1.5)
 end)
 test('native modifier reservation cancels without losing or cloning its queued effect',function()
   local s=setup();S.queue(s,{chips=20,target='p1'});local mods=grant(s,'p1');assert(mods.chips==20)

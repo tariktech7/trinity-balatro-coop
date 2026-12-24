@@ -649,7 +649,7 @@ G.FUNCS.trinity_item=function() local n=#T.metadata().items;if n>0 then T.gift_i
 function T.rules_menu()
   local index=(T.rule_page or 0)%#T.sy.chains+1;local ch=T.sy.chains[index]
   local category=ch.a and (localize(ch.a,'poker_hands')..' + '..localize(ch.b,'poker_hands')) or T.loc('trinity_combo')
-  local reward=ch.money and T.loc('chain_money') or ch.discard and T.loc('chain_discard') or ch.reroll and T.loc('chain_reroll') or ch.fixed and T.loc('chain_fixed') or '+'..math.floor(ch.pct*100)..'% '..T.loc('chain_pct')
+  local reward=ch.money and T.loc('chain_money') or ch.discard and T.loc('chain_discard') or ch.reroll and T.loc('chain_reroll') or (ch.mult and '+'..ch.mult or 'X'..ch.xmult)..' '..T.loc('chain_mult')
   local lines=T.ui_lines(category,50)
   for _,line in ipairs(T.ui_lines(reward,50)) do lines[#lines+1]={{n=G.UIT.T,config={text=line,scale=.36,colour=G.C.ORANGE}}} end
   T.menu_overlay({definition=create_UIBox_generic_options({back_func=T.active() and 'trinity_team' or 'trinity_rules',contents={

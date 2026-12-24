@@ -91,9 +91,9 @@ function T.tally_update()
   local model=t.model;local age=now()-t.at
   if age<model.count_seconds then return count(t,age)end
   clear_table(t);age=age-model.count_seconds
-  if model.bonus>0 then
+  if model.bonus>0 or model.chain then
     if once(t,'bonus')then
-      kit.hand{handname=model.chain and T.chain_name(model.chain)or T.loc('show_bonus'),level='',chips=model.bonus,mult=1,chip_total=0};play_sound('chips1',1.1,.7)
+      kit.hand{handname=model.chain and T.chain_name(model.chain)or T.loc('show_bonus'),level='',chips=model.bonus,mult=model.bonus>0 and 1 or 0,chip_total=0};play_sound('chips1',1.1,.7)
     end
     age=age-Q.bonus_seconds;if age<0 then return end
   end

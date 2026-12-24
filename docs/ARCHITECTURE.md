@@ -62,7 +62,7 @@ this changes layout, never card limits or budgets. Focus uses native menu button
 Local UI QA fixtures are detached from session membership and are not online proof.
 
 synergy.lua records only committed categories and real nondebuffed inventory metadata.
-Chains grant bounded separate Co-op Chips, native next-hand modifiers or once-only
+Chains grant bounded native Mult for the next hand or once-only
 resource mail. Native modifiers reserve/cancel with HAND_BEGIN. content.lua registers
 20 SMODS.Joker cards; numeric effects use actual native scoring contexts and respect
 order/Blueprint behavior. blinds.lua registers six SMODS.Blind objects. All use

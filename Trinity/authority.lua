@@ -69,6 +69,16 @@ function A.begin(s,id,m)
   p.mods,p.reserved_buffs=Sy.consume_native(s,id)
   s.seq=s.seq+1;return true
 end
+-- A Chain finished earlier in the same group still reaches a hand that waits.
+function A.late_mods(s,id)
+  local p=s.players[id];if not p or not p.pending or not p.mods then return end
+  local room=Sy.chain_cap;for _,c in ipairs(p.mods.chain or {})do room=room/(c.xmult or 1)end
+  local more,reserved=Sy.consume_native(s,id,room)
+  p.mods.chips=p.mods.chips+more.chips;p.mods.mult=p.mods.mult+more.mult
+  for _,c in ipairs(more.chain or {})do p.mods.chain=p.mods.chain or {};p.mods.chain[#p.mods.chain+1]=c end
+  p.reserved_buffs=p.reserved_buffs or {}
+  for _,b in ipairs(reserved)do p.reserved_buffs[#p.reserved_buffs+1]=b end
+end
 -- Readiness never spends a hand or reveals cards. Reserve the whole volley together.
 function A.hand_ready(s,id,m)
   local p=s.players[id]

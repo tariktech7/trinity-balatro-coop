@@ -19,6 +19,7 @@ end
 local function record(e)
   local tape=T.native_tape
   if not tape or not T.local_scoring or #tape.events>=Q.max_events then return end
+  tape.table=math.max(tape.table or 0,G.play and #G.play.cards or 0)
   e.at=now()-tape.at;e=Q.clean_event(e)
   if e then tape.events[#tape.events+1]=e end
 end
@@ -30,10 +31,12 @@ local function target(c)
 end
 local native_status=card_eval_status_text
 local function visible_status(extra)
-  if extra and extra.message=='trinity_coop_entry' then
+  -- Every player reads team bonuses in the own language.
+  local chain,amount=tostring(extra and extra.message or ''):match('^trinity_chain:(.-):(.+)$')
+  if chain or extra and extra.message=='trinity_coop_entry' then
     local localized={}
     for k,v in pairs(extra) do localized[k]=v end
-    localized.message=T.loc('coop_entry')
+    localized.message=chain and T.chain_name(chain)..' '..amount or T.loc('coop_entry')
     return localized
   end
   return extra
@@ -66,7 +69,13 @@ end
 local native_juice=Card.juice_up
 function Card:juice_up(a,b,...)
   if T.native_tape and T.local_scoring and not T.native_motion_recording then
-    local area,index,id=target(self);if area then record{kind='juice',area=area,index=index,id=id,a=a,b=b}end
+    local area,index,id=target(self)
+    -- Cards also wobble on their way to the discard pile. Teammates still see
+    -- them on the table, where that would look like one more bonus.
+    if area=='play'then
+      if #G.play.cards<(T.native_tape.table or 0)then area=nil end
+    end
+    if area then record{kind='juice',area=area,index=index,id=id,a=a,b=b}end
   end
   return native_juice(self,a,b,...)
 end

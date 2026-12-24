@@ -99,17 +99,24 @@ T.mod.calculate=function(self,context)
   if context.buying_card or context.open_booster then T.clear_shop_tax(context.card) end
   if not T.jokers_enabled() or not T.native_mods then return end
   local mods=T.native_mods
+  -- Team bonuses belong on the played hand, where every player can see them.
+  local hand=context.full_hand or {};local card=hand[math.ceil(#hand/2)]
   if context.main_scoring and not T.native_mods_used then
     T.native_mods_used=true
     for _,source in ipairs(mods.sources or {}) do if source.owner==T.me then
       for _,c in ipairs(G.jokers.cards) do if tostring(c.sort_id)==source.uid then c:juice_up(.5,.4) end end
     end end
     if (mods.chips or 0)~=0 or (mods.mult or 0)~=0 then
-      return {chips=mods.chips or 0,mult=mods.mult or 0,message='trinity_coop_entry'}
+      return {chips=mods.chips or 0,mult=mods.mult or 0,message='trinity_coop_entry',message_card=card}
     end
   elseif context.final_scoring_step and not T.native_xmult_used then
     -- After every personal Joker, so X Mult multiplies the finished hand.
     T.native_xmult_used=true
-    if (mods.xmult or 1)>1 then return {xmult=mods.xmult} end
+    local effect=(mods.xmult or 1)>1 and {xmult=mods.xmult,message_card=card}or nil
+    for _,c in ipairs(mods.chain or {})do
+      if c.mult then effect={mult=c.mult,mult_message={message='trinity_chain:'..c.name..':+'..c.mult,colour=G.C.MULT,sound='multhit1'},message_card=card,extra=effect}end
+      if c.xmult then effect={xmult=c.xmult,xmult_message={message='trinity_chain:'..c.name..':X'..c.xmult,colour=G.C.MULT,sound='multhit2',volume=.7},message_card=card,extra=effect}end
+    end
+    return effect
   end
 end

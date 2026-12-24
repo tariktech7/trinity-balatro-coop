@@ -94,7 +94,7 @@ Grenzen, gemessen am 23. Dezember 2026:
 - Netzwerkaufrufe dürfen die Spielschleife nie blockieren.
 - Neue Texte in alle Dateien unter `Trinity/localization/` eintragen.
 - Spielstände, fremde Mods und die Spiel-EXE nicht anfassen. Vor dem Ersetzen
-  einer installierten Mod fragen und sichern.
+  einer installierten Mod sichern und Balatro geschlossen halten.
 - Nicht in Git: Spieldateien, Saves, Logs, Schlüssel, persönliche Pfade,
   Mailadressen und die Adresse der privaten AltStore-Quelle.
 - Neue Dateien im Hauptordner oder in `tools/` brauchen einen Eintrag in
@@ -104,16 +104,21 @@ Grenzen, gemessen am 23. Dezember 2026:
 - „Getestet“ immer genau benennen: Unit-Test, echtes Spiel, echte Clients oder
   echtes Gerät. Grüne Unit-Tests belegen kein Verhalten auf dem Telefon.
 
+## Dauerhaft erlaubt (Tarik, 24. Dezember 2026)
+
+- Der Hauptentwickler darf ohne Rückfrage pushen, geprüfte Versionen
+  veröffentlichen und die Mod bei Tarik mit Sicherung installieren. Ein Tag
+  `v<VERSION>` startet den Release-Workflow.
+
 ## Nur nach ausdrücklichem Ja von `tariktech7`
 
-- Releases und Versions-Tags. Ein Tag `v<VERSION>` startet den Release-Workflow.
 - Hochladen in die private AltStore-Quelle, Repository öffentlich machen.
 - Issues schließen, Branches oder Daten löschen, Nachrichten an Dritte.
 - Kosten, Verträge, Zugangsdaten.
 
 ## Aufgaben
 
-Stand 24. Dezember 2026, Version 0.5.6-dev, 271 lokale Checks grün. Details zu
+Stand 24. Dezember 2026, Version 0.5.7-dev, 272 lokale Checks grün. Details zu
 Fehlern stehen in [KNOWN_ISSUES.md](KNOWN_ISSUES.md), die Diskussion in den Issues.
 
 Als Nächstes:
@@ -124,9 +129,9 @@ Als Nächstes:
       sind seit 0.5.5 im Balatro-Stil.
 - [ ] Neue Kartenbewegungen über Steam, auf mehreren PCs und auf Telefonen
       ansehen.
-- [ ] Balance der 20 neuen Team-Joker in ganzen Runs prüfen.
+- [ ] Balance der 20 neuen Team-Joker und der Chain-Mults in ganzen Runs prüfen.
 
-Test auf echten Telefonen, alle mit 0.5.6:
+Test auf echten Telefonen, alle mit 0.5.7:
 
 - [ ] iOS-Update über die bestehende App, Spielstand bleibt erhalten.
 - [ ] Lobby erstellen, in der Liste finden und beitreten, ohne Hänger.
@@ -155,6 +160,10 @@ Vor einer öffentlichen Freigabe:
 
 Erledigt:
 
+- [x] 24. Dezember 2026: 0.5.7-dev. Zehn Team-Chains geben echten Mult in der
+      nächsten Hand statt später angehängter Chips, für alle sichtbar.
+- [x] 24. Dezember 2026: v0.5.6-dev als Release veröffentlicht, Prüfsummen und
+      Inhalt des ZIP gegen das Repo geprüft.
 - [x] 24. Dezember 2026: 0.5.6-dev. Wertung der Mitspieler läuft Effekt für
       Effekt wie beim Besitzer, Packs aus Skip-Tags öffnen nach dem Shop wieder,
       beides in `duo_suite` geprüft.

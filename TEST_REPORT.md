@@ -1,4 +1,21 @@
-# Actual test report - native 0.5.6-dev
+# Actual test report - native 0.5.7-dev
+
+## Chains give Mult, 24 December 2026
+
+On one Windows PC, isolated profiles, real game processes over the LAN transport.
+
+- `duo_suite` with 2 and 4 processes now completes a Double Flush Chain. Only the
+  next other player receives X1.5 Mult: with two in the next hand, with four still
+  in the same group. The text appears on the owner's and every teammate's screen.
+- The comparison of all effects found one leftover: cards on their way to the
+  discard pile wobbled on teammates' screens. Fixed; all pairings match.
+- `content_suite`: all 20 team Jokers score as expected. `visual_suite`,
+  `preview_suite`, `ui_suite` and `coop_suite`: pass. `ui_suite` and `coop_suite`
+  ran before the last two small display changes.
+- Unit: 272 checks pass, including the X2 limit, expiry and canceled hands.
+
+Not tested: Steam, several PCs, phones, balance in long runs, the other nine Mult
+Chains in the running game (unit checks only), three real processes.
 
 ## Teammates' scoring and Tag packs, 24 December 2026
 

@@ -89,32 +89,30 @@ Es zählen die letzten drei angenommenen, vollständig gewerteten Handarten.
 Zwei-Hand-Kombinationen brauchen zwei verschiedene Spieler; ihre Reihenfolge ist
 vertauschbar. Trinity hat Vorrang. Eine Wertung gehört höchstens einer Chain.
 Jede Chain einmal/Blind, Full Tide einmal/Ante. Folgeboni verfallen nach drei
-weiteren gemeinsam freigegebenen Handgruppen. Native Chips-/Mult-Boni werden bei
-der naechsten Freigabe reserviert; Team-Chips koennen bei spaeteren Wertungen der
-aktuellen Gruppe hinzukommen. Als „nächster anderer Spieler“ gilt ein anderer als der
-letzte Auslöser. Chain-Chips maximal 20% des verbleibenden Ziels, Prozentboni
-zusammen maximal +35% des empfangenden Rohwerts. Geld/Rerolls erst nach Blinderfolg.
+weiteren gemeinsam freigegebenen Handgruppen. Mult-Boni wertet Balatro selbst in der
+naechsten Hand; wartet in derselben Gruppe noch ein anderer Spieler, bekommt er sie
+sofort. Als „nächster anderer Spieler“ gilt ein anderer als der
+letzte Auslöser. X-Mult aus Chains zusammen höchstens X2 pro Hand. Geld/Rerolls erst nach Blinderfolg.
 
 | Kombination | Chain | Effekt |
 |---|---|---|
-| Pair + Pair | Twin Pair | nächster anderer Spieler +10% Coop-Chips |
+| Pair + Pair | Twin Pair | nächster anderer Spieler X1.2 Mult |
 | Pair + Three of a Kind | Build Up | Beteiligte je $1 bei Erfolg |
-| Pair + Four of a Kind | Big Brother | nächster anderer Spieler +15% |
+| Pair + Four of a Kind | Big Brother | nächster anderer Spieler X1.4 Mult |
 | Two Pair + Two Pair | Double Up | zweiter Beteiligter +1 persönlicher Abwurf |
-| Two Pair + Full House | House Edge | nächster anderer Spieler +40 getrennte Coop-Chips |
-| Three of a Kind + Three of a Kind | Threefold | nächster anderer Spieler +12% |
-| Three of a Kind + Four of a Kind | Heavy Hit | nächster anderer Spieler +20% |
+| Two Pair + Full House | House Edge | nächster anderer Spieler +10 Mult |
+| Three of a Kind + Three of a Kind | Threefold | nächster anderer Spieler X1.3 Mult |
+| Three of a Kind + Four of a Kind | Heavy Hit | nächster anderer Spieler X1.5 Mult |
 | Straight + Straight | Sequence | zweiter Beteiligter +1 Abwurf |
 | Straight + Full House | Cross Pattern | Beteiligte je $1 bei Erfolg |
-| Straight + Flush | Cross Suit | nächster anderer Spieler +15% |
-| Flush + Flush | Double Flush | nächster anderer Spieler +15% |
+| Straight + Flush | Cross Suit | nächster anderer Spieler X1.4 Mult |
+| Flush + Flush | Double Flush | nächster anderer Spieler X1.5 Mult |
 | Flush + Full House | Full Tide | Beteiligte je ein kostenloser Shop-Reroll bei Erfolg, einmal/Ante |
 | Full House + Full House | House Party | zweiter Beteiligter +1 Abwurf |
-| Four of a Kind + Four of a Kind | Fourfold | nächster anderer Spieler +25% |
-| Straight Flush + Flush | Royal Link | nächster anderer Spieler +25% |
-| drei unterschiedliche Arten in drei Teamwertungen | Trinity | drei verschiedene Spieler; nächster anderer +20%. Zu zweit müssen beide beitragen, Bonus +12% |
+| Four of a Kind + Four of a Kind | Fourfold | nächster anderer Spieler X1.75 Mult |
+| Straight Flush + Flush | Royal Link | nächster anderer Spieler X1.75 Mult |
+| drei unterschiedliche Arten in drei Teamwertungen | Trinity | drei verschiedene Spieler; nächster anderer X1.5 Mult. Zu zweit müssen beide beitragen, Bonus X1.3 |
 
-House Edge verwendet die in der Spezifikation erlaubte getrennte +40-Chips-Variante.
 Kein rückwirkendes Neuberechnen einer bereits gewerteten Hand. Native +Chips/+Mult
 von Jokern werden dagegen vor Wertungsabschluss über die originale Pipeline wirksam.
 

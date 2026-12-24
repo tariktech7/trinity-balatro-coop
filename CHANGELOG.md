@@ -1,5 +1,19 @@
 # Changes
 
+## 0.5.7-dev - Chains give real Mult
+
+- **Mult instead of late Chips.** Ten Team Chains now multiply the next hand of
+  another player, for example Double Flush with X1.5 Mult. Balatro counts it like
+  any other bonus, and every player sees "Double Flush X1.5" on the played cards.
+  Before, a few Chips were added after the hands had already been scored.
+- House Edge gives +10 Mult. X Mult from Chains is limited to X2 per hand. The
+  old limit of 20% of the missing score is gone for Chains.
+- The end of a team hand names the Chain you just completed.
+- Bonuses from team Jokers appear on the played hand too, not at the deck, so
+  teammates see them.
+- Chains exist in Trinity mode only, as before. The numbers are a first draft.
+- All players need this version.
+
 ## 0.5.6-dev - Teammates' hands count exactly like yours
 
 - **Same order, no extra wobble.** While a teammate's hand was counted, the
