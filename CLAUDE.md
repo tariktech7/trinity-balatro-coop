@@ -154,9 +154,11 @@ Vor einer öffentlichen Freigabe:
 
 Erledigt:
 
+- [x] 24. Dezember 2026: v0.5.4-dev als Release veröffentlicht, Prüfsummen und
+      Inhalt des ZIP gegen das Repo geprüft.
 - [x] 24. Dezember 2026: 0.5.4-dev. Wiederhergestellte Runs sind wieder per Code,
       Einladung und Fortsetzen erreichbar, Runs überstehen Mod-Updates, neue
-      `recovery.lua`, Prüfung in `duo_suite`. Noch nicht veröffentlicht.
+      `recovery.lua`, Prüfung in `duo_suite`.
 - [x] 24. Dezember 2026: v0.5.3-dev als Release veröffentlicht, Prüfsummen und
       Inhalt des ZIP gegen das Repo geprüft.
 - [x] 24. Dezember 2026: 0.5.3-dev. FPS-Leck der Seitenleiste behoben (Objekte
