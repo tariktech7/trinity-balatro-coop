@@ -246,6 +246,7 @@ return {
     trinity_coop_need_one_card="Pilih salah satu kartu dari tangan Anda.",
     trinity_coop_need_both_cards="Kedua pemain harus memilih satu kartu. tunggu untuk preview langsung.",
     trinity_coop_solo_name="Pemeriksaan konten lokal",
+    trinity_coop_level_up="%s +%d",
     trinity_short_discard="d",
     trinity_royal_flush="Royal Flush",
     trinity_chain_twin_pair="pasangan kembar",
@@ -504,6 +505,12 @@ return {
         "Satu tangan acak per blind dapat meminjam",
         "Joker penskoran rekan. Lebih mungkin pada",
         "tangan terakhir dan bisa tidak aktif.",
+      }},
+      j_trinity_coop_all_hands={name="Semua Tangan",text={
+        "Setiap tangan memakai {C:attention}jumlah{}",
+        "level sendiri dari semua pemain.",
+        "Kenaikan level ikut menaikkan rekan.",
+        "{C:inactive}(Flush saat ini Lv. #1#){}",
       }},
     },
     Blind={

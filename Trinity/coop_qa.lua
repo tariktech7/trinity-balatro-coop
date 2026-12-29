@@ -150,10 +150,12 @@ function T.coop_qa_update(dt)
     G.FUNCS.select_blind({UIBox=G.blind_select_opts.small,config={ref_table=G.P_BLINDS.bl_small}});q.step=2;q.clock=0
   elseif q.step==2 and G.STATE==G.STATES.SELECTING_HAND and not G.CONTROLLER.locked and #G.hand.cards>0 then
     check(not T.active()and not T.coop_slot,'Team Joker slot leaked into ordinary Solo')
-    for _,key in ipairs({'handshake','trader','mania'})do check(G.P_CENTERS['j_trinity_coop_'..key].in_pool()==false,'Team Joker entered the ordinary card pool')end
+    for _,key in ipairs(T.coop.keys)do check(G.P_CENTERS['j_trinity_coop_'..key].in_pool()==false,'Team Joker entered the ordinary card pool')end
     local atlas=G.ASSET_ATLAS.trinity_coop_jokers;T.prepare_coop_atlas(atlas)
-    local data=assert(atlas.trinity_native_data,'Native card paper/frame not prepared');local scale=data:getWidth()/213
-    for col=0,2 do
+    local data=assert(atlas.trinity_native_data,'Native card paper/frame not prepared')
+    local scale=data:getHeight()/95;local cols=math.max(1,math.floor(data:getWidth()/(71*scale)+.5))
+    check(cols==#T.coop.keys,'Team Joker atlas column count differs from C.keys')
+    for col=0,cols-1 do
       local r,g,b,a=data:getPixel((col*71+35)*scale,88*scale)
       check(r==1 and g==1 and b==1 and a==1,'Team Joker paper differs from native pure-white stock')
       local _,_,_,corner=data:getPixel(col*71*scale,0);check(corner==0,'Team Joker frame has opaque square corners')
@@ -320,7 +322,7 @@ function T.coop_qa_update(dt)
     q.results[#q.results+1]={name='native_wallet_buy_sell',start=100,after_buy=50,after_sell=75,duplicate_delivery_safe=true}
     T.view.coop.pending=false;T.view.players[T.me].mail={};q.step=8;q.clock=0
   elseif q.step==8 and q.clock>.4 then
-    local names={'handshake','trader','mania'};local name=names[q.gallery];T.view.coop.owned={key=name,share=50};T.coop_slot_update()
+    local names=T.coop.keys;local name=names[q.gallery];T.view.coop.owned={key=name,share=50};T.coop_slot_update()
     local area=assert(T.coop_slot_area(),'Dedicated Joker slot missing')
     check(#area.cards==1 and area.T.x+area.T.w<G.ROOM.T.w,'Dedicated Joker slot out of bounds')
     q.gallery_name=name;q.step=14;q.clock=0
@@ -329,7 +331,7 @@ function T.coop_qa_update(dt)
     check(c.states.visible and c.children.center.VT.w>0 and c.VT.x>=area.T.x-.2,'Team Joker sprite is not visible in its native slot')
     love.graphics.captureScreenshot(function(data)T.fs.write(q.request.output..'/native-'..name..'.png',data:encode('png'):getString())end)
     q.gallery=q.gallery+1;q.clock=0;q.step=8
-    if q.gallery>3 then q.step=15;q.layout_index=1;q.clock=0 end
+    if q.gallery>#T.coop.keys then q.step=15;q.layout_index=1;q.clock=0 end
   elseif q.step==15 then
     for i=#G.jokers.cards,1,-1 do local c=G.jokers.cards[i];c:remove_from_deck();c:remove()end
     local count=({1,5,8,12})[q.layout_index]

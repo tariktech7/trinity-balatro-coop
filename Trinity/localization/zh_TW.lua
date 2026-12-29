@@ -246,6 +246,7 @@ return {
     trinity_coop_need_one_card="從你的手中選擇一個準確的卡。",
     trinity_coop_need_both_cards="兩個玩家必須選擇一張卡,等待直播。",
     trinity_coop_solo_name="地方內容測試",
+    trinity_coop_level_up="%s +%d",
     trinity_short_discard="D",
     trinity_royal_flush="皇家同花順",
     trinity_chain_twin_pair="雙胞胎",
@@ -500,6 +501,11 @@ return {
       j_trinity_coop_mania={name="小丑狂熱",text={
         "每個盲注的一手隨機牌可能借用隊友的計分小丑。",
         "越晚出牌越容易觸發，也可能不觸發。",
+      }},
+      j_trinity_coop_all_hands={name="全員同手",text={
+        "每種牌型使用所有玩家自身等級的{C:attention}總和{}。",
+        "升級時也會讓隊友一起提升。",
+        "{C:inactive}(同花目前 Lv.#1#){}",
       }},
     },
     Blind={

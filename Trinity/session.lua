@@ -282,6 +282,7 @@ function T.end_run()
   T.blind_choice_status=nil;T.blind_intent=nil
   T.boss_pending=nil;T.boss_granted=nil;T.boss_queue=nil
   T.native_mods=nil;T.hand_context=nil
+  if T.all_hands_restore_own then T.all_hands_restore_own() end
   T.waiting_offer=nil;T.waiting_transfer=nil;T.granted=nil;T.local_scoring=false
   T.save_deferred=false;T.last_croupier=nil
   if T.preview_ui_remove then T.preview_ui_remove() end
@@ -450,7 +451,7 @@ local function host_action(from,kind,d)
     if d.boss~=s.boss then err='Native Boss differs from shared selection' else ok,err=T.A.enter(s,from,d.round,d.hands,d.target) end
   elseif kind=='blind_change' and d.round==s.round then ok,err=T.A.retarget(s,d.target,d.disabled)
   elseif kind=='begin' then
-    if type(d.metadata)=='table'then T.sy.metadata(s.players[from],d.metadata);if T.coop then T.coop.metadata(s,from,d.metadata)end end
+    if type(d.metadata)=='table'then T.sy.metadata(s.players[from],d.metadata);if T.coop then T.coop.metadata(s,from,d.metadata);if d.metadata.coop_level_events then T.coop.level_events(s,from,d.metadata.coop_level_events,T.sy.mail)end end end
     if not all_connected() then
       if from==T.me then T.pending_action=nil;T.granted=nil;T.error('A player is recovering')
       else T.send(from,'reject',{action=d.action,reason='A player is recovering'}) end
@@ -479,13 +480,16 @@ local function host_action(from,kind,d)
         if events~=nil then T.sequence.finish(s,from,events)end
       end
     end
+  elseif kind=='coop_level'then
+    if not T.coop then return end
+    ok,err=T.coop.level_events(s,from,d.events,T.sy.mail)
   elseif kind=='coop_vote'or kind=='coop_activate'or kind=='coop_pick'then
     if not T.coop then return end
     if type(d.metadata)=='table'then T.sy.metadata(s.players[from],d.metadata);T.coop.metadata(s,from,d.metadata)end
     if kind=='coop_vote'then ok,err=T.coop.vote(s,from,d,all_connected(),T.sy.mail)
     elseif kind=='coop_activate'then ok,err=T.coop.activate(s,from,d,all_connected())
     else ok,err=T.coop.pick(s,from,d,all_connected(),T.sy.mail)end
-  elseif kind=='status' and type(d.metadata)=='table' then T.sy.status(s,from,d.metadata);if T.coop then T.coop.metadata(s,from,d.metadata,all_connected()and T.sy.mail or nil)end;s.seq=s.seq+1;ok=true
+  elseif kind=='status' and type(d.metadata)=='table' then T.sy.status(s,from,d.metadata);if T.coop then T.coop.metadata(s,from,d.metadata,all_connected()and T.sy.mail or nil);if d.metadata.coop_level_events then T.coop.level_events(s,from,d.metadata.coop_level_events,T.sy.mail)end end;s.seq=s.seq+1;ok=true
   elseif kind=='offer' then
     if type(d.metadata)=='table' then T.sy.metadata(s.players[from],d.metadata) end
     local id;id,err=T.X.offer(s,from,d);ok=id~=nil

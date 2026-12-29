@@ -235,7 +235,7 @@ function T.menu(page)
     nodes[1]=K.tabs(tabs,page)
   end
   if page=='host' then
-    nodes[#nodes+1]=K.panel({K.row({K.cards({'j_trinity_coop_handshake','j_trinity_coop_trader','j_trinity_coop_mania'},7.4)}),
+    nodes[#nodes+1]=K.panel({K.row({K.cards({'j_trinity_coop_handshake','j_trinity_coop_trader','j_trinity_coop_mania','j_trinity_coop_all_hands'},7.4)}),
       K.note(T.loc('rules_classic'),{minw=7.4,width=60})},{minw=8,minh=3.8})
     nodes[#nodes+1]=K.play('trinity_create',T.loc('create'))
     nodes[#nodes+1]=btn('trinity_expert_menu',T.loc('more_options'),G.C.GREY,{minw=3.5,minh=.6,scale=.38})

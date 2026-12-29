@@ -246,6 +246,7 @@ return {
     trinity_coop_need_one_card="당신의 손에서 정확히 하나의 카드를 선택하십시오.",
     trinity_coop_need_both_cards="두 플레이어는 하나의 카드를 선택해야합니다. 라이브 프리뷰를 기다리십시오.",
     trinity_coop_solo_name="지역 콘텐츠 테스트",
+    trinity_coop_level_up="%s +%d",
     trinity_short_discard="D",
     trinity_royal_flush="로열 플러시",
     trinity_chain_twin_pair="쌍둥이 커플",
@@ -500,6 +501,11 @@ return {
       j_trinity_coop_mania={name="조커 매니아",text={
         "블라인드당 무작위 핸드 하나가 팀원의 채점 조커를 빌릴 수 있음.",
         "후반에 더 잘 발동하며 발동하지 않을 수도 있음.",
+      }},
+      j_trinity_coop_all_hands={name="모두 함께",text={
+        "모든 족보는 전원의 개인 레벨 {C:attention}합계{}를 사용.",
+        "레벨 상승은 팀원 모두에게도 적용됨.",
+        "{C:inactive}(플러시 현재 Lv.#1#){}",
       }},
     },
     Blind={

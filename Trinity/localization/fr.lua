@@ -246,6 +246,7 @@ return {
     trinity_coop_need_one_card="Choisissez une carte de votre main.",
     trinity_coop_need_both_cards="Les deux joueurs doivent choisir une carte. attendre la prévision en direct.",
     trinity_coop_solo_name="Test de contenu local",
+    trinity_coop_level_up="%s +%d",
     trinity_short_discard="D",
     trinity_royal_flush="Quinte flush royale",
     trinity_chain_twin_pair="Les Twin Couples",
@@ -505,6 +506,12 @@ return {
         "peut emprunter les Jokers de score des",
         "partenaires. Plus probable en fin de blinde",
         "et peut ne pas se déclencher.",
+      }},
+      j_trinity_coop_all_hands={name="Toutes les mains",text={
+        "Chaque main utilise la {C:attention}somme{} des",
+        "niveaux propres de tous les joueurs.",
+        "Les hausses profitent aussi à tous.",
+        "{C:inactive}(Couleur actuellement Niv. #1#){}",
       }},
     },
     Blind={

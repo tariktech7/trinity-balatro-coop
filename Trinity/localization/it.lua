@@ -246,6 +246,7 @@ return {
     trinity_coop_need_one_card="Scegli una carta da tua mano.",
     trinity_coop_need_both_cards="Entrambi i giocatori devono selezionare una carta. aspettare per la preview dal vivo.",
     trinity_coop_solo_name="Test di contenuto locale",
+    trinity_coop_level_up="%s +%d",
     trinity_short_discard="D",
     trinity_royal_flush="Scala reale",
     trinity_chain_twin_pair="Il doppio coppia",
@@ -504,6 +505,12 @@ return {
         "Jolly da punteggio dei compagni una volta",
         "per buio. Più probabile nelle ultime mani e",
         "può non attivarsi.",
+      }},
+      j_trinity_coop_all_hands={name="Tutte le mani",text={
+        "Ogni mano usa la {C:attention}somma{} dei livelli",
+        "propri di tutti i giocatori.",
+        "Gli aumenti salgono anche per tutti.",
+        "{C:inactive}(Colore ora Liv. #1#){}",
       }},
     },
     Blind={

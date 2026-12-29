@@ -1,3 +1,48 @@
+# All Hands In (feat/all-hands-in) - 29. Dezember 2026
+
+- Vierter Team-Joker `all_hands` (`j_trinity_coop_all_hands`) in `Trinity/coop.lua`,
+  `Trinity/coop_runtime.lua`, `Trinity/coop_ui.lua`, `Trinity/session.lua`,
+  `Trinity/gameplay.lua`, `Trinity/ui.lua` und `Trinity/coop_qa.lua` ergaenzt.
+  Preis `$50` je Spieler, Editionen, Reroll, Abstimmung und Teamplatz identisch
+  zu Handschlag, Tauscher und Jokermania.
+- Regeln: Jede Pokerhand nutzt waehrend des Besitzes die Summe der eigenen Level
+  aller Sitze (native Formel fuer `chips`/`mult`); positive Erhoehungen (Planet,
+  Black Hole, Space Joker, Orbital-Tag, Mods ueber `SMODS.upgrade_poker_hands`)
+  steigen per einmaliger `coop_level`-Mail auf allen anderen Sitzen mit (ohne
+  Rueckkopplung), mit Balatro-Meldung am Team-Joker (`Flush +1`). Senkungen
+  (`The Arm`) treffen nur den betroffenen Sitz. Verkauf beendet die Summe sofort
+  und behaelt alle mitgelevelten Stufen.
+- Trennung & Sicherheit: Eigene Level liegen getrennt in `G.GAME.trinity_own_levels`;
+  `save_run()` stellt sie vor dem Serialisieren wieder her (Checkpoints speichern
+  nie die Summe). Waehrend laufender Wertung (`T.local_scoring`) bleibt
+  `G.GAME.hands` eingefroren. Host prueft Handnamen, Mengen, Grenzen und monotone
+  Sequenznummern (`level_seq`); veraltete `coop_own_levels`-Pakete ueberschreiben
+  die Host-Summe nicht.
+- Atlas-Fix: `T.prepare_coop_atlas` und `Trinity/coop_qa.lua` leiten die Spaltenzahl
+  dynamisch aus der Atlas-Groesse ab (4 Spalten: `284x95` / `568x190`). Zudem zwei
+  im echten 2-Spieler-Lauf gefundene Fehler behoben: `coop_level`-Mails werden in
+  `T.apply_mail()` jetzt *vor* dem inneren `content.lua`-`apply_mail()` verarbeitet
+  (sonst wurden sie schon markiert), `T.coop_price` entfernt das `$50`-Preisschild
+  nach dem Kauf sauber, und `ensure_own_levels()` laeuft vor `native_upgrade`
+  (kein Doppelzaehlen eines Boosts vor Kauf).
+- Alle 15 Sprachdateien um `j_trinity_coop_all_hands` (englisch `All Hands In`,
+  andere Sprachen uebersetzt, mit aktuellem Flush-Beispielwert) und
+  `trinity_coop_level_up` ergaenzt. `docs/COOP_JOKERS.md` und `CHANGELOG.md`
+  aktualisiert (inkl. Rechenbeispielen fuer 2 und 4 Spieler).
+- Geprueft: 260/260 Unit-Tests (`flush_run.lua` / `Test.ps1`) inkl. Mail-Reihenfolge,
+  Pre-Buy-Boost und 4-Spalten-Atlas; `tools/Check-Repository.ps1` (169 Dateien OK).
+  Isolierter 2-Spieler-Balatro-Test (`all_hands_qa.sh`, `T=h`, Port `48700`):
+  `duo_suite` vorab 981 Checks OK; `all_hands_qa` beide Sitze `ok: true`
+  (`atlas 568x190 cols=4 scale=2 white_and_corners_ok=true`, Start `3/7` -> Kauf
+  Summe `10` `170x22` bei eigenen `3/7` -> `level_up_hand +1` auf Sitz 1 -> beide
+  Summe `12` `200x26` Grundpunkte `5200` bei eigenen `4/8` -> `restore_own` OK ->
+  Verkauf `$175`, eigene `4/8` `80x10` / `140x18`, `applied=false`).
+  Screenshots `ah-offer.png`, `ah-owned.png`, `ah-propagated.png`, `ah-after-sell.png`
+  geprueft.
+- Offen: Echter 3-/4-Spieler-Netzwerklauf mit *All Hands In*, separater
+  In-Game-Test mit *The Arm* und *Black Hole* sowie `Trinity/assets/*` (von Claude
+  parallel bearbeitet).
+
 # Koop-Hinweis bei offenen Einstellungen (Entwicklungsbranch)
 
 - Ein Mitspieler, der den Blind noch nicht betreten hat, hält die gemeinsame

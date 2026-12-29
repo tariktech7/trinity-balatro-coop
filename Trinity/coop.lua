@@ -1,5 +1,5 @@
 -- Host-owned shared Joker ledger. No native game objects or callbacks on the wire.
-local C={keys={'handshake','trader','mania'},price=50,reroll=100,max_swaps=3}
+local C={keys={'handshake','trader','mania','all_hands'},price=50,reroll=100,max_swaps=3}
 local function ids(s)local a={};for id in pairs(s.players)do a[#a+1]=id end;table.sort(a);return a end
 local function finite(n)return type(n)=='number'and n==n and math.abs(n)<math.huge end
 local function copy(v,depth,budget)
@@ -177,10 +177,93 @@ end
 -- With `mail` (every seat connected) a decision that only waited for a
 -- teammate's animation is completed as soon as that seat reports itself ready.
 local settle_decision
+local function valid_hand_name(name)
+  return type(name)=='string'and #name>=1 and #name<=64 and not name:find('%c')
+end
+local function clean_own_levels(raw)
+  if type(raw)~='table'then return nil end
+  local out,n={},0
+  for name,level in pairs(raw)do
+    if n>=64 then break end
+    if valid_hand_name(name)and finite(level)and level%1==0 and level>=0 and level<=10000 then
+      out[name]=level;n=n+1
+    end
+  end
+  return n>0 and out or nil
+end
+local function clean_level_events(raw)
+  if type(raw)~='table'then return nil end
+  local out={}
+  for i=1,math.min(#raw,64)do
+    local ev=raw[i]
+    if type(ev)=='table'and finite(ev.seq)and ev.seq%1==0 and ev.seq>=1 and ev.seq<=1e9
+      and valid_hand_name(ev.hand)and finite(ev.delta)and ev.delta%1==0 and ev.delta~=0 and math.abs(ev.delta)<=1000 then
+      out[#out+1]={seq=ev.seq,hand=ev.hand,delta=ev.delta}
+    end
+  end
+  return #out>0 and out or nil
+end
+function C.sum_levels(s)
+  local sums={}
+  for _,p in pairs(s.players or {})do
+    for name,level in pairs(p.own_levels or {})do
+      sums[name]=(sums[name] or 0)+level
+    end
+  end
+  return sums
+end
+-- A level can only be lost down to 1: The Arm checks the team sum, not the seat.
+function C.own_after(level,delta)
+  return math.max(math.min(level,1),math.min(10000,level+delta))
+end
+function C.level_events(s,id,raw,mail)
+  local p=s.players and s.players[id];if not p then return nil,'Unknown player'end
+  local events=clean_level_events(raw);if not events then return false end
+  table.sort(events,function(a,b)return a.seq<b.seq end)
+  local owned=C.owns(s,'all_hands')
+  local changed=false
+  local order=ids(s)
+  for _,ev in ipairs(events)do
+    if ev.seq>(p.level_seq or 0)then
+      p.level_seq=ev.seq
+      p.own_levels=p.own_levels or {}
+      p.own_levels[ev.hand]=C.own_after(p.own_levels[ev.hand] or 1,ev.delta)
+      if owned and ev.delta>0 then
+        for _,other in ipairs(order)do
+          if other~=id then
+            local op=s.players[other]
+            op.own_levels=op.own_levels or {}
+            op.own_levels[ev.hand]=C.own_after(op.own_levels[ev.hand] or 1,ev.delta)
+            if mail then
+              local entry=mail(s,other,'coop_level',ev.delta,'all_hands:'..id..':'..ev.seq,'now','coop_all_hands')
+              entry.hand=ev.hand;entry.from_seat=id
+            end
+          end
+        end
+      end
+      changed=true
+    end
+  end
+  if changed then s.seq=s.seq+1 end
+  return true
+end
 function C.metadata(s,id,m,mail)
   local p=s.players[id];if not p or type(m)~='table'then return end
   p.in_shop=m.coop_shop==true
   if m.coop_safe~=nil then p.coop_safe=m.coop_safe==true end
+  if m.coop_own_levels~=nil then
+    local levels=clean_own_levels(m.coop_own_levels)
+    if levels then
+      if C.owns(s,'all_hands')then
+        p.own_levels=p.own_levels or {}
+        for name,level in pairs(levels)do
+          if p.own_levels[name]==nil then p.own_levels[name]=level;s.seq=s.seq+1 end
+        end
+      elseif not p.own_levels or not C.equal(p.own_levels,levels)then
+        p.own_levels=levels
+      end
+    end
+  end
   if C.owns(s,'handshake')then
     -- Only ready_selection needs this row. Do not retain full Joker saves.
     p.coop_jokers=nil
@@ -342,8 +425,11 @@ end
 function C.view(s,viewer)
   local c=s.coop;if not c then return end
   local picks={};for id,p in pairs(c.picks)do picks[id]={to=p.to,uid=p.uid}end
+  local vp=viewer and s.players and s.players[viewer]
   return {revision=c.revision,offer=c.offer and copy(c.offer),owned=c.owned and copy(c.owned),spent=c.spent,reroll=C.reroll+50*(c.draw-1),
     votes=copy(c.votes),action=c.action,pending=c.pending~=nil,swaps=c.swaps,revealed=c.revealed==s.round,picks=picks,last_hand=c.last_hand and copy(c.last_hand),
-    hand_pending=c.handshake~=nil,mania_used=viewer and c.mania.used[viewer]==true}
+    hand_pending=c.handshake~=nil,mania_used=viewer and c.mania.used[viewer]==true,
+    all_hands_levels=C.owns(s,'all_hands')and C.sum_levels(s)or nil,
+    level_ack=vp and vp.level_seq or 0}
 end
 return C

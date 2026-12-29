@@ -246,6 +246,7 @@ return {
     trinity_coop_need_one_card="Kies precies één kaart van je hand.",
     trinity_coop_need_both_cards="Beide spelers moeten één kaart selecteren. wacht op de live preview.",
     trinity_coop_solo_name="Lokale inhoudstest",
+    trinity_coop_level_up="%s +%d",
     trinity_short_discard="D",
     trinity_royal_flush="Royal Flush",
     trinity_chain_twin_pair="Twin Paar",
@@ -504,6 +505,12 @@ return {
         "Eén willekeurige hand per blind kan",
         "scorende jokers van teamgenoten lenen. Meer",
         "kans bij latere handen; kan uitblijven.",
+      }},
+      j_trinity_coop_all_hands={name="Alle handen samen",text={
+        "Elke pokerhand gebruikt de {C:attention}som{}",
+        "van de eigen levels van alle spelers.",
+        "Level-ups verhogen iedereen mee.",
+        "{C:inactive}(Flush nu Lv. #1#){}",
       }},
     },
     Blind={

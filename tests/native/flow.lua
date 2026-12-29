@@ -87,7 +87,7 @@ test('All native locales cover menus, formatted strings and the complete mod car
     return table.concat(result)
   end
   local function count(t) local n=0;for _ in pairs(t) do n=n+1 end;return n end
-  assert(count(en.descriptions.Joker)==23 and count(en.descriptions.Blind)==6)
+  assert(count(en.descriptions.Joker)==24 and count(en.descriptions.Blind)==6)
   for _,id in ipairs(locales) do
     local locale=read(id)
     local function check(key) return id..' / '..key end

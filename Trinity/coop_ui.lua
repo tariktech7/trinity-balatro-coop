@@ -23,7 +23,8 @@ function T.coop_menu()
     local key='j_trinity_coop_'..card.key
     local localization=G.localization.descriptions.Joker[key]
     -- The game's own description box, so highlights read like on every Joker.
-    local lines={};localize{type='descriptions',key=key,set='Joker',nodes=lines,vars={}}
+    local lines={};local vars=T.coop_joker_vars and T.coop_joker_vars(card.key)or {}
+    localize{type='descriptions',key=key,set='Joker',nodes=lines,vars=vars}
     nodes[#nodes+1]=K.panel({{n=G.UIT.C,config={align='cm'},nodes={K.cards({key},G.CARD_W)}},
       K.col({row({text(localization.name,.5)}),K.note(lines,{minw=4,minh=1.5})})})
   end

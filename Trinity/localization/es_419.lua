@@ -246,6 +246,7 @@ return {
     trinity_coop_need_one_card="Seleccione exactamente una tarjeta de su mano.",
     trinity_coop_need_both_cards="Ambos jugadores deben seleccionar una tarjeta. esperar para la previsión en vivo.",
     trinity_coop_solo_name="Test de contenido local",
+    trinity_coop_level_up="%s +%d",
     trinity_short_discard="D",
     trinity_royal_flush="Escalera real",
     trinity_chain_twin_pair="El doble par",
@@ -505,6 +506,12 @@ return {
         "de puntuación de tus compañeros una vez por",
         "ciega. Es más probable en las últimas manos",
         "y puede no activarse.",
+      }},
+      j_trinity_coop_all_hands={name="Todas las manos",text={
+        "Cada mano usa la {C:attention}suma{} de los niveles",
+        "propios de todos los jugadores.",
+        "Las mejoras suben a todos por igual.",
+        "{C:inactive}(Color ahora Nv. #1#){}",
       }},
     },
     Blind={

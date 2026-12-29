@@ -55,11 +55,154 @@ function Card:remove_from_deck(...)
   if self.trinity_borrowed or self.trinity_team then self.added_to_deck=false;return end
   return native_remove(self,...)
 end
+local function all_hands_view()
+  if not(T.active()or T.coop_native_fixture)then return end
+  local view=T.coop_view();local co=view and view.coop
+  if co and co.owned and co.owned.key=='all_hands'and type(co.all_hands_levels)=='table'then return co end
+end
+local function ensure_own_levels()
+  if not(G and G.GAME and G.GAME.hands)then return end
+  if not G.GAME.trinity_own_levels then
+    G.GAME.trinity_own_levels={}
+    for name,hand in pairs(G.GAME.hands)do
+      if type(hand)=='table'and type(hand.level)=='number'then G.GAME.trinity_own_levels[name]=hand.level end
+    end
+  end
+  return G.GAME.trinity_own_levels
+end
+local function apply_hand_level(name,level)
+  local h=G and G.GAME and G.GAME.hands and G.GAME.hands[name]
+  if not h or type(level)~='number'then return end
+  level=math.max(0,math.floor(level))
+  h.level=level
+  if type(h.s_chips)=='number'and type(h.l_chips)=='number'then h.chips=math.max(h.s_chips+h.l_chips*(level-1),0)end
+  if type(h.s_mult)=='number'and type(h.l_mult)=='number'then h.mult=math.max(h.s_mult+h.l_mult*(level-1),1)end
+end
+function T.all_hands_restore_own()
+  if not(G and G.GAME and G.GAME.hands and G.GAME.trinity_all_hands_applied)then return false end
+  local own=G.GAME.trinity_own_levels
+  if type(own)=='table'then
+    for name,level in pairs(own)do apply_hand_level(name,level)end
+  end
+  G.GAME.trinity_all_hands_applied=false
+  return true
+end
+-- The serializer sees the own levels; then this exact table state returns, also
+-- in the middle of a hand, where a sync would wait.
+function T.all_hands_saving(save)
+  local shown
+  if G.GAME.trinity_all_hands_applied then
+    shown={};for name,hand in pairs(G.GAME.hands)do shown[name]={hand.level,hand.chips,hand.mult}end
+    T.all_hands_restore_own()
+  end
+  local ok,err=pcall(save)
+  if shown then
+    for name,v in pairs(shown)do local hand=G.GAME.hands[name];hand.level,hand.chips,hand.mult=v[1],v[2],v[3]end
+    G.GAME.trinity_all_hands_applied=true
+  end
+  if not ok then error(err,0)end
+end
+function T.all_hands_sync()
+  if not(G and G.GAME and G.GAME.hands)then return end
+  if T.local_scoring then return end
+  local co=live()
+  if co and type(co.level_ack)=='number'and type(G.GAME.trinity_level_outbox)=='table'then
+    for i=#G.GAME.trinity_level_outbox,1,-1 do
+      if G.GAME.trinity_level_outbox[i].seq<=co.level_ack then table.remove(G.GAME.trinity_level_outbox,i)end
+    end
+  end
+  local active_co=all_hands_view()
+  if not active_co then
+    if G.GAME.trinity_all_hands_applied then T.all_hands_restore_own()
+    elseif G.GAME.trinity_own_levels then
+      for name,hand in pairs(G.GAME.hands)do
+        if type(hand)=='table'and type(hand.level)=='number'then G.GAME.trinity_own_levels[name]=hand.level end
+      end
+    end
+    return
+  end
+  local own=ensure_own_levels()
+  local pending_delta={}
+  for _,ev in ipairs(G.GAME.trinity_level_outbox or {})do
+    pending_delta[ev.hand]=(pending_delta[ev.hand] or 0)+ev.delta
+  end
+  for name,sum in pairs(active_co.all_hands_levels)do
+    if type(sum)=='number'and G.GAME.hands[name]then
+      apply_hand_level(name,sum+(pending_delta[name] or 0))
+    end
+  end
+  G.GAME.trinity_all_hands_applied=true
+end
+local function queue_level_delta(hand,delta)
+  if not(G and G.GAME and delta~=0 and all_hands_view()and T.active())then return end
+  -- After a rejoin with an older save the host may already know later numbers.
+  local co=T.coop_view().coop
+  G.GAME.trinity_level_seq=math.max(G.GAME.trinity_level_seq or 0,co.level_ack or 0)+1
+  local outbox=G.GAME.trinity_level_outbox or {};G.GAME.trinity_level_outbox=outbox
+  local ev={seq=G.GAME.trinity_level_seq,hand=hand,delta=delta}
+  if #outbox<64 then outbox[#outbox+1]=ev end
+  if T.connected and T.connected()then T.request('coop_level',{run=T.run_id,events={ev}})end
+end
+if SMODS and SMODS.upgrade_poker_hands then
+  local native_upgrade=SMODS.upgrade_poker_hands
+  function SMODS.upgrade_poker_hands(args)
+    if not(args and args.func and G and G.GAME and G.GAME.hands and(T.active()or T.coop_native_fixture))then return native_upgrade(args)end
+    local hands=args.hands or G.handlist or {}
+    if type(hands)=='string'then hands={hands}end
+    local own=not T.all_hands_applying and ensure_own_levels() or nil
+    local before={}
+    for _,hand in ipairs(hands)do
+      local h=G.GAME.hands[hand]
+      if type(h)=='table'and type(h.level)=='number'then before[hand]=h.level end
+    end
+    local result=native_upgrade(args)
+    if own then
+      for _,hand in ipairs(hands)do
+        local h=G.GAME.hands[hand]
+        local b=before[hand]
+        if b and type(h)=='table'and type(h.level)=='number'then
+          local delta=h.level-b
+          if delta~=0 then
+            local old=own[hand] or b
+            own[hand]=C.own_after(old,delta)
+            if h.level<0 then apply_hand_level(hand,0)end
+            queue_level_delta(hand,own[hand]-old)
+          end
+        end
+      end
+    end
+    return result
+  end
+end
+function T.coop_joker_vars(key)
+  if key=='all_hands'then
+    local co=all_hands_view()
+    local lvl=co and co.all_hands_levels and co.all_hands_levels.Flush
+      or (G and G.GAME and G.GAME.hands and G.GAME.hands.Flush and G.GAME.hands.Flush.level)or 1
+    return {lvl}
+  end
+  return {}
+end
 local metadata=T.metadata
 function T.metadata()
   local m=metadata();local co=live()
   m.coop_shop=G.STATE==G.STATES.SHOP and G.shop~=nil
   m.coop_safe=not G.CONTROLLER.locked and not T.local_scoring and(G.STATE==G.STATES.SHOP or G.STATE==G.STATES.SELECTING_HAND)
+  if G and G.GAME and G.GAME.hands then
+    local own=G.GAME.trinity_all_hands_applied and G.GAME.trinity_own_levels or nil
+    m.coop_own_levels={}
+    local n=0
+    for name,hand in pairs(G.GAME.hands)do
+      if n>=64 then break end
+      local lvl=own and own[name] or (type(hand)=='table'and hand.level)
+      if type(name)=='string'and #name<=64 and type(lvl)=='number'and lvl==lvl and lvl>=0 and lvl<=10000 and lvl%1==0 then
+        m.coop_own_levels[name]=lvl;n=n+1
+      end
+    end
+    if G.GAME.trinity_level_outbox and #G.GAME.trinity_level_outbox>0 then
+      m.coop_level_events=C.copy(G.GAME.trinity_level_outbox)
+    end
+  end
   if co then
     m.coop_jokers={}
     local handshake=co.owned and co.owned.key=='handshake'
@@ -131,6 +274,40 @@ function T.apply_mail()
       end
     end
   end
+  if co and not T.pending_action and not T.local_scoring and not G.CONTROLLER.locked then
+    G.GAME.trinity_mail=G.GAME.trinity_mail or {}
+    local level_changed=false
+    for _,m in ipairs(T.view and T.view.players and T.view.players[T.me]and T.view.players[T.me].mail or {})do
+      if m.kind=='coop_level'and not G.GAME.trinity_mail[m.id]then
+        local hand=m.hand
+        local amt=m.amount
+        if type(hand)=='string'and G.GAME.hands and G.GAME.hands[hand]and type(amt)=='number'and amt==amt and amt%1==0 and amt>0 and amt<=1000 then
+          T.all_hands_applying=true
+          -- Book first: a failing message must not add the level again.
+          G.GAME.trinity_mail[m.id]=true;level_changed=true
+          local own=ensure_own_levels()
+          own[hand]=C.own_after(own[hand] or G.GAME.hands[hand].level,amt)
+          local ok,err=pcall(function()
+            if not all_hands_view()and level_up_hand then level_up_hand(nil,hand,true,amt)end
+            local slot_card=T.coop_slot_card()
+            local hname=localize and localize(hand,'poker_hands')or hand
+            local text=T.loc and T.loc('coop_level_up',hname,amt)or (hname..' +'..amt)
+            if slot_card and card_eval_status_text then
+              card_eval_status_text(slot_card,'extra',nil,nil,nil,{message=text,colour=G.C.BLUE})
+              slot_card:juice_up(.4,.3)
+            elseif attention_text then
+              attention_text{text=text,scale=.7,hold=1.2,align='cm',major=G.jokers or G.ROOM_ATTACH,backdrop_colour=G.C.BLUE,colour=G.C.UI.TEXT_LIGHT}
+            end
+          end)
+          T.all_hands_applying=nil
+          if not ok and T.debug then T.debug('All Hands In message: %s',tostring(err))end
+        else
+          G.GAME.trinity_mail[m.id]=true
+        end
+      end
+    end
+    if level_changed then T.all_hands_sync();T.save_deferred=true end
+  end
   local result=apply_mail()
   for _,m in ipairs(events)do if G.GAME.trinity_mail and G.GAME.trinity_mail[m.id]then
     if m.coop_action=='buy'then
@@ -140,6 +317,7 @@ function T.apply_mail()
         G.GAME.current_round.jokers_purchased=(G.GAME.current_round.jokers_purchased or 0)+1
         SMODS.calculate_context{buying_card=true,card=bought}
       end
+      T.all_hands_sync()
     elseif m.coop_action=='sell'then
       local c=T.coop_slot_card()
       local temporary=false
@@ -149,6 +327,7 @@ function T.apply_mail()
       end
       if c then SMODS.calculate_context{selling_card=true,card=c}end
       if temporary then remove_virtual(c)end
+      T.all_hands_sync()
     elseif m.coop_action=='reroll'then SMODS.calculate_context{reroll_shop=true,cost=-m.amount}end
   end end
   return result
@@ -207,8 +386,8 @@ function T.prepare_coop_atlas(atlas)
   for _,v in ipairs(G.asset_atli or {})do if original and v.name==original.name then path=v.path;break end end
   if not path then return end
   local native=love.image.newImageData(path);local data=atlas.image_data:clone()
-  local scale=data:getWidth()/213;local native_scale=native:getWidth()/710
-  for col=0,2 do for y=0,95*scale-1 do for x=0,71*scale-1 do
+  local scale=data:getHeight()/95;local cols=math.max(1,math.floor(data:getWidth()/(71*scale)+.5));local native_scale=native:getWidth()/710
+  for col=0,cols-1 do for y=0,95*scale-1 do for x=0,71*scale-1 do
     local r,g,b,a=data:getPixel(col*71*scale+x,y)
     local nr,ng,nb,coverage=native:getPixel(math.floor(x/scale*native_scale),math.floor(y/scale*native_scale))
     if math.min(r,g,b)>=.94 then r,g,b=1,1,1 end
@@ -223,6 +402,7 @@ SMODS.Atlas{key='coop_jokers',path='coop_jokers.png',px=71,py=95,
 for i,key in ipairs(C.keys)do
   SMODS.Joker{key='coop_'..key,atlas='coop_jokers',pos={x=i-1,y=0},rarity=4,cost=100,unlocked=true,discovered=true,
     blueprint_compat=false,eternal_compat=false,perishable_compat=false,
+    loc_vars=function(self,info,card)return {vars=T.coop_joker_vars(key)}end,
     in_pool=function()return false end,calculate=function()end}
 end
 local function clear_tag(field)
@@ -250,6 +430,7 @@ local function clean_slot()
   clear_tags();T.coop_slot_signature=nil;T.coop_card_signature=nil
 end
 function T.coop_remove()
+  T.all_hands_restore_own()
   T.coop_finish_native(true);clean_slot()
   if T.coop_worker then for _,card in ipairs(T.coop_worker.cards or {})do remove_virtual(card)end end
   T.coop_worker=nil;T.coop_fault=nil
@@ -332,7 +513,7 @@ function T.coop_slot_update()
       T.coop_slot:emplace(c);c:start_materialize()
       T.coop_label=tag(c,'tm',-.02,T.loc('coop_entry'),.28,G.C.WHITE,G.C.GREEN)
     elseif kept and not offer then c:juice_up(.5,.4);play_sound('card1')end
-    if owned and offer then tag(c,'bm',-.12,'$'..owned.share,.28,G.C.MONEY)end
+    if owned and offer then T.coop_price=tag(c,'bm',-.12,'$'..owned.share,.28,G.C.MONEY)end
     T.coop_slot_signature=sig;T.coop_card_signature=card_sig
   end
   place_slot()
@@ -520,6 +701,7 @@ local step_hand_job=T.coop_step_hand_job
 function T.coop_step_hand_job(w,budget)return isolated_random(w.random,step_hand_job,w,budget)end
 function T.coop_runtime_update()
   T.coop_slot_update()
+  T.all_hands_sync()
   if not live()or not T.is_host()then return end
   local s=T.authority;local h=s and s.coop and s.coop.handshake
   if not h or next(h.waiting)and not h.prepared then return end

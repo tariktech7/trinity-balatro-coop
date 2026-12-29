@@ -410,7 +410,7 @@ function save_run()
   if not G or G.STAGE~=G.STAGES.RUN or not G.GAME or not G.GAME.blind then return end
   if T.qa and T.qa.verify_native_save then return refs.save() end
   if not T.in_run and not T.qa and not T.solo_content and not T.solo_start then return refs.save() end
-  refs.save()
+  if T.all_hands_saving then T.all_hands_saving(refs.save) else refs.save() end
   -- Reuse the complete native serializer, but never dispatch its Solo save request.
   local native=G.ARGS.save_run;G.ARGS.save_run=nil;G.FILE_HANDLER.run=nil
   if native then

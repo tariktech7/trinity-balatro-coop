@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Added the fourth team Joker **All Hands In** (`j_trinity_coop_all_hands`):
+  while owned in 2–4 player runs, every poker hand uses the sum of all players'
+  own levels, positive level-ups raise every teammate once (e.g. +3 to the team
+  sum per Planet with 3 players), decreases like The Arm lower only the affected
+  player, and selling restores each player's own levels with shared gains kept.
+  Save checkpoints always keep own levels instead of the sum.
+- `T.prepare_coop_atlas` and `coop_qa.lua` now derive the column count from the
+  atlas dimensions so all four team Joker cards receive native stock and corners.
 - The Handshake now scores each player’s first and last eligible Joker,
   including editions. The shared tally shows each contribution before the total.
 

@@ -200,6 +200,80 @@ unberuehrt. Durch die native Hand legal erzeugte Karten/Ressourcen sind dagegen
 echte Ergebnisse dieser einen Hand. Die Quellsnapshots sind primitive, begrenzte
 Daten; fremde Lua-Funktionen oder gespeicherter Quellcode werden niemals geladen.
 
+## All Hands In
+
+Der vierte gemeinsame Team-Joker (`all_hands`, Center `j_trinity_coop_all_hands`)
+liegt als vierte Spalte im Team-Atlas (`284x95` bei 1x, `568x190` bei 2x) und nutzt
+denselben einzelnen Teamplatz, denselben Preis ($50 je Spieler), dieselben
+Editionen, Rerolls und Abstimmungen wie Handschlag, Tauscher und Jokermania.
+
+### Regeln
+
+1. **Summe aller eigenen Level:** Solange das Team *All Hands In* besitzt, spielt
+   jeder Spieler jede Pokerhand auf der **Summe der eigenen Level aller Sitze**.
+   Chips und Mult folgen exakt der nativen Balatro-Formel fuer dieses wirksame
+   Level `L`: `chips = max(s_chips + l_chips * (L - 1), 0)` und
+   `mult = max(s_mult + l_mult * (L - 1), 1)`. Vorschau, Run-Info, Planeten-Text
+   und Handanzeige lesen `G.GAME.hands` direkt und zeigen dadurch dasselbe
+   wirksame Level.
+2. **Gemeinsames Leveln:** Erhoeht ein Spieler das eigene Level einer Hand
+   (Planet, Black Hole, Space Joker, Orbital-Tag oder Mod-Effekte ueber
+   `SMODS.upgrade_poker_hands`), steigt das eigene Level bei allen anderen Sitzen
+   genau einmal um denselben Betrag mit. Weitergegebene Erhoehungen loesen keine
+   weitere Weitergabe aus (`T.all_hands_applying`). Am Team-Joker erscheint eine
+   kurze Meldung (z. B. `Flush +1`).
+3. **Senkungen (The Arm):** Eine Verringerung trifft ausschliesslich das eigene
+   Level des betroffenen Spielers. Es gibt keine Mail an Mitspieler; die Team-Summe
+   sinkt entsprechend. Hinweis: Balatros *The Arm* prueft nativ `level > 1` auf
+   dem wirksamen Level; faellt der eigene Wert dadurch auf 0, wird mit `max(0, ...)`
+   geklemmt.
+4. **Kauf und Verkauf:** Der Kauf veraendert keine eigenen Level. Der Verkauf
+   beendet die Summe sofort; jeder Spieler behaelt sein eigenes Level inklusive
+   aller gemeinsam erhaltenen Aufwertungen.
+5. **Nur 2 bis 4 Spieler:** Wie bei den anderen drei Team-Jokern laeuft der Effekt
+   nur in echten Koop-Runs mit 2 bis 4 Sitzen.
+
+### Rechenbeispiel (Flush: `s_chips=35, l_chips=15, s_mult=4, l_mult=2`)
+
+**2 Spieler:** Start eigene Level `Sitz 1 = 3`, `Sitz 2 = 7`.
+
+| Ereignis | Eigene Level | Wirksames Level | Chips | Mult | Grundpunkte (`Chips x Mult`) |
+|---|---:|---:|---:|---:|---:|
+| Vor Kauf (Sitz 1 / Sitz 2) | 3 / 7 | 3 / 7 | 65 / 125 | 8 / 16 | 520 / 2.000 |
+| Nach Kauf *All Hands In* | 3 / 7 | **10** | **170** | **22** | **3.740** |
+| Sitz 1 nutzt *Jupiter* (+1 Flush) | 4 / 8 | **12** (+2) | **200** | **26** | **5.200** |
+| Sitz 2 trifft *The Arm* (-1 Flush) | 4 / 7 | **11** (-1) | **185** | **24** | **4.440** |
+| Nach Verkauf (Sitz 1 / Sitz 2) | 4 / 7 | 4 / 7 | 80 / 125 | 10 / 16 | 800 / 2.000 |
+
+**4 Spieler:** Start eigene Level `1 / 2 / 3 / 4` (Summe `10`).
+
+| Ereignis | Eigene Level | Wirksames Level | Chips | Mult | Grundpunkte (`Chips x Mult`) |
+|---|---:|---:|---:|---:|---:|
+| Nach Kauf *All Hands In* | 1 / 2 / 3 / 4 | **10** | **170** | **22** | **3.740** |
+| Ein Planet (+1 Flush) auf Sitz 1 | 2 / 3 / 4 / 5 | **14** (+4) | **230** | **30** | **6.900** |
+| Ein zweiter Planet (+1) auf Sitz 3 | 3 / 4 / 5 / 6 | **18** (+4) | **290** | **38** | **11.020** |
+| *The Arm* (-1) trifft Sitz 2 | 3 / 3 / 5 / 6 | **17** (-1) | **275** | **36** | **9.900** |
+| Nach Verkauf | 3 / 3 / 5 / 6 | 3 / 3 / 5 / 6 | 65 / 65 / 95 / 110 | 8 / 8 / 12 / 14 | 520 / 520 / 1.140 / 1.540 |
+
+### Trennung von eigenem Level und Team-Summe
+
+- Das eigene Level liegt getrennt in `G.GAME.trinity_own_levels` und wird niemals
+  mit der Team-Summe vermischt. `T.metadata()` meldet als `coop_own_levels`
+  ausschliesslich diese eigenen Werte.
+- Vor `save_run()` stellt `T.all_hands_restore_own()` voruebergehend die eigenen
+  Level in `G.GAME.hands` her und schaltet nach dem Schreiben wieder auf die
+  Team-Summe zurueck. Checkpoints speichern dadurch niemals die Summe als eigenes
+  Level.
+- Waehrend einer laufenden Wertung (`T.local_scoring`) friert `T.all_hands_sync()`
+  `G.GAME.hands` ein; eingehende `coop_level`-Mails warten in `T.apply_mail()`
+  bis nach dem Ende der Hand.
+- Der Host prueft Level-Namen (max. 64 Zeichen, keine Steuerzeichen), Anzahlen
+  (max. 64), Grenzen (`0..10000`, Delta `±1000`) und monotone Sequenznummern je
+  Sitz (`level_seq`). Jede Erhoehung wird ueber bestehende `mail`/`ack_mail`-Wege
+  genau einmal ausgeliefert — auch an voruebergehend getrennte Mitspieler beim
+  Wiederverbinden. Veraltete `coop_own_levels`-Pakete ueberschreiben den Host-Stand
+  nicht, solange *All Hands In* aktiv ist.
+
 ## Seltene Editionen und Grafik
 
 Standard **98,15 %**, Folie **1 %**, Holografisch **0,7 %**, Polychrom **0,15 %**.
@@ -209,10 +283,14 @@ Folie +50 **Chips**, Holografisch +10 Mult, Polychrom x1,5 Mult. +50 Dollar waer
 ein eigener Geldbonus und gehoert nicht zur normalen Folien-Edition; er wuerde
 die bewusst schwierige gemeinsame Finanzierung unterlaufen.
 
-Drei eigene, generierte Motive auf dem nativen 71x95-Raster, als 1x/2x-Atlas:
+Vier eigene Motive auf dem nativen 71x95-Raster, als 1x/2x-Atlas (`284x95` / `568x190`):
 Handschlag diagonal oben links nach unten rechts mit zwei sichtbaren Jokern;
 Tauscher in der Trade-Offer-Pose mit "i receive:" / "you receive:";
-Jokermania mit Dollaraugen und gruener Dollarzunge. Normale Card-/Atlas-/Hover-
+Jokermania mit Dollaraugen und gruener Dollarzunge;
+All Hands In mit vier Jokern im Kreis und aufeinandergelegten Haenden.
+`T.prepare_coop_atlas` leitet Skalierung und Spaltenzahl dynamisch aus den
+Atlas-Abmessungen ab (`height/95` und `width/(71*scale)`), statt fest von drei
+Karten (`213`) auszugehen. Normale Card-/Atlas-/Hover-
 und Edition-Shader; keine pro Frame generierten Grafiken oder Sonderrenderer.
 Nach Vergleich aller 150 Originaljoker wurden die drei Motive erneut generiert:
 weisse Papierflaeche, duenne graublaue Konturen, native Korall-/Blau-/Goldfarben

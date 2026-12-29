@@ -246,6 +246,7 @@ return {
     trinity_coop_need_one_card="Escolha exatamente uma carta da sua mão.",
     trinity_coop_need_both_cards="Ambos os jogadores devem selecionar um cartão. esperar para a previsão ao vivo.",
     trinity_coop_solo_name="Testes de conteúdo local",
+    trinity_coop_level_up="%s +%d",
     trinity_short_discard="D",
     trinity_royal_flush="Royal Flush",
     trinity_chain_twin_pair="Twin Pair",
@@ -504,6 +505,12 @@ return {
         "pontuação dos aliados uma vez por blind.",
         "Mais provável nas últimas mãos e pode não",
         "ativar.",
+      }},
+      j_trinity_coop_all_hands={name="Todas as mãos",text={
+        "Cada mão usa a {C:attention}soma{} dos níveis",
+        "próprios de todos os jogadores.",
+        "Melhorias sobem todos os aliados.",
+        "{C:inactive}(Flush agora Nv. #1#){}",
       }},
     },
     Blind={

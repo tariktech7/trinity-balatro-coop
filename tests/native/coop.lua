@@ -270,11 +270,11 @@ test('Handshake freezes private owner data at lock, discards canceled rows and s
   C.result(s,ids[1],{coop_cards={card(ids[1])}})
   assert(#h.rows[ids[1]].jokers==2 and h.rows[ids[1]].owner.money==5)
 end)
-test('edition frequency stays rare and the three offers remain represented',function()
-  local special=0;local types={handshake=0,trader=0,mania=0}
+test('edition frequency stays rare and all four offers remain represented',function()
+  local special=0;local types={handshake=0,trader=0,mania=0,all_hands=0}
   for i=1,10000 do local s={run='offer-statistic-'..i};C.new(s);types[s.coop.offer.key]=types[s.coop.offer.key]+1;if s.coop.offer.edition then special=special+1 end end
   assert(special>100 and special<280,'Unexpected edition count: '..special)
-  for _,n in pairs(types)do assert(n>2500 and n<4200)end
+  for _,n in pairs(types)do assert(n>1900 and n<3100,'Unexpected offer count: '..n)end
 end)
 
 test('native resource animations block unanimous purchase and exchange commits',function()
@@ -327,5 +327,207 @@ test('New Run needs every connected seat and one refusal keeps the run',function
   assert(native==0 and menus==3,'co-op opened the solo run setup')
   t.active=function()return false end
   for _,k in ipairs(names)do funcs[k]({config={}})end;assert(native==3)
+end)
+
+local function all_hands_runtime(hands,view_ref)
+  local stub=function()end
+  local sent={}
+  local notices={}
+  local G={jokers={cards={}},hand={cards={}},play={cards={}},consumeables={cards={}},
+    FUNCS={},UIDEF={use_and_sell_buttons=stub},STATE=1,STATES={SHOP=1,SELECTING_HAND=2},
+    GAME={hands=hands,round=1},sort_id=0,CARD_W=1,CARD_H=1,P_CENTERS={},P_CARDS={},
+    C={CLEAR={},GREEN={},MONEY={},BLUE={},UI={TEXT_LIGHT={}}},I={MOVEABLE={}},TIMERS={REAL=0},
+    CONTROLLER={locked=false},handlist={'Flush','Pair'}}
+  local SMODS={get_card_areas=function()return {}end,Atlas=stub,Joker=stub,
+    calculate_context=stub,always_scores=function()return false end,
+    upgrade_poker_hands=function(args)
+      local list=type(args.hands)=='table'and args.hands or {args.hands}
+      for _,h in ipairs(list)do
+        local hand=G.GAME.hands[h]
+        local amt=args.level_up or 1
+        hand.chips=args.func(hand.chips,h,'chips',amt)
+        hand.mult=args.func(hand.mult,h,'mult',amt)
+        hand.level=hand.level+amt
+      end
+    end}
+  local t={coop=C,me='seat1',active=function()return true end,connected=function()return true end,
+    run_id='run-ah',coop_view=function()return view_ref.v end,
+    metadata=function()return {}end,resource_pending=function()return false end,
+    leave=stub,coop_solo_state=function()return false end,error=stub,
+    request=function(kind,data)sent[#sent+1]={kind=kind,data=data}end,
+    apply_mail=function()
+      -- Mirror content.lua: inner apply_mail marks every mail id as processed.
+      local p=view_ref.v and view_ref.v.players and view_ref.v.players['seat1']
+      G.GAME.trinity_mail=G.GAME.trinity_mail or {}
+      for _,m in ipairs(p and p.mail or {})do G.GAME.trinity_mail[m.id]=true end
+    end,
+    loc=function(k,...)return string.format(k=='coop_level_up'and '%s +%d'or k,...)end}
+  local env=setmetatable({TRINITY=t,G=G,SMODS=SMODS,Card={},CardArea={},UIBox=stub,UIBox_button=stub,
+    love={math={newRandomGenerator=function()return {}end},timer={getTime=function()return 0 end}},
+    localize=function(k)return tostring(k)end,
+    card_eval_status_text=function(_,_,_,_,_,cfg)notices[#notices+1]=cfg.message end,
+    attention_text=function(cfg)notices[#notices+1]=cfg.text end,
+    playing_card_joker_effects=stub,evaluate_poker_hand=stub,get_X_same=stub,
+    copy_table=function(v)return v end,pseudoseed=stub,require=function(name)return require(name)end},{__index=_G})
+  env.level_up_hand=function(_,hand,_,amt)
+    SMODS.upgrade_poker_hands{hands=hand,level_up=amt or 1,func=function(base,h,p,n)return base+G.GAME.hands[h]['l_'..p]*n end}
+  end
+  local chunk=assert(loadfile('Trinity/coop_runtime.lua'));setfenv(chunk,env);chunk()
+  return t,G,SMODS,env,sent,notices
+end
+
+test('all_hands rules 1-5: sum, propagation, Arm, buy/sell, voting and price',function()
+  local s,ids=setup(3,'all_hands')
+  -- Rule 5: same $50 price and unanimous vote
+  C.metadata(s,ids[1],{coop_shop=true,coop_own_levels={Flush=3,Pair=1}})
+  C.metadata(s,ids[2],{coop_shop=true,coop_own_levels={Flush=7,Pair=2}})
+  C.metadata(s,ids[3],{coop_shop=true,coop_own_levels={Flush=2,Pair=4}})
+  for i,id in ipairs(ids)do assert(vote(s,id,'buy'));if i<3 then assert(not s.coop.owned)end end
+  ack(s)
+  assert(s.coop.owned.key=='all_hands' and s.players[ids[1]].money==950)
+  -- Rule 4: purchase does not change own levels
+  assert(s.players[ids[1]].own_levels.Flush==3 and s.players[ids[2]].own_levels.Flush==7 and s.players[ids[3]].own_levels.Flush==2)
+  -- Rule 1: every seat sees sum 3+7+2=12 and Pair 1+2+4=7
+  local v1=C.view(s,ids[1])
+  assert(v1.all_hands_levels.Flush==12 and v1.all_hands_levels.Pair==7)
+  -- Rule 2: Planet on seat 1 (+1) raises every other seat by +1 -> sum rises by +3 (12 -> 15)
+  assert(C.level_events(s,ids[1],{{seq=1,hand='Flush',delta=1}},Sy.mail))
+  assert(s.players[ids[1]].own_levels.Flush==4 and s.players[ids[2]].own_levels.Flush==8 and s.players[ids[3]].own_levels.Flush==3)
+  assert(C.view(s,ids[1]).all_hands_levels.Flush==15)
+  assert(#s.players[ids[1]].mail==1) -- only the buy mail, no echo to sender
+  assert(s.players[ids[2]].mail[#s.players[ids[2]].mail].kind=='coop_level' and s.players[ids[2]].mail[#s.players[ids[2]].mail].amount==1)
+  assert(s.players[ids[3]].mail[#s.players[ids[3]].mail].kind=='coop_level' and s.players[ids[3]].mail[#s.players[ids[3]].mail].hand=='Flush')
+  -- Duplicate event seq does nothing
+  assert(C.level_events(s,ids[1],{{seq=1,hand='Flush',delta=1}},Sy.mail))
+  assert(C.view(s,ids[1]).all_hands_levels.Flush==15)
+  -- Rule 3: The Arm (-1) lowers only affected seat, no mail to teammates
+  local m1_before,m3_before=#s.players[ids[1]].mail,#s.players[ids[3]].mail
+  assert(C.level_events(s,ids[2],{{seq=1,hand='Flush',delta=-1}},Sy.mail))
+  assert(s.players[ids[2]].own_levels.Flush==7 and s.players[ids[1]].own_levels.Flush==4 and s.players[ids[3]].own_levels.Flush==3)
+  assert(C.view(s,ids[1]).all_hands_levels.Flush==14)
+  assert(#s.players[ids[1]].mail==m1_before and #s.players[ids[3]].mail==m3_before)
+  -- Rule 4: stale metadata cannot lower host sum while unacked mail is pending
+  C.metadata(s,ids[2],{coop_shop=true,coop_own_levels={Flush=7}})
+  assert(C.view(s,ids[1]).all_hands_levels.Flush==14)
+  -- Rule 4: selling ends sum immediately; own levels keep propagated gains
+  for _,id in ipairs(ids)do assert(vote(s,id,'sell'))end;ack(s)
+  assert(not s.coop.owned and not C.view(s,ids[1]).all_hands_levels)
+  assert(s.players[ids[1]].own_levels.Flush==4 and s.players[ids[2]].own_levels.Flush==7 and s.players[ids[3]].own_levels.Flush==3)
+end)
+
+test('all_hands validates level payloads and rejects invalid/oversized data',function()
+  local s,ids=setup(2,'all_hands');s.coop.owned={key='all_hands',share=50}
+  C.metadata(s,ids[1],{coop_own_levels={Flush=2,Bad=-1,Nan=0/0,Big=10001,Frac=1.5,['ctrl\nname']=3}})
+  assert(s.players[ids[1]].own_levels.Flush==2 and not s.players[ids[1]].own_levels.Bad and not s.players[ids[1]].own_levels.Big)
+  assert(not s.players[ids[1]].own_levels.Nan and not s.players[ids[1]].own_levels.Frac and not s.players[ids[1]].own_levels['ctrl\nname'])
+  assert(not C.level_events(s,ids[1],{{seq=0,hand='Flush',delta=1},{seq=1,hand='Flush',delta=0},{seq=2,hand='Flush',delta=5000}},Sy.mail))
+  assert((s.players[ids[1]].level_seq or 0)==0 and s.players[ids[1]].own_levels.Flush==2)
+end)
+
+test('all_hands runtime: formula, no loop, mid-scoring freeze, save/load, reconnect mail',function()
+  local s,ids=setup(2,'all_hands');s.coop.owned={key='all_hands',share=50};s.coop.spent=true
+  C.metadata(s,ids[1],{coop_own_levels={Flush=3}})
+  C.metadata(s,ids[2],{coop_shop=true,coop_own_levels={Flush=7}})
+  local hands={Flush={level=3,s_chips=35,l_chips=15,chips=65,s_mult=4,l_mult=2,mult=8}}
+  local view_ref={v=A.view(s,ids[1])}
+  local t,G,SMODS,env,sent,notices=all_hands_runtime(hands,view_ref)
+  -- Upgrading before all_hands is bought must initialize own levels BEFORE the jump
+  -- (regression from real 2-player QA where before.own doubled the initial boost).
+  local pre_view=view_ref.v;view_ref.v={coop={}}
+  env.level_up_hand(nil,'Flush',true,2)
+  assert(G.GAME.hands.Flush.level==5 and G.GAME.trinity_own_levels.Flush==5,'own level double-counted pre-buy boost: '..tostring(G.GAME.trinity_own_levels.Flush))
+  G.GAME.hands.Flush.level=3;G.GAME.hands.Flush.chips=65;G.GAME.hands.Flush.mult=8;G.GAME.trinity_own_levels.Flush=3
+  view_ref.v=pre_view
+  t.view=view_ref.v
+  t.all_hands_sync()
+  -- Native formula for level 10 (3+7): chips=35+15*9=170, mult=4+2*9=22
+  assert(G.GAME.hands.Flush.level==10 and G.GAME.hands.Flush.chips==170 and G.GAME.hands.Flush.mult==22)
+  assert(G.GAME.trinity_own_levels.Flush==3,'own level was polluted by the sum')
+  -- Metadata always reports own level, never the sum
+  assert(t.metadata().coop_own_levels.Flush==3)
+  -- Mid-scoring freeze ignores remote level jump
+  t.local_scoring=true
+  view_ref.v.coop.all_hands_levels.Flush=15
+  t.all_hands_sync()
+  assert(G.GAME.hands.Flush.level==10,'hand level changed mid-scoring')
+  t.local_scoring=false
+  t.all_hands_sync()
+  assert(G.GAME.hands.Flush.level==15)
+  -- Local level-up updates own level and emits exactly one coop_level event
+  env.level_up_hand(nil,'Flush',false,1)
+  assert(G.GAME.trinity_own_levels.Flush==4 and #sent==1 and sent[1].kind=='coop_level' and sent[1].data.events[1].delta==1)
+  -- Receive propagated mail from teammate (simulates reconnect too): applies once, NO re-broadcast
+  local mail_id='run-ah:99'
+  view_ref.v.players[ids[1]].mail={{id=mail_id,kind='coop_level',amount=1,hand='Flush',joker='coop_all_hands'}}
+  view_ref.v.coop.all_hands_levels.Flush=17
+  t.apply_mail();t.apply_mail()
+  assert(G.GAME.trinity_own_levels.Flush==5,'mail did not apply once (got '..tostring(G.GAME.trinity_own_levels.Flush)..')')
+  assert(#sent==1,'propagated mail re-triggered broadcast')
+  assert(#notices==1 and notices[1]=='Flush +1','expected Flush +1 notice once')
+  -- Save/load restore writes own level (5), never the effective sum (17)
+  assert(t.all_hands_restore_own())
+  assert(G.GAME.hands.Flush.level==5 and G.GAME.hands.Flush.chips==35+15*4 and G.GAME.hands.Flush.mult==4+2*4)
+  -- Sell restores own level with propagated gains kept
+  view_ref.v.coop.owned=nil;view_ref.v.coop.all_hands_levels=nil
+  t.all_hands_sync()
+  assert(G.GAME.hands.Flush.level==5 and not G.GAME.trinity_all_hands_applied)
+end)
+
+test('all_hands: own levels stop at 1, saves keep the sum on screen, a rejoin continues the numbering',function()
+  local s,ids=setup(2,'all_hands');s.coop.owned={key='all_hands',share=50}
+  C.metadata(s,ids[1],{coop_own_levels={Flush=1}});C.metadata(s,ids[2],{coop_own_levels={Flush=5}})
+  assert(C.level_events(s,ids[1],{{seq=1,hand='Flush',delta=-1}},Sy.mail))
+  assert(s.players[ids[1]].own_levels.Flush==1 and C.sum_levels(s).Flush==6,'The Arm took a level below 1')
+  s.players[ids[1]].level_seq=9
+  local view_ref={v=A.view(s,ids[1])}
+  local t,G,_,env,sent=all_hands_runtime({Flush={level=1,s_chips=35,l_chips=15,chips=35,s_mult=4,l_mult=2,mult=4}},view_ref)
+  t.view=view_ref.v;t.all_hands_sync();assert(G.GAME.hands.Flush.level==6)
+  env.level_up_hand(nil,'Flush',true,-1)
+  assert(G.GAME.trinity_own_levels.Flush==1 and #sent==0,'a level that was not lost was reported')
+  t.all_hands_sync();assert(G.GAME.hands.Flush.level==6)
+  env.level_up_hand(nil,'Flush',true,1)
+  assert(sent[1].data.events[1].seq==10,'the host would drop this level as already known')
+  t.local_scoring=true
+  local saved;t.all_hands_saving(function()saved=G.GAME.hands.Flush.level end)
+  assert(saved==2 and G.GAME.hands.Flush.level==7 and G.GAME.hands.Flush.chips==125 and G.GAME.trinity_all_hands_applied)
+  assert(not pcall(t.all_hands_saving,function()error('disk')end) and G.GAME.hands.Flush.level==7)
+  t.local_scoring=false;t.active=function()return false end
+  G.GAME.trinity_own_levels=nil;env.level_up_hand(nil,'Flush',true,1)
+  assert(G.GAME.trinity_own_levels==nil,'a solo run received co-op data')
+end)
+
+test('prepare_coop_atlas handles 4-column 1x and 2x atlases dynamically',function()
+  local t,G,_,env=all_hands_runtime({Flush={level=1,s_chips=35,l_chips=15,chips=35,s_mult=4,l_mult=2,mult=4}},{v={coop={}}})
+  local function mock_image(w,h)
+    local img={w=w,h=h,pixels={}}
+    function img:getWidth()return self.w end
+    function img:getHeight()return self.h end
+    function img:getPixel(x,y)
+      if x==0 and y==0 then return 1,1,1,0 end
+      return .96,.96,.96,1
+    end
+    function img:setPixel(x,y,r,g,b,a)self.pixels[x..':'..y]={r,g,b,a}end
+    function img:clone()return mock_image(self.w,self.h)end
+    function img:release()end
+    return img
+  end
+  G.ASSET_ATLAS={Joker={name='Joker'}}
+  G.asset_atli={{name='Joker',path='native.png'}}
+  env.love.image={newImageData=function()return mock_image(710,95)end}
+  for _,scale in ipairs({1,2})do
+    local atlas={image_data=mock_image(284*scale,95*scale),image={replacePixels=function()end}}
+    t.prepare_coop_atlas(atlas)
+    -- 4th column (col=3) middle bottom pixel must be turned pure white (1,1,1,1)
+    local px=atlas.trinity_native_data.pixels[(3*71*scale+35*scale)..':'..(88*scale)]
+    assert(px and px[1]==1 and px[2]==1 and px[3]==1 and px[4]==1,'4th column was not prepared at scale '..scale)
+  end
+end)
+
+test('all_hands does not break handshake metadata or level sets',function()
+  local s,ids=setup(2,'handshake');s.phase='BLIND_ACTIVE';s.coop.owned={key='handshake'}
+  C.metadata(s,ids[1],{coop_own_levels={Flush=3}})
+  C.metadata(s,ids[2],{coop_shop=true,coop_own_levels={Flush=7}})
+  assert(not C.view(s,ids[1]).all_hands_levels)
+  assert(s.players[ids[1]].own_levels.Flush==3 and s.players[ids[2]].own_levels.Flush==7)
 end)
 end
