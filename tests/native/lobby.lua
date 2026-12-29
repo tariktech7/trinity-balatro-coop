@@ -180,16 +180,17 @@ local function menu_fixture(GameUpdate)
   t.lan_scan_start=function()t.lan_scans=(t.lan_scans or 0)+1 end
   t.lan_scan_stop=function()end
   local g={FUNCS={},ROOM={jiggle=0},TIMERS={REAL=1},SETTINGS={language='en-us'},P_CENTERS={},P_CENTER_POOLS={Stake={}},
-    UIT={T=1,R=2,C=3},C={WHITE={},BLUE={},GREEN={},ORANGE={},RED={},PURPLE={},UI={TEXT_LIGHT={},TEXT_DARK={},TEXT_INACTIVE={},BACKGROUND_INACTIVE={}}}}
+    TILESIZE=1,TILESCALE=1,I={UIBOX={},NODE={}},CONTROLLER={locks={},set_HID_flags=function()end},
+    UIT={T=1,R=2,C=3,O=4,ROOT=5,B=6},C={WHITE={},BLUE={},GREEN={},ORANGE={},RED={},PURPLE={},UI={TEXT_LIGHT={},TEXT_DARK={},TEXT_INACTIVE={},BACKGROUND_INACTIVE={}}}}
   local env=setmetatable({TRINITY=t,G=g,Game={update=GameUpdate},localize=function(key)return key end,
     create_UIBox_main_menu_buttons=function()end,create_UIBox_win=function()end,create_UIBox_game_over=function()end,
-    create_option_cycle=function(args)t.cycle=args;return args end,
-    UIBox_button=function(args)
-      if args.ref_table then t.save_buttons[args.id]={config=args} end
-      return args
-    end,create_UIBox_generic_options=function(args)return args end,
+    UIBox_button=function(args)return {config=args} end,
+    create_UIBox_generic_options=function(args)return {nodes=args.contents} end,
     create_text_input=function(args)t.text_input=args;return args end,love={
       keypressed=function(key)t.native_key=key end,
+      mousepressed=function()t.native_presses=(t.native_presses or 0)+1 end,
+      mousereleased=function()t.native_releases=(t.native_releases or 0)+1 end,
+      graphics={getDimensions=function()return t.width or 1280,t.height or 720 end},
       keyboard={isDown=function()return t.ctrl end},
       system={getClipboardText=function()return t.clipboard or ''end}}
   },{__index=_G})
@@ -198,12 +199,57 @@ local function menu_fixture(GameUpdate)
     if name=='utf8' then return {len=function(s)return #s end,offset=function(_,i)return i end}end
     return require(name)
   end
+  -- Model the native UIBox ownership of inner objects and their registries.
+  function env.UIBox(args)
+    local box={definition=args.definition,registry={},UIRoot={initialize_VT=function()end},
+      set_role=function()end,move_with_major=function()end}
+    g.I.UIBOX[box]=true
+    local function build(def)
+      local node={config=def.config or {},children={}}
+      g.I.NODE[node]=true;box.registry[#box.registry+1]=node
+      local id=node.config.id or ''
+      local row=tonumber(id:match('^trinity_resume.*_(%d+)$'))
+      if row then
+        local x=id:find('previous',1,true) and 9 or 7
+        node.VT={x=x,y=(row-1)*1.42+.4,w=2,h=.68}
+      elseif id=='trinity_save_list' then node.VT={x=0,y=0,w=12,h=6}
+      elseif id=='trinity_save_track' then
+        local a,b,c=def.nodes[1].nodes[1],def.nodes[2].nodes[1],def.nodes[3].nodes[1]
+        node.VT={x=11.6,y=0,w=.24,h=a.config.h+b.config.h+c.config.h}
+      elseif id=='trinity_save_thumb' then node.VT={x=11.6,y=0,w=.24,h=node.config.h} end
+      function node:click()
+        assert(g.I.NODE[self],'clicked removed node')
+        g.FUNCS[self.config.button](self)
+      end
+      for _,child in ipairs(def.nodes or {})do node.children[#node.children+1]=build(child) end
+      if id=='trinity_save_track' then node.children[2].children[1].VT.y=def.nodes[1].nodes[1].config.h end
+      return node
+    end
+    build(args.definition)
+    function box:get_UIE_by_ID(id)
+      for _,node in ipairs(self.registry)do
+        if node.config.id==id then return node end
+        local object=node.config.object
+        local hit=object and object:get_UIE_by_ID(id)
+        if hit then return hit end
+      end
+    end
+    function box:remove()
+      assert(g.I.UIBOX[self],'removed a UIBox twice')
+      for _,node in ipairs(self.registry)do
+        if node.config.object then node.config.object:remove();node.config.object=nil end
+        g.I.NODE[node]=nil
+      end
+      g.I.UIBOX[self]=nil
+    end
+    return box
+  end
   g.FUNCS.overlay_menu=function(args)
     t.offset=args.config and args.config.offset.y or 10
-    g.ROOM.jiggle=g.ROOM.jiggle+1;g.OVERLAY_MENU={definition=args.definition}
+    if g.OVERLAY_MENU then g.OVERLAY_MENU:remove() end
+    g.ROOM.jiggle=g.ROOM.jiggle+1;g.OVERLAY_MENU=env.UIBox(args)
   end
   for _,file in ipairs({'ui_kit','ui'}) do local chunk=assert(loadfile('Trinity/'..file..'.lua'));setfenv(chunk,env);chunk() end
-  t.save_buttons={}
   t.kit.cards=function()return {} end -- needs the real renderer
   return t,g,env.love,env.Game
 end
@@ -325,7 +371,7 @@ test('paste clears stale feedback and refreshes without replaying native entry a
   assert(t.offset==0 and g.ROOM.jiggle==jiggle)
   t.clipboard='?';g.FUNCS.trinity_paste_code();assert(t.status~='')
   assert(t.offset==0 and g.ROOM.jiggle==jiggle)
-  g.OVERLAY_MENU={};t.menu('join');assert(t.offset==10,'foreign overlay treated as Trinity refresh')
+  g.OVERLAY_MENU={remove=function()end};t.menu('join');assert(t.offset==10,'foreign overlay treated as Trinity refresh')
 end)
 
 test('leaving join cancels pending lookup while asynchronous errors stay visible',function()
@@ -442,31 +488,97 @@ test('normal navigation hides empty recovery and expert tools while keeping real
   assert(has('trinity_resume') and not has('trinity_resume_previous'))
 end)
 
-test('group saves: wheel and native pages select the displayed run and its own backup',function()
+local function scroll_fixture(count)
   local t,g,love=menu_fixture()
-  local saves={}
-  t.storage.list=function()return saves end
-  local selected,backup
-  t.restore_checkpoint=function(entry,previous)selected=entry.run;backup=previous end
-  for i=1,30 do
-    saves[i]={run=i,names={('X'):rep(90),'Anna','Bob'},deck='b_red',stake=2,round=4,ante=1,time=1234,previous={}}
-    if i==1 or i==4 or i==30 then
-      g.FUNCS.trinity_open_coop()
-      assert(t.menu_page=='recovery' and t.save_pages==math.ceil(i/2) and t.save_buttons.trinity_resume_1)
+  t.saves={}
+  for i=1,count do
+    t.saves[i]={run=i,names={('X'):rep(90),'Anna','Bob'},deck='b_red',stake=2,round=4,ante=1,time=1234,previous={}}
+  end
+  t.storage.list=function()return t.saves end
+  t.restore_checkpoint=function(entry,previous)
+    t.selected=entry.run;t.previous=previous;t.attempts=(t.attempts or 0)+1
+    t.error('checkpoint-error')
+  end
+  local function node(id)return g.OVERLAY_MENU:get_UIE_by_ID(id) end
+  local function run(row)
+    local button=node('trinity_resume_'..row)
+    return button and button.config.ref_table.run
+  end
+  g.FUNCS.trinity_recovery_menu()
+  return t,g,love,node,run
+end
+test('group saves: wheel clamps to the visible window and preserves the offset',function()
+  for _,count in ipairs({0,1,4,5,30}) do
+    local t,g,love,node,run=scroll_fixture(count)
+    assert(t.save_list.visible==math.min(count,4))
+    assert((node('trinity_save_thumb')~=nil)==(count>4))
+    local overlay=g.OVERLAY_MENU
+    local slot=node('trinity_save_list')
+    love.wheelmoved(0,1)
+    for i=1,35 do love.wheelmoved(0,-1) end
+    assert(t.save_offset==math.max(0,count-4) and overlay==g.OVERLAY_MENU)
+    if count>0 then assert(run(math.min(4,count))==count and slot==node('trinity_save_list'))end
+    if count>4 then
+      local thumb,track=node('trinity_save_thumb').VT,node('trinity_save_track').VT
+      assert(thumb.h<track.h and math.abs(thumb.y+thumb.h-track.h)<1e-8)
+      g.FUNCS.trinity_save_up();assert(t.save_offset==count-5)
+      g.FUNCS.trinity_save_down();assert(t.save_offset==count-4)
+      node('trinity_resume_previous_2'):click()
+      assert(t.selected==count-2 and t.previous and t.status=='checkpoint-error' and t.save_offset==count-4)
+      g.FUNCS.trinity_host_menu();g.FUNCS.trinity_open_coop()
+      assert(t.save_offset==count-4)
+      t.saves={{unreadable=true,time=1234}}
+      g.FUNCS.trinity_recovery_menu()
+      assert(t.save_offset==0 and not node('trinity_resume_1'))
     end
   end
-  assert(#t.cycle.options==15 and t.cycle.current_option==1)
-  love.wheelmoved(0,-1);assert(t.save_page==2)
-  local function click(id)
-    local button=assert(t.save_buttons[id]);g.FUNCS[button.config.button](button)
+end)
+test('group saves: scrolling removes each old list and leaves the overlay and focusable arrows in place',function()
+  local t,g,love,node,run=scroll_fixture(30)
+  local function count(registry)local n=0;for _ in pairs(registry)do n=n+1 end;return n end
+  local boxes,nodes=count(g.I.UIBOX),count(g.I.NODE)
+  local slot,arrow=node('trinity_save_list'),node('trinity_save_down')
+  for i=1,26 do
+    local old=slot.config.object
+    love.wheelmoved(0,-1)
+    assert(run(1)==i+1 and not g.I.UIBOX[old] and slot.config.object~=old)
+    assert(node('trinity_save_down')==arrow and count(g.I.UIBOX)==boxes and count(g.I.NODE)==nodes)
   end
-  click('trinity_resume_previous_2');assert(selected==4 and backup)
-  g.FUNCS[t.cycle.opt_callback]({to_key=15});click('trinity_resume_2')
-  assert(selected==30 and not backup)
-  love.wheelmoved(0,1);assert(t.save_page==14)
-  g.OVERLAY_MENU=nil;love.wheelmoved(0,-1);assert(t.save_page==14)
-  t.save_buttons={};saves[1]={unreadable=true,time=1234};g.FUNCS.trinity_open_coop()
-  assert(not t.save_buttons.trinity_resume_1 and t.save_buttons.trinity_resume_2)
+  local old=slot.config.object
+  love.wheelmoved(0,-1);assert(slot.config.object==old)
+  g.OVERLAY_MENU:remove();g.OVERLAY_MENU=nil
+  assert(not next(g.I.UIBOX) and not next(g.I.NODE))
+  love.wheelmoved(0,-1);assert(t.save_offset==26)
+end)
+test('group saves: thumb drag, touch swipe and canceled taps never activate a row',function()
+  local t,g,love,node,run=scroll_fixture(30)
+  local thumb=node('trinity_save_thumb').VT
+  love.mousepressed(thumb.x+.1,thumb.y+.2,1)
+  love.mousemoved(thumb.x+.1,8)
+  love.mousereleased(thumb.x+.1,8,1)
+  assert(run(4)==30 and not t.attempts)
+  local target=node('trinity_resume_1').VT
+  local x,y=target.x+.2,target.y+.2
+  love.mousepressed(x,y,1,true)
+  love.touchmoved('finger',x,y+1.5)
+  assert(run(1)==26)
+  love.touchmoved('finger',x,y)
+  love.mousereleased(x,y,1,true)
+  assert(run(1)==27 and not t.attempts)
+  love.mousepressed(x,y,1)
+  love.mousemoved(x+.2,y);love.mousereleased(x,y,1)
+  assert(not t.attempts)
+  love.mousepressed(x,y,1)
+  love.wheelmoved(0,1);love.mousereleased(x,y,1)
+  assert(not t.attempts and run(1)==26)
+  love.mousepressed(x,y,1,true);love.mousereleased(x,y,1,true)
+  assert(t.attempts==1 and t.selected==26 and t.save_offset==25)
+  assert(not t.native_presses and not t.native_releases)
+  love.mousepressed(15,9,1);love.mousereleased(15,9,1)
+  assert(t.native_presses==1 and t.native_releases==1)
+  t.STEAMNET.kind='lan';t.width=844;t.height=390
+  g.FUNCS.trinity_recovery_menu()
+  assert(t.save_list.visible==3 and t.save_offset==25 and not node('trinity_resume_4'))
 end)
 
 test('friend approval uses the normal handshake and a rejected join can be retried',function()

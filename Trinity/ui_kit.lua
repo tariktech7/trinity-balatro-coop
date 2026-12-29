@@ -9,7 +9,7 @@ function K.row(nodes,o)
   o=o or {};return {n=G.UIT.R,config={align=o.align or 'cm',padding=o.padding or .05,minw=o.minw,minh=o.minh,maxw=o.maxw},nodes=nodes}
 end
 function K.col(nodes,o)
-  o=o or {};return {n=G.UIT.C,config={align=o.align or 'cm',padding=o.padding or .05,minw=o.minw,minh=o.minh,maxw=o.maxw},nodes=nodes}
+  o=o or {};return {n=G.UIT.C,config={align=o.align or 'cm',padding=o.padding or .05,minw=o.minw,minh=o.minh,maxw=o.maxw,maxh=o.maxh},nodes=nodes}
 end
 -- Options-menu button. colour=false is the game's greyed-out, dead button.
 function K.button(fn,label,colour,o)
@@ -26,7 +26,17 @@ end
 function K.panel(nodes,o)
   o=o or {}
   return {n=o.col and G.UIT.C or G.UIT.R,config={align=o.align or 'cm',colour=o.colour or G.C.BLACK,padding=o.padding or .15,r=.1,
-    emboss=.05,minw=o.minw,minh=o.minh},nodes=nodes}
+    emboss=o.emboss or .05,minw=o.minw,minh=o.minh},nodes=nodes}
+end
+-- A fixed slot owns its UIBox, including the native nodes it registers.
+function K.replace_list(slot,definition)
+  slot.config.object:remove()
+  local object=UIBox{definition=definition,config={parent=slot,align='tli',
+    xy_bond='Strong',can_collide=false}}
+  slot.config.object=object
+  object:set_role{role_type='Minor',major=slot,xy_bond='Strong',wh_bond='Weak',scale_bond='Weak'}
+  object:move_with_major(0)
+  object.UIRoot:initialize_VT()
 end
 function K.title(value) return K.row({K.text(value,.5)}) end
 -- White description box with the game's dark text.

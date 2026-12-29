@@ -125,6 +125,8 @@ Fehlern stehen in [KNOWN_ISSUES.md](KNOWN_ISSUES.md), die Diskussion in den Issu
 
 Als Nächstes:
 
+- [ ] Fortsetzen-Liste auf vier sichtbare Zeilen und zeilenweises Scrollen umbauen.
+
 - [ ] Fortsetzen je Gruppe im Spiel mit zwei und vier Plätzen prüfen. Die Sandbox
       scheiterte beim Start am LÖVE-Dateisystem. Danach bei 720p und auf dem
       Telefon die Liste und die Bedienung prüfen.

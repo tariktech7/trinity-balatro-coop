@@ -58,9 +58,17 @@ local function menu_signature()
   end
   table.sort(parts);return table.concat(parts,'|')
 end
--- Two compact rows leave room for the native tabs, pager and Back button
--- even in the short landscape layout. Buttons always act on the displayed row.
-local rows_per_page=2
+local save_row_height,save_gap=1.36,.06
+local save_list_id='trinity_save_list'
+local function save_capacity()
+  local os=love.system.getOS and love.system.getOS()
+  if os=='Android' or os=='iOS' then return 3 end
+  if T.STEAMNET.kind=='lan' and love.graphics and love.graphics.getDimensions then
+    local w,h=love.graphics.getDimensions()
+    if w<900 or h<540 then return 3 end
+  end
+  return 4
+end
 local function short_name(name,limit)
   local utf8=require('utf8')
   name=name:gsub('%s+',' ')
@@ -70,62 +78,180 @@ local function short_name(name,limit)
   return name
 end
 local function save_row(entry,index)
-  local info,actions={},{}
+  local info={}
   local function line(value,scale,colour)
-    info[#info+1]=K.row({text(value,scale,colour)},{padding=.01,maxw=6.4})
+    info[#info+1]=K.row({text(value,scale,colour)},{align='cl',padding=0,maxw=6.1})
   end
   local saved=entry.unreadable and entry.previous or entry
   if saved and saved.names then
     local names={}
-    for i,name in ipairs(saved.names) do names[i]=short_name(name,math.floor(27/#saved.names)) end
-    line(table.concat(names,', '),.38)
+    for i,name in ipairs(saved.names) do names[i]=short_name(name,math.floor(28/#saved.names)) end
+    line(table.concat(names,', '),.5)
     local deck=G.P_CENTERS[saved.deck] and localize{type='name_text',set='Back',key=saved.deck} or saved.deck or '?'
     local stake=G.P_CENTER_POOLS.Stake[saved.stake]
     local label=stake and localize{type='name_text',set='Stake',key=stake.key} or localize('k_stake')..' '..saved.stake
-    line(deck..'  /  '..label,.31,G.C.ORANGE)
-    line(localize('k_ante')..' '..(saved.ante or '?')..'   '..localize('k_round')..' '..saved.round,.3)
+    -- Balatro's font has no middle dot and no arrow glyphs.
+    line(deck..' / '..label..' / '..localize('k_ante')..' '..(saved.ante or '?')
+      ..' / '..localize('k_round')..' '..saved.round,.37)
   end
-  if entry.unreadable then line(T.loc('save_unreadable'),.33,G.C.ORANGE) end
-  line(os.date('%Y-%m-%d   %H:%M',saved.time),.29)
-  local suffix='_'..index
-  if not entry.unreadable then
-    actions[1]=btn('trinity_resume',localize('b_continue'),G.C.BLUE,
-      {id='trinity_resume'..suffix,ref_table=entry,minw=3.1,minh=.72,scale=.4})
+  local date=os.date('%Y-%m-%d  %H:%M',saved.time)
+  if entry.unreadable then date=T.loc('save_unreadable')..'   '..date end
+  line(date,.33,entry.unreadable and G.C.ORANGE or G.C.JOKER_GREY)
+  local function action(fn,label,colour,width,enabled)
+    if enabled then
+      return btn(fn,label,colour,{id=fn..'_'..index,ref_table=entry,
+        col=true,minw=width,minh=.68,scale=.35})
+    end
+    return K.col({},{minw=width,padding=0})
   end
-  if entry.previous then
-    actions[#actions+1]=btn('trinity_resume_previous',T.loc('resume_previous'),G.C.GREY,
-      {id='trinity_resume_previous'..suffix,ref_table=entry,minw=3.1,minh=.62,scale=.31})
+  local actions={
+    action('trinity_resume_previous',T.loc('resume_previous'),G.C.GREY,2.55,entry.previous),
+    action('trinity_resume',localize('b_continue'),G.C.BLUE,2.2,not entry.unreadable)}
+  return K.panel({K.col(info,{align='cl',minw=6.2,maxw=6.2,maxh=1.2,padding=.025}),
+    K.col({K.row(actions,{padding=.04})},{padding=0})},
+    {align='cl',padding=.07,minh=save_row_height,emboss=0})
+end
+local function save_list_definition(list)
+  local rows={}
+  for i=1,list.visible do rows[i]=save_row(list.saves[T.save_offset+i],i) end
+  local columns={K.col(rows,{padding=save_gap})}
+  if list.last>0 then
+    local height=list.visible*(save_row_height+save_gap)+save_gap
+    local length=math.max(.48,height*list.visible/#list.saves)
+    local top=(height-length)*T.save_offset/list.last
+    local function segment(h,colour,id)
+      return K.row({{n=G.UIT.B,config={w=.24,h=h,r=.08,colour=colour,id=id}}},{padding=0})
+    end
+    columns[2]={n=G.UIT.C,config={id='trinity_save_track',align='tm',padding=0,r=.08,colour=G.C.BLACK},
+      nodes={segment(top),segment(length,G.C.UI.TEXT_LIGHT,'trinity_save_thumb'),segment(height-length-top)}}
   end
-  return K.panel({K.col(info,{minw=6.5,maxw=6.5,padding=.02}),K.col(actions,{minw=3.2,padding=.03})},{padding=.08,minh=1.65})
+  return {n=G.UIT.ROOT,config={align='cm',colour=G.C.CLEAR,padding=0},nodes={K.row(columns,{padding=.06})}}
 end
 local function recovery_page(nodes,saves)
-  T.save_pages=math.ceil(#saves/rows_per_page)
-  T.save_page=math.max(1,math.min(T.save_page or 1,T.save_pages))
-  if #saves==0 then
-    nodes[#nodes+1]=K.panel({text(T.loc('no_checkpoint'),.4)},{minw=8,minh=3.3});return
-  end
-  for i=1,rows_per_page do
-    local entry=saves[(T.save_page-1)*rows_per_page+i]
-    if entry then nodes[#nodes+1]=save_row(entry,i) end
-  end
-  if T.save_pages>1 then
-    local options={}
-    for i=1,T.save_pages do options[i]=i..' / '..T.save_pages end
-    nodes[#nodes+1]=row({create_option_cycle{id='trinity_save_pages',options=options,current_option=T.save_page,
-      opt_callback='trinity_save_page',w=3.5,scale=.75,colour=G.C.RED,no_pips=true}})
-  end
-end
-G.FUNCS.trinity_save_page=function(event)
-  T.save_page=event.to_key;T.menu('recovery')
-end
-local native_wheel=love.wheelmoved
-function love.wheelmoved(x,y)
-  if y~=0 and T.menu_page=='recovery' and G.OVERLAY_MENU and G.OVERLAY_MENU==T.menu_box and T.save_pages>1 then
-    local page=math.max(1,math.min(T.save_pages,T.save_page+(y<0 and 1 or -1)))
-    if page~=T.save_page then G.FUNCS.trinity_save_page({to_key=page}) end
+  local visible=math.min(save_capacity(),#saves)
+  local list={saves=saves,visible=visible,last=#saves-visible}
+  T.save_list=list
+  T.save_offset=math.max(0,math.min(T.save_offset or 0,list.last))
+  if visible==0 then
+    nodes[#nodes+1]=K.panel({text(T.loc('no_checkpoint'),.4)},{minw=8,minh=3.3})
     return
   end
+  nodes[#nodes+1]=row({{n=G.UIT.O,config={id=save_list_id,can_collide=false,
+    object=UIBox{definition=save_list_definition(list),config={can_collide=false}}}}})
+  if list.last>0 then
+    nodes[#nodes+1]=row({btn('trinity_save_up','<',G.C.GREY,{col=true,minw=1.35,minh=.55,scale=.35}),
+      btn('trinity_save_down','>',G.C.GREY,{col=true,minw=1.35,minh=.55,scale=.35})})
+  end
+end
+local function save_slot()
+  if T.menu_page=='recovery' and G.OVERLAY_MENU and G.OVERLAY_MENU==T.menu_box then
+    return G.OVERLAY_MENU:get_UIE_by_ID(save_list_id)
+  end
+end
+local function scroll_saves(slot,offset)
+  local list=T.save_list
+  offset=math.max(0,math.min(offset,list.last))
+  if offset==T.save_offset then return end
+  T.save_offset=offset
+  K.replace_list(slot,save_list_definition(list))
+end
+local function step_saves(direction)
+  local slot=save_slot()
+  if slot and T.save_list.last>0 then scroll_saves(slot,T.save_offset+direction);return true end
+end
+G.FUNCS.trinity_save_up=function()step_saves(-1)end
+G.FUNCS.trinity_save_down=function()step_saves(1)end
+local native_wheel=love.wheelmoved
+function love.wheelmoved(x,y)
+  if y~=0 and step_saves(y<0 and 1 or -1) then return end
   if native_wheel then return native_wheel(x,y) end
+end
+-- Capture presses inside the list. Only a tap on the original button is
+-- dispatched. A drag remains a drag even if it ends where it started.
+local drag
+local function inside(box,x,y,margin)
+  margin=margin or 0
+  return box and x>=box.x-margin and x<=box.x+box.w+margin and y>=box.y and y<=box.y+box.h
+end
+local function save_button(object,x,y)
+  for i=1,T.save_list.visible do
+    for _,action in ipairs({'trinity_resume_','trinity_resume_previous_'}) do
+      local button=object:get_UIE_by_ID(action..i)
+      if button and inside(button.VT,x,y) then return button end
+    end
+  end
+end
+local function point(x,y)
+  local scale=G.TILESIZE*G.TILESCALE
+  return x/scale,y/scale
+end
+local function drag_thumb(slot,y)
+  local fraction=(y-drag.track-drag.grab)/drag.travel
+  scroll_saves(slot,math.floor(fraction*T.save_list.last+.5))
+end
+local native_press,native_move,native_release=love.mousepressed,love.mousemoved,love.mousereleased
+function love.mousepressed(x,y,button,touch,...)
+  local slot=button==1 and save_slot()
+  if slot then
+    local px,py=point(x,y)
+    if inside(slot.VT,px,py) then
+      local controller=G.CONTROLLER
+      if controller.locks.frame or controller.locked and (not G.SETTINGS.paused or G.screenwipe) then return end
+      controller:set_HID_flags(touch and 'touch' or 'mouse')
+      local object=slot.config.object
+      local track=object:get_UIE_by_ID('trinity_save_track')
+      drag={slot=slot,object=object,x=px,y=py,offset=T.save_offset,button=save_button(object,px,py)}
+      if track and inside(track.VT,px,py,.18) then
+        local thumb=object:get_UIE_by_ID('trinity_save_thumb').VT
+        drag.track=track.VT.y
+        drag.grab=inside(thumb,px,py,.18) and py-thumb.y or thumb.h/2
+        drag.travel=track.VT.h-thumb.h
+        drag.moved=true
+        drag_thumb(slot,py)
+      end
+      return
+    end
+  end
+  if native_press then return native_press(x,y,button,touch,...) end
+end
+local function move_saves(x,y)
+  if not drag or save_slot()~=drag.slot then return end
+  local px,py=point(x,y)
+  local dy=drag.y-py
+  if not drag.moved and math.max(math.abs(px-drag.x),math.abs(dy))<.15 then return end
+  drag.moved=true
+  if drag.track then
+    drag_thumb(drag.slot,py)
+  else
+    local step=math.floor(math.abs(dy)/(save_row_height+save_gap)+.5)
+    scroll_saves(drag.slot,drag.offset+(dy<0 and -step or step))
+  end
+end
+function love.mousemoved(x,y,...)
+  if native_move then native_move(x,y,...) end
+  move_saves(x,y)
+end
+local native_touchmove=love.touchmoved
+function love.touchmoved(id,x,y,...)
+  if native_touchmove then native_touchmove(id,x,y,...) end
+  if drag then
+    drag.touch_id=drag.touch_id or id
+    if drag.touch_id==id then move_saves(x,y) end
+  end
+end
+function love.mousereleased(x,y,button,...)
+  if button==1 and drag then
+    move_saves(x,y)
+    local gesture=drag
+    drag=nil
+    if not gesture.moved and save_slot()==gesture.slot and gesture.slot.config.object==gesture.object then
+      local px,py=point(x,y)
+      local target=save_button(gesture.object,px,py)
+      if target and target==gesture.button then target:click() end
+    end
+    return
+  end
+  if native_release then return native_release(x,y,button,...) end
 end
 local seat_colours={'RED','GREEN','BLUE','YELLOW'}
 local function seat_row(i,id)
@@ -398,7 +524,6 @@ G.FUNCS.trinity_menu=function() T.menu() end
 G.FUNCS.trinity_open_coop=function()
   if T.lobby then return T.menu('lobby') end
   local saves=T.storage.list()
-  T.save_page=1
   T.menu(#saves>0 and 'recovery' or 'host',saves)
 end
 G.FUNCS.trinity_root_menu=function() T.cancel_code_search();G.FUNCS.trinity_open_coop() end
@@ -438,7 +563,7 @@ G.FUNCS.trinity_requests_menu=function() T.menu('requests') end
 G.FUNCS.trinity_lobby_menu=function() T.menu('lobby') end
 G.FUNCS.trinity_handover_menu=function() T.menu('handover') end
 G.FUNCS.trinity_content_menu=function() T.menu('tests') end
-G.FUNCS.trinity_recovery_menu=function() T.save_page=1;T.menu('recovery') end
+G.FUNCS.trinity_recovery_menu=function() T.menu('recovery') end
 G.FUNCS.trinity_invite_menu=function() T.menu('invite') end
 G.FUNCS.trinity_code_menu=function() T.menu('code') end
 G.FUNCS.trinity_retry_code=function() T.ensure_short_code();T.menu('code') end
