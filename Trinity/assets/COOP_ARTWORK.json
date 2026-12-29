@@ -1,18 +1,19 @@
 {
-  "provenance": "Original AI-generated generic jester motifs, redesigned after visual analysis of all 150 original Balatro Jokers. Built-in image_gen; original game atlas used privately for style reference only. Generated PNGs use opaque white paper; native corner alpha and pure-white stock are matched at atlas upload. No original game texture distributed. Nearest-neighbour 71x95 cell export and exact 2x packing.",
+  "provenance": "Original AI-generated generic jester motifs, redesigned after visual analysis of all 150 original Balatro Jokers. Built-in image_gen; original game atlas used privately for style reference only. Generated PNGs use opaque white paper; native corner alpha and pure-white stock are matched at atlas upload. No original game texture distributed. Nearest-neighbour 71x95 cell export and exact 2x packing. The fourth card, All Hands In (four jesters stacking their hands), was generated with Antigravity image generation in the style of the first three; hands, sleeves, profiles, outlines and lettering were then redrawn pixel by pixel with a script.",
   "files": [
     {
-      "sha256": "5fdc5eb8a180df7ea490df317928b651323f9edaef10eb446c98b208f33c66be",
+      "sha256": "ce0d46cb9eef9085ece349f87f0f93cff9a826ad7446717e8266a06d0e1f8aac",
       "path": "assets/1x/coop_jokers.png"
     },
     {
-      "sha256": "735796b8ebce562d54a0dcd96d3f0a4b39a6c1583b9394e539203b547bec568d",
+      "sha256": "512dc26413c27637075056f951456a4f98a55f56eb2aa733374851e86b077fe6",
       "path": "assets/2x/coop_jokers.png"
     }
   ],
   "cards": [
     "Der Handschlag",
     "Der Tauscher",
-    "Jokermania"
+    "Jokermania",
+    "All Hands In"
   ]
 }
