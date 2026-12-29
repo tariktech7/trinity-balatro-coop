@@ -2,13 +2,13 @@
   "files": [
     {
       "path": "trinity-trailer.mp4",
-      "sha256": "2f4e23f3f1688c415d3a1c5b4a8880d297f51ea4874f2dcd88097121cea73768",
-      "caption": "48-second TRINITY introduction video (1920x1080, H.264/yuv420p/faststart, original music)."
+      "sha256": "92b339e97e1d42ccae8c06276ab85ccd8f004fa27842e4b3df42e09a9d416239",
+      "caption": "50-second multi-screen TRINITY trailer (1920x1080, H.264/yuv420p/faststart, original music)."
     },
     {
       "path": "trinity-preview.webp",
-      "sha256": "5922fca55824bcc872d82c36f3d39ff960456a48b51ac97752d3e7de5072a12c",
-      "caption": "10-second silent looping preview (960x540 WebP) cut from the trailer."
+      "sha256": "a4152bccbd4e290a4d4d9c08cb3922832677f1704684a2d71bcdb55355086d69",
+      "caption": "10-second silent looping preview (960x540 WebP) featuring the 2x2 co-op grid."
     }
   ]
 }
