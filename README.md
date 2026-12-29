@@ -12,9 +12,9 @@
 </p>
 
 <p align="center">
-  <a href="docs/media/trinity-trailer.mp4"><img src="docs/media/trinity-preview.webp" alt="Animated preview of a TRINITY co-op run. Open the full gameplay trailer." width="960" height="540"></a>
+  <a href="https://cdn.jsdelivr.net/gh/tariktech7/trinity-balatro-coop@v0.5.10-dev/docs/media/trinity-trailer.mp4"><img src="docs/media/trinity-preview.webp" alt="Animated preview of a TRINITY co-op run. Open the full gameplay trailer." width="960" height="540"></a>
   <br>
-  <a href="docs/media/trinity-trailer.mp4">Watch the full trailer</a>
+  <a href="https://cdn.jsdelivr.net/gh/tariktech7/trinity-balatro-coop@v0.5.10-dev/docs/media/trinity-trailer.mp4">Watch the full trailer</a>
 </p>
 
 ## Start in three steps
