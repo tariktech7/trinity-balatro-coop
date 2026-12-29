@@ -125,6 +125,11 @@ Fehlern stehen in [KNOWN_ISSUES.md](KNOWN_ISSUES.md), die Diskussion in den Issu
 
 Als Nächstes:
 
+- [ ] 0.5.9: Vierter Team-Joker „All Hands In“ (50 $ je Spieler). Regeln:
+      Für jede Pokerhand gilt bei allen die Summe der eigenen Level aller Spieler.
+      Steigt die Hand bei einem, steigt sie bei allen anderen mit. Beim Verkauf
+      endet die Summe, die eigenen Level bleiben. Bild: vier Joker von oben
+      gesehen, die ihre Hände in der Mitte aufeinanderlegen.
 - [ ] 0.5.9: Mitspieler sehen „<Name> ist in den Einstellungen“, wenn sie auf
       jemanden mit offenem Menü warten (GPT). Stand: eingebaut, Unit-Test grün,
       Test im Spiel offen.
