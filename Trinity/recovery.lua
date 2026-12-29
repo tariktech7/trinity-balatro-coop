@@ -35,11 +35,27 @@ function R.distance(host,copy)
   end
   return behind
 end
+function R.valid_query(run,ids,me,host)
+  if type(run)~='string' or #run<1 or #run>64 or type(ids)~='table' or #ids<2 or #ids>4 then return false end
+  local seen,count={},0
+  for k,id in pairs(ids) do
+    if type(k)~='number' or k%1~=0 or k<1 or k>#ids or type(id)~='string' or #id<1 or #id>128 or seen[id] then return false end
+    seen[id]=true;count=count+1
+  end
+  return count==#ids and seen[me] and seen[host]
+end
+local function counter(v)return type(v)=='number' and v>=0 and v<=1000000 and v%1==0 end
+function R.valid_copy(c,run)
+  return type(c)=='table' and c.run==run and type(c.id)=='string' and #c.id>0 and #c.id<=64
+    and counter(c.round) and (c.stage==ACTIVE or c.stage==AFTER or c.stage==SELECT)
+    and (c.slot==nil or SLOTS[c.slot]) and (c.hands==nil or counter(c.hands))
+end
 function R.pick(host,copies,run,hands)
+  if type(copies)~='table' or #copies>2 then return end
   local best,score
-  for i=1,math.min(type(copies)=='table'and #copies or 0,4)do
+  for i=1,#copies do
     local c=copies[i]
-    if type(c)=='table'and c.run==run and type(c.id)=='string'then
+    if R.valid_copy(c,run) then
       local behind=R.distance(host,c)
       if behind then
         -- Outside a hand Balatro has already refilled the counter: newest first.

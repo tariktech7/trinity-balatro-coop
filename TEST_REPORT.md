@@ -1,5 +1,19 @@
 # Actual test report - native 0.5.9-dev
 
+## Unreleased group saves, 29 December 2026
+
+- 313 local checks passed. Fixtures cover group and account separation,
+  legacy pairs, stale rows, corrupt files, failed writes, cache rebuilds,
+  a targeted join among 30 groups and native page callbacks.
+- A separate Lua harness read copies of two seats' earlier isolated QA saves.
+  It checked SHA-256, both recovery paths and Windows file replacement with
+  a test serializer. The original files remained unchanged.
+- The game's layout calculation with simulated font metrics fit 1, 4 and 30
+  entries in all 15 languages. This was a sizing check without rendering.
+- The extended two-process run stopped in LÖVE filesystem initialization
+  before the suite started. Pending checks include the new Continue flow in
+  the game, touch and controller input, and recovery on real Steam clients.
+
 ## All Hands In, offers and vote circles, 29 December 2026
 
 On one Windows PC, isolated profiles, real game processes over the LAN transport.

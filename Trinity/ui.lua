@@ -24,9 +24,6 @@ local function trace(step) if T.trace then T.trace(step) end end
 local function expert()
   return T.mod and T.mod.config and T.mod.config.expert_menu==true
 end
-local function checkpoint(previous)
-  return T.fs.getInfo(T.storage.path()..(previous and '.bak' or ''))
-end
 local function item_name(item) return item and localize{type='name_text',set=item.set,key=item.key} or '-' end
 function T.ui_lines(s,width)
   local language=G.SETTINGS and G.SETTINGS.language
@@ -61,43 +58,74 @@ local function menu_signature()
   end
   table.sort(parts);return table.concat(parts,'|')
 end
--- What the Continue tab shows about the saved run. Read once per saved file.
-local summary={}
-local function saved_run()
-  local info=checkpoint() or checkpoint(true)
-  if not info then return end
-  local stamp=tostring(info.modtime)..':'..tostring(info.size)
-  if summary.stamp~=stamp then
-    summary={stamp=stamp}
-    local ok,data=pcall(T.storage.load)
-    local native=ok and type(data)=='table' and data.native
-    if type(native)=='table' and type(native.GAME)=='table' and type(native.BACK)=='table' then
-      local game,names=native.GAME,{}
-      for _,m in pairs(data.members or {}) do names[#names+1]=tostring(m.name) end
-      table.sort(names)
-      summary.run={deck=native.BACK.key or data.options and data.options.deck,stake=game.stake or 1,round=game.round,
-        ante=game.round_resets and game.round_resets.ante,dollars=game.dollars,names=table.concat(names,', ')}
-      if not G.P_CENTERS[summary.run.deck] then summary.run=nil end
-    end
-  end
-  return summary
+-- Two compact rows leave room for the native tabs, pager and Back button
+-- even in the short landscape layout. Buttons always act on the displayed row.
+local rows_per_page=2
+local function short_name(name,limit)
+  local utf8=require('utf8')
+  name=name:gsub('%s+',' ')
+  local length=utf8.len(name)
+  if not length then return '?' end
+  if length>limit then return name:sub(1,utf8.offset(name,limit)-1)..'…' end
+  return name
 end
-local function saved_panel(run)
-  local function line(key,value,colour)
-    return {n=G.UIT.R,config={align='cm'},nodes={
-      {n=G.UIT.C,config={align='cm',minw=1.6,maxw=1.6},nodes={{n=G.UIT.T,config={text=localize(key),scale=.33,colour=G.C.UI.TEXT_DARK}}}},
-      {n=G.UIT.C,config={align='cm'},nodes={{n=G.UIT.T,config={text=': ',scale=.33,colour=G.C.UI.TEXT_DARK}}}},
-      {n=G.UIT.C,config={align='cl',minw=1.8,maxw=1.8},nodes={{n=G.UIT.T,config={text=tostring(value),scale=.33,colour=colour}}}}}}
+local function save_row(entry,index)
+  local info,actions={},{}
+  local function line(value,scale,colour)
+    info[#info+1]=K.row({text(value,scale,colour)},{padding=.01,maxw=6.4})
   end
-  return K.panel({
-    {n=G.UIT.C,config={align='cm'},nodes={K.deck(run.deck)}},
-    {n=G.UIT.C,config={align='cm',minw=4,r=.1,colour=G.C.L_BLACK,padding=.1},nodes={
-      {n=G.UIT.R,config={align='cm',minw=4,maxw=4,minh=.6},nodes={text(localize{type='name_text',set='Back',key=run.deck},.5)}},
-      {n=G.UIT.R,config={align='cm',colour=G.C.WHITE,padding=.05,minh=1.4,r=.1},nodes={
-        line('k_round',run.round or '-',G.C.RED),line('k_ante',run.ante or '-',G.C.BLUE),
-        line('k_money',localize('$')..tostring(run.dollars or 0),G.C.ORANGE)}},
-      {n=G.UIT.R,config={align='cm',minw=4,maxw=4,minh=.4},nodes={text(run.names,.35)}}}},
-    {n=G.UIT.C,config={align='cm'},nodes={{n=G.UIT.O,config={object=get_stake_sprite(run.stake)}}}}},{minh=3.3})
+  local saved=entry.unreadable and entry.previous or entry
+  if saved and saved.names then
+    local names={}
+    for i,name in ipairs(saved.names) do names[i]=short_name(name,math.floor(27/#saved.names)) end
+    line(table.concat(names,', '),.38)
+    local deck=G.P_CENTERS[saved.deck] and localize{type='name_text',set='Back',key=saved.deck} or saved.deck or '?'
+    local stake=G.P_CENTER_POOLS.Stake[saved.stake]
+    local label=stake and localize{type='name_text',set='Stake',key=stake.key} or localize('k_stake')..' '..saved.stake
+    line(deck..'  /  '..label,.31,G.C.ORANGE)
+    line(localize('k_ante')..' '..(saved.ante or '?')..'   '..localize('k_round')..' '..saved.round,.3)
+  end
+  if entry.unreadable then line(T.loc('save_unreadable'),.33,G.C.ORANGE) end
+  line(os.date('%Y-%m-%d   %H:%M',saved.time),.29)
+  local suffix='_'..index
+  if not entry.unreadable then
+    actions[1]=btn('trinity_resume',localize('b_continue'),G.C.BLUE,
+      {id='trinity_resume'..suffix,ref_table=entry,minw=3.1,minh=.72,scale=.4})
+  end
+  if entry.previous then
+    actions[#actions+1]=btn('trinity_resume_previous',T.loc('resume_previous'),G.C.GREY,
+      {id='trinity_resume_previous'..suffix,ref_table=entry,minw=3.1,minh=.62,scale=.31})
+  end
+  return K.panel({K.col(info,{minw=6.5,maxw=6.5,padding=.02}),K.col(actions,{minw=3.2,padding=.03})},{padding=.08,minh=1.65})
+end
+local function recovery_page(nodes,saves)
+  T.save_pages=math.ceil(#saves/rows_per_page)
+  T.save_page=math.max(1,math.min(T.save_page or 1,T.save_pages))
+  if #saves==0 then
+    nodes[#nodes+1]=K.panel({text(T.loc('no_checkpoint'),.4)},{minw=8,minh=3.3});return
+  end
+  for i=1,rows_per_page do
+    local entry=saves[(T.save_page-1)*rows_per_page+i]
+    if entry then nodes[#nodes+1]=save_row(entry,i) end
+  end
+  if T.save_pages>1 then
+    local options={}
+    for i=1,T.save_pages do options[i]=i..' / '..T.save_pages end
+    nodes[#nodes+1]=row({create_option_cycle{id='trinity_save_pages',options=options,current_option=T.save_page,
+      opt_callback='trinity_save_page',w=3.5,scale=.75,colour=G.C.RED,no_pips=true}})
+  end
+end
+G.FUNCS.trinity_save_page=function(event)
+  T.save_page=event.to_key;T.menu('recovery')
+end
+local native_wheel=love.wheelmoved
+function love.wheelmoved(x,y)
+  if y~=0 and T.menu_page=='recovery' and G.OVERLAY_MENU and G.OVERLAY_MENU==T.menu_box and T.save_pages>1 then
+    local page=math.max(1,math.min(T.save_pages,T.save_page+(y<0 and 1 or -1)))
+    if page~=T.save_page then G.FUNCS.trinity_save_page({to_key=page}) end
+    return
+  end
+  if native_wheel then return native_wheel(x,y) end
 end
 local seat_colours={'RED','GREEN','BLUE','YELLOW'}
 local function seat_row(i,id)
@@ -208,7 +236,7 @@ local function join_page(nodes)
   if next(T.invites) then more[#more+1]=btn('trinity_invitations_menu',T.loc('invitations'),G.C.PURPLE,{col=true,minw=4}) end
   if more[1] then nodes[#nodes+1]=K.row(more,{padding=.1}) end
 end
-function T.menu(page)
+function T.menu(page,saves)
   page=page or T.menu_page or 'host'
   if page=='root' or not T.lobby and (page=='lobby' or page=='invite' or page=='code' or page=='requests' or page=='handover') then page='host' end
   T.menu_page=page
@@ -228,8 +256,9 @@ function T.menu(page)
   local steam=T.STEAMNET.available()
   local top=page=='host' or page=='join' or page=='recovery'
   if top then
+    saves=saves or T.storage.list()
     local tabs={{fn='trinity_host_menu',label=T.loc('host'),page='host'},{fn='trinity_join_menu',label=T.loc('join'),page='join'}}
-    if page=='recovery' or checkpoint() or checkpoint(true) then
+    if page=='recovery' or #saves>0 then
       tabs[3]={fn='trinity_recovery_menu',label=localize('b_continue'),page='recovery'}
     end
     nodes[1]=K.tabs(tabs,page)
@@ -241,11 +270,7 @@ function T.menu(page)
     nodes[#nodes+1]=btn('trinity_expert_menu',T.loc('more_options'),G.C.GREY,{minw=3.5,minh=.6,scale=.38})
   elseif page=='join' then join_page(nodes)
   elseif page=='recovery' then
-    local saved=saved_run()
-    if saved then
-      if saved.run then nodes[#nodes+1]=saved_panel(saved.run) end
-      nodes[#nodes+1]=K.play('trinity_resume',localize('b_continue'))
-    else nodes[#nodes+1]=K.panel({text(T.loc('no_checkpoint'),.4)},{minw=8,minh=3.3}) end
+    recovery_page(nodes,saves)
   elseif page=='update' then
     nodes[#nodes+1]=K.title(T.loc('update_menu'))
     nodes[#nodes+1]=K.note(T.updater.status_text(),{minw=7,minh=1.2,scale=.36})
@@ -259,7 +284,6 @@ function T.menu(page)
     nodes[#nodes+1]=btn('trinity_expert_toggle',T.loc(expert() and 'expert_on' or 'expert_off'),expert() and G.C.GREEN or G.C.RED)
     if expert() then
       nodes[#nodes+1]=btn('trinity_content_menu',T.loc('content_menu'))
-      if checkpoint(true) then nodes[#nodes+1]=btn('trinity_resume_previous',T.loc('resume_previous')) end
     end
   elseif page=='tests' then
     nodes[#nodes+1]=btn('trinity_test_joker',T.loc('test_joker')..': '..localize{type='name_text',set='Joker',key='j_trinity_'..T.catalog[T.test_joker or 1][1]},nil,{minw=7})
@@ -372,7 +396,10 @@ end
 G.FUNCS.trinity_menu=function() T.menu() end
 -- Like the Play menu: a saved run opens on Continue, otherwise on Host.
 G.FUNCS.trinity_open_coop=function()
-  T.menu(T.lobby and 'lobby' or saved_run() and 'recovery' or 'host')
+  if T.lobby then return T.menu('lobby') end
+  local saves=T.storage.list()
+  T.save_page=1
+  T.menu(#saves>0 and 'recovery' or 'host',saves)
 end
 G.FUNCS.trinity_root_menu=function() T.cancel_code_search();G.FUNCS.trinity_open_coop() end
 G.FUNCS.trinity_host_menu=function() T.menu(T.lobby and 'lobby' or 'host') end
@@ -411,7 +438,7 @@ G.FUNCS.trinity_requests_menu=function() T.menu('requests') end
 G.FUNCS.trinity_lobby_menu=function() T.menu('lobby') end
 G.FUNCS.trinity_handover_menu=function() T.menu('handover') end
 G.FUNCS.trinity_content_menu=function() T.menu('tests') end
-G.FUNCS.trinity_recovery_menu=function() T.menu('recovery') end
+G.FUNCS.trinity_recovery_menu=function() T.save_page=1;T.menu('recovery') end
 G.FUNCS.trinity_invite_menu=function() T.menu('invite') end
 G.FUNCS.trinity_code_menu=function() T.menu('code') end
 G.FUNCS.trinity_retry_code=function() T.ensure_short_code();T.menu('code') end
@@ -464,8 +491,13 @@ G.FUNCS.trinity_create=function()
     pcall(function() T.menu('host') end)
   end
 end
-G.FUNCS.trinity_resume=function() T.restore_checkpoint();T.menu(T.lobby and 'lobby' or 'recovery') end
-G.FUNCS.trinity_resume_previous=function() T.restore_checkpoint(true);T.menu(T.lobby and 'lobby' or 'expert') end
+local function resume_row(e,previous)
+  T.status=''
+  T.restore_checkpoint(e and e.config.ref_table,previous)
+  T.menu(T.lobby and 'lobby' or 'recovery')
+end
+G.FUNCS.trinity_resume=function(e) resume_row(e,false) end
+G.FUNCS.trinity_resume_previous=function(e) resume_row(e,true) end
 G.FUNCS.trinity_test_joker=function() T.test_joker=(T.test_joker or 1)%#T.catalog+1;T.menu() end
 G.FUNCS.trinity_test_blind=function() T.test_blind=(T.test_blind or 0)+1;if T.test_blind>#T.blind_catalog then T.test_blind=nil end;T.menu() end
 G.FUNCS.trinity_solo_content=function()
@@ -924,8 +956,8 @@ for _,name in ipairs({
   end
 end
 for _,name in ipairs({
-  'trinity_paste_code','trinity_join_code','trinity_create','trinity_resume',
-  'trinity_resume_previous','trinity_retry_code','trinity_ready','trinity_start',
+  'trinity_paste_code','trinity_join_code','trinity_create',
+  'trinity_retry_code','trinity_ready','trinity_start',
   'trinity_invite'
 })do
   local original=G.FUNCS[name]

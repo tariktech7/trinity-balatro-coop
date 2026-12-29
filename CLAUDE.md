@@ -120,10 +120,14 @@ Grenzen, gemessen am 23. Dezember 2026:
 
 ## Aufgaben
 
-Stand 29. Dezember 2026, Version 0.5.9-dev, 299 lokale Checks grün. Details zu
+Stand 29. Dezember 2026, Version 0.5.9-dev, 313 lokale Checks grün. Details zu
 Fehlern stehen in [KNOWN_ISSUES.md](KNOWN_ISSUES.md), die Diskussion in den Issues.
 
 Als Nächstes:
+
+- [ ] Fortsetzen je Gruppe im Spiel mit zwei und vier Plätzen prüfen. Die Sandbox
+      scheiterte beim Start am LÖVE-Dateisystem. Danach bei 720p und auf dem
+      Telefon die Liste und die Bedienung prüfen.
 
 - [ ] „Installieren und neu starten“ im Koop-Menü beim nächsten Release im
       laufenden Spiel prüfen. Die Suche nach Updates ist geprüft.
@@ -165,6 +169,14 @@ Offen seit der öffentlichen Freigabe:
 
 Erledigt:
 
+- [x] Fortsetzen je Konto und Gruppe mit eigener Sicherung. Alte QA-Kopien
+      beider Plätze und Dateiaustausch unter Windows geprüft. Nächster Schritt
+      ist die Fortsetzung im Spiel.
+- [x] Beitritt auf den gewünschten Run begrenzt und Liste in 15 Sprachen
+      umgesetzt. Seitenwechsel und Zuordnung geprüft. Die Sichtprüfung steht aus.
+- [x] Regressionstests und Duo-Prüfung erweitert, Datenverlust geprüft und
+      Format dokumentiert. 313 Checks grün. Als Nächstes die Duo-Prüfung
+      außerhalb der Sandbox ausführen.
 - [x] 29. Dezember 2026: v0.5.9-dev als Release veröffentlicht, Prüfsummen und
       Inhalt des ZIP gegen das Repo geprüft, auf einem Windows-PC installiert. Die
       Update-Suche des Setups aus 0.5.8 findet die neue Version.

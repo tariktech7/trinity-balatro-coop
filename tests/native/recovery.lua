@@ -79,6 +79,9 @@ end
 test('a resumed lobby stays open and takes its players back with their saved copy',function()
   local t,join,find,sent,restore=host_fixture(true)
   t.publish();assert(sent.open==true,'the recovery lobby was closed')
+  join({});local query=assert(find('resume_query')).data
+  assert(query.run=='r' and #query.ids==2 and not t.members.g.connected)
+  join({selected='another',copies={copy('good',1,1)}});assert(not t.members.g.connected)
   join({copies={}});assert(find('error').data.reason:find('Matching original') and not t.members.g.connected)
   join({copies={copy('late',2,1)}});assert(find('error').data.reason:find('mismatch') and not t.members.g.connected)
   -- A game that is still open must choose a copy too; a heartbeat is not enough.
@@ -91,6 +94,40 @@ test('a resumed lobby stays open and takes its players back with their saved cop
   t.pending_run=nil;t.handle('g',{protocol=1,kind='leave',lobby=t.lobby,data={}});assert(t.members.g and not t.members.g.connected)
   t.handle('x',{protocol=1,kind='join',lobby=t.lobby,data={fingerprint='same',by_code=true,copies={copy('good',1,1,3)}}})
   assert(not t.members.x and find('error').data.reason:find('already started'));restore()
+end)
+test('a guest only offers copies to the correct host for the selected run',function()
+  local t,_,_,_,restore=host_fixture(true)
+  t.me='g';t.joining=true;t.run_id=nil;t.resume_run='r';t.resume_only='previous'
+  local calls=0
+  t.storage={copies=function(run,ids,only)
+    calls=calls+1;assert(run=='r' and #ids==2 and only=='previous');return {copy(only,1,1)}
+  end}
+  local function query(from,run,ids)
+    t.handle(from,{protocol=1,kind='resume_query',run=run,lobby=t.lobby,data={run=run,ids=ids}})
+  end
+  query('g','r',{'g','h'});query('h','other',{'g','h'});query('h','r',{'g','g'})
+  query('h','r',{'g','h','a','b','c'});query('h','r',{'h','x'})
+  assert(calls==0)
+  query('h','r',{'g','h'});query('h','r',{'g','h'})
+  assert(calls==1 and t.copies[1].id=='previous')
+  t.handle('h',{protocol=1,kind='start',lobby=t.lobby,data={run='other',ids={'g','h'},seed='X',resume=true}})
+  assert(not t.pending_run)
+  assert(not R.pick({round=1,stage=1},{copy('a',1,1),copy('b',1,1),copy('c',1,1)},'r'))
+  assert(not R.pick({round=1,stage=1},{copy(('a'):rep(65),1,1)},'r'))
+  restore()
+end)
+test('the first join sends no catalogue and the reply offers only the requested run',function()
+  local t,_,find,_,restore=host_fixture(true)
+  t.me='g';t.joining=true;t.run_id=nil;t.authority=nil;t.resuming=false;t.members={}
+  t.registered_session_request=true;t.registered_join=true
+  t.STEAMNET.receive=function()return {}end;t.STEAMNET.friends_in_game=function()return {}end;t.STEAMNET.accept=function()end
+  t.storage={copies=function(run,ids)assert(run=='r' and #ids==2);return {copy('good',1,1)}end}
+  t.session_update()
+  assert(not t.loop_error,t.loop_error);local first=assert(find('join'));assert(not first.data.copies)
+  t.handle('h',{protocol=1,kind='resume_query',lobby=t.lobby,run='r',data={run='r',ids={'g','h'}}})
+  t.session_update()
+  local reply=assert(find('join'));assert(reply~=first and #reply.data.copies==1 and reply.data.copies[1].id=='good')
+  restore()
 end)
 test('going back to the main menu does not silence the session',function()
   local t,_,find,sent,restore=host_fixture(true)

@@ -1,3 +1,17 @@
+# Fortsetzen je Spielergruppe (feat/continue-list) - 29. Dezember 2026
+
+- Pro Konto und Spielergruppe bleibt der letzte Koop-Run samt Sicherung erhalten.
+  Die Reihenfolge und der Host des nächsten Runs sind für den Schlüssel egal.
+  Die alten Dateien bleiben erhalten. Details stehen in [SAVE_FORMAT.md](SAVE_FORMAT.md).
+- Fortsetzen zeigt zwei Einträge je Seite. Der Host fragt beim Beitritt gezielt
+  nach einem Run. Der Gast meldet höchstens zwei Positionen mit Prüfsummen.
+- 313 lokale Checks grün. Alte Testkopien beider Plätze wurden separat in Lua
+  gelesen und die atomare Ersetzung unter Windows geprüft.
+- Die erweiterte Duo-Prüfung legt vor dem Fortsetzen eine zweite Gruppe an
+  und prüft nach dem Speichern deren Prüfsumme. Der Spielstart in der Sandbox
+  scheiterte am LÖVE-Dateisystem. Offen bleiben die Spielprüfung mit zwei und
+  vier Plätzen, die Sichtprüfung bei 720p und auf Telefonen sowie echte Steam-Clients.
+
 # Stimmen am Blind-Knopf (0.5.9-dev) - 29. Dezember 2026
 
 - `T.vote_badges_update` in `Trinity/preview_ui.lua` setzt je Stimme einen Kreis in

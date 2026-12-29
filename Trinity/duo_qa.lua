@@ -355,21 +355,39 @@ function T.duo_qa_update(dt)
     shot('new-run-blind');press(blind_button('select_blind_button'),'new run Blind');go(22)
   elseif q.step==22 and playable()then
     check(T.view.round==1,'The new run did not reach its first Blind');shot('new-run-hand')
-    q.saved={run=T.run_id,round=G.GAME.round,hands=G.GAME.current_round.hands_left,money=G.GAME.dollars}
+    q.saved={run=T.run_id,round=G.GAME.round,hands=G.GAME.current_round.hands_left,money=G.GAME.dollars,
+      path=T.storage.group_path(T.me,T.members)}
     flag('resume');go(22.1)
   elseif q.step==22.1 and others('resume')and q.clock>1 then
     -- Everyone leaves. Then the host resumes and nobody has to do more than join.
-    G.FUNCS.go_to_menu();go(22.2)
+    G.FUNCS.go_to_menu();q.closed_at=os.time();go(22.2)
   elseif q.step==22.2 and G.STAGE==G.STAGES.MAIN_MENU and G.MAIN_MENU_UI and not T.lobby and not G.CONTROLLER.locked and q.clock>2 then
+    if os.time()<=q.closed_at then return end -- timestamps have one-second resolution
+    -- Add a newer, unrelated group in the isolated QA directory. The host
+    -- must click the right row and seat two must find it by code alone.
+    local other=assert(T.storage.load(q.saved.path))
+    check(other.run==q.saved.run,'Missing checkpoint before Resume')
+    other.run='qa-foreign';other.host='foreign';other.authority=nil
+    other.members={[other.me]={name='QA'},foreign={name='Other group'}}
+    other.view={run=other.run,players={[other.me]={},foreign={}}}
+    q.foreign=T.storage.group_path(other.me,other.members)
+    assert(T.storage.save_checkpoint(other))
+    q.foreign_digest=T.digest(assert(T.fs.read(q.foreign)))
     -- A saved run opens the co-op menu on its Continue tab.
     G.FUNCS.trinity_open_coop();check(T.menu_page=='recovery','The co-op menu hides the saved run');go(22.25)
   elseif q.step==22.25 and q.clock>3 then
     if not q.continue_shot then q.continue_shot=true;shot('continue');return end
     if q.clock<4 then return end
-    if host then
-      G.FUNCS.trinity_resume();check(T.resuming and T.run_id==q.saved.run,'The host could not resume: '..tostring(T.status));go(22.3)
-    elseif R().seat~=2 then G.FUNCS.trinity_resume();check(T.joining,'Resume did not wait for the host: '..tostring(T.status));go(22.5)
-    else go(22.4)end
+    local first=G.OVERLAY_MENU:get_UIE_by_ID('trinity_resume_1')
+    local second=G.OVERLAY_MENU:get_UIE_by_ID('trinity_resume_2')
+    check(first.config.ref_table.run=='qa-foreign' and second.config.ref_table.run==q.saved.run,'Wrong order on Continue')
+    if R().seat==2 then go(22.4)
+    else
+      press(second,'Continue original group')
+      if host then
+        check(T.resuming and T.run_id==q.saved.run,'The host could not resume: '..tostring(T.status));go(22.3)
+      else check(T.joining,'Resume did not wait for the host: '..tostring(T.status));go(22.5) end
+    end
   elseif q.step==22.3 then
     if T.short_code and not q.republished then
       q.republished=true;local f=assert(io.open(R().shared..'/code-resumed','wb'));f:write(T.short_code);f:close()
@@ -383,6 +401,9 @@ function T.duo_qa_update(dt)
     check(T.run_id==q.saved.run and G.GAME.round==q.saved.round and G.GAME.dollars==q.saved.money,'Resume changed the run')
     check(G.GAME.current_round.hands_left==q.saved.hands and mine().hands==q.saved.hands,'Resume changed the hands')
     check(#T.ids()==R().seats and T.connected(),'A player is missing after Resume')
+    save_run()
+    check(T.digest(assert(T.fs.read(q.foreign)))==q.foreign_digest and not T.fs.getInfo(q.foreign..'.bak'),
+      'Resuming changed the other group')
     shot('resumed');flag('defeat');go(23)
   elseif q.step==23 and others('defeat')and q.clock>1 then
     -- The native defeat screen, then its own New Run button on every seat.

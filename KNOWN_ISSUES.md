@@ -304,11 +304,11 @@ remains installed.
   complete scoring animations. A short preview flip, result hold and single view
   exist. Boss-hidden cards stay hidden. Upper bound 128 hand cards and 5 played
   cards; arbitrarily large modified hands are not displayed in full.
-- **Recovery:** Tested with connected game processes on one PC, not over Steam or
-  between several PCs. Only the original host can resume a run. If the host's save
-  is older than both copies of a teammate, that teammate is refused; the host can
-  then try the previous checkpoint in the expert options. After resuming from an
-  older copy, a player can miss a small reward that was already credited.
+- **Recovery** requires the original host and compatible saves on all seats.
+  If a teammate is ahead, try **Previous save** on that teammate's Continue row.
+  A player resuming from an older copy can miss a small reward already credited.
+  The earlier single-save flow ran on one PC. The new group list still needs
+  in-game testing, including phone layouts and recovery across Steam clients.
 - **Trust:** Foreign native scores are not recomputed on the host. Identity, round,
   action, hand budget and repetitions are checked; no anti-cheat and no trusted
   ranking format.

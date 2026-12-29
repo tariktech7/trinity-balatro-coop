@@ -324,7 +324,7 @@ function T.leave()
   T.pending_connections={};T.code_join_enabled=false;T.join_by_code=false;T.join_started=nil;T.menu_page='root'
   T.solo_content=false;T.resuming=false;T.loading_resume=false;T.saved_code=nil;T.copies=nil;T.follow=nil;T.align=nil;T.linking=nil
   T.handed_over=nil;T.host_lost=nil
-  T.restored=nil;T.pending_run=nil;T.restarting=nil;T.recovering=false
+  T.resume_run=nil;T.resume_only=nil;T.restored=nil;T.pending_run=nil;T.restarting=nil;T.recovering=false
   T.previews={};T.preview_epochs={};T.preview_serial=0;T.preview_sent_at=nil
   T.end_run()
 end
@@ -591,20 +591,39 @@ function T.handle(from,m)
     end
     return
   end
+  if kind=='resume_query' then
+    if from~=T.host or T.is_host() or not (T.joining or T.in_run and T.recovering) then return end
+    if not T.recovery.valid_query(d.run,d.ids,T.me,T.host) or d.run~=m.run then return end
+    if T.resume_run and d.run~=T.resume_run or T.in_run and d.run~=T.run_id then return end
+    if not T.copies then
+      T.copies=T.storage.copies(d.run,d.ids,T.resume_only)
+      T.last_join=-10
+    end
+    return
+  end
   if kind=='join' and T.is_host() then
     if not SN.is_friend(from) and not (T.code_join_enabled and d.by_code==true) and not (T.run_id and T.members[from]) then return end
     if d.fingerprint~=T.fingerprint() then T.send(from,'error',{reason='Version/mod fingerprint mismatch'});return end
     if T.run_id and not T.members[from] then T.send(from,'error',{reason='Run already started; no late join'});return end
     if not T.members[from] and #T.ids()>=T.lobby_capacity() then T.send(from,'error',{reason='Lobby full'});return end
+    if d.selected and d.selected~=T.run_id then
+      T.send(from,'error',{reason='Matching original checkpoint required for recovery'});return
+    end
     -- A game that kept running only lost the connection. Everyone else resumes
     -- from the saved copy that fits this ledger.
     local copy
     if T.authority and not (T.in_run and d.live==true and m.run==T.run_id) then
+      if d.copies==nil then
+        T.send(from,'resume_query',{run=T.run_id,ids=T.ids()});return
+      end
       local p=T.authority.players[from]
       copy=T.recovery.pick(T.recovery.ledger_position(T.authority),d.copies,T.run_id,p and p.hands)
       if not copy then
         local known=false
-        for _,c in ipairs(type(d.copies)=='table' and d.copies or {}) do if type(c)=='table' and c.run==T.run_id then known=true end end
+        for i=1,2 do
+          local c=type(d.copies)=='table' and d.copies[i]
+          if type(c)=='table' and c.run==T.run_id then known=true end
+        end
         T.send(from,'error',{reason=known and 'Checkpoint action/hand state mismatch; recover matching backup' or 'Matching original checkpoint required for recovery'});return
       end
     end
@@ -693,6 +712,7 @@ function T.handle(from,m)
       elseif T.in_run then lose_host('Host disconnected. Run paused; keep game open for recovery.')
       else T.leave() end;return
     end
+    if T.resume_run and (kind=='state' and m.run~=T.resume_run or kind=='start' and (not d.resume or d.run~=T.resume_run)) then return end
     if kind=='state' then
       if type(d.members)~='table' or not d.members[T.me] then return end
       -- A run already lists its missing players; only the answer to the own join counts.
@@ -715,6 +735,11 @@ function T.handle(from,m)
       if d.memory and T.memory_receive then T.memory_receive(d.memory) end
       return
     elseif kind=='start' and (not T.in_run or d.resume and T.recovering and d.run==T.run_id) and type(d.run)=='string' and type(d.seed)=='string' and type(d.ids)=='table' and #d.ids>=2 and #d.ids<=4 then
+      if d.resume then
+        if not T.recovery.valid_query(d.run,d.ids,T.me,T.host) or type(d.copies)~='table' then return end
+        local chosen=d.copies[T.me]
+        if type(chosen)~='string' or #chosen>64 or T.resume_only and chosen~=T.resume_only then return end
+      end
       T.run_id=d.run;T.options=d.options or {mode='classic'};T.pending_run=d;return
     elseif kind=='restart' and T.in_run and not T.restarting and type(d.run)=='string' and d.run~=T.run_id and type(d.seed)=='string' and type(d.ids)=='table' and #d.ids>=2 and #d.ids<=4 then
       d.restart=true;d.options=type(d.options)=='table' and d.options or T.options;T.pending_run=d;return
@@ -837,9 +862,8 @@ function T.session_update()
   end
   if (T.joining or rejoining) and not T.linking and t-(T.last_join or -10)>2 then
     T.last_join=t
-    T.copies=T.copies or T.storage and T.storage.copies() or {}
     local sent=T.send(T.host,'join',{fingerprint=T.fingerprint(),by_code=T.join_by_code,copies=T.copies,
-      live=rejoining or nil,waiting=(rejoining or T.restored~=nil) or nil})
+      selected=T.resume_run,live=rejoining or nil,waiting=(rejoining or T.restored~=nil) or nil})
     if sent~=T.last_join_sent then
       T.debug('Join handshake queued by Steam: %s',tostring(sent))
       T.last_join_sent=sent

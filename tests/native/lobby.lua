@@ -171,7 +171,7 @@ end)
 local function menu_fixture(GameUpdate)
   local t={status='',members={},invites={},STEAMNET={available=function()return true end},
     ids=function()return {}end,active=function()return false end,
-    fs={getInfo=function()return nil end},storage={path=function()return 'fixture'end},
+    storage={list=function()return {}end},
     lobby_code=C,cancel_code_search=function()end}
   -- Define after initialization so closures refer to this fixture, not a global.
   t.error=function(msg)t.status=msg end
@@ -179,11 +179,15 @@ local function menu_fixture(GameUpdate)
   t.join_code=function()t.error('join-error')end
   t.lan_scan_start=function()t.lan_scans=(t.lan_scans or 0)+1 end
   t.lan_scan_stop=function()end
-  local g={FUNCS={},ROOM={jiggle=0},TIMERS={REAL=1},SETTINGS={language='en-us'},
+  local g={FUNCS={},ROOM={jiggle=0},TIMERS={REAL=1},SETTINGS={language='en-us'},P_CENTERS={},P_CENTER_POOLS={Stake={}},
     UIT={T=1,R=2,C=3},C={WHITE={},BLUE={},GREEN={},ORANGE={},RED={},PURPLE={},UI={TEXT_LIGHT={},TEXT_DARK={},TEXT_INACTIVE={},BACKGROUND_INACTIVE={}}}}
   local env=setmetatable({TRINITY=t,G=g,Game={update=GameUpdate},localize=function(key)return key end,
     create_UIBox_main_menu_buttons=function()end,create_UIBox_win=function()end,create_UIBox_game_over=function()end,
-    UIBox_button=function(args)return args end,create_UIBox_generic_options=function(args)return args end,
+    create_option_cycle=function(args)t.cycle=args;return args end,
+    UIBox_button=function(args)
+      if args.ref_table then t.save_buttons[args.id]={config=args} end
+      return args
+    end,create_UIBox_generic_options=function(args)return args end,
     create_text_input=function(args)t.text_input=args;return args end,love={
       keypressed=function(key)t.native_key=key end,
       keyboard={isDown=function()return t.ctrl end},
@@ -199,6 +203,7 @@ local function menu_fixture(GameUpdate)
     g.ROOM.jiggle=g.ROOM.jiggle+1;g.OVERLAY_MENU={definition=args.definition}
   end
   for _,file in ipairs({'ui_kit','ui'}) do local chunk=assert(loadfile('Trinity/'..file..'.lua'));setfenv(chunk,env);chunk() end
+  t.save_buttons={}
   t.kit.cards=function()return {} end -- needs the real renderer
   return t,g,env.love,env.Game
 end
@@ -420,9 +425,9 @@ test('normal navigation hides empty recovery and expert tools while keeping real
   assert(not has('trinity_content_menu') and not has('trinity_recovery_menu'))
   g.FUNCS.trinity_expert_menu()
   assert(not has('trinity_content_menu') and not has('trinity_resume_previous'))
-  t.fs.getInfo=function(path) return path=='fixture.bak' and {} or nil end
+  t.storage.list=function()return {{run='a',names={'Sam'},deck='b_red',stake=1,round=1,time=1234}} end
   g.FUNCS.trinity_expert_toggle()
-  assert(t.mod.config.expert_menu and has('trinity_content_menu') and has('trinity_resume_previous'))
+  assert(t.mod.config.expert_menu and has('trinity_content_menu') and not has('trinity_resume_previous'))
   g.FUNCS.trinity_expert_toggle()
   assert(not t.mod.config.expert_menu and not has('trinity_content_menu'))
   g.FUNCS.trinity_join_menu()
@@ -435,6 +440,33 @@ test('normal navigation hides empty recovery and expert tools while keeping real
   g.FUNCS.trinity_join_menu()
   g.FUNCS.trinity_recovery_menu()
   assert(has('trinity_resume') and not has('trinity_resume_previous'))
+end)
+
+test('group saves: wheel and native pages select the displayed run and its own backup',function()
+  local t,g,love=menu_fixture()
+  local saves={}
+  t.storage.list=function()return saves end
+  local selected,backup
+  t.restore_checkpoint=function(entry,previous)selected=entry.run;backup=previous end
+  for i=1,30 do
+    saves[i]={run=i,names={('X'):rep(90),'Anna','Bob'},deck='b_red',stake=2,round=4,ante=1,time=1234,previous={}}
+    if i==1 or i==4 or i==30 then
+      g.FUNCS.trinity_open_coop()
+      assert(t.menu_page=='recovery' and t.save_pages==math.ceil(i/2) and t.save_buttons.trinity_resume_1)
+    end
+  end
+  assert(#t.cycle.options==15 and t.cycle.current_option==1)
+  love.wheelmoved(0,-1);assert(t.save_page==2)
+  local function click(id)
+    local button=assert(t.save_buttons[id]);g.FUNCS[button.config.button](button)
+  end
+  click('trinity_resume_previous_2');assert(selected==4 and backup)
+  g.FUNCS[t.cycle.opt_callback]({to_key=15});click('trinity_resume_2')
+  assert(selected==30 and not backup)
+  love.wheelmoved(0,1);assert(t.save_page==14)
+  g.OVERLAY_MENU=nil;love.wheelmoved(0,-1);assert(t.save_page==14)
+  t.save_buttons={};saves[1]={unreadable=true,time=1234};g.FUNCS.trinity_open_coop()
+  assert(not t.save_buttons.trinity_resume_1 and t.save_buttons.trinity_resume_2)
 end)
 
 test('friend approval uses the normal handshake and a rejected join can be retried',function()

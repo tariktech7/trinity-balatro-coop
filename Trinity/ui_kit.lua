@@ -16,7 +16,7 @@ function K.button(fn,label,colour,o)
   o=o or {}
   local dead=colour==false
   if T.building_menu and not dead then T.menu_buttons[#T.menu_buttons+1]=fn end
-  return UIBox_button({button=dead and 'nil' or fn,id=fn,col=o.col,label={label},minw=o.minw or 5,minh=o.minh or .7,scale=o.scale or .45,
+  return UIBox_button({button=dead and 'nil' or fn,id=o.id or fn,ref_table=o.ref_table,col=o.col,label={label},minw=o.minw or 5,minh=o.minh or .7,scale=o.scale or .45,
     choice=o.choice,chosen=o.chosen,colour=dead and G.C.UI.BACKGROUND_INACTIVE or colour or G.C.RED,focus_args=o.focus_args})
 end
 -- The one action a page is about, like PLAY.

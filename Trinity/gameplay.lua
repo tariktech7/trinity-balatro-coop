@@ -419,10 +419,16 @@ function save_run()
     for _,p in pairs(T.authority and T.authority.players or {}) do if p.pending or p.hand_ready or p.offering then unsafe=true end end
     if T.in_run and not T.view then unsafe=true end -- a run that is still loading
     if unsafe then T.save_deferred=true;return end
-    local path=T.storage.path()
-    T.fs.createDirectory((path:gsub('/[^/]*$','')))
-    local ok,err=pcall(T.storage.write,path,{code=T.short_code,run=T.run_id,me=T.me,host=T.host,
-      lobby=T.lobby,members=T.members,authority=T.authority,view=T.view,native=native,options=T.options})
+    local data={code=T.short_code,run=T.run_id,me=T.me,host=T.host,
+      lobby=T.lobby,members=T.members,authority=T.authority,view=T.view,native=native,options=T.options}
+    local ok,err
+    if T.in_run and (not T.qa or T.qa.request and T.qa.request.test=='duo_suite') then
+      ok,err=pcall(T.storage.save_checkpoint,data)
+    else
+      local path=T.storage.path()
+      T.fs.createDirectory((path:gsub('/[^/]*$','')))
+      ok,err=pcall(T.storage.write,path,data)
+    end
     if not ok then T.error('Co-op checkpoint failed: '..tostring(err)) end
   end
 end
@@ -505,8 +511,9 @@ function T.gameplay_update()
       G.FUNCS.start_run(nil,{stake=d.stake,seed=d.seed});return
     end
     if d.resume then
-      local data=T.is_host() and T.restored or T.storage.copy(type(d.copies)=='table' and d.copies[T.me])
+      local data=T.is_host() and T.restored or T.storage.copy(type(d.copies)=='table' and d.copies[T.me],d.run,d.ids)
       if not data or data.run~=d.run then T.error('Matching local checkpoint missing');return end
+      T.resume_run=nil;T.resume_only=nil;T.copies=nil
       T.restored=data;T.follow=not T.is_host();T.align=true
       if T.active() then
         -- This game stayed open while the host restarted.

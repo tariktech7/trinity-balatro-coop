@@ -1,5 +1,14 @@
 # Changes
 
+## Unreleased
+
+- **Continue** keeps the latest co-op run for each group on your account.
+  Pick a group by player names, deck, stake, Ante, round and save time.
+  The original host can reopen it. Teammates who join by code or invite
+  automatically offer the matching save.
+- Older checkpoints stay available. Each group has its own backup.
+  **Previous save** is next to the run it belongs to.
+
 ## 0.5.9-dev - All Hands In
 
 - New team Joker **All Hands In** ($50 per player): every poker hand uses the sum

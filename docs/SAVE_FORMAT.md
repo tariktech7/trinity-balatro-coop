@@ -14,37 +14,81 @@ pending Solo-file dispatch only during Co-op/test and stores it separately.
 remove_save and profile/settings saving are guarded during both active play and
 the asynchronous start handoff. Normal Solo uses the original functions unchanged.
 
-Co-op: `%APPDATA%/Balatro/Trinity/checkpoint.jkr`; previous valid `.jkr.bak`.
-Solo content/QA: `%APPDATA%/Balatro/TrinityQA/checkpoint.jkr`.
-Native Solo remains `%APPDATA%/Balatro/<profile>/save.jkr`.
+## One co-op run per group
+
+Each account keeps a file under the Balatro save directory at
+`Trinity/run-<account>-<group>.jkr` and its own `.jkr.bak`. The account part
+is the first 24 hex digits of SHA-256 of the local transport ID. For the group,
+prefix each ID (including your own) with its byte length and a colon. Sort the
+resulting strings, concatenate them and use the full SHA-256 hex digest.
+Changing seats or hosting the next run does not create another group. Changing
+the local account does. An incomplete lobby that disagrees with the run's
+player list cannot replace a smaller group's file.
+
+The first safe checkpoint of a new run replaces only that group's primary.
+Winning, losing or leaving a run does not delete the last checkpoint. The
+existing save guards still apply. Groups never expire.
+
+Continue lists the current account's groups by save time, newest first. Two
+entries fit on a page. Use the native arrows or the mouse wheel. The list
+caches small summaries in memory by file size and modification time. The
+first listing after launch rebuilds them from the files. A write invalidates
+the affected summaries even if the timestamps match. Loading always reopens
+the file and checks the account, group, run and checksum.
+
+### Upgrading from a single checkpoint
+
+The old `Trinity/checkpoint.jkr` and `.jkr.bak` are read in place. If they
+belong to different groups, each group keeps its own entry. A grouped file
+takes precedence over its legacy copy. The first grouped save uses the
+matching legacy pair for backup rotation. Both originals stay on disk.
+An unreadable primary is marked on its row. Use **Previous save** on that
+row if a verified backup survives. A damaged file cannot hide other groups.
+
+Native Solo still uses `<profile>/save.jkr`. Solo content tests and standalone
+QA keep `TrinityQA/checkpoint.jkr`. The isolated multiplayer suite exercises
+grouped files in `TrinityQA`. Progress and Memory Poker use separate records.
+
+## Validation and replacement
 
 Outer envelope: schema=2, packed payload, SHA-256 checksum. Payload: checkpoint
-format, Trinity version and mod-list fingerprint (both for diagnosis only), lobby code, native table, run/host/player/lobby
+format, optional `saved_at` (Unix seconds, falling back to file modification time),
+Trinity version and mod-list fingerprint (both for diagnosis only), lobby code,
+native table, run/host/player/lobby
 IDs, members, options, host authority (host only) and owner-specific view. Authority
 contains accepted action receipts, hand reservations, Chains, pending effects,
 offers, mail serials/readiness and team statistics. Applied mail IDs and action
 serials are also in the native GAME table so a local reload cannot pay twice.
 
 Local STR_PACK/STR_UNPACK only; no network Lua deserialization. Files limited to
-32 MiB. A valid primary is preserved as backup before a validated temporary envelope
-replaces it, unless both show the same moment of the run: then the backup stays one
-real step behind. Windows uses UTF-8 conversion plus MoveFileExW(REPLACE_EXISTING |
-WRITE_THROUGH). A failed checksum or an unknown newer format tries the backup, reports the
-reason, and preserves the data.
+32 MiB. Repeated saves at the same position keep the last distinct position
+as backup. A new run can leave the prior run in the physical backup. While the
+primary is readable, only copies of its run are offered for recovery.
+
+Each grouped write stages the new primary and any replacement backup in
+temporary files and verifies their checksums before publishing either one.
+The primary is replaced first. A failed primary replacement leaves both old
+positions intact. Each rename is atomic. If the second rename fails, the new
+primary is usable and the backup may be older than one step. Windows uses
+UTF-8 conversion and MoveFileExW with REPLACE_EXISTING and WRITE_THROUGH.
 
 Mod updates: `P.format` in storage.lua is the only version gate. A normal update
 leaves it alone, and new ledger fields must tolerate being absent. Raise it only
 when an old layout can no longer be read, and convert that layout in `read_one`.
 Cards of a mod that is no longer installed are refused before loading.
 
-Recovery procedure:
+## Recovery procedure
+
 1. All players use the same Trinity version and their original account.
-2. The original host chooses Resume. The lobby opens with the code of the saved run
-   (a new code for saves before 0.5.4) and stays open while a player is missing.
-3. Teammates join with the code, an invite, a friend request or Resume. Each game
-   sends a short list of its two local copies (run, round, screen, hands, checksum).
-   `recovery.lua` picks the closest one that is at the host's place or slightly
-   before it. Nobody can join with a copy that is ahead or from another run.
+2. The original host selects the group on **Continue**. The lobby uses the
+   saved code (a new code for saves before 0.5.4) and stays open while a player
+   is missing.
+3. Teammates join by code, invite, friend request or **Continue**. The host
+   asks an original player for one run and its two to four player IDs.
+   The guest derives the path locally and offers at most two positions with
+   checksums. No save catalogue or native table travels over the network.
+   Choosing a row pins the run. Choosing **Previous save** also pins the copy.
+   The host picks the closest position at or slightly before its own.
 4. Joining counts as Ready. The host starts; every game loads its own native table.
    The host's total and remaining hands apply. A seat that saved earlier repeats the
    team's shop exit and Blind decision by itself.
