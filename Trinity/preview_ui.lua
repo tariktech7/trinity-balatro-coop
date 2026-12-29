@@ -227,7 +227,7 @@ local function short(name)
   local utf8=require('utf8');name=tostring(name or '?'):gsub('[%c]','')
   return utf8.len(name)and utf8.len(name)>12 and name:sub(1,utf8.offset(name,13)-1)..'...'or name
 end
--- "Bugra is in the settings", over the own hand while the game waits for Bugra.
+-- "Bugra is in the settings", below the Jokers while the game waits for Bugra.
 function T.menu_note_update(source)
   local id,menu
   if source and not G.OVERLAY_MENU and G.hand and G.STAGE==G.STAGES.RUN
@@ -242,7 +242,7 @@ function T.menu_note_update(source)
   if not note or T.menu_note or G.TIMERS.REAL-T.menu_note_at<.6 then return end
   T.menu_note=UIBox({definition={n=G.UIT.ROOT,config={align='cm',colour=G.C.BLACK,r=.1,padding=.18,emboss=.05},nodes={
     {n=G.UIT.O,config={object=DynaText({string={note},colours={G.C.ORANGE},shadow=true,float=true,silent=true,pop_in=0,scale=.5})}}}},
-    config={align='cm',offset={x=0,y=0},major=G.hand,bond='Weak'}})
+    config={align='bm',offset={x=0,y=.45},major=G.jokers,bond='Weak'}})
   T.menu_note.note=note
 end
 function T.preview_ui_update(fixture)

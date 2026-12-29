@@ -280,6 +280,8 @@ function T.duo_qa_update(dt)
     local id,frame=settings_peer()
     check(frame and frame.menu=='settings' and not T.view.players[id].entered,'The menu did not hold up the Blind entry')
     check(T.menu_note.note==T.loc('in_settings',T.members[id].name),'The wrong player is named: '..T.menu_note.note)
+    q.note_at=q.note_at or q.clock
+    if q.clock<q.note_at+1.5 then return end
     if not q.note_shot then q.note_shot=true;shot('in-settings');return end
     flag('saw-menu');go(17.3)
   elseif q.step==17.2 then
