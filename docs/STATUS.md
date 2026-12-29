@@ -1,3 +1,32 @@
+# Joker-Hover bei Mitspielern (Worktree feat/joker-hover) - 29. Dezember 2026
+
+- `Trinity/preview.lua`: `P.capture` und `P.clean` senden bzw. pruefen pro
+  aufgedecktem Joker ein eng begrenztes `ability`-Snapshot (nur Zahlen, kurze
+  Texte bis 64 Zeichen ohne Steuerzeichen, Booleans; Tiefe <= 2, max. 24 Keys je
+  Tabelle und 32 Eintraege gesamt; reservierte und `perma_*`-Felder ausgelassen).
+  Verdeckte Joker ohne `key` senden und behalten kein `ability`.
+- `Trinity/presentation.lua`: Nur aufgedeckte Joker der Zuschauerbuehne erhalten
+  `hover`/`collide` (`no_ui=false`, `bypass_lock=true`); `click`, `drag`, `focus`
+  bleiben aus (auch nach `CardArea:set_ranks`, das sonst `drag`/`collide` wieder
+  aktiviert). `Card:update` laeuft fuer `trinity_display_only` nicht in die
+  Spiellogik, damit Besitzer-Werte nicht ueberschrieben werden. `decorate` nutzt
+  `set_edition(..., true, true)` fuer native Editions-Tooltips. Offene Popups
+  aktualisieren bei Wertänderung live und werden beim Entfernen/Beenden sauber
+  abgeraeumt (inkl. `G.CONTROLLER.hovering`/`cursor_hover`).
+- `Trinity/content.lua`: `team_state` liest fuer `j_trinity_snowball` und
+  `j_trinity_golden_thread` `card.trinity_owner` und `card.native_id`.
+- Offen/Grenzen: Joker, deren Beschreibung direkt `G.GAME`, `G.jokers`, `G.deck`,
+  `G.playing_cards` oder `G.GAME.probabilities` des Betrachters liest
+  (u. a. Fortune Teller, Blue Joker, Abstract Joker, Erosion, Mail-In Rebate,
+  Bull, Ancient Joker, Castle, The Idol, Satellite, Bootstraps, Luchador,
+  Blueprint/Brainstorm-Badge, Wahrscheinlichkeits-Joker), sowie ein Test mit zwei
+  echten verbundenen Clients (`duoq.sh` / Steam).
+- Geprueft: 238/238 Unit-Tests (`tools/Test-Native.ps1`), isolierter
+  Einzelspieler-Fixture-Lauf im echten Balatro (`hover-qa.json`: 23/23 Checks ok,
+  inkl. Screenshots fuer Green Joker, Throwback, Snowball und Debuff+Foil,
+  0 Objekt-Leaks in `G.I.CARD`/`G.I.POPUP`/`G.I.MOVEABLE`, `sort_id` und
+  `GAMESPEED` unveraendert).
+
 # Ohne GitHub-Konto 0.5.8-dev - 29. Dezember 2026
 
 - Setup (Windows 2.3.0, macOS 1.1.0) und `updater.lua` kennen keinen GitHub-Login

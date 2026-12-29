@@ -13,8 +13,103 @@ local retire -- ends a stage visibly; defined with the display below
 local function key(round,volley)return tostring(T.run_id)..':'..round..':'..volley end
 local function seat_ids()return T.visual.seats(T.view and T.view.players)end
 local function passive(c)
+  c.trinity_hover_ok=false
   for _,state in ipairs({'click','drag','hover','collide'})do c.states[state].can=false end
+  if c.states.focus then c.states.focus.can=false end
   c.no_ui=true
+  if c.config then c.config.h_popup=nil end
+  if c.children and c.children.h_popup then
+    c.children.h_popup:remove();c.children.h_popup=nil
+  end
+end
+local function allow_hover(c)
+  c.trinity_hover_ok=true
+  c.states.click.can=false;c.states.drag.can=false
+  if c.states.focus then c.states.focus.can=false end
+  c.states.hover.can=true;c.states.collide.can=true
+  c.no_ui=false;c.bypass_lock=true;c.bypass_discovery_center=true;c.bypass_discovery_ui=true
+end
+local function clear_hover(c)
+  if not c then return end
+  passive(c)
+  if c.stop_hover then c:stop_hover() end
+  local ctrl=G and G.CONTROLLER
+  if ctrl and ctrl.hovering and ctrl.hovering.target==c then
+    c.states.hover.is=false;ctrl.hovering.target=nil
+  end
+  if ctrl and ctrl.cursor_hover and ctrl.cursor_hover.target==c then
+    ctrl.cursor_hover.target=nil
+  end
+end
+local function clear_display_hover(display)
+  if not display then return end
+  for _,area in ipairs(display.areas or {})do
+    for _,c in ipairs(area.cards or {})do clear_hover(c) end
+  end
+  for _,item in ipairs(display.leaving or {})do clear_hover(item.card) end
+end
+local skip_ability={
+  name=true,set=true,effect=true,order=true,bonus=true,forced_selection=true,
+  h_mult=true,h_x_mult=true,h_dollars=true,p_dollars=true,
+  x_chips=true,h_chips=true,h_x_chips=true,
+  card_limit=true,extra_slots_used=true,hands_played_at_create=true,
+  trinity_coop_uid=true,blueprint_compat_ui=true,blueprint_compat_check=true,
+  queue_negative_removal=true,debuff_sources=true,extra_enhancement=true,consumeable=true,
+}
+local function ability_sig(v)
+  local tv=type(v)
+  if tv~='table' then return tv..':'..tostring(v) end
+  local keys={};for k in pairs(v) do keys[#keys+1]=k end;table.sort(keys)
+  local parts={};for i,k in ipairs(keys) do parts[i]=k..'='..ability_sig(v[k]) end
+  return '{'..table.concat(parts,',')..'}'
+end
+local function apply_ability(dst,src,depth)
+  if type(dst)~='table' or type(src)~='table' then return end
+  depth=depth or 0;if depth>2 then return end
+  for k,v in pairs(src) do
+    if not (depth==0 and (skip_ability[k] or type(k)=='string' and k:match('^perma_'))) then
+      if type(v)=='table' then
+        if type(dst[k])~='table' then dst[k]={} end
+        apply_ability(dst[k],v,depth+1)
+      else dst[k]=v end
+    end
+  end
+end
+local function refresh_popup(c)
+  if not (c.children and c.children.h_popup and not c.no_ui and c.facing=='front') then return end
+  c.children.h_popup:remove();c.children.h_popup=nil
+  c.ability_UIBox_table=c:generate_UIBox_ability_table()
+  c.config.h_popup=G.UIDEF.card_h_popup(c)
+  c.config.h_popup_config=c:align_h_popup()
+  if Node and Node.hover then Node.hover(c) end
+end
+-- Keep display-only cards from running center update callbacks or overwriting
+-- the owner's scaling/context values with the viewer's own G.GAME/G.jokers.
+local native_card_update=Card.update
+if native_card_update then
+  function Card:update(dt,...)
+    if self.trinity_display_only then
+      if self.flipping=='f2b' and self.VT and self.VT.w<=0 then self.sprite_facing='back';if self.pinch then self.pinch.x=false end end
+      if self.flipping=='b2f' and self.VT and self.VT.w<=0 then self.sprite_facing='front';if self.pinch then self.pinch.x=false end end
+      if not (self.states and self.states.focus and self.states.focus.is) and self.children and self.children.focused_ui then
+        self.children.focused_ui:remove();self.children.focused_ui=nil
+      end
+      return
+    end
+    return native_card_update(self,dt,...)
+  end
+end
+-- CardArea:set_ranks re-enables drag and collide on joker/hand areas.
+local native_set_ranks=CardArea.set_ranks
+if native_set_ranks then
+  function CardArea:set_ranks(...)
+    native_set_ranks(self,...)
+    for _,c in ipairs(self.cards or {})do
+      if c.trinity_display_only then
+        if c.trinity_hover_ok then allow_hover(c) else passive(c) end
+      end
+    end
+  end
 end
 local function record(e)
   local tape=T.native_tape
@@ -210,10 +305,15 @@ local function descriptor_signature(d)
   return table.concat({d.key or '',d.front or '',d.center or '',d.edition or '',d.seal or '',tostring(d.debuff==true)},':')
 end
 local function decorate(c,d)
-  c.edition=d.edition and {[d.edition]=true}or nil;c.seal=d.seal;c.debuff=d.debuff==true
+  if c.trinity_display_only and c.set_edition and not c.added_to_deck then
+    c:set_edition(d.edition and {[d.edition]=true}or nil,true,true)
+  else
+    c.edition=d.edition and {[d.edition]=true}or nil
+  end
+  c.seal=d.seal;c.debuff=d.debuff==true
   c.trinity_signature=descriptor_signature(d)
 end
-local function make_card(frame,d,which,x,y)
+local function make_card(frame,d,which,x,y,owner)
   local center,front,known=describe(d,which)
   local back=G.P_CENTERS[frame.back or 'b_red']
   if not back or back.set~='Back'then back=G.P_CENTERS.b_red end
@@ -221,7 +321,13 @@ local function make_card(frame,d,which,x,y)
   local c=Card(x,y,G.CARD_W,G.CARD_H,front,center,{bypass_discovery_center=true,bypass_discovery_ui=true,bypass_back=back.pos})
   G.sort_id=sort_id;c.sort_id=-c.ID;c.native_id=d.id;c.trinity_display_only=true;passive(c)
   decorate(c,d);c.trinity_known=known
-  if which~='jokers'or not known then c.facing='back';c.sprite_facing='back'end
+  if which~='jokers'or not known then c.facing='back';c.sprite_facing='back'
+  else
+    c.trinity_owner=owner
+    apply_ability(c.ability,d.ability)
+    c.trinity_ability_sig=ability_sig(d.ability)
+    allow_hover(c)
+  end
   return c
 end
 local function make_area(frame,which,rect,limit)
@@ -275,7 +381,7 @@ local function sync(display,frame,owner,opening)
         elseif opening then x,y=target.T.x+target.T.w/2,away('hand')
         elseif which=='hand'then x,y=G.deck.T.x,G.deck.T.y
         else x,y=display.hand.T.x+display.hand.T.w/2,display.hand.T.y end
-        c=make_card(frame,d,which,x,y);cards[id]=c
+        c=make_card(frame,d,which,x,y,owner);cards[id]=c
         if which=='play'and opening then
           c.highlighted=true;c.trinity_rank=1+hand_position(owner,d.id)*math.max(1,#frame.hand)
           display.hand:emplace(c,nil,true);display.travel[#display.travel+1]={card=c,at=now()+PLAY+(i-1)*STEP}
@@ -285,13 +391,35 @@ local function sync(display,frame,owner,opening)
         local center,front,known=describe(d,which)
         if which~='hand'then c:set_ability(center,true);if front then c:set_base(front,true)end end
         decorate(c,d)
-        if known and not c.trinity_known and c.area==area and c.facing=='back'then native_motion.flip(c)end
+        if which=='jokers'then
+          if known then
+            c.trinity_owner=owner
+            apply_ability(c.ability,d.ability)
+            c.trinity_ability_sig=ability_sig(d.ability)
+            allow_hover(c)
+            if c.area==area and c.facing=='back'then native_motion.flip(c)end
+            refresh_popup(c)
+          else
+            c.trinity_ability_sig=nil
+            clear_hover(c)
+            if c.area==area and c.facing=='front'then native_motion.flip(c)end
+          end
+        elseif known and not c.trinity_known and c.area==area and c.facing=='back'then native_motion.flip(c)end
         c.trinity_known=known
+      elseif c and not c.REMOVED and which=='jokers' and c.trinity_known then
+        local sig=ability_sig(d.ability)
+        if c.trinity_ability_sig~=sig then
+          c.trinity_owner=owner
+          apply_ability(c.ability,d.ability)
+          c.trinity_ability_sig=sig
+          refresh_popup(c)
+        end
       end
     end
     for id,c in pairs(cards)do if not present[id]then
       cards[id]=nil
       if not c.REMOVED and c.area then
+        clear_hover(c)
         if which=='jokers'then native_motion.start_dissolve(c)
         else c.area:remove_card(c);display.leaving[#display.leaving+1]={card=c,at=now()} end
       end
@@ -336,7 +464,7 @@ function retire()
   local display=T.native_display
   if not display then return end
   if not display.remote then return T.presentation_remove()end
-  drop_leaving();leave_cards(display.leaving,true)
+  drop_leaving();clear_display_hover(display);leave_cards(display.leaving,true)
   display.play.T.x=G.ROOM.T.w+2
   display.hand.T.y=away('hand');display.jokers.T.y=away('jokers')
   for _,area in ipairs(display.areas)do area.ARGS.invisible_area_types={joker=1,hand=1,play=1}end
@@ -347,9 +475,11 @@ function retire()
 end
 function T.presentation_remove()
   if T.tally_close then T.tally_close()end
+  if T.native_leaving then clear_display_hover(T.native_leaving)end
   drop_leaving();T.native_own_at=nil
   local display=T.native_display
   if display then
+    clear_display_hover(display)
     if display.leaving then leave_cards(display.leaving,true)end
     for _,area in ipairs(display.areas or {}) do if not area.REMOVED then area:remove() end end
     if display.caption then display.caption:remove()end

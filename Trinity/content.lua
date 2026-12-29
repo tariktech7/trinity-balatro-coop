@@ -6,8 +6,11 @@ function T.jokers_enabled() return T.solo_content or T.active() end
 -- Live card text: what the team Joker is worth right now.
 local function team_state(card)
   local v=T.active() and T.view
-  if not v or not v.team or not card or not card.sort_id then return nil end
-  return v,v.team.gain[tostring(T.me)..':'..tostring(card.sort_id)] or 0
+  if not v or not v.team or not card then return nil end
+  local id=card.native_id or card.sort_id
+  if not id then return nil end
+  local owner=card.trinity_owner or T.me
+  return v,v.team.gain[tostring(owner)..':'..tostring(id)] or 0
 end
 function T.joker_vars(d,card)
   local v,gain=team_state(card);local k=d.key
