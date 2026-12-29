@@ -1,4 +1,23 @@
-# Actual test report - native 0.5.8-dev
+# Actual test report - native 0.5.9-dev
+
+## All Hands In, offers and vote circles, 29 December 2026
+
+On one Windows PC, isolated profiles, real game processes over the LAN transport.
+
+- `duo_suite` with 2 and 4 processes on the final state: pass, including the vote
+  circles after a vote, a change to Skip and back. Circles viewed on screenshots.
+- Scoring a hand group with four players took about 35 seconds, the same as one
+  run of 0.5.8-dev.
+- All Hands In with 2 and 4 processes: buying, Planet cards, Black Hole, The Arm,
+  saving and selling. Run before the vote circles were added.
+- The Handshake: `coop_suite` passes; the overview was viewed. The player names in
+  it are only covered by a unit test.
+- Offer box: money, hand and consumable with four players, in shop and Blind.
+- Unit: 299 checks pass.
+- Test fix: the hover wobble of a real mouse over a test window was counted as a
+  scoring effect and failed `duo_suite`. It is ignored now.
+
+Not tested: Steam, several PCs, phones, macOS, controllers, balance in whole runs.
 
 ## Setup without a GitHub account, 29 December 2026
 
