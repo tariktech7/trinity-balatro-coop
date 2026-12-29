@@ -545,4 +545,58 @@ test('a card copy leaves for the teammate without touching deck, sort order or J
   assert(events[1].blocking==false and events[1].func()and copy.REMOVED and G.GAME.used_jokers.j_joker)
 end)
 
+test('offer popup picks oldest offer, enforces host rules, avoids per-frame rebuilds and handles double-click',function()
+  local boxes,removed,sounds,requests=0,0,0,{}
+  local G={STAGE=1,STAGES={RUN=1},STATE=2,STATES={SHOP=2,BLIND_SELECT=3},TIMERS={REAL=1},
+    UIT={R=1,C=2,T=3,O=4,ROOT=5},C={BLACK={},WHITE={},GREEN={},RED={},UI={TEXT_LIGHT={},BACKGROUND_INACTIVE={}}},
+    CONTROLLER={locked=false},ROOM_ATTACH={T={w=20,h=12}},FUNCS={},
+    consumeables={config={card_limit=2},cards={{},{}}}}
+  local t={me='b',run_id='r',active=function()return true end,connected=function()return true end,
+    members={a={name='Anna',connected=true},b={name='Ben',connected=true}},
+    kit={row=function(n)return {nodes=n}end,text=function(s)return {text=s}end,button=function(fn,l,c)return {fn=fn,label=l,active=c~=false}end},
+    request=function(kind,data)requests[#requests+1]={kind=kind,data=data}end,
+    loc=function(k,...)local fmt={offer_money='%s offers $%s',offer_hand='%s offers 1 hand',offer_card='%s offers %s',offer_accept='Accept',offer_decline='Decline'};return fmt[k] and fmt[k]:format(...) or k end,
+    fs={getInfo=function()return nil end},storage={path=function()return 'x'end},
+    STEAMNET={kind='steam'},updater={update=function()end,signature=function()return ''end},
+    view={round=1,phase='BLIND_ACTIVE',players={a={hands=3,money=10},b={hands=3,money=5}},offers={}}}
+  local env=setmetatable({TRINITY=t,G=G,Game={update=function()end},
+    love={system={getOS=function()return 'Windows'end,getClipboardText=function()return ''end}},
+    create_UIBox_main_menu_buttons=function()return {nodes={{nodes={}}}}end,
+    UIBox=function(args)boxes=boxes+1;return {alignment=args.config,T={w=3,h=1},remove=function(self)if not self.REMOVED then self.REMOVED=true;removed=removed+1 end end}end,
+    play_sound=function()sounds=sounds+1 end,
+    localize=function(v)if type(v)=='table'then return v.key end return tostring(v)end,
+    require=function(n)if n=='utf8'then return {len=function(s)return #s end,offset=function(_,i)return i end}end;return require(n)end},{__index=_G})
+  env._G=env;local chunk=assert(loadfile('Trinity/ui.lua'));setfenv(chunk,env);chunk()
+  -- Oldest-first ordering (1-2 before 1-10), ignores own/canceled/stale offers.
+  t.view.offers={
+    ['a:1-10']={id='a:1-10',from='a',to='b',kind='money',amount=9,state='offered',round=1},
+    ['a:1-2']={id='a:1-2',from='a',to='b',kind='hand',amount=1,state='offered',round=1},
+    ['b:1-1']={id='b:1-1',from='b',to='a',kind='money',amount=1,state='offered',round=1},
+    ['a:0-1']={id='a:0-1',from='a',to='b',kind='money',amount=1,state='offered',round=0},
+  }
+  local picked=t.offer_popup_pick(t.view,'b');assert(picked and picked.id=='a:1-2','did not pick oldest offer')
+  -- Host-rule gating: blocked while scoring/hand_ready, full slot blocks accept only.
+  local ca,cd=t.offer_popup_can(picked,t.view,'b',false,false,0);assert(ca and cd)
+  t.view.players.b.hand_ready=true
+  ca,cd=t.offer_popup_can(picked,t.view,'b',false,false,0);assert(not ca and not cd,'hand_ready must disable both buttons')
+  t.view.players.b.hand_ready=nil
+  local card_o={id='a:1-3',from='a',to='b',kind='consumable',item={key='c_fool',set='Tarot'},state='offered',round=1}
+  ca,cd=t.offer_popup_can(card_o,t.view,'b',false,false,0);assert(not ca and cd,'full slot must disable accept and allow decline')
+  card_o.item.edition={negative=true}
+  ca,cd=t.offer_popup_can(card_o,t.view,'b',false,false,0);assert(ca and cd,'negative card fits with 0 free slots')
+  -- Build once over 500 unchanged frames, one sound on appear.
+  for _=1,500 do t.offer_popup_update() end
+  assert(boxes==1 and sounds==1 and t.offer_popup_box~=nil,'popup rebuilt every frame')
+  -- Double-click sends exactly one resolve_offer and closes immediately.
+  G.FUNCS.trinity_offer_popup_accept();G.FUNCS.trinity_offer_popup_accept()
+  assert(#requests==1 and requests[1].kind=='resolve_offer' and requests[1].data.id=='a:1-2' and requests[1].data.accept==true)
+  assert(t.offer_popup_box==nil and removed==1)
+  -- Removing the resolved offer reveals the next offer (a:1-10); overlay hides it.
+  t.view.offers['a:1-2']=nil;t.waiting_transfer=nil
+  t.offer_popup_update();assert(t.offer_popup_box~=nil and t.offer_popup_offer.id=='a:1-10' and boxes==2 and sounds==2)
+  G.OVERLAY_MENU={};t.offer_popup_update();assert(t.offer_popup_box==nil and removed==2)
+  G.OVERLAY_MENU=nil;t.offer_popup_update();assert(t.offer_popup_box~=nil)
+  t.view.round=2;t.offer_popup_update();assert(t.offer_popup_box==nil,'stale round offer stayed visible')
+end)
+
 end
