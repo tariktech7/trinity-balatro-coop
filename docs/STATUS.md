@@ -14,6 +14,31 @@
 - 272 Lua-Checks einschließlich LAN-Loopback bestanden. Die genaue Ursache
   des früheren Fehlers in Schritt 17.1 bleibt offen. Die isolierten
   Mehrfenster-Skripte konnten in der Sandbox keine Testordner anlegen.
+# Angebots-Pop-up rechts am Rand (feat/offer-popup) - 29. Dezember 2026
+
+- `Trinity/ui.lua`: Bietet ein Mitspieler Geld, eine ungenutzte Hand oder eine
+  Verbrauchskarte an, erscheint beim Empfaenger ohne Overlay-Menue ein kleines
+  Pop-up aus `ui_kit`-Bausteinen links neben dem rechten Seitenpanel (mit
+  Einblendung von rechts und einmaligem `generic1`-Ton).
+- `T.offer_popup_pick` waehlt das aelteste offene Angebot derselben Runde.
+  `T.offer_popup_can` spiegelt die Host-Regeln aus `transactions.lua`: bei
+  gesperrter Hand oder laufender Wertung sind beide Knoepfe ausgegraut; bei
+  vollem Verbrauchskartenplatz (nicht Negative) ist nur Annehmen ausgegraut.
+  Doppelklick sendet genau eine `resolve_offer`-Anfrage; danach, bei Abbruch,
+  Rundenwechsel, Verbindungsverlust oder offenem Overlay verschwindet das Pop-up.
+  Bau erfolgt nur bei Signaturwechsel (0 UI-Objekte pro unveraendertem Bild).
+  Der bisherige Weg ueber Team-Aktionen und `transfer_feedback` bleiben erhalten.
+- Neue Texte (`trinity_offer_money`, `trinity_offer_hand`, `trinity_offer_card`,
+  `trinity_offer_accept`, `trinity_offer_decline`) in allen 15 Sprachdateien.
+- Geprueft: 246/246 Unit-Tests (`flush_run.lua` / `Test-Native.ps1`-Runner).
+  Echtes isoliertes Spiel (`giftq_p.sh`, `T=p`, Port 47800, 2 Spieler): Platz 1
+  sendet `$2` -> Platz 2 nimmt per Pop-up an (`$9 -> $11`); Platz 1 sendet `$1`
+  -> Platz 2 lehnt per Pop-up ab (`$11`, `feedback.state = "declined"`).
+  Screenshots `offer-popup-open.png` und `offer-popup-second.png` visuell
+  geprueft: sauber platziert, keine Ueberdeckung.
+- Offen: 3/4-Spieler-Layout, Shop-Ansicht, Handy-Layout und Controller-Fokus im
+  laufenden Spiel (in den 2-Spieler-Screenshots noch nicht separat abgefahren).
+
 # Koop-Joker-Anzeige und Besitzer-Hover-Kontext (feat/joker-hover) - 29. Dezember 2026
 
 - `Trinity/synergy.lua`: `S.team_mods` exportiert in `sources` je Joker `key`,

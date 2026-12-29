@@ -645,6 +645,102 @@ function T.team_menu(new_transfer)
   end
   T.menu_overlay({definition=create_UIBox_generic_options({back_func=new_transfer and 'trinity_team' or 'exit_overlay_menu',contents=nodes})})
 end
+local function offer_order_key(id)
+  local round,serial=tostring(id):match(':(%d+)-(%d+)$')
+  if round and serial then return tonumber(round),tonumber(serial),tostring(id) end
+  return 0,0,tostring(id)
+end
+function T.offer_popup_pick(view,me)
+  local best,best_r,best_s,best_id
+  for id,o in pairs(view and view.offers or {}) do
+    if type(o)=='table' and o.to==me and (o.state==nil or o.state=='offered') and o.round==view.round then
+      local r,s,k=offer_order_key(id)
+      if not best or r<best_r or r==best_r and (s<best_s or s==best_s and k<best_id) then
+        best=o;best_r=r;best_s=s;best_id=k
+      end
+    end
+  end
+  return best
+end
+function T.offer_popup_can(o,view,me,local_scoring,locked,free_slots)
+  if not o or not view or not view.players then return false,false end
+  local p,q=view.players[o.from],view.players[o.to]
+  if not p or not q or o.to~=me then return false,false end
+  if p.pending or q.pending or p.hand_ready or q.hand_ready or local_scoring then return false,false end
+  if locked then return false,true end
+  if o.round~=view.round then return false,true end
+  if o.kind=='hand' then
+    return view.phase=='BLIND_ACTIVE' and (p.hands or 0)>=1,true
+  elseif o.kind=='money' then
+    return (p.money or 0)>=(o.amount or 0),true
+  elseif o.kind=='consumable' then
+    local neg=o.item and o.item.edition and o.item.edition.negative
+    local slots=free_slots
+    if slots==nil then slots=G and G.consumeables and G.consumeables.config and G.consumeables.cards and (G.consumeables.config.card_limit-#G.consumeables.cards) or 0 end
+    return o.item~=nil and (slots>=1 or neg==true),true
+  end
+  return false,true
+end
+function T.offer_popup_text(o)
+  local m=T.members and T.members[o.from]
+  local name=tostring(m and m.name or '?'):gsub('[%c]','')
+  local utf8=require('utf8')
+  if utf8.len(name) and utf8.len(name)>12 then name=name:sub(1,utf8.offset(name,13)-1)..'...' end
+  if o.kind=='money' then return T.loc('offer_money',name,tostring(o.amount or 0))
+  elseif o.kind=='hand' then return T.loc('offer_hand',name)
+  else return T.loc('offer_card',name,item_name(o.item)) end
+end
+function T.offer_popup_remove()
+  if T.offer_popup_box then
+    if not T.offer_popup_box.REMOVED then T.offer_popup_box:remove() end
+    T.offer_popup_box=nil
+  end
+  T.offer_popup_sig=nil;T.offer_popup_offer=nil
+end
+local function offer_popup_respond(accept)
+  local o=T.offer_popup_offer
+  if not o or T.offer_sent==o.id or T.waiting_transfer==o.id then return end
+  local can_accept,can_decline=T.offer_popup_can(o,T.view,T.me,T.local_scoring,G and G.CONTROLLER and G.CONTROLLER.locked)
+  if accept and not can_accept or not accept and not can_decline then return end
+  T.offer_sent=o.id;T.waiting_transfer=o.id
+  T.request('resolve_offer',{run=T.run_id,id=o.id,accept=accept})
+  T.offer_popup_remove()
+end
+G.FUNCS.trinity_offer_popup_accept=function() offer_popup_respond(true) end
+G.FUNCS.trinity_offer_popup_decline=function() offer_popup_respond(false) end
+function T.offer_popup_update()
+  if not T.active() or not T.connected() or not T.view or G.OVERLAY_MENU or G.STAGE~=G.STAGES.RUN then
+    T.offer_popup_remove();T.offer_popup_last_id=nil;return
+  end
+  if T.offer_sent and not (T.view.offers and T.view.offers[T.offer_sent]) then T.offer_sent=nil end
+  if T.offer_sent and T.waiting_transfer==nil then T.offer_sent=nil end
+  local o=T.offer_popup_pick(T.view,T.me)
+  if not o or o.id==T.offer_sent or o.id==T.waiting_transfer or not (T.members and T.members[o.from]) then
+    T.offer_popup_remove();if not o then T.offer_popup_last_id=nil end;return
+  end
+  local can_accept,can_decline=T.offer_popup_can(o,T.view,T.me,T.local_scoring,G.CONTROLLER and G.CONTROLLER.locked)
+  local text_str=T.offer_popup_text(o)
+  local anchor_x=T.preview_box and not T.preview_box.REMOVED and -(T.preview_box.T.w+.18) or -.08
+  local anchor_y=2.95
+  local sig=table.concat({tostring(o.id),tostring(can_accept),tostring(can_decline),string.format('%.2f',anchor_x),text_str},'|')
+  if sig==T.offer_popup_sig and T.offer_popup_box and not T.offer_popup_box.REMOVED then return end
+  local is_new=T.offer_popup_last_id~=o.id
+  T.offer_popup_remove()
+  T.offer_popup_offer=o;T.offer_popup_sig=sig;T.offer_popup_last_id=o.id
+  local lines={}
+  for _,line in ipairs(T.ui_lines(text_str,24)) do lines[#lines+1]=K.row({text(line,.3,G.C.WHITE)},{padding=.02}) end
+  lines[#lines+1]=K.row({
+    K.button('trinity_offer_popup_accept',T.loc('offer_accept'),can_accept and G.C.GREEN or false,{col=true,minw=1.45,minh=.5,scale=.32}),
+    K.button('trinity_offer_popup_decline',T.loc('offer_decline'),can_decline and G.C.RED or false,{col=true,minw=1.45,minh=.5,scale=.32}),
+  },{padding=.06})
+  local box=UIBox{definition={n=G.UIT.ROOT,config={align='cm',colour=G.C.BLACK,r=.1,padding=.1,emboss=.05},nodes=lines},
+    config={align='tri',offset={x=is_new and anchor_x+2.0 or anchor_x,y=anchor_y},major=G.ROOM_ATTACH,bond='Weak'}}
+  if is_new then
+    box.alignment.offset.x=anchor_x
+    if play_sound then play_sound('generic1',1.15,.65) end
+  end
+  T.offer_popup_box=box
+end
 G.FUNCS.trinity_team=function() T.team_menu() end
 G.FUNCS.trinity_team_view=function() T.team_menu('view') end
 G.FUNCS.trinity_preview_toggle=function() T.preview_hidden=not T.preview_hidden;T.team_menu('view') end
@@ -779,7 +875,8 @@ function T.ui_update()
     and T.menu_signature~=menu_signature() then T.menu() end
   if T.new_run_update then T.new_run_update() end
   if T.run_setup_update then T.run_setup_update() end
-  if not T.active() then hud_remove();return end
+  if not T.active() then hud_remove();T.offer_popup_remove();return end
+  if T.offer_popup_update then T.offer_popup_update() end
   if G.STATE==G.STATES.SHOP and G.shop then
     local b=G.shop:get_UIE_by_ID('next_round_button')
     if b then b.config.one_press=false;b.config.button='toggle_shop' end
