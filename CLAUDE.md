@@ -23,7 +23,7 @@ beiden gleich sein.
 | Transport | `net/steam.lua`, `net/lan.lua` (WLAN, iOS/Android) |
 | Host-Autorität, Handabgabe, Punktekonto | `authority.lua`, `transactions.lua` |
 | Ablauf, Blinds, Spiel-Hooks | `flow.lua`, `gameplay.lua`, `blinds.lua`, `scaling.lua` |
-| Joker, Chains, Team-Joker | `content.lua`, `synergy.lua`, `coop.lua`, `coop_runtime.lua`, `coop_ui.lua` |
+| Joker, Chains, Team-Joker | `content.lua`, `synergy.lua`, `coop.lua`, `handshake.lua`, `coop_runtime.lua`, `coop_ui.lua` |
 | Menüs | `ui_kit.lua` (Bausteine), `ui.lua`, `run_setup.lua` (Deckauswahl), `new_run.lua`, `coop_ui.lua` |
 | Anzeige | `preview.lua`, `preview_ui.lua`, `motion.lua`, `presentation.lua`, `sequence.lua`, `tally.lua`, `visual.lua` |
 | Speichern, Fortschritt | `storage.lua`, `progression.lua`, `run_progress.lua` |
@@ -125,6 +125,10 @@ Fehlern stehen in [KNOWN_ISSUES.md](KNOWN_ISSUES.md), die Diskussion in den Issu
 
 Als Nächstes:
 
+- [ ] The Handshake: ersten und letzten gültigen Joker je Sitz auswählen,
+      geprüfte Kopien isoliert im Originalspiel werten.
+- [ ] Beiträge vor der Summe anzeigen, Beschreibung in 15 Sprachen und Doku aktualisieren.
+- [ ] Lua- und Spieltests sowie Balancebeispiele für zwei und vier Spieler prüfen.
 - [ ] 0.5.9: Mitspieler sehen „<Name> ist in den Einstellungen“, wenn sie auf
       jemanden mit offenem Menü warten (GPT). Stand: eingebaut, Unit-Test grün,
       Test im Spiel offen.

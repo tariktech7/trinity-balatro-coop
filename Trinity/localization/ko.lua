@@ -93,6 +93,7 @@ return {
     trinity_vote_accepted="받아들여진",
     trinity_vote_declined="사라진",
     trinity_vote_canceled="취소",
+    trinity_handshake_chips="칩",
     trinity_show_player="선수들",
     trinity_preview_you="당신은",
     trinity_in_settings="%s 님이 설정을 보고 있습니다",
@@ -488,8 +489,9 @@ return {
         "모든 플레이어: {X:mult,C:white}X#1#{} 배수",
       }},
       j_trinity_coop_handshake={name="악수",text={
-        "개인 채점 후 최고의 공유 핸드를 한 번 더 채점. 카드 보너스는",
-        "적용되며 조커는 제외.",
+        "가장 좋은 공동 핸드를 한 번 더 계산합니다.",
+        "카드 보너스와 각 플레이어의 유효한",
+        "{C:attention}첫 번째{} 및 {C:attention}마지막{} 조커를 포함합니다.",
       }},
       j_trinity_coop_trader={name="거래상",text={
         "활성화해 팀원의 패를 공개. 카드 한 장을 한 장과 교환. 팀 전체",

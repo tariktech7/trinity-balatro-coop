@@ -93,6 +93,7 @@ return {
     trinity_vote_accepted="Accepté",
     trinity_vote_declined="déclinée",
     trinity_vote_canceled="annulé",
+    trinity_handshake_chips="Jetons",
     trinity_show_player="Joueur",
     trinity_preview_you="Vous",
     trinity_in_settings="%s est dans les paramètres",
@@ -488,10 +489,10 @@ return {
         "Tous les joueurs : {X:mult,C:white}X#1#{} Mult",
       }},
       j_trinity_coop_handshake={name="La Poignée de main",text={
-        "Après les scores individuels, marquez une",
-        "fois de plus avec la meilleure main",
-        "commune, avec les bonus des cartes et sans",
-        "Jokers.",
+        "Rejouez le décompte de la meilleure",
+        "main commune avec les bonus des cartes",
+        "et le {C:attention}premier{} et le {C:attention}dernier{} Joker",
+        "éligibles de chaque joueur.",
       }},
       j_trinity_coop_trader={name="Le Négociant",text={
         "Activez-le pour révéler les mains des",

@@ -203,9 +203,13 @@ reconnects during a team transaction and complete balance campaigns are still
 open. No claim of crash-free operation. A version change needs new co-op runs and
 identical builds on every PC.
 
-Handshake scores played card bonuses, not further Joker chains, money or
-destruction effects, and no remaining hand. Regular Jokers such as Four Fingers
-or Oops do not affect this extra scoring. Jokermania borrows scoring behavior;
+The Handshake chooses the best cards before evaluating the first and last
+eligible Joker per seat. Four Fingers cannot change that choice. Abstract Joker
+counts the shared row. Bull and Blue Joker use the owner's money and draw pile
+size at confirmation. No held cards are shared, so held-card effects and
+Blackboard's conditional bonus are unavailable. A failed Joker is skipped.
+The updated in-game fixture and balance over full runs still need verification.
+Jokermania borrows scoring behavior;
 permanent inventory, shop and Blind-start effects are not borrowed afterwards.
 Original partner Jokers keep their values. Final balance needs real shared runs.
 On unexpected native errors the team scoring pauses with an error message; no

@@ -62,7 +62,36 @@ function T.metadata()
   m.coop_safe=not G.CONTROLLER.locked and not T.local_scoring and(G.STATE==G.STATES.SHOP or G.STATE==G.STATES.SELECTING_HAND)
   if co then
     m.coop_jokers={}
-    for _,card in ipairs(G.jokers.cards)do if not card.trinity_borrowed and not card.debuff then m.coop_jokers[#m.coop_jokers+1]=T.coop_snapshot(card)end end
+    local handshake=co.owned and co.owned.key=='handshake'
+    local hidden={}
+    if handshake then
+      m.coop_deck=#(G.deck and G.deck.cards or {});m.coop_size=#(G.playing_cards or {});m.coop_start=G.GAME.starting_deck_size
+      m.coop_played=G.GAME.hands_played
+      m.coop_tarot=G.GAME.consumeable_usage_total and G.GAME.consumeable_usage_total.tarot
+    end
+    for _,card in ipairs(G.jokers.cards)do
+      if not card.trinity_borrowed and not card.debuff then
+        if not handshake then
+          m.coop_jokers[#m.coop_jokers+1]=T.coop_snapshot(card)
+        elseif card.facing~='front' then
+          hidden[tostring(card.sort_id)]=true
+        elseif not card.config.center.key:match('^j_trinity_')then
+          -- Avoid save hooks and inventory IDs. The host checks and reduces
+          -- this row before it can enter the scoring worker.
+          local key=card.config.center.key
+          local item={uid=tostring(card.sort_id),save={save_fields={center=key},facing=card.facing,
+            ability=card.ability,edition=card.edition}}
+          local ok,snapshot=pcall(C.copy,item)
+          if ok then m.coop_jokers[#m.coop_jokers+1]=snapshot end
+          local r=G.GAME.current_round
+          if key=='j_idol' and r.idol_card then m.coop_idol_id=r.idol_card.id;m.coop_idol_suit=r.idol_card.suit end
+          if key=='j_ancient' and r.ancient_card then m.coop_ancient_suit=r.ancient_card.suit end
+        end
+      end
+    end
+    if next(hidden)then
+      for i=#m.jokers,1,-1 do if hidden[m.jokers[i].uid]then table.remove(m.jokers,i)end end
+    end
     if co.owned and co.owned.key=='trader'and co.revealed then
       m.coop_hand={};for _,card in ipairs(G.hand.cards)do m.coop_hand[#m.coop_hand+1]={uid=uid(card)}end
     end
@@ -130,7 +159,13 @@ function T.coop_capture_selection(pending)
     local selected={};for _,card in ipairs(G.hand.highlighted)do selected[#selected+1]=card end
     table.sort(selected,function(a,b)return a.T.x==b.T.x and a.sort_id<b.sort_id or a.T.x<b.T.x end)
     for _,card in ipairs(selected)do pending.coop_cards[#pending.coop_cards+1]=T.coop_snapshot(card)end
-    for category,hand in pairs(G.GAME.hands)do pending.coop_levels[category]={chips=hand.chips,mult=hand.mult}end
+    local co=live()
+    local handshake=co and co.owned and co.owned.key=='handshake'
+    for category,hand in pairs(G.GAME.hands)do
+      local level={chips=hand.chips,mult=hand.mult}
+      if handshake then level.played=hand.played;level.played_this_round=hand.played_this_round;level.visible=hand.visible end
+      pending.coop_levels[category]=level
+    end
   end
 end
 function T.coop_begin_native(grant)
@@ -323,8 +358,16 @@ local function descriptor(card,index)
 end
 function T.coop_start_hand_job(h)
   local w={cards={},owner={},values={},levels=h.levels,indices={},round=h.round,volley=h.volley,revision=h.revision,best_rank=math.huge,best_score=-1,owners=0,tested=0}
+  w.jokers={}
   local order={};for id in pairs(h.hands)do order[#order+1]=id end;table.sort(order)
-  for _,id in ipairs(order)do if #h.hands[id]>0 then w.owners=w.owners+1 end
+  for _,id in ipairs(order)do
+    if #h.hands[id]>0 then
+      w.owners=w.owners+1
+      local row=h.rows and h.rows[id]
+      for _,joker in ipairs(row and row.jokers or {})do
+        w.jokers[#w.jokers+1]={seat=row.seat,owner=row.owner,joker=joker}
+      end
+    end
     for _,item in ipairs(h.hands[id])do
       local sort=G.sort_id;local c=clone(item,true);G.sort_id=sort;c.sort_id=-c.ID;c.states.visible=false;c.trinity_display_only=true
       w.cards[#w.cards+1]=c;w.owner[#w.cards]=id
@@ -375,6 +418,10 @@ local function candidate(w,indices,known)
   end end
   local score=math.floor(G.GAME.current_scoring_calculation:func(chips,mult))
   if rank<w.best_rank or score>w.best_score then
+    if #w.jokers>0 then
+      w.best_cards=cards;w.best_values={}
+      for i,c in ipairs(cards)do w.best_values[i]=w.values[lookup[c]]end
+    end
     w.best_rank=rank;w.best_score=score;w.best={score=score,chips=chips,mult=mult,category=category,round=w.round,volley=w.volley,frame={hand={},play={},jokers={}},
       base_chips=base.chips,base_mult=base.mult,steps={}}
     for i,card in ipairs(cards)do local d=descriptor(card,i);d.owner=w.owner[lookup[card]];w.best.frame.play[i]=d end
@@ -456,7 +503,10 @@ function T.coop_step_hand_job(w,budget)
   local until_time=love.timer.getTime()+(budget or .002)
   local original=G.jokers.cards;G.jokers.cards={};T.coop_evaluating=true
   local ok,err=pcall(function()
-    if not w.co then w.co=coroutine.create(function()job_generator(w)end)end
+    if not w.co then w.co=coroutine.create(function()
+      job_generator(w)
+      if w.best and #w.jokers>0 then T.score_handshake_jokers(w)end
+    end)end
     while not w.done and love.timer.getTime()<until_time do
       local resumed,error_text=coroutine.resume(w.co);assert(resumed,error_text)
       if coroutine.status(w.co)=='dead'then w.done=true end

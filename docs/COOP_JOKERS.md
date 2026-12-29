@@ -9,9 +9,8 @@ Koop-Modi in den normalen nativen Pools; sie sind Zufallsangebote mit normaler
 Seltenheit. Das garantiert sichtbare Teamangebot ist eine separate Regel fuer
 Handschlag/Tauscher/Jokermania und ersetzt kein normales Shopangebot.
 
-Neueste Nutzerentscheidung: drei starke, ausschliesslich gemeinsame Joker mit
-eigenem festen Platz. Handschlag-Zusatzwertung mit Kartenboni, ausdruecklich ohne
-eine zweite Joker-Kette. Entscheidungen und lokale QA duerfen autonom erfolgen.
+Die drei gemeinsamen Joker haben einen eigenen festen Platz. Beim Handschlag
+zaehlen Kartenboni und bis zu zwei Joker pro Spieler.
 Die Preise und Chancen unten sind die implementierten Startwerte; echte gemeinsame
 Kampagnen sind weiterhin fuer die endgueltige Balance-Abnahme erforderlich.
 
@@ -73,15 +72,55 @@ nicht zusaetzlich addiert. Bei weniger als fuenf ausgespielten Karten gelten die
 regulaer erkennbaren kleineren Haende. Alte Gruppen oder Resthandkarten kommen
 niemals hinzu. Der beste verfuegbare native Grundwert der Teilnehmer fuer diese
 Handart liefert Chips/Mult. Kartenwerte, permanente Kartenboni, Verbesserungen,
-Editionen und rote Siegel wirken; normale Joker werden nicht erneut ausgewertet.
-Die Karte erzeugt keine zweite Geldzahlung, Zerstoerung, Kartenkopie oder Chain.
-Steel/Gold-Effekte aus der nicht ausgespielten Resthand gehoeren nicht dazu.
+Editionen und rote Siegel wirken.
 
-Die bestehende Flush+Flush-Chain und aehnliche Team-Chains bleiben separat erhalten.
-Der gemeinsame Bonus wird genau einmal vor Sieg/Niederlage in den Teamwert gebucht.
-Er kann eine ansonsten verlorene letzte Handgruppe retten. Die Abschlussuebersicht
-zeigt die ausgewaehlten Karten, Kategorie und Bonus. Es wird kein zweiter normaler
-Handverbrauch und kein zweiter Durchlauf durch die persoenlichen Joker erzeugt.
+**Welche Joker zaehlen?** Beim Bestaetigen der Hand nimmt der Host pro Teilnehmer
+den ersten und den letzten geeigneten Joker. Entkraeftete, verdeckte und alle
+Trinity-Joker (`j_trinity_*`) ueberspringt er von den Raendern zur Mitte hin.
+Ist nur einer geeignet, zaehlt er genau einmal. Durch Umsortieren vor dem
+Bestaetigen bestimmt jeder seine Auswahl. Die Regel steht in `C.handshake_jokers`.
+
+Erst nach der Kartensuche wertet der Host die gewaehlten Joker in Sitzreihenfolge,
+jeweils links vor rechts. Balatro berechnet die Effekte und Editionen auf Kopien.
+Eine gemeinsame Reihe bestimmt die Nachbarn fuer Blueprint und Brainstorm.
+Abstract Joker zaehlt diese Reihe mit hoechstens acht Jokern. Bull und Bootstraps
+verwenden den Geldstand des jeweiligen Spielers beim Bestaetigen, Blue Joker
+die Anzahl seiner Karten im Nachziehstapel. Fuer Erosion zaehlen die anfaengliche
+und aktuelle Deckgroesse. Supernova und Card Sharp sehen die bisher gespielten
+Haende des Besitzers einschliesslich einer virtuellen gemeinsamen Hand.
+
+Resthandkarten bleiben privat. Baron und Mime erhalten deshalb keine Handkarten,
+Blackboard keinen Bonus fuer eine vermeintlich leere Hand. Joker-Editionen wirken
+trotzdem. Four Fingers aendert die vorherige Kartenauswahl nicht. Der Host
+uebernimmt nur Punkte. Wachstum an Kopien, Geld, Zerstoerung, Erzeugung und
+Zufall veraendern keinen persoenlichen Run. Bei einem Jokerfehler verwirft der
+Host den Versuch und wertet dieselben Karten ohne diesen Joker erneut.
+
+Die Uebersicht zeigt fuer jeden Sitz die Jokernamen und ihre Beitraege zu Chips,
+Mult und X-Mult vor der Summe. Auch bei acht Jokern dauert dieser Schritt
+weniger als drei Sekunden. Die bestehenden Team-Chains bleiben separat. Die
+Zusatzhand verbraucht keine Hand und zaehlt vor Sieg oder Niederlage genau einmal.
+
+### Rechenbeispiele
+
+Jeder Sitz spielt ein Paar aus Herz und Karo, in Sitzreihenfolge Siebenen,
+Achten, Neunen und Zehnen. Mit zwei Spielern treten nur die ersten beiden an.
+Die gemeinsame Hand sind jeweils die hoechsten zwei Paare. Alle Handarten sind
+frueh auf Stufe 1, spaet auf Stufe 5. Alle Spieler haben frueh Banner mit drei
+verbleibenden Abwuerfen und Joker, spaet Stuntman und The Duo. Weitere Boni,
+Editionen und Chains sind hier ausgeschlossen.
+
+| Phase | Spieler | Summe der Einzelhaende | Zusatzhand | Zusatzhand / Einzelhaende |
+|---|---:|---:|---:|---:|
+| Frueh | 2 | 1.380 | 2.300 | 1,67 |
+| Frueh | 4 | 2.808 | 7.524 | 2,68 |
+| Spaet | 2 | 8.040 | 15.120 | 1,88 |
+| Spaet | 4 | 16.176 | 109.248 | 6,75 |
+
+Im spaeten Viererspiel ergeben 100 Grundchips, 38 Kartenchips und viermal 250
+Chips zusammen 1.138 Chips. Die vier Verdopplungen von The Duo machen aus 6 Mult
+96 Mult. Die Zusatzhand bringt also 1.138 mal 96 Punkte. Das ist ein Beispiel
+fuer gestapeltes X-Mult. Die Balance in ganzen Runs bleibt offen.
 
 Die Klassifizierung verwendet Balatro/Steamoddeds native Poker-Hand-Funktionen,
 keinen eigenen Poker-Interpreter. Kartenboni kommen aus nativen Kartenmethoden.
@@ -92,8 +131,9 @@ Native Rang-/Farbgruppen reduzieren unmoegliche Kandidaten. Eine unabhaengig
 aktivierte vollstaendige Referenzsuche prueft dieselben Daten zur Kontrolle.
 Die Vorbereitung beginnt bei gemeinsamer Spielbereitschaft; gebucht wird erst
 nach den tatsaechlichen Ergebnissen aller Teilnehmer. Abbruch verwirft die Auswahl.
-Persoenliche Wahrscheinlichkeitsjoker/Voucher werden nicht fuer die Zusatzhand
-uebernommen. Ihr isolierter Lucky-Wurf schaltet den normalen Spiel-RNG nicht weiter.
+Der Lucky-Wurf fuer die Kartensuche hat einen eigenen Zufallszustand. Ein
+ausgewaehlter Oops! All 6s wirkt erst auf die anschliessenden Jokerwuerfe.
+Persoenliche Voucher bleiben ausserhalb dieser Zusatzwertung.
 
 ## Der Tauscher
 

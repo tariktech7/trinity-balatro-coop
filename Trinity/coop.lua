@@ -32,9 +32,88 @@ local function merge_levels(h)
     local old=h.levels[category];if not old or level.chips*level.mult>old.chips*old.mult then h.levels[category]=level end
   end end
 end
+-- Freeze the row when Play is accepted. Later status packets and personal
+-- scoring (growth, destruction, etc.) must not change this group's Jokers.
+local function hand_joker(item)
+  local v=C.clean_card(item,true)
+  if not v then return end
+  local saved=v.save
+  local key=saved.save_fields.center
+  local center=G and G.P_CENTERS and G.P_CENTERS[key]
+  if saved.facing~='front' or key:match('^j_trinity_') or center and center.set~='Joker' then return end
+  local ability=saved.ability
+  if type(ability)~='table' or ability.set~='Joker' or ability.perma_debuff then return end
+  -- No load hooks, save fields, display strings or arbitrary ability tables.
+  local values={}
+  for _,field in ipairs({'mult','x_mult','t_mult','t_chips','stone_tally','steel_tally',
+    'driver_tally','caino_xmult','hands_played_at_create','loyalty_remaining'})do
+    local n=ability[field]
+    if n~=nil then
+      if not finite(n) or math.abs(n)>1e15 then return end
+      values[field]=n
+    end
+  end
+  if type(ability.extra)=='table' then
+    values.extra={};local count=0
+    for k,n in pairs(ability.extra)do
+      count=count+1
+      if count>32 or type(k)~='string' or #k>48 then return end
+      if finite(n) and math.abs(n)<=1e15 then values.extra[k]=n end
+    end
+  elseif finite(ability.extra) and math.abs(ability.extra)<=1e15 then values.extra=ability.extra end
+  local edition
+  if saved.edition then
+    if type(saved.edition)~='table' then return end
+    for _,kind in ipairs({'foil','holo','polychrome','negative'})do
+      if saved.edition[kind]==true then
+        if edition then return end
+        edition=kind
+      end
+    end
+  end
+  return {key=key,values=values,edition=edition},v.uid
+end
+function C.handshake_jokers(row)
+  local chosen,seen={},{}
+  if type(row)~='table' or #row>32 then return chosen end
+  for i=1,#row do
+    local joker,uid=hand_joker(row[i])
+    if joker and not seen[uid]then
+      seen[uid]=true
+      chosen[#chosen==0 and 1 or 2]=joker
+    end
+  end
+  return chosen
+end
+local function owner_state(p,m,levels)
+  local function count(n,limit)
+    return finite(n) and n>=0 and n%1==0 and n<=limit and n or 0
+  end
+  local suits={Hearts=true,Clubs=true,Diamonds=true,Spades=true}
+  local history={}
+  local n=0
+  if type(levels)=='table'then for name,level in pairs(levels)do
+    if n>=32 then break end
+    if type(name)=='string' and #name<64 and type(level)=='table' then
+      history[name]={played=count(level.played,1e6),played_this_round=count(level.played_this_round,1e6),visible=level.visible==true}
+      n=n+1
+    end
+  end end
+  return {history=history,played=count(m.coop_played,1e6),tarot=count(m.coop_tarot,1e6),
+    idol_id=count(m.coop_idol_id,14),idol_suit=suits[m.coop_idol_suit] and m.coop_idol_suit,
+    ancient_suit=suits[m.coop_ancient_suit] and m.coop_ancient_suit,
+    money=finite(m.money) and math.abs(m.money)<1e15 and m.money or 0,
+    discards=count(m.discards,100),hands=math.max(0,count(p.hands,100)-1),
+    deck=count(m.coop_deck,1024),size=count(m.coop_size,1024),start=count(m.coop_start,1024)}
+end
 function C.ready_selection(s,id,m)
-  if s.coop and C.owns(s,'handshake')then
-    local cards,levels=play_data(m);s.players[id].coop_selection={action=m.action,cards=cards,levels=levels}
+  if C.owns(s,'handshake')then
+    local p=s.players[id]
+    if p.coop_selection and p.coop_selection.action==m.action then return end
+    local cards,levels=play_data(m)
+    local meta=type(m.metadata)=='table' and m.metadata or {}
+    p.coop_selection={action=m.action,cards=cards,levels=levels,
+      jokers=C.handshake_jokers(meta.coop_jokers),owner=owner_state(p,meta,m.coop_levels)}
   end
 end
 function C.random(seed,key)
@@ -102,7 +181,10 @@ function C.metadata(s,id,m,mail)
   local p=s.players[id];if not p or type(m)~='table'then return end
   p.in_shop=m.coop_shop==true
   if m.coop_safe~=nil then p.coop_safe=m.coop_safe==true end
-  if type(m.coop_jokers)=='table'and #m.coop_jokers<=32 then
+  if C.owns(s,'handshake')then
+    -- Only ready_selection needs this row. Do not retain full Joker saves.
+    p.coop_jokers=nil
+  elseif type(m.coop_jokers)=='table'and #m.coop_jokers<=32 then
     p.coop_jokers={};for _,item in ipairs(m.coop_jokers)do local v=C.clean_card(item,true);if v then p.coop_jokers[#p.coop_jokers+1]=v end end
   elseif m.coop_jokers~=nil then p.coop_jokers={}end
   if C.owns(s,'trader')and s.coop.revealed==s.round and type(m.coop_hand)=='table'and #m.coop_hand<=128 then
@@ -199,11 +281,18 @@ function C.prepare(s,grants)
   if c.owned.key=='handshake'then
     local count=0;for _ in pairs(grants)do count=count+1 end
     if count>=2 then
-      local h={round=s.round,volley=s.volley,waiting={},hands={},levels={},level_sets={},revision=1,prepared=true};c.handshake=h
-      for id,grant in pairs(grants)do
-        h.waiting[id]=true;local p=s.players[id].coop_selection
-        if p and p.action==grant.action and #p.cards>0 then h.hands[id]=copy(p.cards);h.level_sets[id]=copy(p.levels)
-        else h.prepared=false end
+      local h={round=s.round,volley=s.volley,waiting={},hands={},levels={},level_sets={},rows={},revision=1,prepared=true};c.handshake=h
+      for seat,id in ipairs(order)do
+        local grant=grants[id]
+        if grant then
+          h.waiting[id]=true
+          local p=s.players[id].coop_selection
+          if p and p.action==grant.action then
+            h.rows[id]={seat=seat,jokers=p.jokers or {},owner=p.owner}
+            h.hands[id]=copy(p.cards);h.level_sets[id]=copy(p.levels)
+          end
+          if not h.hands[id] or #h.hands[id]==0 then h.prepared=false end
+        end
       end
       merge_levels(h)
     end
@@ -237,7 +326,12 @@ function C.result(s,id,m)
   end
 end
 function C.cancel_hand(s,id)
-  local h=s.coop and s.coop.handshake;if h and h.waiting[id]then h.waiting[id]=nil;h.hands[id]={};h.level_sets[id]=nil;h.revision=(h.revision or 0)+1;merge_levels(h)end
+  local h=s.coop and s.coop.handshake
+  if h and h.waiting[id]then
+    h.waiting[id]=nil;h.hands[id]={};h.level_sets[id]=nil
+    if h.rows then h.rows[id]=nil end
+    h.revision=(h.revision or 0)+1;merge_levels(h)
+  end
 end
 function C.hand_pending(s)return s.coop and s.coop.handshake~=nil end
 function C.finish_hand(s,result)

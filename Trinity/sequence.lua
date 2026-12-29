@@ -20,8 +20,10 @@ function Q.tally(s,round,volley)
   if hand then rows[#rows+1]={kind='hand',score=hand.score,category=hand.category}end
   total=total+bonus+(hand and hand.score or 0)
   local dealt=hand and hand.frame and hand.frame.play and #hand.frame.play>0
-  local count=dealt and Q.deal_seconds+#(hand.steps or {})*Q.count_step+Q.count_hold or 0
-  return {rows=rows,total=total,bonus=bonus,chain=chain,hand=hand,count_seconds=count,
+  local jokers=dealt and #(hand.jokers or {}) or 0
+  local joker_seconds=jokers>0 and .9+.23*math.min(jokers,8) or 0
+  local count=dealt and Q.deal_seconds+#(hand.steps or {})*Q.count_step+joker_seconds+Q.count_hold or 0
+  return {rows=rows,total=total,bonus=bonus,chain=chain,hand=hand,count_seconds=count,joker_seconds=joker_seconds,
     seconds=count+((bonus>0 or chain)and Q.bonus_seconds or 0)+Q.name_seconds+Q.hold_seconds+Q.drain_seconds+.05}
 end
 local function pause(s)local model=Q.tally(s,s.round,s.volley);return model and model.seconds or Q.quiet_seconds end

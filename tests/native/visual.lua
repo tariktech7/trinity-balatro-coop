@@ -120,6 +120,34 @@ test('the team tally adds every seat, the bonus and the shared hand exactly once
   end
   assert(not Q.tally({phase='BLIND_ACTIVE',show={round=1,volley=1,results={{score=5,category='Pair'}}}},1,1),'a lone hand needs no team total')
 end)
+test('Handshake shows eight localized contributions before the score and removes the box on exit',function()
+  local function noop()end
+  local box,shown,created,removed,overlay=nil,nil,0,0
+  local t={run_id='r',sequence=Q,loc=function(k)return k end,stage_kit={
+    make_area=function()return {T={},emplace=function(a,c)c.area=a end,remove=noop}end,
+    make_card=function()return {remove=noop}end,hand=function(value)shown=value end,juice=noop,status=noop}}
+  local g={FUNCS={},C={UI={}},UIT={},TIMERS={REAL=0},ROOM={T={h=11,w=20}},play={T={y=3}},hand={T={x=1,y=5,w=6}},CARD_H=2}
+  local env=setmetatable({TRINITY=t,G=g,play_sound=noop,number_format=tostring,copy_table=function()return {y=3}end,
+    localize=function(k)return type(k)=='table' and (k.vars and 'X'..k.vars[1] or k.key) or k end,
+    UIBox=function(args)created=created+1;box=args.definition.nodes;overlay={remove=function()removed=removed+1 end};return overlay end},{__index=_G})
+  setfenv(assert(loadfile('Trinity/ui_kit.lua')),env)()
+  setfenv(assert(loadfile('Trinity/tally.lua')),env)()
+  local h={round=1,volley=1,category='Pair',score=500,frame={play={{}}},steps={{card=1,chips=20,mult=2}},jokers={}}
+  for i=1,8 do h.jokers[i]={seat=math.ceil(i/2),key='j_'..i,add_chips=5,add_mult=4,xmult=1.5,chips=20+i,mult=10}end
+  t.view=view();t.view.coop={last_hand=h}
+  t.tally_open(h);local duration=t.tally_model().joker_seconds;assert(duration>2 and duration<3)
+  local function at(time)g.TIMERS.REAL=time;t.tally_update()end
+  local first=Q.deal_seconds+Q.count_step
+  at(first-.05);assert(not box)
+  at(first+.05);assert(overlay.attention_text and #box==4 and #box[4].nodes==3 and shown.chips==21)
+  local last=box[4].nodes[3].nodes
+  assert(last[1].nodes[1].config.text=='j_8' and last[2].nodes[1].config.text=='+5 handshake_chips')
+  assert(last[2].nodes[2].config.text=='+4 k_mult' and last[2].nodes[3].config.text=='X1.5')
+  at(first+duration-.05);assert(created==1 and removed==0 and shown.chips==28)
+  at(first+duration+.25);assert(removed==1 and shown.chip_total==500)
+  t.tally_open(h);at(g.TIMERS.REAL+first+.05);t.tally_close()
+  assert(created==2 and removed==2 and not t.tally_area)
+end)
 test('the Round score waits for the team total and then takes all of it',function()
   local t={run_id='r',sequence=Q,stage_kit={hand=function()end},active=function()return true end,loc=function(k)return k end}
   local seen;local env=setmetatable({TRINITY=t,play_sound=function()end,G={TIMERS={REAL=0},ROOM={jiggle=0},GAME={chips=700},FUNCS={}}},{__index=_G})
