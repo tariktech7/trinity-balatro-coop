@@ -166,6 +166,9 @@ Offen seit der öffentlichen Freigabe:
 
 Erledigt:
 
+- [x] 30. Dezember 2026: v0.5.10-dev als Release veröffentlicht, Prüfsummen und
+      Inhalt des ZIP gegen das Repo geprüft, auf einem Windows-PC installiert. Die
+      Update-Suche des Setups aus 0.5.9 findet die neue Version.
 - [x] 29. Dezember 2026: 0.5.10-dev. Letzter Koop-Run je Spielergruppe mit eigener
       Sicherung, scrollbare Fortsetzen-Liste, neuer Text auf The Trader, neue
       GitHub-Seite mit Trailer. Geprüft mit zwei und vier Spielfenstern und mit
