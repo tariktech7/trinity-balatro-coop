@@ -2,11 +2,11 @@
   "provenance": "Original AI-generated generic jester motifs, redesigned after visual analysis of all 150 original Balatro Jokers. Built-in image_gen; original game atlas used privately for style reference only. Generated PNGs use opaque white paper; native corner alpha and pure-white stock are matched at atlas upload. No original game texture distributed. Nearest-neighbour 71x95 cell export and exact 2x packing. The fourth card, All Hands In (four jesters stacking their hands), was generated with Antigravity image generation in the style of the first three; hands, sleeves, profiles, outlines and lettering were then redrawn pixel by pixel with a script.",
   "files": [
     {
-      "sha256": "ce0d46cb9eef9085ece349f87f0f93cff9a826ad7446717e8266a06d0e1f8aac",
+      "sha256": "5fa39168e47adb3778efed9f2b03dc3b056b9caa2c908191a658360d56ee41c8",
       "path": "assets/1x/coop_jokers.png"
     },
     {
-      "sha256": "512dc26413c27637075056f951456a4f98a55f56eb2aa733374851e86b077fe6",
+      "sha256": "599bf29b7c0d3d8271fd179e7896703a61e6c1ab222b5975f1b297642fffdc02",
       "path": "assets/2x/coop_jokers.png"
     }
   ],
