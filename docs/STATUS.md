@@ -1,3 +1,12 @@
+# Ohne GitHub-Konto 0.5.8-dev - 29. Dezember 2026
+
+- Setup (Windows 2.3.0, macOS 1.1.0) und `updater.lua` kennen keinen GitHub-Login
+  mehr. GitHub CLI, Geraetecode und `--login-update` sind entfernt.
+- Downloads laufen anonym ueber HTTPS, Pruefsummen und Sicherungen wie bisher.
+- Erst veroeffentlichen, wenn das Repository oeffentlich ist: Solange es privat
+  ist, antwortet GitHub anonym mit 404 und Setup kann nichts laden.
+- Sichtbarkeit aendern darf nur der Besitzer `JoyBoyra` (Adminrecht).
+
 # Chain-Mult 0.5.7-dev - 24. Dezember 2026
 
 - `synergy.lua`: Chains haben `xmult`/`mult` statt `pct`/`fixed`. `S.consume_native`

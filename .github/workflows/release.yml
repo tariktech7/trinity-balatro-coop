@@ -157,7 +157,7 @@ jobs:
             ''
             "$status [Notes on Edge and Defender](${guide}#windows-reports-an-unknown-publisher-or-a-threat)."
             ''
-            'Downloads are available to GitHub accounts with access to this private repository.'
+            'No GitHub account is needed for the downloads or for updates.'
             'Co-op needs the same mod version on every PC. Saved co-op runs can be resumed after the update.'
             'A build with -dev in its name still waits for the full online acceptance run with separate Steam clients.'
             ''

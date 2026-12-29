@@ -1,4 +1,4 @@
-# Known limits — 0.5.7-dev
+# Known limits — 0.5.8-dev
 
 ## Team score and side panel — 23 December 2026
 
@@ -32,7 +32,7 @@
 - **Balance of the 20 new Jokers is a first draft** and needs full runs.
 - **Old co-op runs:** saves load across versions since 0.5.4-dev. Tested with
   saves of 0.5.2-dev and 0.5.3-dev, not with 0.4.x.
-- **Everyone needs 0.5.7-dev;** older versions are rejected when joining.
+- **Everyone needs 0.5.8-dev;** older versions are rejected when joining.
 
 ## Deleting a run — 5 December 2026
 
@@ -42,7 +42,7 @@
   cleared or removed slot, and `Game:delete_run` removes the team objects
   before the native delete. If a run still crashes while being deleted, send
   `Trinity/lan-trace.txt` and the message; the header must read
-  `TRINITY 0.5.7-dev`.
+  `TRINITY 0.5.8-dev`.
 
 ## Game speed — 5 December 2026
 
@@ -50,13 +50,13 @@
   reported `game.lua:2734: attempt to perform arithmetic on field 'GAMESPEED'
   (a nil value)`. The presentation no longer writes the setting and the update
   wrapper repairs a missing or legacy fractional value before the native
-  update reads it. If the game still crashes after installing 0.5.7-dev,
+  update reads it. If the game still crashes after installing 0.5.8-dev,
   send `Trinity/lan-trace.txt` and the message; the header must read
-  `TRINITY 0.5.7-dev`.
+  `TRINITY 0.5.8-dev`.
 - **Update both phones:** a 0.4.24 or 0.4.25 device still writes the fractional
   speed while it scores, receives the slow playback speed as a viewer and still
   crashes when a run is deleted, so it can hit either reported crash on its own.
-  Install 0.5.7-dev on every phone.
+  Install 0.5.8-dev on every phone.
 
 ## iOS updates and the private source — 5 December 2026
 
@@ -106,7 +106,7 @@
   real-socket listener check, a source guard and an unreachable-address join
   cover this on Windows; the iOS/macOS calls still need a device run.
 - **If Create lobby still freezes:** the co-op menu header must read
-  `TRINITY 0.5.7-dev`; an older header means the old mods are still installed.
+  `TRINITY 0.5.8-dev`; an older header means the old mods are still installed.
   0.4.18 was reported to freeze as well, so the LAN fixes do not claim the device
   bug is gone until a device report shows the trace taking the non-blocking path. It
   draws the lobby page once before the listener opens and writes
@@ -169,10 +169,10 @@
   through Steam. A failed install keeps the backup and the previous version.
 - **Unverified surface:** The Windows check mode ran live against the private
   release and the Lua bridge is covered by local checks. The menu buttons inside
-  a running game, the browser login started from the game, a real apply and both
+  a running game, a real apply and both
   macOS headless modes are not executed yet.
-- **Public switch:** Anonymous access is tried first; the login only appears for
-  private releases and needs no change when the repository becomes public.
+- **Request limit:** GitHub allows 60 anonymous requests per hour and network.
+  Above that, Setup asks you to try again later.
 
 **Memory Poker:** A real duel across two Steam clients is still open. If one
 participant loses the connection, the duel ends. There is no saved mid-duel
@@ -217,10 +217,8 @@ full native search (up to 15,504 candidates, spread across frames).
 Setup 2.0: Windows 10/11 x64 with the built-in .NET Framework; no PowerShell
 runtime or scripts. The Setup EXE is unsigned; checksums and source ship in the
 release. Network, proxy or write permissions can block installations; errors are
-shown and backups kept. GitHub and Steam sign-in require the user in the official
-browser or client. Private releases stay accessible only to permitted accounts;
-GitHub device login with a one-time code in the browser, no separate TRINITY OAuth
-app. Public releases need no login. Saved co-op runs continue
+shown and backups kept. Steam sign-in happens in the official client. No GitHub
+account is needed. Saved co-op runs continue
 after an update. New framework pins require an updated Setup. No evidence from a
 second clean Windows system or for all third-party mod combinations.
 

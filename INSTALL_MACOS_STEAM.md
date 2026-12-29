@@ -7,16 +7,14 @@ needs Rosetta on an Apple Silicon Mac, follow the macOS prompt on launch.
 1. Download **TRINITY-Setup-macOS.zip** from the
    [current release](https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest).
    Unpack the archive and open **TRINITY Setup**.
-2. For private releases, choose **Sign in with GitHub**. Confirm the displayed
-   one-time code in the browser with an account that has repository access.
-3. Close Balatro. Check the detected game folder or use **Choose** to select the
+2. Close Balatro. Check the detected game folder or use **Choose** to select the
    Steam folder containing **Balatro.app**. Steam shows it under
    **Manage → Browse local files**.
-4. Uncheck the anime card pack if you do not want it and click **Install /
+3. Uncheck the anime card pack if you do not want it and click **Install /
    Update**. Setup verifies the downloads and installs TRINITY, Steamodded and
    the matching Lovely library. Existing versions are backed up under
    **Backups**.
-5. Click **Copy Steam launch option** and paste the text once into Steam under
+4. Click **Copy Steam launch option** and paste the text once into Steam under
    **Balatro → Properties → General → Launch Options**. Back up your own launch
    options first if you have any. Start Balatro with **Play** in Steam. Open
    **Co-op** in the main menu.

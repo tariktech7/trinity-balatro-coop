@@ -46,25 +46,11 @@ enum Headless {
         do {
             switch mode {
             case "--check-update":
-                var release: Installer.Release
-                var privateAccess = false
-                do { release = try installer.latest(try workspace(), cli: nil, task: task) }
-                catch {
-                    guard installer.loggedIn else { write(["schema": 1, "ok": false, "needsLogin": true]); return 2 }
-                    let work = try workspace()
-                    release = try installer.latest(work, cli: try installer.githubCli(work, task: task).path, task: task)
-                    privateAccess = true
-                }
+                let release = try installer.latest(try workspace(), task: task)
                 let installed = installer.installedVersion
                 let latest = release.tag_name
-                write(["schema": 1, "ok": true, "needsLogin": false, "release": latest, "installed": installed,
-                       "available": newer(latest, installed), "private": privateAccess])
-                return 0
-            case "--login-update":
-                try installer.login(task: task, deviceCode: { code in
-                    write(["schema": 1, "ok": false, "state": "login", "code": code])
-                })
-                write(["schema": 1, "ok": true, "state": "login"])
+                write(["schema": 1, "ok": true, "release": latest, "installed": installed,
+                       "available": newer(latest, installed)])
                 return 0
             case "--apply-update":
                 var waited = 0.0

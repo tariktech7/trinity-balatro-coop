@@ -9,7 +9,7 @@ struct SetupApp: App {
         if args.count == 4, args[1] == "--verify-package" {
             exit(SelfTest.verifyPackage(args[2], args[3]))
         }
-        if args.count >= 3, ["--check-update", "--login-update", "--apply-update"].contains(args[1]) {
+        if args.count >= 3, ["--check-update", "--apply-update"].contains(args[1]) {
             exit(Headless.run(args))
         }
     }
@@ -28,14 +28,11 @@ final class SetupModel: ObservableObject {
     @Published var includeAnime = true
     @Published var status = "Bereit."
     @Published var busy = false
-    @Published var deviceCode: String?
-    @Published var connected = false
     private var task: SetupTask?
 
     init() {
         game = UserDefaults.standard.string(forKey: "gameFolder") ?? installer.detectGame()?.path ?? ""
         includeAnime = installer.animeDefault
-        connected = installer.loggedIn
     }
 
     func chooseFolder() {
@@ -76,28 +73,9 @@ final class SetupModel: ObservableObject {
                 case let .success(message): self.status = message
                 case let .failure(error): self.status = error.localizedDescription
                 }
-                self.deviceCode = nil
-                self.connected = installer.loggedIn
                 self.task = nil
                 self.busy = false
             }
-        }
-    }
-
-    func login() {
-        run { installer, task, progress in
-            progress("GitHub-Anmeldung vorbereiten …")
-            try installer.login(task: task) { code in
-                DispatchQueue.main.async {
-                    self.deviceCode = code
-                    self.copy(code)
-                    let devicePage = URL(string: "https://github.com/login/device")!
-                    self.status = NSWorkspace.shared.open(devicePage)
-                        ? "Einmalcode im Browser bestätigen."
-                        : "github.com/login/device öffnen und Einmalcode bestätigen."
-                }
-            }
-            return "Mit GitHub verbunden."
         }
     }
 
@@ -152,17 +130,9 @@ struct SetupView: View {
             }.disabled(model.busy)
 
             HStack {
-                Button(model.connected ? "GitHub-Konto wechseln" : "Mit GitHub anmelden", action: model.login)
                 Link("Steam / Balatro", destination: URL(string: "https://store.steampowered.com/app/2379780/Balatro/")!)
                 Button("Backups", action: model.showBackups)
             }.disabled(model.busy)
-            if let code = model.deviceCode {
-                Text("GitHub-Code: \(code) · kopiert").textSelection(.enabled)
-            } else {
-                Text(model.connected ? "Mit GitHub verbunden" : "GitHub-Zugang für private Releases")
-                    .font(.callout).foregroundStyle(.secondary)
-            }
-
             VStack(alignment: .leading, spacing: 8) {
                 Text("Einmalig in Steam unter Balatro → Eigenschaften → Startoptionen einfügen.")
                     .font(.callout).foregroundStyle(.secondary)

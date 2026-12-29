@@ -11,8 +11,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("TRINITY Setup")]
 [assembly: AssemblyDescription("TRINITY mod installer and updater")]
-[assembly: AssemblyVersion("2.2.1.0")]
-[assembly: AssemblyFileVersion("2.2.1.0")]
+[assembly: AssemblyVersion("2.3.0.0")]
+[assembly: AssemblyFileVersion("2.3.0.0")]
 
 namespace TrinityInstaller {
     static class Program {
@@ -23,7 +23,7 @@ namespace TrinityInstaller {
                 if (args.Length == 2 && args[0] == "--self-test") return SelfTests.Run(args[1]);
                 if (args.Length == 2 && args[0] == "--network-test") return SelfTests.Network(args[1]);
                 if (args.Length == 3 && args[0] == "--install-test") return SelfTests.Install(args[1], args[2]);
-                if (args.Length >= 2 && (args[0] == "--check-update" || args[0] == "--login-update" || args[0] == "--apply-update")) return Headless(args);
+                if (args.Length >= 2 && (args[0] == "--check-update" || args[0] == "--apply-update")) return Headless(args);
                 bool created;
                 using (var mutex = new Mutex(true, "Local\\TrinityInstallerWindow", out created)) {
                     if (!created) { MessageBox.Show("TRINITY Setup ist bereits geöffnet.", "TRINITY"); return 1; }
@@ -51,19 +51,9 @@ namespace TrinityInstaller {
             var engine = new Installer(delegate(string text) { WriteResult(output, new Dictionary<string, object> { { "schema", 1 }, { "ok", false }, { "state", "running" }, { "message", text } }); });
             try {
                 if (mode == "--check-update") {
-                    bool loggedIn = File.Exists(Path.Combine(engine.Home, "github-enabled"));
-                    Dictionary<string, object> info;
-                    try { info = engine.CheckInfo(false, CancellationToken.None); }
-                    catch (Exception) {
-                        if (!loggedIn) { WriteResult(output, new Dictionary<string, object> { { "schema", 1 }, { "ok", false }, { "needsLogin", true } }); return 2; }
-                        info = engine.CheckInfo(true, CancellationToken.None);
-                    }
-                    info["ok"] = true; info["needsLogin"] = false;
+                    var info = engine.CheckInfo(CancellationToken.None);
+                    info["ok"] = true;
                     WriteResult(output, info); return 0;
-                }
-                if (mode == "--login-update") {
-                    engine.Login(delegate(string code) { WriteResult(output, new Dictionary<string, object> { { "schema", 1 }, { "ok", false }, { "state", "login" }, { "code", code } }); }, CancellationToken.None);
-                    WriteResult(output, new Dictionary<string, object> { { "schema", 1 }, { "ok", true } }); return 0;
                 }
                 bool wait = Array.IndexOf(args, "--wait-exit") >= 0;
                 string game = Value(args, "--game");
@@ -76,13 +66,7 @@ namespace TrinityInstaller {
                     if (watch.Elapsed > TimeSpan.FromMinutes(10)) throw new Exception("Balatro wurde nicht beendet. Das Update startet beim nächsten Versuch.");
                     Thread.Sleep(500);
                 }
-                string message;
-                bool authenticated = File.Exists(Path.Combine(engine.Home, "github-enabled"));
-                try { message = engine.Install(game, false, CancellationToken.None, anime, Application.ExecutablePath); }
-                catch (Exception) {
-                    if (!authenticated) throw;
-                    message = engine.Install(game, true, CancellationToken.None, anime, Application.ExecutablePath);
-                }
+                string message = engine.Install(game, CancellationToken.None, anime, Application.ExecutablePath);
                 WriteResult(output, new Dictionary<string, object> { { "schema", 1 }, { "ok", true }, { "state", "installed" }, { "message", message } });
                 try { Process.Start(new ProcessStartInfo("steam://rungameid/2379780") { UseShellExecute = true }); } catch { }
                 return 0;
@@ -109,13 +93,13 @@ namespace TrinityInstaller {
 
     sealed class SetupForm : Form {
         readonly TextBox path = new TextBox();
-        readonly Label state = new Label(), account = new Label(), loginHint = new Label();
-        readonly Button install = new Button(), check = new Button(), login = new Button(), browse = new Button(), steam = new Button(), backups = new Button(), cancel = new Button();
+        readonly Label state = new Label();
+        readonly Button install = new Button(), check = new Button(), browse = new Button(), steam = new Button(), backups = new Button(), cancel = new Button();
         readonly CheckBox anime = new CheckBox();
         readonly ProgressBar progress = new ProgressBar();
         readonly Installer engine;
         CancellationTokenSource cancellation;
-        bool busy, loggedIn;
+        bool busy;
         static readonly Color Ink = Color.FromArgb(25, 38, 36), Muted = Color.FromArgb(75, 94, 90),
             Accent = Color.FromArgb(0, 100, 81), Paper = Color.White, Surface = Color.FromArgb(241, 246, 244),
             Border = Color.FromArgb(207, 222, 216);
@@ -171,15 +155,9 @@ namespace TrinityInstaller {
             card.Controls.Add(anime);
             Add(card);
 
-            account.AutoSize = true; account.ForeColor = Muted; account.Margin = new Padding(0, 0, 0, 5);
-            account.Text = "GitHub-Zugang für private Releases";
-            Add(account);
-            Style(login, "Mit GitHub anmelden");
             Style(steam, "Steam / Balatro");
             Style(backups, "Backups");
-            Add(Buttons(login, steam, backups));
-            loginHint.AutoSize = true; loginHint.ForeColor = Muted; loginHint.Margin = new Padding(0, 6, 0, 0); loginHint.Visible = false;
-            Add(loginHint);
+            Add(Buttons(steam, backups));
 
             var footer = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 1,
                 Margin = Padding.Empty, Padding = new Padding(24, 10, 24, 12), BackColor = Paper };
@@ -198,32 +176,17 @@ namespace TrinityInstaller {
             AcceptButton = install;
             ResumeLayout(true);
             engine = new Installer(Report);
-            loggedIn = File.Exists(Path.Combine(engine.Home, "github-enabled"));
-            if (loggedIn) { account.Text = "Mit GitHub verbunden"; login.Text = "GitHub-Konto wechseln"; }
             path.Text = Installer.FindBalatro();
             browse.Click += delegate { using (var dialog = new FolderBrowserDialog { Description = "Ordner mit Balatro.exe auswählen", SelectedPath = path.Text }) if (dialog.ShowDialog(this) == DialogResult.OK) path.Text = dialog.SelectedPath; };
-            check.Click += async delegate { await Run(delegate(CancellationToken ct) { return engine.Check(loggedIn, ct); }); };
-            install.Click += async delegate { string game = path.Text; bool includeAnime = anime.Checked; await Run(delegate(CancellationToken ct) { return engine.Install(game, loggedIn, ct, includeAnime, Application.ExecutablePath); }); };
-            login.Click += async delegate {
-                bool completed = false;
-                await Run(delegate(CancellationToken ct) {
-                    engine.Login(delegate(string code) { BeginInvoke(new Action(delegate {
-                        loginHint.Visible = true;
-                        loginHint.Text = "GitHub-Code: " + code + " (kopiert)\nIm Browser bestätigen. Dieses Fenster wartet auf dich.";
-                        try { Clipboard.SetText(code); } catch { loginHint.Text = "GitHub-Code: " + code + "\nDiesen Code im Browser bestätigen."; }
-                    })); }, ct);
-                    loggedIn = completed = true; return engine.Check(true, ct);
-                });
-                if (completed) { account.Text = "Mit GitHub verbunden"; login.Text = "GitHub-Konto wechseln"; loginHint.Visible = false; Activate(); }
-                else { loginHint.Text = ""; loginHint.Visible = false; }
-            };
+            check.Click += async delegate { await Run(delegate(CancellationToken ct) { return engine.Check(ct); }); };
+            install.Click += async delegate { string game = path.Text; bool includeAnime = anime.Checked; await Run(delegate(CancellationToken ct) { return engine.Install(game, ct, includeAnime, Application.ExecutablePath); }); };
             cancel.Click += delegate { if (cancellation != null) cancellation.Cancel(); };
             backups.Click += delegate { Directory.CreateDirectory(engine.BackupRoot); Process.Start(new ProcessStartInfo(engine.BackupRoot) { UseShellExecute = true }); };
             steam.Click += async delegate { await Run(delegate(CancellationToken ct) { return engine.Steam(ct); }); };
             FormClosing += delegate(object sender, FormClosingEventArgs e) { if (busy) { e.Cancel = true; Report("Bitte warten, bis der aktuelle Vorgang abgeschlossen ist."); } };
         }
         internal void VerifyLayout(string previewPath) {
-            foreach (Control control in new Control[] { path, browse, anime, login, steam, backups, install, check, state }) {
+            foreach (Control control in new Control[] { path, browse, anime, steam, backups, install, check, state }) {
                 Rectangle bounds = RectangleToClient(control.RectangleToScreen(control.ClientRectangle));
                 if (!control.Visible || bounds.Width < 20 || bounds.Height < 10 || !ClientRectangle.Contains(bounds))
                     throw new Exception("Installer control outside the window: " + control.Text);
@@ -260,12 +223,12 @@ namespace TrinityInstaller {
         void Report(string text) { if (IsDisposed) return; if (InvokeRequired) { BeginInvoke(new Action<string>(Report), text); return; } state.Text = text; }
         async Task Run(Func<CancellationToken, string> action) {
             if (busy) return; busy = true; cancellation = new CancellationTokenSource();
-            install.Enabled = check.Enabled = login.Enabled = browse.Enabled = steam.Enabled = backups.Enabled = false; anime.Enabled = path.Enabled = false;
+            install.Enabled = check.Enabled = browse.Enabled = steam.Enabled = backups.Enabled = false; anime.Enabled = path.Enabled = false;
             progress.Visible = true; cancel.Visible = true;
             try { Report(await Task.Run(delegate { return action(cancellation.Token); })); }
             catch (OperationCanceledException) { Report("Abgebrochen. Du kannst es erneut versuchen."); }
             catch (Exception e) { Report(e.Message); }
-            finally { busy = false; cancellation.Dispose(); cancellation = null; install.Enabled = check.Enabled = login.Enabled = browse.Enabled = steam.Enabled = backups.Enabled = true; anime.Enabled = path.Enabled = true; progress.Visible = cancel.Visible = false; }
+            finally { busy = false; cancellation.Dispose(); cancellation = null; install.Enabled = check.Enabled = browse.Enabled = steam.Enabled = backups.Enabled = true; anime.Enabled = path.Enabled = true; progress.Visible = cancel.Visible = false; }
         }
     }
 }

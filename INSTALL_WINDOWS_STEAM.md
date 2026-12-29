@@ -12,11 +12,7 @@ a regular Windows app, no PowerShell scripts and no PowerShell runtime. Check th
 game folder and choose Install / Update. If Steam or Balatro is missing, the
 installer leads to the official Steam setup; signing in and buying the game happen
 at Steam. Lovely, Steamodded and Trinity are then installed and verified.
-Public releases need no GitHub login. For the current private repository, click
-**Sign in with GitHub**. The app opens the browser and copies the displayed
-one-time code. Confirm it on GitHub; the app detects completion and returns to
-the installation. The login is remembered for updates. Only accounts with
-repository access can download private releases.
+No GitHub account or login is needed.
 
 Balatro must be closed for updates. Solo saves and other mods stay untouched;
 old mod folders and loaders go to the local installer backup. Saved co-op

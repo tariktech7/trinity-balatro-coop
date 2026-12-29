@@ -76,7 +76,7 @@ namespace TrinityInstaller {
                             if (uri.Scheme != "https") throw new Exception("Nur HTTPS-Downloads sind erlaubt.");
                             var request = (HttpWebRequest)WebRequest.Create(uri);
                             request.Timeout = request.ReadWriteTimeout = 45000; request.AllowAutoRedirect = false;
-                            request.UserAgent = "TrinityInstaller/2.2.1"; request.Proxy = DownloadProxy();
+                            request.UserAgent = "TrinityInstaller/2.3.0"; request.Proxy = DownloadProxy();
                             using (deadline.Token.Register(request.Abort))
                             using (var response = (HttpWebResponse)request.GetResponse()) {
                                 int status = (int)response.StatusCode;
@@ -103,7 +103,8 @@ namespace TrinityInstaller {
                 } catch (WebException e) {
                     cancel.ThrowIfCancellationRequested(); var response = e.Response as HttpWebResponse;
                     int status = response != null ? (int)response.StatusCode : 0; if (response != null) response.Dispose();
-                    if (status == 400 || status == 401 || status == 403 || status == 404) throw new Exception("Download nicht verfuegbar (HTTP " + status + "). Fuer private Releases zuerst mit GitHub anmelden; Repository-Berechtigung pruefen.");
+                    if (status == 403 || status == 429) throw new Exception("GitHub begrenzt gerade die Anfragen aus deinem Netzwerk. Bitte in einer Stunde erneut versuchen.");
+                    if (status == 400 || status == 401 || status == 404) throw new Exception("Download nicht verfuegbar (HTTP " + status + "). Bitte spaeter erneut versuchen.");
                     if (attempt == 3) throw new Exception("Download nicht erreichbar oder Zeitlimit erreicht. Verbindung pruefen und erneut versuchen.", e);
                 } catch (IOException) {
                     cancel.ThrowIfCancellationRequested(); if (attempt == 3) throw;
@@ -128,77 +129,6 @@ namespace TrinityInstaller {
             if (Cached(hash, destination)) return;
             Download(url, destination, ct); Verify(destination, hash); Remember(hash, destination);
         }
-        string GitHubCli(CancellationToken ct) {
-            // Prefer the official CLI already installed by the user; otherwise install a hash-pinned copy.
-            var locations = (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator)
-                .Concat(new[] {Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "GitHub CLI")});
-            foreach (string location in locations) { try { string p = Path.Combine(location.Trim('"'), "gh.exe"); if (File.Exists(p)) return p; } catch (ArgumentException) { } }
-            string root = Path.Combine(Home, "tools", "gh"), exe = Path.Combine(root, "bin", "gh.exe"), receipt = Path.Combine(root, "gh.sha256");
-            if (File.Exists(exe) && File.Exists(receipt)) { Verify(exe, File.ReadAllText(receipt).Trim()); return exe; }
-            string work = Cache("github");
-            try {
-                var dep = D(dependencies, "githubCli"); string zip = Path.Combine(work, "gh.zip"); report("GitHub-Anmeldung wird vorbereitet …");
-                PinnedDownload(S(dep, "url"), zip, S(dep, "sha256"), ct); SafeExtract(zip, Path.Combine(work, "expanded"));
-                var found = Directory.GetFiles(Path.Combine(work, "expanded"), "gh.exe", SearchOption.AllDirectories);
-                if (found.Length != 1) throw new Exception("Ungültiges GitHub-Paket.");
-                Directory.CreateDirectory(Path.GetDirectoryName(exe)); File.Copy(found[0], exe, true); File.WriteAllText(receipt, Hash(exe)); return exe;
-            } finally { DeleteTree(Path.Combine(Home, "cache"), work); }
-        }
-        static string Quote(string arg) {
-            var result = new StringBuilder("\""); int slashes = 0;
-            foreach (char c in arg) {
-                if (c == '\\') { slashes++; continue; }
-                if (c == '"') result.Append('\\', slashes * 2 + 1).Append(c);
-                else result.Append('\\', slashes).Append(c);
-                slashes = 0;
-            }
-            return result.Append('\\', slashes * 2).Append('"').ToString();
-        }
-        internal static string RunCli(string executable, string[] args, string output, CancellationToken ct, int timeout = 120000) {
-            var info = new ProcessStartInfo(executable, String.Join(" ", args.Select(Quote))) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
-            using (var process = Process.Start(info)) {
-                var errors = process.StandardError.ReadToEndAsync(); Stream file = null;
-                try {
-                    Task copying; Task<string> text = null;
-                    if (output != null) { file = File.Create(output); copying = process.StandardOutput.BaseStream.CopyToAsync(file); }
-                    else { text = process.StandardOutput.ReadToEndAsync(); copying = text; }
-                    var watch = Stopwatch.StartNew();
-                    while (!process.WaitForExit(100)) { ct.ThrowIfCancellationRequested(); if (watch.ElapsedMilliseconds > timeout) throw new Exception("GitHub-Anfrage hat das Zeitlimit überschritten."); }
-                    copying.GetAwaiter().GetResult(); errors.GetAwaiter().GetResult();
-                    if (process.ExitCode != 0) throw new Exception("GitHub-Zugriff fehlgeschlagen. Anmeldung und Repository-Berechtigung prüfen.");
-                    return text != null ? text.Result : "";
-                } finally { if (!process.HasExited) { process.Kill(); process.WaitForExit(); } if (file != null) file.Dispose(); }
-            }
-        }
-        public void Login(Action<string> deviceCode, CancellationToken ct) {
-            string exe = GitHubCli(ct);
-            var info = new ProcessStartInfo(exe, "auth login --hostname github.com --git-protocol https --web") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
-            // Let the official GitHub CLI perform OAuth and keep credentials in its Windows credential store.
-            // Neither passwords nor access tokens pass through this installer.
-            using (var process = Process.Start(info)) {
-                int browserOpened = 0;
-                Action<string> line = delegate(string value) {
-                    if (value == null) return;
-                    var match = Regex.Match(value, @"\b[A-Z0-9]{4}-[A-Z0-9]{4}\b"); if (match.Success) deviceCode(match.Value);
-                    // gh runs without a terminal and therefore prints the URL instead of opening it.
-                    // Open only the fixed official device page; never execute URLs from arbitrary output.
-                    if (value.Contains("https://github.com/login/device") && Interlocked.Exchange(ref browserOpened, 1) == 0) {
-                        try { Process.Start(new ProcessStartInfo("https://github.com/login/device") { UseShellExecute = true }); }
-                        catch { report("Browser konnte nicht geöffnet werden. https://github.com/login/device öffnen und den angezeigten Code bestätigen."); }
-                    }
-                };
-                process.OutputDataReceived += delegate(object sender, DataReceivedEventArgs e) { line(e.Data); };
-                process.ErrorDataReceived += delegate(object sender, DataReceivedEventArgs e) { line(e.Data); };
-                process.BeginOutputReadLine(); process.BeginErrorReadLine(); process.StandardInput.WriteLine(); process.StandardInput.Flush();
-                report("GitHub im Browser bestätigen. Danach kehrst du automatisch zur App zurück.");
-                var watch = Stopwatch.StartNew();
-                try {
-                    while (!process.WaitForExit(100)) { ct.ThrowIfCancellationRequested(); if (watch.Elapsed > TimeSpan.FromMinutes(16)) throw new Exception("GitHub-Anmeldung abgelaufen. Bitte erneut versuchen."); }
-                    process.WaitForExit(); if (process.ExitCode != 0) throw new Exception("GitHub-Anmeldung wurde nicht abgeschlossen. Bitte erneut versuchen.");
-                    Directory.CreateDirectory(Home); File.WriteAllText(Path.Combine(Home, "github-enabled"), "GitHub CLI browser login completed");
-                } finally { if (!process.HasExited) { process.Kill(); process.WaitForExit(); } }
-            }
-        }
         public string Steam(CancellationToken ct) {
             using (var steam = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam")) {
                 if (steam != null) {
@@ -213,46 +143,42 @@ namespace TrinityInstaller {
             Process.Start(new ProcessStartInfo(setup) {UseShellExecute = true});
             return "Offizieller Steam-Installer geöffnet. Steam einrichten, Balatro installieren und hierher zurückkehren.";
         }
-        object Api(string route, bool privateAccess, CancellationToken ct) {
-            if (privateAccess) return Json.DeserializeObject(RunCli(GitHubCli(ct), new[] {"api", "--hostname", "github.com", route}, null, ct));
+        object Api(string route, CancellationToken ct) {
             string work = Cache("api"), path = Path.Combine(work, "response.json");
             try { Download("https://api.github.com/" + route, path, ct); return Json.DeserializeObject(File.ReadAllText(path)); }
-            catch (WebException) { throw new Exception("Release nicht erreichbar. Für das private Repository zuerst mit GitHub anmelden."); }
             finally { DeleteTree(Path.Combine(Home, "cache"), work); }
         }
-        Dictionary<string, object> Latest(bool privateAccess, CancellationToken ct) {
+        Dictionary<string, object> Latest(CancellationToken ct) {
             report("Suche das neueste TRINITY-Release …");
-            object value = Api("repos/" + Repository + "/releases?per_page=30", privateAccess, ct);
+            object value = Api("repos/" + Repository + "/releases?per_page=30", ct);
             foreach (var release in Items(value)) {
                 object draft; if (release.TryGetValue("draft", out draft) && Convert.ToBoolean(draft)) continue;
                 if (Items(release["assets"]).Count(a => S(a, "name") == "TRINITY-release.json") == 1) return release;
             }
             throw new Exception("Noch kein installierbares TRINITY-Release verfügbar.");
         }
-        void Asset(Dictionary<string, object> asset, string path, bool privateAccess, string expected, CancellationToken ct) {
+        void Asset(Dictionary<string, object> asset, string path, string expected, CancellationToken ct) {
             var match = Regex.Match(S(asset, "digest"), "^sha256:([a-fA-F0-9]{64})$"); string hash = match.Success ? match.Groups[1].Value : expected;
             if (!Regex.IsMatch(hash ?? "", "^[a-fA-F0-9]{64}$") || (!String.IsNullOrEmpty(expected) && !hash.Equals(expected, StringComparison.OrdinalIgnoreCase))) throw new Exception("Release-Prüfsummen stimmen nicht überein.");
             if (Cached(hash, path)) return;
-            if (privateAccess) RunCli(GitHubCli(ct), new[] {"api", "--hostname", "github.com", "repos/" + Repository + "/releases/assets/" + S(asset, "id"), "-H", "Accept: application/octet-stream"}, path, ct);
-            else Download(S(asset, "browser_download_url"), path, ct);
+            Download(S(asset, "browser_download_url"), path, ct);
             Verify(path, hash); Remember(hash, path);
         }
-        public string Check(bool privateAccess, CancellationToken ct) {
-            var release = Latest(privateAccess, ct); string installed = "noch nicht installiert";
+        public string Check(CancellationToken ct) {
+            var release = Latest(ct); string installed = "noch nicht installiert";
             string state = Path.Combine(Home, "installed.json"); if (File.Exists(state)) { try { installed = S(Parse(File.ReadAllText(state)), "tag"); } catch { } }
             return "Verfügbar: " + S(release, "tag_name") + " · Installiert: " + installed;
         }
-        // Structured result for the in-game updater. Anonymous access is tried first so a
-        // public repository needs no login at all; private access is simply the fallback.
-        public Dictionary<string, object> CheckInfo(bool privateAccess, CancellationToken ct) {
-            var release = Latest(privateAccess, ct);
+        // Structured result for the in-game updater.
+        public Dictionary<string, object> CheckInfo(CancellationToken ct) {
+            var release = Latest(ct);
             string installed = "";
             string state = Path.Combine(Home, "installed.json");
             if (File.Exists(state)) { try { installed = S(Parse(File.ReadAllText(state)), "tag"); } catch { } }
             string latest = S(release, "tag_name");
             var info = new Dictionary<string, object>();
             info["schema"] = 1; info["release"] = latest; info["installed"] = installed;
-            info["available"] = IsNewer(latest, installed); info["private"] = privateAccess;
+            info["available"] = IsNewer(latest, installed);
             return info;
         }
         // Updates must not depend on the download staying in place after setup.
@@ -307,7 +233,7 @@ namespace TrinityInstaller {
             if (includeAnime) return;
             foreach (string path in AnimeFiles) File.Delete(Child(trinity, path));
         }
-        public string Install(string game, bool privateAccess, CancellationToken ct, bool includeAnime = true, string helper = null) {
+        public string Install(string game, CancellationToken ct, bool includeAnime = true, string helper = null) {
             if (!Environment.Is64BitOperatingSystem) throw new Exception("TRINITY Setup benötigt Windows x64.");
             if (String.IsNullOrWhiteSpace(game)) game = FindBalatro();
             if (String.IsNullOrWhiteSpace(game) || !File.Exists(Path.Combine(game, "Balatro.exe"))) throw new Exception("Balatro fehlt. Über Steam installieren oder den richtigen Ordner auswählen.");
@@ -317,13 +243,13 @@ namespace TrinityInstaller {
                 if (!locked) throw new Exception("Eine andere Installation läuft bereits.");
                 string work = null;
                 try {
-                    var release = Latest(privateAccess, ct); work = Cache("install"); string manifestPath = Path.Combine(work, "release.json");
-                    Asset(Items(release["assets"]).Single(a => S(a, "name") == "TRINITY-release.json"), manifestPath, privateAccess, null, ct);
+                    var release = Latest(ct); work = Cache("install"); string manifestPath = Path.Combine(work, "release.json");
+                    Asset(Items(release["assets"]).Single(a => S(a, "name") == "TRINITY-release.json"), manifestPath, null, ct);
                     var manifest = Parse(File.ReadAllText(manifestPath));
                     if (S(manifest, "schema") != "1" || !Regex.IsMatch(S(manifest, "packageAsset"), @"^TRINITY-[a-zA-Z0-9._-]+\.zip$")) throw new Exception("Unbekanntes Release-Manifest.");
                     report("Lade und prüfe das Modpaket …");
                     string package = Path.Combine(work, "trinity.zip");
-                    Asset(Items(release["assets"]).Single(a => S(a, "name") == S(manifest, "packageAsset")), package, privateAccess, S(manifest, "sha256"), ct);
+                    Asset(Items(release["assets"]).Single(a => S(a, "name") == S(manifest, "packageAsset")), package, S(manifest, "sha256"), ct);
                     string expanded = Path.Combine(work, "mod"); SafeExtract(package, expanded); ValidatePackage(expanded, manifest);
                     ApplyAnimeChoice(Child(expanded, "Trinity"), includeAnime);
                     foreach (string name in new[] {"lovely", "steamodded"}) {

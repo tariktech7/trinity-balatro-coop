@@ -1,5 +1,12 @@
 # Changes
 
+## 0.5.8-dev - No GitHub account needed
+
+- Setup for Windows (2.3.0) and macOS (1.1.0) and the in-game update no longer
+  know any GitHub login. Open Setup, click Install, done.
+- Setup no longer downloads or starts the GitHub command line tool.
+- A clear message when GitHub limits anonymous requests.
+
 ## 0.5.7-dev - Chains give real Mult
 
 - **Mult instead of late Chips.** Ten Team Chains now multiply the next hand of

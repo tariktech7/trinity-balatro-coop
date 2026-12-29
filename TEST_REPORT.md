@@ -1,4 +1,14 @@
-# Actual test report - native 0.5.7-dev
+# Actual test report - native 0.5.8-dev
+
+## Setup without a GitHub account, 29 December 2026
+
+- Windows Setup 2.3.0: built, 44 self-checks pass, window rendered and viewed.
+- Anonymous release check: works in a throwaway build pointed at another public
+  repository. Against this repository it returns a clean 404 while it is private.
+- Unit: 270 checks pass (three login tests removed or replaced).
+
+Not tested: a full install from this repository without an account (needs the
+public switch), the macOS Setup on a real Mac.
 
 ## Chains give Mult, 24 December 2026
 

@@ -61,8 +61,6 @@ struct Installer {
     var mods: URL { support.appendingPathComponent("Balatro/Mods") }
     var backups: URL { home.appendingPathComponent("Backups") }
     var steam: URL { support.appendingPathComponent("Steam") }
-    var loginMarker: URL { home.appendingPathComponent("github-enabled") }
-    var loggedIn: Bool { fm.fileExists(atPath: loginMarker.path) }
     var installedVersion: String {
         guard let data = try? Data(contentsOf: mods.appendingPathComponent("Trinity/Trinity.json")),
               let metadata = try? JSONDecoder().decode(ModMetadata.self, from: data) else { return "–" }
@@ -81,7 +79,6 @@ struct Installer {
     }
     struct Dependencies: Decodable {
         let lovely: [String: Pinned]
-        let githubCli: [String: Pinned]
     }
     struct SharedDependencies: Decodable { let steamodded: Pinned }
     struct ModMetadata: Decodable { let version: String }
@@ -90,7 +87,6 @@ struct Installer {
         let draft: Bool
         let assets: [Asset]
         struct Asset: Decodable {
-            let id: UInt64
             let name: String
             let digest: String?
             let browser_download_url: URL
@@ -207,26 +203,11 @@ struct Installer {
     }
 
     @discardableResult
-    func run(_ executable: String, _ args: [String], task: SetupTask, output: URL? = nil,
-             gh: Bool = false, progress: ((String) -> Void)? = nil) throws -> String {
+    func run(_ executable: String, _ args: [String], task: SetupTask, output: URL? = nil) throws -> String {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = args
         process.standardInput = FileHandle.nullDevice
-        var environment = ProcessInfo.processInfo.environment
-        if gh {
-            let config = home.appendingPathComponent("GitHub")
-            try makeDirectory(config)
-            for key in ["GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN", "GH_HOST", "GH_DEBUG"] {
-                environment.removeValue(forKey: key)
-            }
-            environment["GH_CONFIG_DIR"] = config.path
-            environment["GH_NO_UPDATE_NOTIFIER"] = "1"
-            environment["GH_NO_EXTENSION_UPDATE_NOTIFIER"] = "1"
-            environment["GH_PROMPT_DISABLED"] = "1"
-            environment["BROWSER"] = "/usr/bin/open"
-        }
-        process.environment = environment
         let pipe = Pipe()
         let writer: FileHandle?
         if let output {
@@ -242,24 +223,15 @@ struct Installer {
         try task.start(process)
         defer { task.finish() }
         var data = Data()
-        var line = Data()
         while true {
             let chunk = pipe.fileHandleForReading.availableData
             if chunk.isEmpty { break }
             data.append(chunk)
-            if let progress {
-                line.append(chunk)
-                while let newline = line.firstIndex(of: 10) {
-                    progress(String(decoding: line[..<newline], as: UTF8.self))
-                    line.removeSubrange(...newline)
-                }
-            }
         }
         process.waitUntilExit()
         try task.check()
         guard process.terminationStatus == 0 else {
-            throw SetupError(gh ? "GitHub-Anfrage fehlgeschlagen. Prüfe die Anmeldung und den Repository-Zugriff."
-                             : "Vorgang fehlgeschlagen (\(URL(fileURLWithPath: executable).lastPathComponent), \(process.terminationStatus)).")
+            throw SetupError("Vorgang fehlgeschlagen (\(URL(fileURLWithPath: executable).lastPathComponent), \(process.terminationStatus)).")
         }
         return String(decoding: data, as: UTF8.self)
     }
@@ -303,48 +275,13 @@ struct Installer {
         return result
     }
 
-    func githubCli(_ workspace: URL, task: SetupTask) throws -> URL {
-        let configured = try JSONDecoder().decode(Dependencies.self, from: Data(contentsOf: resources.appendingPathComponent("dependencies.json")))
-        guard let pin = configured.githubCli[Self.hostArchitecture] else { throw SetupError("GitHub CLI fehlt für diesen Mac.") }
-        let cache = home.appendingPathComponent("github-cli-\(pin.sha256).zip")
-        if (try? Self.verify(cache, pin.sha256)) == nil {
-            let fresh = workspace.appendingPathComponent("github-cli.zip")
-            try download(pin.url, to: fresh, task: task)
-            try Self.verify(fresh, pin.sha256)
-            if fm.fileExists(atPath: cache.path) { try fm.removeItem(at: cache) }
-            try fm.copyItem(at: fresh, to: cache)
-        }
-        let dir = workspace.appendingPathComponent("cli")
-        try unpack(cache, into: dir, task: task)
-        let binaries = try tree(dir).filter { $0.lastPathComponent == "gh" && fm.isExecutableFile(atPath: $0.path) }
-        guard binaries.count == 1 else { throw SetupError("GitHub CLI wurde nicht gefunden.") }
-        return binaries[0]
-    }
-
-    func login(task: SetupTask, deviceCode: @escaping (String) -> Void) throws {
-        try withWorkspace { workspace in
-            let cli = try githubCli(workspace, task: task).path
-            try run(cli, ["auth", "login", "--hostname", "github.com", "--git-protocol", "https", "--web", "--skip-ssh-key"],
-                    task: task, gh: true, progress: { line in
-                if let range = line.range(of: #"\b[A-Z0-9]{4}-[A-Z0-9]{4}\b"#, options: .regularExpression) {
-                    deviceCode(String(line[range]))
-                }
-            })
-            _ = try latest(workspace, cli: cli, task: task)
-            try Data().write(to: loginMarker, options: .atomic)
-        }
-    }
-
-    func latest(_ workspace: URL, cli: String?, task: SetupTask) throws -> Release {
+    func latest(_ workspace: URL, task: SetupTask) throws -> Release {
         let route = "repos/\(Self.repo)/releases?per_page=30"
         let file = workspace.appendingPathComponent("releases.json")
-        if let cli { try run(cli, ["api", "--hostname", "github.com", route], task: task, output: file, gh: true) }
-        else {
-            do { try download(URL(string: "https://api.github.com/\(route)")!, to: file, task: task) }
-            catch {
-                try task.check()
-                throw SetupError("Release nicht erreichbar. Für private Releases zuerst mit GitHub anmelden.")
-            }
+        do { try download(URL(string: "https://api.github.com/\(route)")!, to: file, task: task) }
+        catch {
+            try task.check()
+            throw SetupError("Release nicht erreichbar. Verbindung prüfen und später erneut versuchen.")
         }
         let releases = try JSONDecoder().decode([Release].self, from: Data(contentsOf: file))
         guard let release = releases.first(where: { !$0.draft && $0.assets.contains { $0.name == "TRINITY-release.json" } }) else {
@@ -353,23 +290,19 @@ struct Installer {
         return release
     }
 
-    func asset(_ name: String, from release: Release, to file: URL, cli: String?, expected: String? = nil, task: SetupTask) throws {
+    func asset(_ name: String, from release: Release, to file: URL, expected: String? = nil, task: SetupTask) throws {
         guard let asset = release.assets.first(where: { $0.name == name }) else { throw SetupError("Release-Datei fehlt: \(name).") }
         let digest = asset.digest.flatMap { $0.hasPrefix("sha256:") ? String($0.dropFirst(7)) : nil }
         guard let hash = digest ?? expected, expected == nil || hash.lowercased() == expected?.lowercased() else {
             throw SetupError("Fehlende oder widersprüchliche Release-Prüfsummen.")
         }
-        if let cli {
-            try run(cli, ["api", "--hostname", "github.com", "repos/\(Self.repo)/releases/assets/\(asset.id)",
-                          "-H", "Accept: application/octet-stream"], task: task, output: file, gh: true)
-        } else { try download(asset.browser_download_url, to: file, task: task) }
+        try download(asset.browser_download_url, to: file, task: task)
         try Self.verify(file, hash)
     }
 
     func check(task: SetupTask) throws -> String {
         try withWorkspace { workspace in
-            let cli = try loggedIn ? githubCli(workspace, task: task).path : nil
-            let release = try latest(workspace, cli: cli, task: task)
+            let release = try latest(workspace, task: task)
             return "Verfügbar: \(release.tag_name) · Installiert: \(installedVersion)"
         }
     }
@@ -443,17 +376,16 @@ extension Installer {
             let shared = try JSONDecoder().decode(SharedDependencies.self, from: Data(contentsOf: resources.appendingPathComponent("windows-dependencies.json")))
             guard let lovely = dependencies.lovely[arch] else { throw SetupError("Lovely fehlt für diese Balatro-Architektur.") }
             progress("Release und Voraussetzungen laden …")
-            let cli = try loggedIn ? githubCli(workspace, task: task).path : nil
-            let release = try latest(workspace, cli: cli, task: task)
+            let release = try latest(workspace, task: task)
             let manifestFile = workspace.appendingPathComponent("release.json")
-            try asset("TRINITY-release.json", from: release, to: manifestFile, cli: cli, task: task)
+            try asset("TRINITY-release.json", from: release, to: manifestFile, task: task)
             let manifest = try JSONDecoder().decode(Manifest.self, from: Data(contentsOf: manifestFile))
             guard manifest.schema == 1, manifest.packageAsset == "TRINITY-\(manifest.modVersion).zip",
                   Self.safePath(manifest.packageAsset), "v" + manifest.modVersion == release.tag_name else {
                 throw SetupError("Ungültiges Release-Manifest.")
             }
             let modZip = workspace.appendingPathComponent("mod.zip")
-            try asset(manifest.packageAsset, from: release, to: modZip, cli: cli, expected: manifest.sha256, task: task)
+            try asset(manifest.packageAsset, from: release, to: modZip, expected: manifest.sha256, task: task)
             let package = workspace.appendingPathComponent("package")
             try unpack(modZip, into: package, task: task)
             let trinity = package.appendingPathComponent("Trinity")

@@ -118,26 +118,12 @@ return function(test)
     restore()
   end)
 
-  test('a private release without login asks for the browser login',function()
+  test('an older Setup that asks for a login shows an error, never a sign-in',function()
     local U,files,_,_,restore=fixture()
     assert(U.check())
     files['Trinity/update-result.json']=json_encode({schema=1,ok=false,needsLogin=true})
     U.update(0)
-    assert(U.state=='login_needed')
-    restore()
-  end)
-
-  test('the login mode shows the device code and completes',function()
-    local U,files,commands,_,restore=fixture()
-    assert(U.login())
-    assert(commands[1]:find('--login-update',1,true))
-    files['Trinity/update-result.json']=json_encode({schema=1,ok=false,state='login',code='ABCD-1234'})
-    U.update(0)
-    assert(U.state=='login' and U.code=='ABCD-1234')
-    G.TIMERS.REAL=1
-    files['Trinity/update-result.json']=json_encode({schema=1,ok=true,state='login'})
-    U.update(0)
-    assert(U.state=='idle' and not U.code)
+    assert(U.state=='error' and U.status_text():find('update_error',1,true) and not U.login)
     restore()
   end)
 
@@ -190,19 +176,6 @@ return function(test)
     restore()
   end)
 
-  test('the browser login is not cut off by the short check timeout',function()
-    local U,_,_,_,restore=fixture()
-    G.TIMERS.REAL=0
-    assert(U.login())
-    G.TIMERS.REAL=300
-    U.update(0)
-    assert(U.state=='login')
-    G.TIMERS.REAL=961
-    U.update(0)
-    assert(U.state=='error' and U.reason=='timeout')
-    restore()
-  end)
-
   test('a failed background install is shown on the next start',function()
     local U,files,_,_,restore=fixture()
     files['Trinity/update-result.json']=json_encode({schema=1,ok=false,state='error',error='Download abgebrochen'})
@@ -214,7 +187,7 @@ return function(test)
 
   test('every status string exists in all fifteen locales',function()
     local keys={'update_menu','update_idle','update_check','update_checking','update_current',
-      'update_available','update_login_needed','update_login','update_login_code','update_login_wait',
+      'update_available',
       'update_install','update_installing','update_unavailable','update_no_shell','update_timeout','update_error'}
     for _,lang in ipairs({'en-us','de','es_419','es_ES','fr','id','it','ja','ko','nl','pl','pt_BR','ru','zh_CN','zh_TW'}) do
       local file=assert(io.open('Trinity/localization/'..lang..'.lua'))

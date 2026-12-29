@@ -77,21 +77,16 @@ namespace TrinityInstaller {
                 Check(File.ReadAllText(Path.Combine(mods, "OtherMod", "main.lua")) == "other mod canary", "unrelated mod unchanged");
                 Check(File.ReadAllText(Path.Combine(root, "save.jkr")) == "solo canary", "save unchanged");
                 Check(!Directory.GetDirectories(mods, ".*-*").Any(), "transaction staging cleaned");
-                string blocked = Path.Combine(root, "Blocked.cs"), blockedExe = Path.Combine(root, "Blocked.exe");
-                File.WriteAllText(blocked, "class Blocked { static void Main() { System.Threading.Thread.Sleep(30000); } }");
-                string compiler = Path.Combine(System.Runtime.InteropServices.RuntimeEnvironment.GetRuntimeDirectory(), "csc.exe");
-                using (var p = Process.Start(new ProcessStartInfo(compiler, "/nologo /out:\"" + blockedExe + "\" \"" + blocked + "\"") {UseShellExecute = false, CreateNoWindow = true})) { p.WaitForExit(); if (p.ExitCode != 0) throw new Exception("Test process compilation failed"); }
-                var watch = Stopwatch.StartNew(); Reject(delegate { Installer.RunCli(blockedExe, new string[0], null, CancellationToken.None, 500); }, "bounded child process"); Check(watch.Elapsed < TimeSpan.FromSeconds(5), "deadline enforced");
                 File.WriteAllText(resultPath, "PASS: " + passed + " native C# installer checks. No runtime scripts or PowerShell dependency."); return 0;
             } catch (Exception e) { File.WriteAllText(resultPath, e.ToString()); return 1; }
             finally { Installer.DeleteTree(Path.GetTempPath(), root); }
         }
         public static int Network(string resultPath) {
-            try { var installer = new Installer(delegate { }); File.WriteAllText(resultPath, installer.Check(true, CancellationToken.None)); return 0; }
+            try { var installer = new Installer(delegate { }); File.WriteAllText(resultPath, installer.Check(CancellationToken.None)); return 0; }
             catch (Exception e) { File.WriteAllText(resultPath, e.ToString()); return 1; }
         }
         public static int Install(string game, string resultPath) {
-            try { var installer = new Installer(delegate(string message) { File.AppendAllText(resultPath + ".progress", message + Environment.NewLine); }); File.WriteAllText(resultPath, installer.Install(game, true, CancellationToken.None)); return 0; }
+            try { var installer = new Installer(delegate(string message) { File.AppendAllText(resultPath + ".progress", message + Environment.NewLine); }); File.WriteAllText(resultPath, installer.Install(game, CancellationToken.None)); return 0; }
             catch (Exception e) { File.WriteAllText(resultPath, e.ToString()); return 1; }
         }
     }

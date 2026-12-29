@@ -1,10 +1,9 @@
 local T=TRINITY
 local json=require('json')
 -- In-game update check. The mod never talks to GitHub itself: the installed Setup
--- owns login, checksums, backups and the atomic replace, and writes one JSON
--- result into Balatro's save directory. Public releases need no login; the helper
--- tries anonymous access first and only falls back to the stored GitHub login.
-local U={state='idle',message='',started=0,code=nil}
+-- owns checksums, backups and the atomic replace, and writes one JSON result into
+-- Balatro's save directory. Releases are public, so no account is involved.
+local U={state='idle',message='',started=0}
 T.updater=U
 
 local function now() return (G and G.TIMERS and G.TIMERS.REAL) or os.time() end
@@ -73,17 +72,9 @@ function U.clear_result()
   end
 end
 function U.check()
-  U.message='';U.code=nil;U.polled=nil;U.clear_result()
+  U.message='';U.polled=nil;U.clear_result()
   local ok,reason=U.launch('--check-update')
   U.state=ok and 'checking' or 'error'
-  U.reason=reason
-  U.started=now()
-  return ok
-end
-function U.login()
-  U.clear_result();U.code=nil;U.polled=nil
-  local ok,reason=U.launch('--login-update')
-  U.state=ok and 'login' or 'error'
   U.reason=reason
   U.started=now()
   return ok
@@ -120,12 +111,12 @@ local function newer_than_local(release)
 end
 local function apply(data)
   if type(data)~='table' then return end
-  if data.code then U.code=tostring(data.code);U.state='login' end
-  if data.needsLogin then U.state='login_needed';return end
+  -- An older Setup answers like this when it cannot reach the release.
+  if data.needsLogin then U.state='error';return end
   if data.state=='running' then
-    -- Progress from a check or login must not be labelled as an installation.
+    -- Progress from a check must not be labelled as an installation.
     U.message=data.message or ''
-    if U.state~='checking' and U.state~='login' and U.state~='installing' then U.state='installing' end
+    if U.state~='checking' and U.state~='installing' then U.state='installing' end
     return
   end
   if data.error or data.state=='error' then U.state='error';U.message=tostring(data.error or '');return end
@@ -139,15 +130,15 @@ local function apply(data)
         U.state=data.available and 'available' or 'current'
       end
     else
-      -- A completed login or install returns ok; offer a fresh check.
-      U.state='idle';U.code=nil
+      -- A completed install returns ok; offer a fresh check.
+      U.state='idle'
     end
   end
 end
 function U.update(dt)
-  if U.state~='checking' and U.state~='login' and U.state~='installing' then return end
-  -- A check is quick, but the browser login needs room for the user.
-  local limit=(U.state=='login' or U.state=='installing') and 960 or 45
+  if U.state~='checking' and U.state~='installing' then return end
+  -- A check is quick, an installation downloads several packages.
+  local limit=U.state=='installing' and 960 or 45
   if now()-U.started>limit then
     U.state='error';U.reason='timeout';return
   end
@@ -161,7 +152,7 @@ function U.update(dt)
   apply(data)
 end
 function U.signature()
-  return tostring(U.state)..':'..tostring(U.message)..':'..tostring(U.code)
+  return tostring(U.state)..':'..tostring(U.message)
     ..':'..tostring(U.remote_version)..':'..tostring(U.local_version)..':'..tostring(U.reason)
 end
 function U.status_text()
@@ -169,11 +160,6 @@ function U.status_text()
   if state=='checking' then return T.loc('update_checking') end
   if state=='current' then return T.loc('update_current',U.local_version or '') end
   if state=='available' then return T.loc('update_available',U.remote_version or '') end
-  if state=='login_needed' then return T.loc('update_login_needed') end
-  if state=='login' then
-    if U.code then return T.loc('update_login_code',U.code) end
-    return T.loc('update_login_wait')
-  end
   if state=='installing' then return T.loc('update_installing') end
   if state=='error' then
     if U.reason=='unavailable' then return T.loc('update_unavailable') end

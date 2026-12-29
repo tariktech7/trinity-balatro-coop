@@ -250,10 +250,9 @@ function T.menu(page)
     nodes[#nodes+1]=K.title(T.loc('update_menu'))
     nodes[#nodes+1]=K.note(T.updater.status_text(),{minw=7,minh=1.2,scale=.36})
     local state=T.updater.state
-    if state~='checking' and state~='installing' and state~='login' then
+    if state~='checking' and state~='installing' then
       nodes[#nodes+1]=btn('trinity_update_check',T.loc('update_check'))
     end
-    if state=='login_needed' or state=='login' then nodes[#nodes+1]=btn('trinity_update_login',T.loc('update_login'),G.C.ORANGE) end
     if state=='available' then nodes[#nodes+1]=K.play('trinity_update_install',T.loc('update_install'),G.C.GREEN) end
   elseif page=='expert' then
     nodes[#nodes+1]=K.title(T.loc('more_options'))
@@ -733,7 +732,6 @@ G.FUNCS.trinity_invite=function()
 end
 G.FUNCS.trinity_update_menu=function() T.menu('update') end
 G.FUNCS.trinity_update_check=function() T.updater.check();T.menu('update') end
-G.FUNCS.trinity_update_login=function() T.updater.login();T.menu('update') end
 G.FUNCS.trinity_update_install=function() T.updater.install() end
 G.FUNCS.trinity_leave=function()
   if T.active() then save_run();G.FUNCS.go_to_menu();return end
