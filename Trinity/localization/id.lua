@@ -93,6 +93,7 @@ return {
     trinity_vote_accepted="diterima",
     trinity_vote_declined="dikecualikan",
     trinity_vote_canceled="dibatalkan",
+    trinity_handshake_chips="Cip",
     trinity_show_player="Pemain",
     trinity_preview_you="Anda",
     trinity_in_settings="%s sedang di pengaturan",
@@ -478,9 +479,10 @@ return {
         "Semua pemain mendapat {X:mult,C:white}X#1#{} Pengali",
       }},
       j_trinity_coop_handshake={name="Jabat Tangan",text={
-        "Setelah semua skor pribadi dihitung, hitung",
-        "tangan bersama terbaik sekali lagi dengan",
-        "bonus kartu dan tanpa Joker.",
+        "Hitung lagi skor tangan bersama terbaik",
+        "dengan bonus kartu serta Joker",
+        "{C:attention}pertama{} dan {C:attention}terakhir{} yang memenuhi",
+        "syarat dari setiap pemain.",
       }},
       j_trinity_coop_trader={name="Pedagang",text={
         "Aktifkan untuk membuka tangan rekan. Tukar",

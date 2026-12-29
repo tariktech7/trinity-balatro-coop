@@ -93,6 +93,7 @@ return {
     trinity_vote_accepted="akceptowane",
     trinity_vote_declined="Decliny",
     trinity_vote_canceled="Anuluje",
+    trinity_handshake_chips="żetonów",
     trinity_show_player="gracz",
     trinity_preview_you="Ty",
     trinity_in_settings="%s jest w ustawieniach",
@@ -478,9 +479,10 @@ return {
         "Wszyscy gracze: {X:mult,C:white}X#1#{} mnoż.",
       }},
       j_trinity_coop_handshake={name="Uścisk dłoni",text={
-        "Po punktacji indywidualnej policz najlepszą",
-        "wspólną rękę jeszcze raz, z premiami kart,",
-        "bez jokerów.",
+        "Ponownie punktuje najlepszą wspólną",
+        "rękę z premiami kart oraz {C:attention}pierwszym{}",
+        "i {C:attention}ostatnim{} kwalifikującym się",
+        "jokerem każdego gracza.",
       }},
       j_trinity_coop_trader={name="Handlarz",text={
         "Aktywuj, aby odsłonić ręce osób z drużyny.",

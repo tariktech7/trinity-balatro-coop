@@ -93,6 +93,7 @@ return {
     trinity_vote_accepted="Accepted",
     trinity_vote_declined="Declined",
     trinity_vote_canceled="Canceled",
+    trinity_handshake_chips="Chips",
     trinity_show_player="Player",
     trinity_preview_you="You",
     trinity_in_settings="%s is in the settings",
@@ -478,9 +479,9 @@ return {
         "All players get {X:mult,C:white}X#1#{} Mult",
       }},
       j_trinity_coop_handshake={name="The Handshake",text={
-        "After everyone scores, score the",
-        "best shared hand once more",
-        "with card bonuses, without Jokers",
+        "Score the best shared hand again",
+        "with card bonuses and each player’s",
+        "{C:attention}first{} and {C:attention}last{} eligible Joker.",
       }},
       j_trinity_coop_trader={name="The Trader",text={
         "Activate to reveal teammates' hands",

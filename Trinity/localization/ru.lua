@@ -93,6 +93,7 @@ return {
     trinity_vote_accepted="Принято",
     trinity_vote_declined="деклинация",
     trinity_vote_canceled="Отменить",
+    trinity_handshake_chips="фишек",
     trinity_show_player="Игроки",
     trinity_preview_you="Вы",
     trinity_in_settings="%s в настройках",
@@ -478,9 +479,10 @@ return {
         "Все игроки: {X:mult,C:white}X#1#{} множ.",
       }},
       j_trinity_coop_handshake={name="Рукопожатие",text={
-        "После индивидуального подсчёта ещё раз",
-        "начислите очки за лучшую общую руку с",
-        "бонусами карт и без джокеров.",
+        "Лучшая общая рука приносит очки",
+        "ещё раз с бонусами карт. У каждого",
+        "игрока учитываются {C:attention}первый{} и {C:attention}последний{}",
+        "подходящие джокеры.",
       }},
       j_trinity_coop_trader={name="Торговец",text={
         "Активируйте, чтобы открыть руки союзников.",

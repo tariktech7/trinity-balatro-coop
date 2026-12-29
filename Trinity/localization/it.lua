@@ -93,6 +93,7 @@ return {
     trinity_vote_accepted="accettato",
     trinity_vote_declined="Declinato",
     trinity_vote_canceled="annullato",
+    trinity_handshake_chips="fiche",
     trinity_show_player="Giocatore",
     trinity_preview_you="Tu sei",
     trinity_in_settings="%s è nelle impostazioni",
@@ -478,9 +479,10 @@ return {
         "Tutti ottengono {X:mult,C:white}X#1#{} Molt",
       }},
       j_trinity_coop_handshake={name="La Stretta di mano",text={
-        "Dopo i punteggi individuali, calcola ancora",
-        "una volta la migliore mano condivisa, con i",
-        "bonus delle carte e senza Jolly.",
+        "Ricalcola la migliore mano comune",
+        "con i bonus delle carte e il {C:attention}primo{}",
+        "e l’{C:attention}ultimo{} Jolly valido",
+        "di ogni giocatore.",
       }},
       j_trinity_coop_trader={name="Il Mercante",text={
         "Attivalo per rivelare le mani dei compagni.",

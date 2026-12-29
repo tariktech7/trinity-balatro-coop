@@ -1,15 +1,15 @@
 return function(test)
 test('new shared Joker modules parse',function()
-  for _,file in ipairs({'coop.lua','coop_runtime.lua','coop_ui.lua'})do assert(loadfile('Trinity/'..file))end
+  for _,file in ipairs({'coop.lua','coop_runtime.lua','handshake.lua','coop_ui.lua'})do assert(loadfile('Trinity/'..file))end
 end)
-local function runtime_fixture()
+local function runtime_fixture(initial_metadata)
   local stub=function()end
   local G={jokers={cards={}},hand={cards={}},play={cards={}},consumeables={cards={}},
     FUNCS={},UIDEF={use_and_sell_buttons=stub},STATE=0,STATES={SHOP=1},GAME={},sort_id=0,
     CARD_W=1,CARD_H=1,P_CENTERS={},P_CARDS={},C={CLEAR={},GREEN={},MONEY={}},I={MOVEABLE={}},
     TIMERS={REAL=0}}
   local t={coop={keys={}},me='a',active=function()return true end,
-    coop_view=function()return {coop={}} end,metadata=function()return {}end,
+    coop_view=function()return {coop={}} end,metadata=function()return initial_metadata or {}end,
     resource_pending=function()return false end,apply_mail=stub,leave=stub,
     coop_solo_state=function()return false end,error=stub}
   local SMODS={get_card_areas=function(kind)return {} end,Atlas=stub,Joker=stub,
@@ -208,6 +208,67 @@ test('readiness prepares a private shared job without awarding unplayed cards',f
   local rev=h.revision;C.result(s,ids[1],{coop_cards={card(ids[1])},coop_levels={Pair={chips=10,mult=2}}})
   assert(h.revision==rev and s.total==0)
   C.cancel_hand(s,ids[2]);assert(h.revision>rev and #h.hands[ids[2]]==0)
+end)
+local function joker(key,uid,edition)
+  return {uid=uid,save={save_fields={center=key},facing='front',ability={set='Joker',mult=4},edition=edition}}
+end
+test('Handshake metadata excludes hidden identities, private hands and invalid abilities',function()
+  local t,g=runtime_fixture({jokers={{key='j_hidden',uid='1'},{key='j_bull',uid='2'}}})
+  t.coop.copy=C.copy
+  t.coop_view=function()return {coop={owned={key='handshake'}}}end
+  g.CONTROLLER={};g.GAME.current_round={};g.deck={cards={{},{}}};g.playing_cards={{},{},{}}
+  local function card(id,key)
+    return {facing='front',config={center={key=key}},sort_id=id,ability={set='Joker'},
+      save=function()error('save hook should not run')end}
+  end
+  g.jokers.cards={card(1,'j_hidden'),card(2,'j_bull'),card(3,'j_trinity_jackpot'),card(4,'j_bad')}
+  g.jokers.cards[1].facing='back'
+  g.jokers.cards[4].ability.extra=function()end
+  local m=t.metadata()
+  assert(#m.jokers==1 and m.jokers[1].key=='j_bull')
+  assert(#m.coop_jokers==1 and C.handshake_jokers(m.coop_jokers)[1].key=='j_bull')
+  assert(m.coop_size==3 and m.coop_deck==2 and not m.coop_hand)
+end)
+test('Handshake takes the outside eligible Jokers once, in row order',function()
+  local left= joker('j_joker','left',{foil=true,chips=1e9})
+  local right=joker('j_bull','right',{polychrome=true})
+  local hidden=joker('j_hidden','back');hidden.save.facing='back'
+  local debuffed=joker('j_disabled','debuff');debuffed.save.debuff=true
+  local team=joker('j_trinity_jackpot','team')
+  local row={hidden,debuffed,left,joker('j_half','middle'),right,team,hidden}
+  local choice=C.handshake_jokers(row)
+  assert(#choice==2 and choice[1].key=='j_joker' and choice[2].key=='j_bull')
+  assert(choice[1].edition=='foil' and choice[2].edition=='polychrome' and not choice[1].save)
+  row[3],row[4]=row[4],row[3]
+  assert(C.handshake_jokers(row)[1].key=='j_half')
+  assert(#C.handshake_jokers({hidden,left,left,debuffed})==1)
+  assert(#C.handshake_jokers({hidden,team,debuffed})==0)
+  local bad=joker('j_joker','bad');bad.save.ability.extra=function()error('network function')end
+  assert(#C.handshake_jokers({bad})==0)
+  bad.save.ability.extra=math.huge;assert(#C.handshake_jokers({bad})==0)
+  bad.save.ability.extra=0;bad.save.ability.mult=1e30;assert(#C.handshake_jokers({bad})==0)
+  local huge={};for i=1,33 do huge[i]=left end;assert(#C.handshake_jokers(huge)==0)
+end)
+test('Handshake freezes private owner data at lock, discards canceled rows and survives retries',function()
+  local s,ids=setup(4);s.phase='BLIND_ACTIVE';s.coop.owned={key='handshake'}
+  for i,id in ipairs(ids)do
+    local p=s.players[id];p.entered=true;p.hands=4
+    local row={joker('j_joker','left'),joker('j_bull','right')}
+    local m={run=s.run,round=1,volley=0,action=id,coop_cards={card(id)},metadata={
+      coop_jokers=row,coop_deck=i*10,coop_size=52,coop_start=52,money=i*5,discards=2}}
+    assert(A.hand_ready(s,id,m));C.ready_selection(s,id,m)
+    row[1].save.ability.mult=999;m.metadata.money=1000;C.ready_selection(s,id,m)
+  end
+  assert(A.release_hands(s))
+  local h=s.coop.handshake
+  for i,id in ipairs(ids)do
+    local row=h.rows[id]
+    assert(row.seat==i and row.owner.money==i*5 and row.owner.deck==i*10 and row.jokers[1].values.mult==4)
+  end
+  assert(not C.view(s,ids[2]).rows and not A.view(s,ids[2]).players[ids[1]].coop_selection)
+  C.cancel_hand(s,ids[2]);assert(not h.rows[ids[2]])
+  C.result(s,ids[1],{coop_cards={card(ids[1])}})
+  assert(#h.rows[ids[1]].jokers==2 and h.rows[ids[1]].owner.money==5)
 end)
 test('edition frequency stays rare and the three offers remain represented',function()
   local special=0;local types={handshake=0,trader=0,mania=0}

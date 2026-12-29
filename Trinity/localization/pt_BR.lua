@@ -93,6 +93,7 @@ return {
     trinity_vote_accepted="aceito",
     trinity_vote_declined="Declinado",
     trinity_vote_canceled="Cancelado",
+    trinity_handshake_chips="fichas",
     trinity_show_player="Jogador",
     trinity_preview_you="Você",
     trinity_in_settings="%s está nas configurações",
@@ -478,9 +479,10 @@ return {
         "Todos recebem {X:mult,C:white}X#1#{} Multi",
       }},
       j_trinity_coop_handshake={name="O Aperto de mão",text={
-        "Após as pontuações individuais, pontue a",
-        "melhor mão compartilhada mais uma vez, com",
-        "bônus das cartas e sem Curingas.",
+        "Pontue a melhor mão compartilhada",
+        "mais uma vez com os bônus das cartas",
+        "e o {C:attention}primeiro{} e o {C:attention}último{} Curinga",
+        "válido de cada jogador.",
       }},
       j_trinity_coop_trader={name="O Negociante",text={
         "Ative para revelar as mãos dos aliados.",
