@@ -1,146 +1,178 @@
 <p align="center">
-  <img src="docs/branding/trinity.svg" alt="TRINITY" width="110" height="110">
+  <img src="docs/branding/trinity.svg" alt="TRINITY jester logo on a red and blue swirl" width="104" height="104">
 </p>
 
 <h1 align="center">TRINITY</h1>
 
+<p align="center">A Balatro mod for Steam with co-op runs for two to four players and a Memory Poker duel for two.</p>
+
 <p align="center">
-  <b>Co-op runs for up to four players and Memory Poker for two — a mod for the Steam version of Balatro.</b>
+  <a href="https://github.com/tariktech7/trinity-balatro-coop/releases/latest"><strong>Download TRINITY</strong></a>
+  · <a href="#installation">Windows and macOS setup</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/tariktech7/trinity-balatro-coop/releases/latest"><img alt="Download" src="https://img.shields.io/badge/Download-Release-2ea44f?style=flat-square"></a>
-  <a href="CHANGELOG.md"><img alt="Version" src="https://img.shields.io/badge/Version-0.5.9--dev-3b82f6?style=flat-square"></a>
-  <img alt="Balatro 1.0.1o" src="https://img.shields.io/badge/Balatro-1.0.1o-ef4444?style=flat-square">
-  <a href="INSTALL_WINDOWS_STEAM.md"><img alt="Windows and macOS" src="https://img.shields.io/badge/Windows%20%7C%20macOS-Steam-8b5cf6?style=flat-square"></a>
-  <a href="LICENSES.md"><img alt="GPL-3.0 license" src="https://img.shields.io/badge/License-GPL--3.0-6b7280?style=flat-square"></a>
+  <a href="docs/media/trinity-trailer.mp4"><img src="docs/media/trinity-preview.webp" alt="Animated preview of a TRINITY co-op run. Open the full gameplay trailer." width="960" height="540"></a>
+  <br>
+  <a href="docs/media/trinity-trailer.mp4">Watch the full trailer</a>
 </p>
+
+## Start in three steps
+
+1. Download Setup, install TRINITY and launch Balatro from Steam.
+2. Open **Co-op → Host → Create lobby**. Choose a deck and game mode.
+3. Invite a friend through Steam or share the six-character lobby code. Your friend can enter it under **Co-op → Join**.
 
 <p align="center">
-  <a href="https://github.com/tariktech7/trinity-balatro-coop/releases/latest"><b>Download</b></a> ·
-  <a href="INSTALL_WINDOWS_STEAM.md">Windows</a> ·
-  <a href="INSTALL_MACOS_STEAM.md">macOS</a> ·
-  <a href="CHANGELOG.md">Changes</a> ·
-  <a href="KNOWN_ISSUES.md">Known limits</a>
+  <img src="docs/screenshots/lobby.png" alt="TRINITY lobby with player seats, game settings and an Invite players button" width="760">
 </p>
 
-<a href="docs/screenshots/coop-table.png">
-  <img src="docs/screenshots/coop-table.png" alt="Co-op table in Balatro with your own hand, a shared Blind target and three teammate previews" width="100%">
-</a>
+## What you can do
 
-In co-op everyone plays their own hands, Jokers and shop. The team works toward a
-single Blind target, while scoring stays with vanilla Balatro on the PC that
-played the hand.
+### Play a run together
 
-## At a glance
+Play your own hands and shop with your own money. In each round, called a Blind, your scores add up toward one team target. A live preview shows what your teammates are doing while their unplayed cards stay hidden.
 
-| Co-op for 2–4 | Memory Poker for 2 | Under the hood |
+### Vote on Blinds
+
+Vote to play or skip a Blind. A circle in each player's color appears on their chosen button, and the team moves on once everyone agrees.
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/coop-table.png" alt="Co-op table with your hand, the shared score target and live teammate previews" width="480"></td>
+    <td><img src="docs/screenshots/blind-vote.png" alt="Colored player circles on the Play and Skip buttons during a Blind vote" width="480"></td>
+  </tr>
+</table>
+
+### Continue with every group
+
+**Co-op → Continue** keeps the latest run for each group you play with. Your run with Alex stays there while you play another one with Alex and Sam. Pick a run from the scrollable list and reopen it together.
+
+### Send money and offers
+
+Offer a teammate money, a consumable card or a hand they can play. Choose how much money to send with a slider. Your teammate can accept or decline from the side of the table.
+
+### Buy a Team Joker
+
+Your team shares one Team Joker slot. Everyone must agree to the purchase and pay their share.
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/offer.png" alt="Incoming offer panel with Accept and Decline buttons" width="480"></td>
+    <td><img src="docs/screenshots/team-joker.png" alt="The Team Joker window showing All Hands In and its effect" width="480"></td>
+  </tr>
+</table>
+
+| Team Joker | Base price | Effect |
 | --- | --- | --- |
-| Own hands, discards, money and shops. One shared Blind target, team Jokers, transfers and unanimous decisions. | Both players memorize the same 4×4 grid and combine two hidden cards with three bank cards. Best-of rounds and an all-time record. | Native scoring on every client, the host only keeps the books. Steam transport without a dedicated server, checkpoints and live teammate previews. |
+| **The Handshake** | $50 per player | Scores the best hand from the cards everyone played, including card bonuses and each player's first and last eligible Joker. |
+| **The Trader** | $50 per player | Reveals teammates' hands on activation and lets the team agree to up to three card swaps per Blind. |
+| **Jokermania** | $50 per player | Gives each player a chance to borrow teammates' scoring Jokers for one hand per Blind. |
+| **All Hands In** | $50 per player | Uses the sum of everyone's levels for each poker hand and shares level increases with every teammate. |
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/team-jokers.png" alt="The four Team Joker cards side by side: The Handshake, The Trader, Jokermania and All Hands In" width="480"></td>
+    <td><img src="docs/screenshots/handshake.png" alt="The Handshake score breakdown shows the shared hand and each Joker's contribution" width="480"></td>
+  </tr>
+</table>
+
+### Find Trinity Jokers and build Chains
+
+All five co-op modes add 20 Trinity Jokers to the regular Joker pool. In Trinity mode, 16 Team Chains reward specific sequences of hands played by different teammates.
+
+### Play Memory Poker
+
+In this separate two-player duel, both players memorize the same 4×4 grid. Once the cards turn face down, each player picks two and combines them with three shared cards. The stronger poker hand wins the round.
+
+<p align="center">
+  <img src="docs/screenshots/memory-poker.png" alt="Memory Poker table with a face-down grid, player selections and three shared cards" width="760">
+</p>
 
 ## Game modes
 
-The host picks the mode in the lobby. Decks and Stakes come from the base game;
-the co-op ladder is tracked per Deck and account. All 20 Trinity Jokers sit in
-every co-op mode's pool — **Trinity** adds 16 Chains, six team Boss Blinds and
-the shop tax.
+The host chooses a co-op mode in the lobby. An Ante is a stage of the run that ends with a Boss Blind.
 
-| Mode | What it is |
+| Mode | Rules |
 | --- | --- |
-| **Classic** | Base rules with personal hands, shops and money; no Chains, team Boss Blinds or shop tax. |
-| **Trinity** | Adds Chains, team Boss Blinds and the shop tax for experienced groups. |
-| **Hardcore** | Tighter scaling: team target ×1.25 and no gifting hands. |
-| **Endless** | No finish after Ante 8 — the team keeps going while it lasts. |
-| **Quick Run** | Win after Ante 4 for a short session. |
+| **Classic** | Use the base game's Blind rules through Ante 8. |
+| **Trinity** | Play through Ante 8 with Team Chains and six extra Boss Blinds, including one that raises shop prices. |
+| **Hardcore** | Play through Ante 8 with a 25% higher team target and no hand transfers. |
+| **Endless** | Keep playing past Ante 8 for as long as the team can clear Blinds. |
+| **Quick Run** | Finish at the Ante 4 Boss. Wins do not unlock higher stakes. |
 
-The team target scales with the number of seats: **2.1×** at two, **3.3×** at
-three and **4.6×** at four players. Balatro's Boss, Deck and Stake rules stay
-untouched. Details: [Co-op runs and balance](docs/RUNS_AND_SKINS.md).
+<details>
+<summary>Team targets and stake unlocks</summary>
 
-## Memory Poker
+The team target is 2.1 times the solo target for two players, 3.3 times for three and 4.6 times for four. Hardcore multiplies that target by another 1.25. Eligible co-op wins unlock the next difficulty for that deck. See [co-op runs, balance and optional card skins](docs/RUNS_AND_SKINS.md).
 
-A stand-alone duel inside the same lobby: both players see the same grid, pick at
-the same time and only reveal once the other side confirms. The stronger poker
-hand takes the round; ties are redealt.
-
-<a href="docs/screenshots/memory-poker.png">
-  <img src="docs/screenshots/memory-poker.png" alt="Memory Poker with a hidden 4×4 grid, bank cards and both players' marks" width="100%">
-</a>
+</details>
 
 ## Installation
 
-| Download | Use |
-| --- | --- |
-| `TRINITY-Setup.exe` | Automatic install and updates on Windows. |
-| `TRINITY-Setup-macOS.zip` | Native installer for Apple Silicon and Intel on macOS 13+. |
-| `TRINITY-<version>.zip` | Manual install without the Setup. |
-| `SHA256SUMS.txt` | Checksums for every download. |
+Download Setup or the manual mod ZIP from the [latest release](https://github.com/tariktech7/trinity-balatro-coop/releases/latest). Setup installs Lovely, Steamodded and TRINITY. The manual guides cover the same dependencies.
 
-All downloads live in the [latest release](https://github.com/tariktech7/trinity-balatro-coop/releases/latest).
-No GitHub account is needed, neither for the download nor for updates.
-Verify the files from the folder that contains them with
-`sha256sum -c SHA256SUMS.txt` (on Windows use `Get-FileHash`).
+| Platform | Setup file | Requirements and guide |
+| --- | --- | --- |
+| Windows | `TRINITY-Setup.exe` | Windows 10 or 11 (64-bit). [Windows guide](INSTALL_WINDOWS_STEAM.md) |
+| macOS | `TRINITY-Setup-macOS.zip` | macOS 13 or later, Apple Silicon or Intel. [macOS guide](INSTALL_MACOS_STEAM.md) |
 
-**Three steps**
+On desktop, each player needs their own Steam account and copy of Balatro (app 2379780, version 1.0.1o or later). Everyone needs the same TRINITY build and Steamodded version. Steam handles the connection, so you can play without a dedicated server.
 
-1. Install the Setup or the mod ZIP and launch Balatro.
-2. In the main menu open **Co-op → Host → Create lobby**, then pick a Deck and mode.
-3. Invite friends — through the Steam friends list or with the six-character code.
+<details>
+<summary>Manual install and checksum verification</summary>
 
-No dedicated server is needed: the connection runs through Steam.
+Download `TRINITY-<version>.zip` and follow the guide for your system. The release includes `SHA256SUMS.txt` for the download files. Compare the SHA-256 hash with the matching entry before installing.
 
-**Phones:** LAN is the transport there, and it needs no config. **Join** lists
-the open lobbies in the same Wi-Fi (three at a time), so a match usually needs
-one tap; the
-six-character code and a direct host address stay available for networks that
-isolate clients. The transport is tested over loopback, but no phone build has
-been run yet; [docs/MOBILE.md](docs/MOBILE.md) covers the build steps and the
-limits, and internet play plus host handover stay desktop-only. A newer IPA
-is built to install over the existing app (same bundle ID, higher iOS version)
-and keep saves and mods; the first launch after an update recopies the bundled
-mods, so deleting the app is not part of an update. The in-place update itself
-still needs a device report.
+- Windows PowerShell for the Setup file
+  `Get-FileHash -Algorithm SHA256 .\TRINITY-Setup.exe`
+- macOS Terminal to check the downloaded files
+  `shasum -a 256 -c SHA256SUMS.txt`
 
-After the first install, **Co-op → Check for updates** installs new versions
-without opening the Setup. Balatro closes for the update and reopens through
-Steam. No account or login is needed.
+See the [installer notes](installer/README.md) and [compatibility details](docs/COMPATIBILITY.md).
 
-**Requirements**
+</details>
 
-- Balatro on Steam (app 2379780), one copy per PC.
-- Windows 10/11 x64 or macOS 13+ on Apple Silicon or Intel.
-- The same TRINITY build on every PC.
-- The Setup is unsigned. If Windows reports an unknown publisher, use the mod
-  ZIP — [notes on SmartScreen](INSTALL_WINDOWS_STEAM.md#windows-reports-an-unknown-publisher-or-a-threat).
+## FAQ
 
-## Status
+**Is TRINITY free?** Yes. Downloads and updates are available without a GitHub account. Balatro is sold separately.
 
-TRINITY is in development (`0.5.9-dev`, no stable release). 299 local checks
-pass; the full acceptance run with separate Steam clients is still open. What is
-covered and what is not: [test report](TEST_REPORT.md) and
-[known limits](KNOWN_ISSUES.md).
+**Does every player need Balatro?** Yes. Each desktop player needs a copy on their own Steam account.
 
-The screenshots come from local in-game QA.
+**Can I play on a phone?** There is an experimental Android and iOS build path for local play on the same Wi-Fi. You build the app from your own Steam copy. Phone play and in-place phone updates have never been confirmed on a device. Internet play and host handover are desktop features. See the [mobile guide](docs/MOBILE.md).
 
-## Contributing and documentation
+**Why does Windows show a warning?** The Windows installer is unsigned and may trigger SmartScreen. If Windows warns you, use the manual mod ZIP and verify its checksum. See the [SmartScreen notes](INSTALL_WINDOWS_STEAM.md#windows-reports-an-unknown-publisher-or-a-threat).
 
-[Development workflow](CONTRIBUTING.md) · [Architecture](docs/ARCHITECTURE.md) ·
-[Project plan](docs/PROJECT_PLAN.md) · [Current status](docs/STATUS.md) ·
-[Compatibility](docs/COMPATIBILITY.md) · [Checkpoints](docs/SAVE_FORMAT.md) ·
-[Security reports](SECURITY.md)
+**What happens to my saves?** Setup leaves solo saves alone. Co-op checkpoints are stored separately and can be restored when everyone has the matching save. See the [save guide](docs/SAVE_FORMAT.md).
 
-## Made by
+**How do I update?** If you used Setup, use **Co-op → Check for updates** or run Setup again with Balatro closed. For a manual install, follow the platform guide with the new ZIP. Update every player before opening a new lobby.
 
-- [JoyBoyra](https://github.com/JoyBoyra): started the project; first native mod,
-  Steam invitations and code join, anime deck skins, native hand sequence.
-- [tariktech7](https://github.com/tariktech7): co-op modes, team Jokers, menus,
-  installer and releases.
+## Development status
 
-Early commits by "TRINITY contributors" come from this team.
+**0.5.10-dev** is a development build. The test report records **315 passing local checks** and isolated two- and four-player runs on one Windows PC over LAN. Full acceptance with separate Steam clients is still open. The screenshots come from local in-game test runs.
+
+[Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Known issues](KNOWN_ISSUES.md) · [Project status](docs/STATUS.md)
+
+<details>
+<summary>More documentation</summary>
+
+- [Team Jokers](docs/COOP_JOKERS.md)
+- [Development workflow](CONTRIBUTING.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Project plan](docs/PROJECT_PLAN.md)
+- [Security reports](SECURITY.md)
+
+</details>
+
+## Contributors
+
+- [JoyBoyra](https://github.com/JoyBoyra) started the project and built the first native mod, Steam invites and code joining, anime deck skins and the hand sequence.
+- [tariktech7](https://github.com/tariktech7) built the co-op modes, Team Jokers, menus, installer and releases.
+
+Early commits labeled “TRINITY contributors” come from this team.
 
 ## License
 
-GNU GPL v3. The Steam transport derives from Dallowin's GPL-3.0 code (see
-[Trinity/CREDITS.md](Trinity/CREDITS.md)). Balatro and all original content
-belong to their rights holders; TRINITY is not an official LocalThunk or
-Playstack product.
+TRINITY's source is licensed under [GNU GPL version 3](Trinity/LICENSE.txt). The Steam transport is derived from Dallowin's GPL-3.0 code. See [transport credits](Trinity/CREDITS.md) and [licenses and artwork notes](LICENSES.md).
+
+TRINITY is a fan project with no official affiliation with LocalThunk or Playstack. Balatro and its original content belong to their respective rights holders.

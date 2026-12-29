@@ -1,14 +1,44 @@
 {
   "files": [
     {
-      "path": "memory-poker.png",
-      "sha256": "d25fc1661cff478ac97cbc880e1d309c5c3cc140602fa0809a7e4b4a1bb75bef",
-      "caption": "Memory Poker selection in Balatro, local QA fixture."
+      "path": "coop-table.png",
+      "sha256": "0d9cc655ba008157b07fcbf431f6d0111baa23a0199da5656f9946af250eea92",
+      "caption": "Four-player co-op table in Balatro while Sam's Royal Flush scores live with The Inner Circle X2 Mult."
     },
     {
-      "path": "coop-table.png",
-      "sha256": "dfd3d88dec7ae2e6917adcc31f85e5d5c7b416932d96b6a3702d8efeb40aa971",
-      "caption": "Four-seat co-op table in Balatro, local QA fixture."
+      "path": "blind-vote.png",
+      "sha256": "bf2304cea553687dd54a8bcb05fff84dd460797c059f2f438e18642a9c8c4a05",
+      "caption": "Shared Blind vote with colored player circles on Select and Skip Blind."
+    },
+    {
+      "path": "team-joker.png",
+      "sha256": "06940ea6ee680317e9acfdd4a1c14866213f96b60feb2210440f291ee5cff9cb",
+      "caption": "Shared Joker window for All Hands In showing combined hand levels."
+    },
+    {
+      "path": "team-jokers.png",
+      "sha256": "0ed3e70fac34cf3288c2f5b535afe8d027ab99852be797da7cbb875db64b78ca",
+      "caption": "All four shared team Jokers side by side from the 2x atlas."
+    },
+    {
+      "path": "offer.png",
+      "sha256": "2fc7d27ba440568b900e9826655c9555f7a4ccf23a3c45ecc425ef2e964e752a",
+      "caption": "Right-side incoming offer popup in the shop with Accept and Decline buttons."
+    },
+    {
+      "path": "handshake.png",
+      "sha256": "14972fa60fb7c088d5c32f57923bd186bfaa674a1dff62d49dd1395e1e717ce6",
+      "caption": "The Handshake breakdown showing contributions from Alex, Sam, Mia, and Leo."
+    },
+    {
+      "path": "lobby.png",
+      "sha256": "6cfeffaa7f3474bb97b78c84c9d72723f504cfdce227a9f1281c0a3ebc597e34",
+      "caption": "Four-player TRINITY lobby ready to start a shared run."
+    },
+    {
+      "path": "memory-poker.png",
+      "sha256": "03a67886c5cc7c6eefdbdbd0600e2a31bcdaf7dcbba40bc95890517e141730c5",
+      "caption": "Two-player Memory Poker duel during the memorize phase."
     }
   ]
 }

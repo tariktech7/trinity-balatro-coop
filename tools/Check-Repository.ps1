@@ -14,13 +14,24 @@ foreach($file in $files){
     }
     continue
   }
-  if($file -cmatch '^docs/screenshots/(coop-table|memory-poker)\.png$') {
+  if($file -cmatch '^docs/screenshots/(coop-table|blind-vote|team-joker|team-jokers|offer|handshake|lobby|memory-poker)\.png$') {
     $image=Get-Item -LiteralPath $file
-    if($image.Length -lt 8 -or $image.Length -gt 1048576){throw "Unexpected screenshot size: $file"}
+    if($image.Length -lt 8 -or $image.Length -gt 4194304){throw "Unexpected screenshot size: $file"}
     $manifest=Get-Content -LiteralPath 'docs/screenshots/manifest.json' -Raw | ConvertFrom-Json
     $record=@($manifest.files | Where-Object {$_.path -ceq $image.Name})
     if($record.Count -ne 1 -or $record[0].sha256 -ne (Get-FileHash -LiteralPath $file).Hash){
       throw "Review the screenshot for account details and update its hash: $file"
+    }
+    continue
+  }
+  if($file -cmatch '^docs/media/(trinity-trailer\.mp4|trinity-preview\.webp)$') {
+    $media=Get-Item -LiteralPath $file
+    $limit=if($media.Extension -ceq '.mp4'){9437184}else{5242880}
+    if($media.Length -lt 8 -or $media.Length -gt $limit){throw "Unexpected media size: $file"}
+    $manifest=Get-Content -LiteralPath 'docs/media/manifest.json' -Raw | ConvertFrom-Json
+    $record=@($manifest.files | Where-Object {$_.path -ceq $media.Name})
+    if($record.Count -ne 1 -or $record[0].sha256 -ne (Get-FileHash -LiteralPath $file).Hash){
+      throw "Review the media file for account details and update its hash: $file"
     }
     continue
   }
