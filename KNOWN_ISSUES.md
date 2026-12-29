@@ -218,7 +218,7 @@ eligible Joker per seat. Four Fingers cannot change that choice. Abstract Joker
 counts the shared row. Bull and Blue Joker use the owner's money and draw pile
 size at confirmation. No held cards are shared, so held-card effects and
 Blackboard's conditional bonus are unavailable. A failed Joker is skipped.
-The updated in-game fixture and balance over full runs still need verification.
+Balance over full runs still needs verification.
 Jokermania borrows scoring behavior;
 permanent inventory, shop and Blind-start effects are not borrowed afterwards.
 Original partner Jokers keep their values. Final balance needs real shared runs.
