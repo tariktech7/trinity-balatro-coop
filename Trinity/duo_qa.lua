@@ -91,7 +91,10 @@ end
 local function watch_effects()
   local text,juice=attention_text,Moveable.juice_up
   attention_text=function(args)witness('text',args and args.major,type(args.text)=='string'and args.text);return text(args)end
-  Moveable.juice_up=function(self,...)witness('juice',self);return juice(self,...)end
+  -- The real mouse may rest on a test window. Its hover wobble is no effect.
+  local hover,hovering=Card.hover,false
+  Card.hover=function(self,...)hovering=true;local ok,err=pcall(hover,self,...);hovering=false;if not ok then error(err,0)end end
+  Moveable.juice_up=function(self,...)if not hovering then witness('juice',self)end;return juice(self,...)end
 end
 local function save_effects()
   for key,list in pairs(seen)do
