@@ -148,7 +148,13 @@ function P.blocker(source,at)
   local ids={};for id in pairs(source.members)do ids[#ids+1]=id end;table.sort(ids)
   for _,id in ipairs(ids)do
     local e=source.previews and source.previews[id]
-    if id~=source.me and source.members[id].connected and e and at-e.at<=P.stale_after and e.frame.menu then return id,e.frame.menu end
+    local peer=view.players[id]
+    -- Before release, a late entrant still holds up the group. A seat that has
+    -- already locked its hand or spent all its hands has nothing left to do.
+    local waits_for_peer=view.phase~='BLIND_ACTIVE' or view.presentation or p.pending
+      or peer and (not peer.entered or (peer.hands or 0)>0 and not peer.hand_ready)
+    if id~=source.me and waits_for_peer and source.members[id].connected
+      and e and at-e.at<=P.stale_after and e.frame.menu then return id,e.frame.menu end
   end
 end
 function P.status(view,id,member)

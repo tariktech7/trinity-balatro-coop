@@ -63,8 +63,9 @@ test('buttons answered by co-op stay clickable and Play toggles into Withdraw',f
   setfenv(assert(loadfile('Trinity/gameplay.lua')),env)()
   local label={config={text='Play Hand'}};local e={config={},children={{children={label}}}}
   local F=env.G.FUNCS
+  t.view.players.me.entered=true;t.view.players.peer={entered=false};t.view.hand_barrier.entered=false
   for i=1,3 do
-    F.can_play(e);assert(e.config.button=='play_cards_from_highlighted')
+    F.can_play(e);assert(e.config.button=='play_cards_from_highlighted','a late teammate must not disable Play')
     e.disable_button=true;F.play_cards_from_highlighted(e);assert(not e.disable_button and t.pending_action.plan.category=='High Card')
     F.can_play(e);assert(e.config.button=='trinity_unready_hand' and t.play_label.text=='hand_unready')
     e.disable_button=true;F.trinity_unready_hand(e);assert(not e.disable_button and not t.pending_action.withdraw,'double click undid the ready')

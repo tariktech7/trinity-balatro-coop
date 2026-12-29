@@ -63,6 +63,25 @@ test('an open menu is reported, and only a player who has to wait is told who bl
   s.view.phase='SHOPS';assert(not P.blocker(s,10));s.view.phase='BLIND_COMPLETE';assert(P.blocker(s,10)=='b')
   s.members.b.connected=false;assert(not P.blocker(s,10))
 end)
+test('a late Blind entry blocks release only after the local player locks a hand',function()
+  local A=assert(loadfile('Trinity/authority.lua'))()
+  local state=A.new('run',{'a','b','c'});A.open(state,2,1000)
+  assert(A.enter(state,'a',2,4,1000));assert(A.enter(state,'b',2,4,1000))
+  local action={run='run',round=2,volley=0,action='hand'}
+  assert(A.hand_ready(state,'b',action))
+  local members={a={connected=true},b={connected=true},c={connected=true}}
+  local s={me='a',members=members,view=A.view(state,'a'),previews={}}
+  local f=frame();f.menu='settings';f.round=2;assert(P.accept(s.previews,'b',f,10))
+  f.menu='menu';f.round=1;assert(P.accept(s.previews,'c',f,10))
+  assert(not P.blocker(s,10),'the local player can still choose and lock a hand')
+  assert(A.hand_ready(state,'a',action),'the missing enter cannot prevent the local lock')
+  assert(not A.release_hands(state),'the group must wait for the missing enter')
+  s.view=A.view(state,'a')
+  local id,menu=P.blocker(s,10);assert(id=='c' and menu=='menu','the teammate who already locked a hand is not holding up release')
+  f.seq=f.seq+1;f.menu=nil;assert(P.accept(s.previews,'c',f,11))
+  assert(not P.blocker(s,11),'the note disappears when the menu closes')
+  assert(A.enter(state,'c',2,4,1000));assert(A.hand_ready(state,'c',action));assert(A.release_hands(state))
+end)
 test('host stamps preview ownership and rejects outsiders, cross-run packets and replays',function()
   local savedT,savedG,preload,loaded=TRINITY,G,package.preload.json,package.loaded.json
   package.preload.json=function() return {} end;package.loaded.json=nil

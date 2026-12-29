@@ -116,6 +116,24 @@ local function compare_effects()
   check(shown,'The Chain mult was not visible on the hand')
 end
 local function play_button()return G.buttons and G.buttons:get_UIE_by_ID('play_button')end
+local function settings_peer()
+  local id=T.view and T.visual.seats(T.view.players)[2]
+  local preview=id and T.previews and T.previews[id]
+  return id,preview and G.TIMERS.REAL-preview.at<=T.preview.stale_after and preview.frame or nil
+end
+local function hand_button_details()
+  local b=play_button();local blind=G.GAME.blind;local view=T.view;local own=mine()
+  local id=settings_peer();local peer=id and view.players[id]
+  local probe={config={}}
+  if b and G.hand and blind then G.FUNCS.can_play(probe)end
+  return ' play='..tostring(b and b.config.button)..' play_probe='..tostring(probe.config.button)
+    ..' highlighted='..tostring(G.hand and #G.hand.highlighted)
+    ..' block_play='..tostring(blind and blind.block_play)..' play_limit='..tostring(G.GAME.starting_params.play_limit)
+    ..' round='..tostring(G.GAME.round)..' view_round='..tostring(view and view.round)
+    ..' entered='..tostring(own and own.entered)..' peer_entered='..tostring(peer and peer.entered)
+    ..' presentation='..tostring(view and view.presentation~=nil)..' resource='..tostring(T.resource_pending())
+    ..' barrier_active='..tostring(view and view.hand_barrier and view.hand_barrier.active)
+end
 local function cash_button()
   for _,box in ipairs(G.I.UIBOX)do local b=box:get_UIE_by_ID('cash_out_button');if b and b.config.button=='cash_out'then return b end end
 end
@@ -131,7 +149,8 @@ function T.duo_qa_update(dt)
   if q.clock>(q.step==13 and 45 or 25)then
     error('Timeout in step '..q.step..' status='..tostring(T.status)..' state='..tostring(G.STATE)..' phase='..tostring(T.view and T.view.phase)
       ..' pending='..tostring(T.pending_action and T.pending_action.stage)..' members='..#T.ids()
-      ..' overlay='..tostring(G.OVERLAY_MENU~=nil)..' votes='..tostring(T.new_run_votes~=nil)..' recovering='..tostring(T.recovering)..' connected='..tostring(T.connected()))
+      ..' overlay='..tostring(G.OVERLAY_MENU~=nil)..' votes='..tostring(T.new_run_votes~=nil)..' recovering='..tostring(T.recovering)..' connected='..tostring(T.connected())
+      ..(q.step>=17 and q.step<18 and hand_button_details() or ''))
   end
   if q.step==0 and G.STAGE==G.STAGES.MAIN_MENU and G.MAIN_MENU_UI and G.TIMERS.REAL>3 then
     check(T.STEAMNET.kind=='lan','LAN transport is not active')
@@ -234,27 +253,64 @@ function T.duo_qa_update(dt)
       press(button,'leave the pack');go(16.2)
     end
   elseif q.step==16.2 and G.STATE==G.STATES.BLIND_SELECT and not G.booster_pack and G.blind_select and T.view.plan and T.view.plan.key==T.flow.native_key(G.GAME)and not G.CONTROLLER.locked and q.clock>1 then
-    press(blind_button('select_blind_button'),'second Blind');go(17)
-  elseif q.step==17 and playable()then
-    shot('second-blind');q.old_run=T.run_id
-    -- Seat 2 opens the settings while the others have locked a hand.
-    if R().seat==2 then G.FUNCS.options();go(17.2)
-    else G.hand:unhighlight_all();for i=1,5 do G.hand:add_to_highlighted(G.hand.cards[#G.hand.cards+1-i])end;go(17.1)end
-  elseif q.step==17.1 and q.clock>.4 then
-    if not q.locked then check(#G.hand.highlighted==5,'Selection failed: '..#G.hand.highlighted..' '..tostring(G.GAME.blind.name));q.locked=true;press(play_button(),'lock before the menu ('..tostring(G.GAME.blind.name)..')');return end
-    local name;for id,m in pairs(T.members)do if T.previews[id]and T.previews[id].frame.menu then name=m.name end end
-    if q.clock>2 and T.menu_note and name then
-      check(T.menu_note.note==T.loc('in_settings',name),'The wrong player is named: '..T.menu_note.note)
-      if not q.note_at then q.note_at=q.clock;return end
-      if q.clock<q.note_at+.6 then return end
-      shot('in-settings');flag('saw-menu');go(17.3)
+    q.old_run=T.run_id
+    q.boss_choice=T.view.plan.key
+    press(blind_button('select_blind_button'),'second Blind')
+    go(R().seat==2 and 17.2 or 17)
+  elseif q.step==17 and playable()and mine()and mine().entered then
+    local id,frame=settings_peer()
+    if not frame or frame.menu~='settings'then return end
+    check(not T.view.players[id].entered,'Seat 2 entered before the menu paused it')
+    check(not T.menu_note,'Settings note appeared while the local hand was free')
+    q.menu_seen_at=q.menu_seen_at or q.clock
+    if q.clock-q.menu_seen_at<1 then return end
+    shot('second-blind')
+    G.hand:unhighlight_all();for i=1,5 do G.hand:add_to_highlighted(G.hand.cards[#G.hand.cards+1-i])end
+    check(#G.hand.highlighted==5,'Could not select five cards in the Boss Blind')
+    go(17.1)
+  elseif q.step==17.1 then
+    local b=play_button()
+    if b and b.config.button=='play_cards_from_highlighted' and playable()then
+      check(not T.menu_note,'Settings note appeared before locking the hand')
+      press(b,'lock while seat 2 is in settings')
+      check(T.pending_action and T.pending_action.stage=='begin','Play did not lock the hand')
+      go(17.15)
     end
-  elseif q.step==17.2 and q.clock>1 and others('saw-menu')then
-    G.FUNCS.exit_overlay_menu();go(17.4)
-  elseif q.step==17.3 and q.clock>1 and not T.menu_note then
-    check(mine().hand_ready,'The locked hand was lost');press(play_button(),'withdraw after the menu');go(17.4)
-  elseif q.step==17.4 and q.clock>1 and playable()and not mine().hand_ready then
-    G.hand:unhighlight_all();go(18)
+  elseif q.step==17.15 and mine().hand_ready and T.menu_note then
+    local id,frame=settings_peer()
+    check(frame and frame.menu=='settings' and not T.view.players[id].entered,'The menu did not hold up the Blind entry')
+    check(T.menu_note.note==T.loc('in_settings',T.members[id].name),'The wrong player is named: '..T.menu_note.note)
+    if not q.note_shot then q.note_shot=true;shot('in-settings');return end
+    flag('saw-menu');go(17.3)
+  elseif q.step==17.2 then
+    if not q.settings_open and T.choices_applied and T.choices_applied[q.boss_choice]then
+      -- Native selection queued its events this frame. Pausing now holds those
+      -- events until the menu closes, while the other seats can enter the Blind.
+      check(G.STATE==G.STATES.BLIND_SELECT,'Seat 2 left Blind selection before opening settings')
+      G.FUNCS.options();q.settings_open=true
+    elseif q.settings_open and others('saw-menu')then
+      G.FUNCS.exit_overlay_menu();go(17.4)
+    end
+  elseif q.step==17.3 then
+    local id,frame=settings_peer()
+    if frame and not frame.menu and T.view.players[id].entered and not T.menu_note then
+      check(mine().hand_ready,'Closing the menu lost the locked hand')
+      flag('menu-cleared');go(17.5)
+    end
+  elseif q.step==17.4 and playable()and mine()and mine().entered and others('menu-cleared')then
+    if not q.resume_selected then
+      shot('second-blind')
+      G.hand:unhighlight_all();for i=1,5 do G.hand:add_to_highlighted(G.hand.cards[i])end
+      check(#G.hand.highlighted==5,'Seat 2 could not select a hand after closing the menu')
+      q.resume_selected=true;return
+    end
+    local b=play_button()
+    if b and b.config.button=='play_cards_from_highlighted'then
+      press(b,'play after closing settings');go(17.5)
+    end
+  elseif q.step==17.5 and mine().played>0 and not T.pending_action and not T.view.presentation then
+    check(not T.menu_note,'The settings note returned while play resumed')
+    go(18)
   elseif q.step==18 and q.clock>1 then
     -- An unchanged side panel must not create anything: leftovers slow the game
     -- down more and more the longer a run lasts.
@@ -319,7 +375,7 @@ function T.duo_qa_update(dt)
   elseif q.step==25 and T.run_id~=q.old_run and T.in_run and not T.restarting and G.STATE==G.STATES.BLIND_SELECT and G.blind_select
     and T.view and T.view.plan and not G.CONTROLLER.locked and q.clock>2 then
     check(#T.ids()==R().seats and T.connected()and G.GAME.round==0,'Defeat did not lead to a shared new run')
-    write('duo.json',{ok=true,new_run=true,seat=R().seat,seats=R().seats,checks=q.checks,withdrawn=q.withdrawn,hands=q.hands,first_total=q.total,group_seconds=q.group_seconds,
+    write('duo.json',{ok=true,new_run=true,menu_wait=true,seat=R().seat,seats=R().seats,checks=q.checks,withdrawn=q.withdrawn,hands=q.hands,first_total=q.total,group_seconds=q.group_seconds,
       mods=q.mods,transport='lan-loopback',processes=R().seats})
     go(99)
   end

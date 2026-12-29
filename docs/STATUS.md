@@ -1,3 +1,20 @@
+# Koop-Hinweis bei offenen Einstellungen (Entwicklungsbranch)
+
+- Ein Mitspieler, der den Blind noch nicht betreten hat, hält die gemeinsame
+  Wertung zurück, sobald die eigene Hand gesperrt ist. Der native
+  `can_play`-Callback und der Trinity-Hook lassen bei gültiger Auswahl den
+  Knopf trotz fehlendem `enter` des Mitspielers aktiv.
+- Der Wartehinweis nennt in dieser Phase den blockierenden Mitspieler. Bereits
+  eingereihte Mitspieler und Mitspieler ohne Resthände halten die Freigabe
+  nicht auf, sobald sie den Blind betreten haben.
+- `duo_suite` prüft jetzt die freie Auswahl bei geöffneten Einstellungen, den
+  Hinweis nach dem Sperren, sein Verschwinden nach dem Schließen und die
+  anschließende gemeinsame Wertung. Bei einem Timeout protokolliert der Test
+  unter anderem den Knopfzustand und die bestätigten Blind-Eintritte.
+- 272 Lua-Checks einschließlich LAN-Loopback bestanden. Die genaue Ursache
+  des früheren Fehlers in Schritt 17.1 bleibt offen. Die isolierten
+  Mehrfenster-Skripte konnten in der Sandbox keine Testordner anlegen.
+
 # Ohne GitHub-Konto 0.5.8-dev - 29. Dezember 2026
 
 - Setup (Windows 2.3.0, macOS 1.1.0) und `updater.lua` kennen keinen GitHub-Login
