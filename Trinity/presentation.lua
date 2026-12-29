@@ -649,13 +649,17 @@ local function replay(display,stream)
   end
 end
 local function row(nodes)return {n=G.UIT.R,config={align='cm',padding=.04},nodes=nodes}end
--- Named in the consumable row, which is empty while a teammate is on stage.
-local function caption(seat)
+local function seat_name(seat)
   local member=T.members and T.members[seat_ids()[seat]]
   local name=member and tostring(member.name or ''):gsub('[%c]','')or ''
   local utf8=require('utf8')
   if name==''or not utf8.len(name)then name=T.loc('show_player')..' '..seat
   elseif utf8.len(name)>16 then name=name:sub(1,utf8.offset(name,17)-1)..'...'end
+  return name
+end
+-- Named in the consumable row, which is empty while a teammate is on stage.
+local function caption(seat)
+  local name=seat_name(seat)
   local title=DynaText({string={name},colours={G.C.WHITE},shadow=true,float=true,silent=true,pop_in=.1,scale=.45})
   return UIBox{definition={n=G.UIT.ROOT,config={align='cm',padding=.02,colour={0,0,0,0}},nodes={row({{n=G.UIT.O,config={object=title}}})}},config={instance_type='POPUP',align='cm',offset={x=0,y=0},major=G.consumeables or G.ROOM_ATTACH,bond='Weak'}}
 end
@@ -665,7 +669,7 @@ local function save_hud(display)
   return display
 end
 -- What tally.lua needs to build the last stage from the same parts.
-T.stage_kit={make_card=make_card,make_area=make_area,hand=show_hand,juice=native_juice,status=native_status}
+T.stage_kit={make_card=make_card,make_area=make_area,hand=show_hand,juice=native_juice,status=native_status,name=seat_name}
 local function summary(p,k)
   T.native_display=save_hud{key=k..':summary',areas={},at=now(),summary=true}
   T.tally_open(p)

@@ -125,7 +125,7 @@ test('Handshake shows eight localized contributions before the score and removes
   local box,shown,created,removed,overlay=nil,nil,0,0
   local t={run_id='r',sequence=Q,loc=function(k)return k end,stage_kit={
     make_area=function()return {T={},emplace=function(a,c)c.area=a end,remove=noop}end,
-    make_card=function()return {remove=noop}end,hand=function(value)shown=value end,juice=noop,status=noop}}
+    make_card=function()return {remove=noop}end,hand=function(value)shown=value end,juice=noop,status=noop,name=function(seat)return 'Name'..seat end}}
   local g={FUNCS={},C={UI={}},UIT={},TIMERS={REAL=0},ROOM={T={h=11,w=20}},play={T={y=3}},hand={T={x=1,y=5,w=6}},CARD_H=2}
   local env=setmetatable({TRINITY=t,G=g,play_sound=noop,number_format=tostring,copy_table=function()return {y=3}end,
     localize=function(k)return type(k)=='table' and (k.vars and 'X'..k.vars[1] or k.key) or k end,
@@ -140,6 +140,7 @@ test('Handshake shows eight localized contributions before the score and removes
   local first=Q.deal_seconds+Q.count_step
   at(first-.05);assert(not box)
   at(first+.05);assert(overlay.attention_text and #box==4 and #box[4].nodes==3 and shown.chips==21)
+  assert(box[4].nodes[1].nodes[1].nodes[1].config.text=='Name4')
   local last=box[4].nodes[3].nodes
   assert(last[1].nodes[1].config.text=='j_8' and last[2].nodes[1].config.text=='+5 handshake_chips')
   assert(last[2].nodes[2].config.text=='+4 k_mult' and last[2].nodes[3].config.text=='X1.5')

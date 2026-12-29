@@ -49,7 +49,7 @@ local function joker_box(jokers)
   for _,j in ipairs(jokers)do
     if j.seat~=seat then
       seat=j.seat
-      columns={K.col({K.row({K.text(T.loc('show_player')..' '..seat,.28,G.C.ORANGE)},{maxw=1.9})},{minw=1.9})}
+      columns={K.col({K.row({K.text(T.stage_kit.name(seat),.28,G.C.ORANGE)},{maxw=1.9})},{minw=1.9})}
       rows[#rows+1]=K.row(columns,{padding=.09})
     end
     local name=localize{type='name_text',set='Joker',key=j.key}
