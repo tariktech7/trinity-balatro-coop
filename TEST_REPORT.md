@@ -7,8 +7,11 @@
   everything anonymously and installed it over 0.5.7-dev on one Windows PC.
 - Unit: 270 checks pass (three login tests removed or replaced).
 
-Not tested: a PC without an earlier TRINITY, the in-game update button, the macOS
-Setup on a real Mac.
+- **Check for updates** in a real, isolated game: reads this public repository
+  without an account and reports v0.5.8-dev as up to date.
+
+Not tested: a PC without an earlier TRINITY, **Install and restart** from the game
+(needs a newer release), the macOS Setup on a real Mac.
 
 ## Chains give Mult, 24 December 2026
 

@@ -125,8 +125,8 @@ Fehlern stehen in [KNOWN_ISSUES.md](KNOWN_ISSUES.md), die Diskussion in den Issu
 
 Als Nächstes:
 
-- [ ] Update-Knöpfe im Koop-Menü mit installiertem TRINITY-Setup im laufenden
-      Spiel prüfen.
+- [ ] „Installieren und neu starten“ im Koop-Menü beim nächsten Release im
+      laufenden Spiel prüfen. Die Suche nach Updates ist geprüft.
 - [ ] Memory-Poker-Duell auf Optik und Übergänge durchsehen; Menüs und Lobby
       sind seit 0.5.5 im Balatro-Stil.
 - [ ] Neue Kartenbewegungen über Steam, auf mehreren PCs und auf Telefonen
