@@ -93,6 +93,7 @@ return {
     trinity_vote_accepted="受け入れ",
     trinity_vote_declined="減少",
     trinity_vote_canceled="キャンセル",
+    trinity_handshake_chips="チップ",
     trinity_show_player="プレイヤー",
     trinity_preview_you="あなたは",
     trinity_in_settings="%sさんが設定を開いています",
@@ -488,9 +489,10 @@ return {
         "全員に {X:mult,C:white}X#1#{} 倍率",
       }},
       j_trinity_coop_handshake={name="握手",text={
-        "全員の得点後、",
-        "最強の共有ハンドをもう一度得点する。",
-        "カードのボーナスは有効。ジョーカーは使わない。",
+        "全員のプレイしたカードから最強の",
+        "共有ハンドを選び、もう一度得点する。",
+        "カードボーナスと各プレイヤーの",
+        "対象ジョーカーの{C:attention}最初{}と{C:attention}最後{}を含む。",
       }},
       j_trinity_coop_trader={name="交換屋",text={
         "有効にすると仲間の手札を公開。",

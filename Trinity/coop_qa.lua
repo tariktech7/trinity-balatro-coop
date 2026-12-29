@@ -102,11 +102,40 @@ end
 local function snapshot(front,center,edition,seal)
   local c=card(front,center,edition,seal);local item=T.coop_snapshot(c);c:remove();return item
 end
+local function joker_snapshot(key,edition)
+  local c=Card(0,0,G.CARD_W,G.CARD_H,nil,G.P_CENTERS[key],{bypass_discovery_center=true})
+  if edition then c:set_edition({[edition]=true},true,true)end
+  local item=T.coop_snapshot(c);c:remove()
+  return item
+end
 local function make_job(kind)
   local hands={a={},b={}};local fronts=kind=='twenty'and {'H_7','D_7','S_7','C_7','H_7','H_7','D_7','S_7','H_7','H_7','H_A','H_K','H_Q','H_J','H_T','C_2','D_3','S_4','H_5','C_6'}or {'H_2','H_3','H_4','H_5','H_9','H_6','D_7','C_8','S_Q','S_K'}
   if kind=='five'then fronts={'H_7','H_7','H_7','H_7','H_7','D_2','C_3','S_4','D_5','S_9'}end
   for i,front in ipairs(fronts)do local who=kind=='twenty'and string.char(97+math.floor((i-1)/5))or i<=#fronts/2 and 'a'or 'b';hands[who]=hands[who]or {};hands[who][#hands[who]+1]=snapshot(front,kind=='glass'and i==6 and 'm_glass'or nil,nil,kind=='glass'and i==6 and 'Red'or nil)end
-  local w=T.coop_start_hand_job({round=G.GAME.round,volley=1,hands=hands,levels={}});w.qa_kind=kind;return w
+  local h={round=G.GAME.round,volley=1,hands=hands,levels={},rows={}}
+  local function row(id,seat,items)
+    h.rows[id]={seat=seat,jokers=T.coop.handshake_jokers(items),owner={money=seat*10,deck=seat*12,
+      size=52,start=52,hands=3,discards=3}}
+  end
+  if kind=='editions'then
+    local hidden=joker_snapshot('j_stuntman');hidden.save.facing='back'
+    local debuffed=joker_snapshot('j_stuntman');debuffed.save.debuff=true
+    row('a',1,{hidden,joker_snapshot('j_joker','foil'),joker_snapshot('j_stuntman'),
+      joker_snapshot('j_even_steven','polychrome'),debuffed})
+    row('b',2,{joker_snapshot('j_joker','holo')})
+  elseif kind=='growth'then
+    row('a',1,{joker_snapshot('j_lusty_joker'),joker_snapshot('j_hanging_chad')})
+    row('b',2,{joker_snapshot('j_wee'),joker_snapshot('j_green_joker')})
+  elseif kind=='owner'then
+    row('a',1,{joker_snapshot('j_bull'),joker_snapshot('j_blue_joker')})
+    row('b',2,{joker_snapshot('j_blueprint'),joker_snapshot('j_abstract')})
+  elseif kind=='fault'then
+    row('a',1,{joker_snapshot('j_misprint','foil')})
+    row('b',2,{joker_snapshot('j_joker')})
+  elseif kind=='twenty'then
+    for i=1,4 do row(string.char(96+i),i,{joker_snapshot('j_banner'),joker_snapshot('j_joker')})end
+  end
+  local w=T.coop_start_hand_job(h);w.qa_kind=kind;return w
 end
 function T.coop_qa_update(dt)
   local q=T.qa;if q.step==99 then return end;q.clock=q.clock+dt
@@ -114,7 +143,7 @@ function T.coop_qa_update(dt)
   if q.clock>90 then error('CO-OP native QA timeout at '..q.step)end
   if q.step==0 and G.STAGE==G.STAGES.MAIN_MENU and G.MAIN_MENU_UI and G.TIMERS.REAL>3 then
     if not q.sized then q.sized=true;assert(love.window.setMode(q.request.width or 1280,q.request.height or 720,{resizable=true}));return end
-    G.SETTINGS.tutorial_complete=true;G.SETTINGS.GAMESPEED=8
+    G.SETTINGS.tutorial_complete=true
     G.SETTINGS.GRAPHICS.texture_scaling=q.request.texture or 2;G:set_render_settings()
     G.FUNCS.start_run(nil,{stake=1,seed=q.request.seed or 'TEAMJOKER'});q.step=1;q.clock=0
   elseif q.step==1 and G.STATE==G.STATES.BLIND_SELECT and G.blind_select and not G.CONTROLLER.locked then
@@ -163,25 +192,86 @@ function T.coop_qa_update(dt)
     for i,c in ipairs(q.sources)do local ok,where=same(c.ability,q.source_before[i]);check(ok,'Source Joker mutated: '..tostring(where));c:remove()end
     q.results[#q.results+1]={name=case.name,native_score=raw,expected=case.expected,slots=G.jokers.config.card_limit,hand_slots=G.hand.config.card_limit}
     q.coop_case=q.coop_case+1
-    if q.coop_case<=#q.cases then q.step=3 else q.jobs={'straight','glass','five','twenty'};q.job_index=1;q.step=5 end;q.clock=0
+    if q.coop_case<=#q.cases then q.step=3 else q.jobs={'straight','glass','five','editions','growth','owner','fault','twenty'};q.job_index=1;q.step=5 end;q.clock=0
   elseif q.step==5 then
-    q.deck_count=#G.playing_cards;q.worker=make_job(q.jobs[q.job_index]);q.native_sort=G.sort_id;q.job_started=love.timer.getTime();q.job_frames=0;q.max_step=0;q.step=6;q.clock=0
+    q.deck_count=#G.playing_cards;q.worker=make_job(q.jobs[q.job_index]);q.native_sort=G.sort_id
+    q.job_started=love.timer.getTime();q.job_frames=0;q.max_step=0;q.step=6;q.clock=0
   elseif q.step==6 then
-    local started=love.timer.getTime();local done=T.coop_step_hand_job(q.worker);q.max_step=math.max(q.max_step,love.timer.getTime()-started);q.job_frames=q.job_frames+1
+    local game=G.GAME;local dollars=game.dollars;local state=copy_table(game.pseudorandom)
+    local original=Card.calculate_joker
+    if q.worker.qa_kind=='fault'then
+      Card.calculate_joker=function(self,ctx)
+        if self.trinity_borrowed and self.config.center.key=='j_misprint' and ctx.joker_main then
+          original(self,ctx)
+          G.GAME.dollars=-100;G.GAME.pseudorandom.seed='fault'
+          G.E_MANAGER:add_event(Event({func=function()error('Escaped a virtual event')end}))
+          error('Intentional Handshake QA failure')
+        end
+        return original(self,ctx)
+      end
+    end
+    local started=love.timer.getTime()
+    local ok,done=pcall(T.coop_step_hand_job,q.worker)
+    Card.calculate_joker=original
+    assert(ok,done)
+    q.max_step=math.max(q.max_step,love.timer.getTime()-started);q.job_frames=q.job_frames+1
+    check(G.GAME==game and game.dollars==dollars and T.coop.equal(state,game.pseudorandom),'Handshake changed real game or RNG')
     if done then
       local w=q.worker;local result=assert(w.best,'No shared native hand');local level=G.GAME.hands['Straight Flush']
       if w.qa_kind=='straight'then check(result.category=='Straight Flush'and result.score==(level.chips+20)*level.mult,'Best shared straight flush mismatch')end
       if w.qa_kind=='glass'then check(result.category=='Straight Flush'and result.score==(level.chips+26)*level.mult*4,'Glass/red-seal scoring mismatch')end
       if w.qa_kind=='five'or w.qa_kind=='twenty'then check(result.category=='Flush Five','Multi-deck best hand is not native Flush Five')end
-      if w.qa_kind=='twenty'then check(w.pruned and w.tested<15504,'Native candidate pruning did not reduce the 20-card job')end
+      if w.qa_kind=='editions'then
+        local rows=result.jokers
+        check(#rows==3 and rows[1].key=='j_joker' and rows[2].key=='j_even_steven' and rows[3].seat==2,'Unexpected Joker order')
+        check(rows[1].add_chips==50 and rows[2].add_mult==12 and rows[2].xmult==1.5 and rows[3].add_mult==14,'Wrong native edition or per-card effects')
+        check(result.score==(level.chips+20+50)*((level.mult+12+4)*1.5+14),'Shared edition score mismatch')
+      elseif w.qa_kind=='growth'then
+        check(result.score==(level.chips+20+4+24)*(level.mult+21+1),'Suit, retrigger or virtual growth mismatch')
+        check(w.jokers[3].joker.values.extra.chips==0 and w.jokers[4].joker.values.mult==0,'Virtual growth escaped into the input')
+      elseif w.qa_kind=='owner'then
+        check(result.score==(level.chips+20+20+24)*(level.mult+24),'Bull, Blue Joker, Blueprint or Abstract used the wrong context')
+      elseif w.qa_kind=='fault'then
+        check(#result.jokers==1 and result.score==(level.chips+20)*(level.mult+4),'Broken Joker leaked its edition or blocked the next Joker')
+      elseif w.qa_kind=='twenty'then
+        check(w.pruned and w.tested<15504,'Native candidate pruning did not reduce the 20-card job')
+        local base=G.GAME.hands['Flush Five']
+        check(#result.jokers==8 and result.score==(base.chips+35+360)*(base.mult+16),'Eight-Joker score mismatch')
+      end
       for _,c in ipairs(w.cards)do c:remove()end
       -- Snapshot production makes native factory cards; the worker itself never registers deck cards.
       check(#G.playing_cards==q.deck_count,'Shared evaluation mutated the actual deck')
       check(G.sort_id==q.native_sort,'Shared evaluation changed native card ordering')
       q.results[#q.results+1]={name='handshake_'..w.qa_kind,score=result.score,category=result.category,candidates=w.tested,frames=q.job_frames,max_step_ms=q.max_step*1000,seconds=love.timer.getTime()-q.job_started}
       q.job_index=q.job_index+1;q.worker=nil
-      if q.job_index<=#q.jobs then q.step=5 else q.step=7 end;q.clock=0
+      if q.job_index<=#q.jobs then q.step=5 else
+        q.saved_view=T.view
+        T.presentation_fixture=true
+        T.view={show={round=result.round,volley=result.volley,before=0,participants={1,2,3,4},
+          results={{score=10},{score=20},{score=30},{score=40}}},total=result.score+100,
+          players=q.saved_view.players,coop={last_hand=result,owned={key='handshake',share=50},votes={},picks={}}}
+        local model=T.sequence.tally(T.view,result.round,result.volley)
+        T.view.presentation={round=result.round,volley=result.volley,index=5,phase='summary',summary_seconds=model.seconds}
+        q.step=19
+      end
+      q.clock=0
     end
+  elseif q.step==19 and T.tally_model()then
+    local model=T.tally_model()
+    local age=G.TIMERS.REAL-T.native_display.at
+    if age>T.sequence.deal_seconds+#model.hand.steps*T.sequence.count_step+.5 then
+      local visible=false
+      for _,box in ipairs(G.I.UIBOX)do
+        if box:get_UIE_by_ID('trinity_handshake_breakdown')then visible=true;break end
+      end
+      check(visible and model.joker_seconds<3,'Missing or slow eight-Joker breakdown')
+      love.graphics.captureScreenshot(function(data)T.fs.write(q.request.output..'/native-handshake-jokers.png',data:encode('png'):getString())end)
+      q.step=20
+    end
+  elseif q.step==20 and G.TIMERS.REAL-T.native_display.at>T.tally_model().count_seconds then
+    T.presentation_remove();T.presentation_fixture=nil;T.view=q.saved_view
+    check(not T.tally_area,'Shared cards remained on the table')
+    q.step=7;q.clock=0
   elseif q.step==7 and G.STATE==G.STATES.SELECTING_HAND and not G.CONTROLLER.locked then
     q.hologram=create_card('Joker',G.jokers,nil,nil,nil,nil,'j_hologram','exchange_qa');q.hologram:set_edition(nil,true,true);q.hologram:add_to_deck();G.jokers:emplace(q.hologram);q.holo_before=q.hologram.ability.x_mult
     local outgoing=G.hand.cards[1];local outgoing_item=T.coop_snapshot(outgoing)

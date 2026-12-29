@@ -93,6 +93,7 @@ return {
     trinity_vote_accepted="接受",
     trinity_vote_declined="衰退",
     trinity_vote_canceled="取消",
+    trinity_handshake_chips="筹码",
     trinity_show_player="玩家",
     trinity_preview_you="你",
     trinity_in_settings="%s 正在设置中",
@@ -488,8 +489,9 @@ return {
         "所有玩家获得 {X:mult,C:white}X#1#{} 倍率",
       }},
       j_trinity_coop_handshake={name="握手",text={
-        "完成个人计分后，将最强共享牌型额外计分一次。",
-        "计入卡牌加成，不使用小丑。",
+        "将最佳共享牌型额外计分一次。",
+        "计入卡牌加成及每位玩家符合条件的",
+        "{C:attention}第一张{}和{C:attention}最后一张{}小丑牌。",
       }},
       j_trinity_coop_trader={name="交易员",text={
         "激活后亮出队友手牌。双方各交换一张手牌。",

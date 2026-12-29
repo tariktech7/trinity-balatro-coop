@@ -93,6 +93,7 @@ return {
     trinity_vote_accepted="Angenommen",
     trinity_vote_declined="Abgelehnt",
     trinity_vote_canceled="Abgebrochen",
+    trinity_handshake_chips="Chips",
     trinity_show_player="Spieler",
     trinity_preview_you="Du",
     trinity_in_settings="%s ist in den Einstellungen",
@@ -488,9 +489,10 @@ return {
         "Alle Spieler erhalten {X:mult,C:white}X#1#{} Mult",
       }},
       j_trinity_coop_handshake={name="Der Handschlag",text={
-        "Nach den Einzelwertungen: die beste",
-        "gemeinsame Hand einmal extra werten",
-        "Mit Kartenboni, ohne weitere Joker",
+        "Wertet die beste gemeinsame Hand",
+        "noch einmal mit Kartenboni und dem",
+        "{C:attention}ersten{} und {C:attention}letzten{} gültigen Joker",
+        "jedes Spielers.",
       }},
       j_trinity_coop_trader={name="Der Tauscher",text={
         "Aktivieren: Partnerhand aufdecken",

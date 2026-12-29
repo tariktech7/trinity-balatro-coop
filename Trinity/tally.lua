@@ -41,7 +41,39 @@ local function deal(hand)
   end
   return area,cards
 end
+-- Show all seats together. Each pair stays on screen long enough to read
+-- while the score field advances through the host's ordered results.
+local function joker_box(jokers)
+  local K=T.kit
+  local rows,columns,seat={}
+  for _,j in ipairs(jokers)do
+    if j.seat~=seat then
+      seat=j.seat
+      columns={K.col({K.row({K.text(T.stage_kit.name(seat),.28,G.C.ORANGE)},{maxw=1.9})},{minw=1.9})}
+      rows[#rows+1]=K.row(columns,{padding=.09})
+    end
+    local name=localize{type='name_text',set='Joker',key=j.key}
+    local amounts={}
+    if j.add_chips~=0 then
+      amounts[#amounts+1]=K.text((j.add_chips>0 and '+' or '')..number_format(j.add_chips)..' '..T.loc('handshake_chips'),.3,G.C.CHIPS)
+    end
+    if j.add_mult~=0 then
+      amounts[#amounts+1]=K.text((j.add_mult>0 and '+' or '')..number_format(j.add_mult)..' '..localize('k_mult'),.3,G.C.MULT)
+    end
+    if j.xmult~=1 then
+      amounts[#amounts+1]=K.text(localize{type='variable',key='a_xmult',vars={number_format(j.xmult)}},.3,G.C.MULT)
+    end
+    if #amounts==0 then amounts[1]=K.text('0',.3,G.C.UI.TEXT_INACTIVE)end
+    columns[#columns+1]=K.col({K.row({K.text(name,.3)},{maxw=4.2}),K.row(amounts,{maxw=4.2})},{minw=4.2,padding=.02})
+  end
+  return UIBox{definition={n=G.UIT.ROOT,config={id='trinity_handshake_breakdown',align='cm',colour=G.C.BLACK,r=.1,padding=.13},nodes=rows},
+    config={align='cm',major=G.play,bond='Weak',offset={x=0,y=0}}}
+end
+local function clear_jokers(t)
+  if t.breakdown then t.breakdown:remove();t.breakdown=nil end
+end
 local function clear_table(t)
+  clear_jokers(t)
   if not t.area then return end
   for _,c in ipairs(t.cards)do if not c.REMOVED and not c.area then c:remove()end end
   if not t.area.REMOVED then t.area:remove()end
@@ -80,7 +112,18 @@ local function count(t,age)
     end
     kit.hand{chips=s.chips,mult=s.mult}
   end
-  if age>=Q.deal_seconds+#steps*Q.count_step+.2 and once(t,'counted')then
+  local after_cards=age-Q.deal_seconds-#steps*Q.count_step
+  if model.joker_seconds>0 and after_cards>=0 and after_cards<model.joker_seconds then
+    -- Balatro draws a box with this mark above the played cards.
+    if once(t,'jokers')then t.breakdown=joker_box(hand.jokers);t.breakdown.attention_text=true end
+    local index=math.min(#hand.jokers,1+math.floor(after_cards/.2))
+    if index~=t.joker_index then
+      t.joker_index=index
+      local j=hand.jokers[index]
+      kit.hand{chips=j.chips,mult=j.mult}
+    end
+  elseif after_cards>=model.joker_seconds then clear_jokers(t)end
+  if after_cards>=model.joker_seconds+.2 and once(t,'counted')then
     kit.hand{handname='',level='',chips=0,mult=0,chip_total=hand.score};play_sound('button',.9,.6)
   end
   if age>=model.count_seconds-.3 and once(t,'left')then t.area.T.x=G.ROOM.T.w+2 end

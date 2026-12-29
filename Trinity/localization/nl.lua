@@ -93,6 +93,7 @@ return {
     trinity_vote_accepted="aanvaard",
     trinity_vote_declined="gedeclineerd",
     trinity_vote_canceled="geannuleerd",
+    trinity_handshake_chips="fiches",
     trinity_show_player="Spelers",
     trinity_preview_you="U bent",
     trinity_in_settings="%s is in de instellingen",
@@ -488,9 +489,10 @@ return {
         "Alle spelers krijgen {X:mult,C:white}X#1#{} Mult",
       }},
       j_trinity_coop_handshake={name="De Handdruk",text={
-        "Scoor na alle individuele handen de beste",
-        "gedeelde hand nog één keer, met",
-        "kaartbonussen en zonder jokers.",
+        "Tel de beste gezamenlijke hand",
+        "nogmaals met kaartbonussen en de",
+        "{C:attention}eerste{} en {C:attention}laatste{} geldige joker",
+        "van elke speler.",
       }},
       j_trinity_coop_trader={name="De Handelaar",text={
         "Activeer om de handen van teamgenoten te",

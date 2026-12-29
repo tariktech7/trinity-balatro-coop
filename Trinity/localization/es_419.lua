@@ -93,6 +93,7 @@ return {
     trinity_vote_accepted="aceptado",
     trinity_vote_declined="Declinencia",
     trinity_vote_canceled="Cancelado",
+    trinity_handshake_chips="fichas",
     trinity_show_player="jugador",
     trinity_preview_you="Tú",
     trinity_in_settings="%s está en los ajustes",
@@ -488,9 +489,10 @@ return {
         "Todos reciben {X:mult,C:white}X#1#{} multi",
       }},
       j_trinity_coop_handshake={name="El Apretón de manos",text={
-        "Tras puntuar todos, vuelve a puntuar una",
-        "vez la mejor mano compartida, con bonos de",
-        "cartas y sin comodines.",
+        "Vuelve a puntuar la mejor mano común",
+        "con las bonificaciones de las cartas y",
+        "el {C:attention}primer{} y el {C:attention}último{} comodín",
+        "válido de cada jugador.",
       }},
       j_trinity_coop_trader={name="El Negociador",text={
         "Actívalo para revelar las manos de tus",
