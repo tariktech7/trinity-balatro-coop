@@ -44,6 +44,10 @@ Vote to play or skip a Blind. A circle in each player's color appears on their c
   </tr>
 </table>
 
+### Continue with every group
+
+**Co-op → Continue** keeps the latest run for each group you play with. Your run with Alex stays there while you play another one with Alex and Sam. Pick a run from the scrollable list and reopen it together.
+
 ### Send money and offers
 
 Offer a teammate money, a consumable card or a hand they can play. Choose how much money to send with a slider. Your teammate can accept or decline from the side of the table.
@@ -55,7 +59,7 @@ Your team shares one Team Joker slot. Everyone must agree to the purchase and pa
 <table>
   <tr>
     <td><img src="docs/screenshots/offer.png" alt="Incoming offer panel with Accept and Decline buttons" width="480"></td>
-    <td><img src="docs/screenshots/team-joker.png" alt="A Team Joker beside the deck in its shared slot" width="480"></td>
+    <td><img src="docs/screenshots/team-joker.png" alt="The Team Joker window showing All Hands In and its effect" width="480"></td>
   </tr>
 </table>
 
@@ -145,7 +149,7 @@ See the [installer notes](installer/README.md) and [compatibility details](docs/
 
 ## Development status
 
-**0.5.9-dev** is a development build. The test report records **299 passing local checks** and isolated two- and four-player runs on one Windows PC over LAN. Full acceptance with separate Steam clients is still open. The screenshots come from local in-game test runs.
+**0.5.10-dev** is a development build. The test report records **315 passing local checks** and isolated two- and four-player runs on one Windows PC over LAN. Full acceptance with separate Steam clients is still open. The screenshots come from local in-game test runs.
 
 [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Known issues](KNOWN_ISSUES.md) · [Project status](docs/STATUS.md)
 
