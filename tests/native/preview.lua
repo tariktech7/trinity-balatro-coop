@@ -252,4 +252,84 @@ test('trinity scaling jokers resolve team gain for the remote owner and original
   assert(mate_thread[1]==thread.xmult+10,'golden thread did not read owner gain')
 end)
 
+test('joker hover owner context captures minimal needed fields and rejects invalid values',function()
+  local g={STATE=1,STAGE=1,STAGES={RUN=1},STATES={SELECTING_HAND=1,SHOP=2,BLIND_SELECT=3,HAND_PLAYED=4,DRAW_TO_HAND=5},
+    GAME={round=1,dollars=42,dollar_buffer=3,starting_deck_size=52,probabilities={normal=2},
+      consumeable_usage_total={tarot=7},
+      consumeable_usage={a={set='Planet'},b={set='Tarot'},c={set='Planet'}},
+      current_round={mail_card={rank='Queen'},ancient_card={suit='Hearts'},castle_card={suit='Clubs'},idol_card={rank='King',suit='Diamonds'}}},
+    deck={cards={{},{},{}}},playing_cards={{},{},{},{}},
+    hand={T={x=0,y=0,w=10,h=2},cards={{sort_id=1,T={x=1,y=0,w=1},config={card_key='S_A'}}}},play={cards={}},
+    jokers={config={card_limit=5},cards={{sort_id=1,facing='front',config={center={key='j_joker'}}}}}}
+  assert(P.capture(g,1,1).jctx==nil,'jctx should be omitted when no context joker is present')
+  g.jokers.cards={
+    {sort_id=1,facing='front',config={center={key='j_bull'}}},
+    {sort_id=2,facing='front',config={center={key='j_bootstraps'}}},
+    {sort_id=3,facing='front',config={center={key='j_fortune_teller'}}},
+    {sort_id=4,facing='front',config={center={key='j_satellite'}}},
+    {sort_id=5,facing='front',config={center={key='j_blue_joker'}}},
+    {sort_id=6,facing='front',config={center={key='j_abstract'}}},
+    {sort_id=7,facing='front',config={center={key='j_erosion'}}},
+    {sort_id=8,facing='front',config={center={key='j_mail'}}},
+    {sort_id=9,facing='front',config={center={key='j_ancient'}}},
+    {sort_id=10,facing='front',config={center={key='j_castle'}}},
+    {sort_id=11,facing='front',config={center={key='j_idol'}}},
+    {sort_id=12,facing='front',config={center={key='j_bloodstone'}}},
+  }
+  local f=assert(P.capture(g,2,1))
+  local c=assert(f.jctx)
+  assert(c.dollars==42 and c.dollar_buffer==3 and c.tarot==7 and c.planets==2 and c.deck==3 and c.playing==4 and c.start_deck==52 and c.jokers==12)
+  assert(c.mail_rank=='Queen' and c.ancient_suit=='Hearts' and c.castle_suit=='Clubs' and c.idol_rank=='King' and c.idol_suit=='Diamonds' and c.prob==2)
+  assert(not f.hand[1].front,'jctx capture leaked hand card identity')
+  -- Invalid/poisoned jctx payloads are dropped completely
+  for _,bad in ipairs({'x',{dollars=0/0},{tarot=-1},{deck=5000},{jokers=129},{mail_rank='Joker'},{ancient_suit='Stars'},{extra=1},{prob=math.huge}}) do
+    local test_f=frame(3);test_f.jctx=bad
+    assert(P.clean(test_f).jctx==nil,'invalid jctx accepted')
+  end
+end)
+
+test('presentation hover applies owner jctx and always restores viewer globals even on error',function()
+  local orig_game={dollars=5,dollar_buffer=0,starting_deck_size=52,probabilities={normal=1},
+    consumeable_usage_total={tarot=1},consumeable_usage={},
+    current_round={mail_card={rank='2'},ancient_card={suit='Spades'},castle_card={suit='Spades'},idol_card={rank='2',suit='Spades'}}}
+  local orig_jokers={cards={{id='mine'}}}
+  local orig_deck={cards={{id='d1'}}}
+  local orig_playing={{id='p1'}}
+  local orig_prob=function(_,n,d) return n,d end
+  local smods={get_probability_vars=orig_prob}
+  local observed
+  local env
+  local Card={juice_up=function()end,highlight=function()end,
+    generate_UIBox_ability_table=function(self)
+      if self.fail_now then error('boom') end
+      local G=env.G
+      local pn,pd=smods.get_probability_vars(self,1,3)
+      local planets=0;for _,v in pairs(G.GAME.consumeable_usage) do if v.set=='Planet' then planets=planets+1 end end
+      observed={dollars=G.GAME.dollars,buf=G.GAME.dollar_buffer,tarot=G.GAME.consumeable_usage_total.tarot,
+        planets=planets,deck=#G.deck.cards,playing=#G.playing_cards,start=G.GAME.starting_deck_size,jokers=#G.jokers.cards,
+        mail=G.GAME.current_round.mail_card.rank,ancient=G.GAME.current_round.ancient_card.suit,
+        castle=G.GAME.current_round.castle_card.suit,idol=G.GAME.current_round.idol_card.rank..'_'..G.GAME.current_round.idol_card.suit,
+        pn=pn,pd=pd}
+      return observed
+    end}
+  local t={run_id='r',me='viewer',sequence=assert(loadfile('Trinity/sequence.lua'))(),
+    visual={seats=function()return {}end},loc=function(k)return k end}
+  env=setmetatable({TRINITY=t,Card=Card,CardArea={draw=function()end},Game={update=function()end},
+    card_eval_status_text=function()end,UIBox=function()end,SMODS=smods,
+    G={GAME=orig_game,jokers=orig_jokers,deck=orig_deck,playing_cards=orig_playing,TIMERS={REAL=0},SETTINGS={GAMESPEED=1}}},{__index=_G})
+  env._G=env
+  local chunk=assert(loadfile('Trinity/presentation.lua'));setfenv(chunk,env);chunk()
+  local card=setmetatable({trinity_display_only=true,no_ui=false,
+    trinity_jctx={dollars=99,dollar_buffer=5,tarot=8,planets=4,deck=30,playing=40,start_deck=50,jokers=5,
+      mail_rank='Ace',ancient_suit='Hearts',castle_suit='Clubs',idol_rank='King',idol_suit='Diamonds',prob=2}},{__index=Card})
+  local res=card:generate_UIBox_ability_table()
+  assert(res.dollars==99 and res.buf==5 and res.tarot==8 and res.planets==4 and res.deck==30 and res.playing==40 and res.start==50 and res.jokers==5)
+  assert(res.mail=='Ace' and res.ancient=='Hearts' and res.castle=='Clubs' and res.idol=='King_Diamonds' and res.pn==2 and res.pd==3)
+  assert(env.G.GAME==orig_game and env.G.jokers==orig_jokers and env.G.deck==orig_deck and env.G.playing_cards==orig_playing and smods.get_probability_vars==orig_prob)
+  card.fail_now=true
+  local ok=pcall(card.generate_UIBox_ability_table,card)
+  assert(not ok,'expected error to propagate')
+  assert(env.G.GAME==orig_game and env.G.jokers==orig_jokers and env.G.deck==orig_deck and env.G.playing_cards==orig_playing and smods.get_probability_vars==orig_prob,'globals leaked on error')
+end)
+
 end

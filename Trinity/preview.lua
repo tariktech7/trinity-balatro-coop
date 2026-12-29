@@ -81,6 +81,74 @@ local function capture_ability(raw)
   if type(raw)~='table' then return nil end
   return capture_ability_value(raw,0,{total=0})
 end
+local valid_suits={Spades=true,Hearts=true,Clubs=true,Diamonds=true}
+local valid_ranks={['2']=true,['3']=true,['4']=true,['5']=true,['6']=true,['7']=true,['8']=true,['9']=true,['10']=true,
+  Jack=true,Queen=true,King=true,Ace=true}
+local jctx_fields={
+  j_fortune_teller={'tarot'},j_blue_joker={'deck'},j_abstract={'jokers'},
+  j_erosion={'playing','start_deck'},j_mail={'mail_rank'},j_bull={'dollars'},
+  j_ancient={'ancient_suit'},j_castle={'castle_suit'},j_idol={'idol_rank','idol_suit'},
+  j_satellite={'planets'},j_bootstraps={'dollars','dollar_buffer'},
+  j_8_ball={'prob'},j_space={'prob'},j_gros_michel={'prob'},j_business={'prob'},
+  j_hallucination={'prob'},j_bloodstone={'prob'},j_cavendish={'prob'},j_reserved_parking={'prob'},
+}
+local jctx_checks={
+  tarot=function(v) return integer(v,0,100000) end,
+  planets=function(v) return integer(v,0,1000) end,
+  deck=function(v) return integer(v,0,1000) end,
+  playing=function(v) return integer(v,0,1000) end,
+  start_deck=function(v) return integer(v,0,1000) end,
+  jokers=function(v) return integer(v,0,128) end,
+  dollars=function(v) return number(v,-1e15,1e15) end,
+  dollar_buffer=function(v) return number(v,-1e15,1e15) end,
+  prob=function(v) return number(v,0,1e6) end,
+  mail_rank=function(v) return valid_ranks[v]==true end,
+  idol_rank=function(v) return valid_ranks[v]==true end,
+  ancient_suit=function(v) return valid_suits[v]==true end,
+  castle_suit=function(v) return valid_suits[v]==true end,
+  idol_suit=function(v) return valid_suits[v]==true end,
+}
+local function clean_jctx(raw)
+  if type(raw)~='table' then return nil end
+  local out,count={},0
+  for k,v in pairs(raw) do
+    local check=jctx_checks[k]
+    count=count+1
+    if not check or count>14 or not check(v) then return nil end
+    out[k]=v
+  end
+  if next(out) then return out end
+  return nil
+end
+local function capture_jctx(g,jokers)
+  local need={}
+  for _,j in ipairs(jokers or {}) do
+    local fields=j.key and jctx_fields[j.key]
+    if fields then for _,name in ipairs(fields) do need[name]=true end end
+  end
+  if not next(need) then return nil end
+  local gm=g.GAME or {};local cr=gm.current_round or {};local out={}
+  if need.tarot and gm.consumeable_usage_total and integer(gm.consumeable_usage_total.tarot,0,100000) then
+    out.tarot=gm.consumeable_usage_total.tarot
+  end
+  if need.planets and type(gm.consumeable_usage)=='table' then
+    local n=0;for _,v in pairs(gm.consumeable_usage) do if type(v)=='table' and v.set=='Planet' then n=n+1 end end
+    if n<=1000 then out.planets=n end
+  end
+  if need.deck and g.deck and type(g.deck.cards)=='table' then out.deck=math.min(1000,#g.deck.cards) end
+  if need.playing and type(g.playing_cards)=='table' then out.playing=math.min(1000,#g.playing_cards) end
+  if need.start_deck and integer(gm.starting_deck_size,0,1000) then out.start_deck=gm.starting_deck_size end
+  if need.jokers and g.jokers and type(g.jokers.cards)=='table' then out.jokers=math.min(128,#g.jokers.cards) end
+  if need.dollars and number(gm.dollars,-1e15,1e15) then out.dollars=gm.dollars end
+  if need.dollar_buffer and number(gm.dollar_buffer or 0,-1e15,1e15) then out.dollar_buffer=gm.dollar_buffer or 0 end
+  if need.prob and gm.probabilities and number(gm.probabilities.normal,0,1e6) then out.prob=gm.probabilities.normal end
+  if need.mail_rank and cr.mail_card and valid_ranks[cr.mail_card.rank] then out.mail_rank=cr.mail_card.rank end
+  if need.idol_rank and cr.idol_card and valid_ranks[cr.idol_card.rank] then out.idol_rank=cr.idol_card.rank end
+  if need.ancient_suit and cr.ancient_card and valid_suits[cr.ancient_card.suit] then out.ancient_suit=cr.ancient_card.suit end
+  if need.castle_suit and cr.castle_card and valid_suits[cr.castle_card.suit] then out.castle_suit=cr.castle_card.suit end
+  if need.idol_suit and cr.idol_card and valid_suits[cr.idol_card.suit] then out.idol_suit=cr.idol_card.suit end
+  return next(out) and out or nil
+end
 function P.clean(frame,reveal)
   if type(frame)~='table' or not integer(frame.seq,1,2147483647)
     or not integer(frame.round,0,1000000) or not phases[frame.phase]
@@ -89,7 +157,7 @@ function P.clean(frame,reveal)
   if frame.epoch~=nil and not integer(frame.epoch,0,1000000) then return end
   if frame.volley~=nil and not integer(frame.volley,0,1000000) then return end
   if frame.jokers~=nil and (type(frame.jokers)~='table' or #frame.jokers>64) then return end
-  local out={joker_limit=integer(frame.joker_limit,0,128)and frame.joker_limit or 5,seq=frame.seq,epoch=frame.epoch or 0,round=frame.round,volley=frame.volley or 0,phase=frame.phase,hand={},play={},jokers={}}
+  local out={joker_limit=integer(frame.joker_limit,0,128)and frame.joker_limit or 5,seq=frame.seq,epoch=frame.epoch or 0,round=frame.round,volley=frame.volley or 0,phase=frame.phase,hand={},play={},jokers={},jctx=clean_jctx(frame.jctx)}
   for i,j in ipairs(frame.jokers or {})do
     if type(j)~='table' or j.key~=nil and (type(j.key)~='string' or #j.key>96 or not j.key:match('^j_[%w_]+$')) then return end
     if j.edition~=nil and j.edition~='foil' and j.edition~='holo' and j.edition~='polychrome' and j.edition~='negative' then return end
@@ -154,6 +222,7 @@ function P.capture(g,seq,volley)
     f.jokers[#f.jokers+1]={id=j.sort_id,key=key,edition=shown and edition or nil,debuff=shown and j.debuff==true,
       ability=key and capture_ability(j.ability) or nil}
   end
+  f.jctx=capture_jctx(g,f.jokers)
   -- An open menu pauses this game, so everyone else has to wait for it.
   if g.OVERLAY_MENU and g.SETTINGS and g.SETTINGS.paused then
     f.menu=trinity and trinity.settings_box==g.OVERLAY_MENU and 'settings' or 'menu'
