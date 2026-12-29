@@ -1,3 +1,10 @@
+# Stimmen am Blind-Knopf (0.5.9-dev) - 29. Dezember 2026
+
+- `T.vote_badges_update` in `Trinity/preview_ui.lua` setzt je Stimme einen Kreis in
+  der Spielerfarbe oben rechts auf den gewaehlten Knopf (Blind oder Skip). Neu gebaut
+  wird nur bei geaenderten Stimmen oder neuer Blind-Auswahl; Taps gehen hindurch.
+- `duo_suite` prueft den Kreis nach Stimme, Wechsel zu Skip und zurueck.
+
 # All Hands In (feat/all-hands-in) - 29. Dezember 2026
 
 - Vierter Team-Joker `all_hands` (`j_trinity_coop_all_hands`) in `Trinity/coop.lua`,

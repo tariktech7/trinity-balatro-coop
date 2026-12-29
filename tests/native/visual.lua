@@ -446,6 +446,28 @@ test('leaving clears a pending Boss reroll and the Blind intent',function()
     'leave kept stale Blind/Boss state for the next run')
 end)
 
+test('a vote circle sits on the chosen Blind button, moves with the vote and is not rebuilt',function()
+  local made,removed,cfg=0,0
+  local skip={config={button='skip_blind'}};local play={config={button='select_blind'}}
+  local box={UIRoot={config={},children={{config={},children={skip}},play}}}
+  local t={me='a',flow={native_key=function()return '1:Small'end},visual=V,loc=function(k)return k end}
+  local function states()return {click={},drag={},hover={},collide={}}end
+  local g={UIT={ROOT=1,C=1,T=2,O=3,R=4},C={},STATE=3,STATES={BLIND_SELECT=3},blind_select={},blind_select_opts={small=box},GAME={blind_on_deck='Small'}}
+  local env=setmetatable({TRINITY=t,G=g,Moveable=function()return {states=states(),juice_up=function()end}end,
+    UIBox=function(a)made=made+1;cfg=a.config;return {states=states(),remove=function(self)self.REMOVED=true;removed=removed+1 end}end},{__index=_G})
+  env._G=env;local chunk=assert(loadfile('Trinity/preview_ui.lua'));setfenv(chunk,env);chunk()
+  local ballots={{seat=1,action='select'}}
+  local source={members={a={connected=true},b={connected=true}},view={phase='BLIND_SELECT',players={a={},b={}},
+    plan={signature='sig'},ballot_key='1:Small',ballot_signature='sig',ballots=ballots}}
+  for _=1,50 do t.vote_badges_update(source)end
+  assert(made==1 and cfg.major==play and t.vote_badges.select.seats[1] and not t.vote_badges.skip)
+  assert(t.vote_badges.select.states.click.can==false,'the circle would swallow a tap on the button')
+  ballots[1].action='skip';ballots[2]={seat=2,action='skip'};t.vote_badges_update(source)
+  assert(removed==1 and made==2 and cfg.major==skip and t.vote_badges.skip.seats[1] and t.vote_badges.skip.seats[2] and not t.vote_badges.select)
+  g.blind_select_opts.small={UIRoot=box.UIRoot};t.vote_badges_update(source);assert(made==3 and removed==2,'a rebuilt Blind box kept the old circle')
+  g.STATE=1;t.vote_badges_update(source);assert(removed==3 and not next(t.vote_badges))
+end)
+
 test('the Blind rows name the player and the picked Blind',function()
   local t={me='a',flow={native_key=function()return '1:Small'end},visual=V,
     members={a={connected=true,name='Anna'},b={connected=true,name='Ben'}},

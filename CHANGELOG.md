@@ -1,17 +1,22 @@
 # Changes
 
-## Unreleased
+## 0.5.9-dev - All Hands In
 
-- Added the fourth team Joker **All Hands In** (`j_trinity_coop_all_hands`):
-  while owned in 2–4 player runs, every poker hand uses the sum of all players'
-  own levels, positive level-ups raise every teammate once (e.g. +3 to the team
-  sum per Planet with 3 players), decreases like The Arm lower only the affected
-  player, and selling restores each player's own levels with shared gains kept.
-  Save checkpoints always keep own levels instead of the sum.
-- `T.prepare_coop_atlas` and `coop_qa.lua` now derive the column count from the
-  atlas dimensions so all four team Joker cards receive native stock and corners.
-- The Handshake now scores each player’s first and last eligible Joker,
-  including editions. The shared tally shows each contribution before the total.
+- New team Joker **All Hands In** ($50 per player): every poker hand uses the sum
+  of all players' own levels. Level one up and it rises for everyone. Selling
+  ends the sum; the levels gained on the way stay.
+- **The Handshake** now counts each player's first and last Joker, editions
+  included. An overview shows what every Joker added before the total.
+- Offers (money, a hand, a consumable) open a small box at the right edge with
+  **Accept** and **Decline**. No more searching in the team menu.
+- Send as much money as you have, chosen with a slider. The limit of $5 is gone.
+- Team Jokers move and show their amount (Chips, Mult, X Mult, money, growth) on
+  every screen, at your own hand and at a teammate's.
+- Hover a teammate's Joker while their hand is scored: the description shows the
+  owner's values.
+- A vote for a Blind or a skip puts a circle in the voter's colour on that button.
+- When everyone waits for somebody in a menu, the table says who:
+  "Alex is in the settings".
 
 ## 0.5.8-dev - No GitHub account needed
 

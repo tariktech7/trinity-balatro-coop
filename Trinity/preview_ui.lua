@@ -245,10 +245,58 @@ function T.menu_note_update(source)
     config={align='bm',offset={x=0,y=.45},major=G.jokers,bond='Weak'}})
   T.menu_note.note=note
 end
+-- One filled circle per vote, in the voter's colour, on the corner of the very
+-- button that was chosen. Rebuilt only when a vote or the Blind box changes.
+local function find_button(e,action)
+  if e.config and e.config.button==action then return e end
+  for _,c in pairs(e.children or {})do local found=find_button(c,action);if found then return found end end
+end
+local function badge(seat)
+  local obj=Moveable(0,0,.36,.36);passive(obj);obj.seat=seat
+  function obj:draw()
+    prep_draw(self,1)
+    love.graphics.setColor(G.C.WHITE);love.graphics.circle('fill',self.VT.w/2,self.VT.h/2,self.VT.w*.5)
+    love.graphics.setColor(({G.C.RED,G.C.GREEN,G.C.BLUE,G.C.YELLOW})[seat]);love.graphics.circle('fill',self.VT.w/2,self.VT.h/2,self.VT.w*.38)
+    love.graphics.pop()
+  end
+  return obj
+end
+function T.vote_badges_update(source)
+  local marks=T.vote_badges or {};T.vote_badges=marks
+  local which=G.STATE==G.STATES.BLIND_SELECT and G.blind_select and G.GAME.blind_on_deck
+  local box=which and G.blind_select_opts and G.blind_select_opts[which:lower()]
+  local model=box and not box.REMOVED and box.UIRoot and source and source.view
+    and T.visual.indicators(source.view,source.members,'blind',T.flow.native_key(G.GAME))
+  for _,action in ipairs({'select','skip'})do
+    local seats={}
+    for _,dot in ipairs(model and model.dots or {})do if dot.action==action then seats[#seats+1]=dot.seat end end
+    local key=table.concat(seats,',')
+    local mark=marks[action]
+    if mark and (mark.key~=key or mark.owner~=box or mark.REMOVED)then
+      if not mark.REMOVED then mark:remove()end
+      marks[action]=nil
+    end
+    local button=#seats>0 and not marks[action] and find_button(box.UIRoot,action..'_blind')
+    if button then
+      local nodes={}
+      for _,seat in ipairs(seats)do
+        local dot=badge(seat)
+        if not(mark and mark.seats[seat])then dot:juice_up(.6,.3)end
+        nodes[#nodes+1]={n=G.UIT.C,config={align='cm',padding=.02},nodes={{n=G.UIT.O,config={object=dot}}}}
+      end
+      local ui=UIBox{definition={n=G.UIT.ROOT,config={align='cm',colour=G.C.CLEAR},nodes={{n=G.UIT.R,config={align='cm'},nodes=nodes}}},
+        config={align='tri',offset={x=.16,y=-.2},major=button,bond='Strong'}}
+      passive(ui);ui.key=key;ui.owner=box;ui.seats={}
+      for _,seat in ipairs(seats)do ui.seats[seat]=true end
+      marks[action]=ui
+    end
+  end
+end
 function T.preview_ui_update(fixture)
   local source=fixture or T
   if T.presentation_fixture then T.presentation_update(T);return end
   T.menu_note_update(source.lobby and not T.joining and not T.solo_content and source or nil)
+  T.vote_badges_update(source.lobby and not T.joining and not T.solo_content and source or nil)
   if not source.lobby or T.joining or T.solo_content or G.OVERLAY_MENU then T.visual_remove();T.preview_ui_remove();return end
   T.visual_ui_update(source)
   if source==T and G.TIMERS.REAL-(T.preview_layout_at or -10)<.1 then return end

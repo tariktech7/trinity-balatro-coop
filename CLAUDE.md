@@ -120,32 +120,20 @@ Grenzen, gemessen am 23. Dezember 2026:
 
 ## Aufgaben
 
-Stand 24. Dezember 2026, Version 0.5.8-dev, 270 lokale Checks grün. Details zu
+Stand 29. Dezember 2026, Version 0.5.9-dev, 299 lokale Checks grün. Details zu
 Fehlern stehen in [KNOWN_ISSUES.md](KNOWN_ISSUES.md), die Diskussion in den Issues.
 
 Als Nächstes:
 
-- [ ] 0.5.9: Vierter Team-Joker „All Hands In“ (50 $ je Spieler). Regeln:
-      Für jede Pokerhand gilt bei allen die Summe der eigenen Level aller Spieler.
-      Steigt die Hand bei einem, steigt sie bei allen anderen mit. Beim Verkauf
-      endet die Summe, die eigenen Level bleiben. Bild: vier Joker von oben
-      gesehen, die ihre Hände in der Mitte aufeinanderlegen.
-- [ ] The Handshake: ersten und letzten gültigen Joker je Sitz auswählen,
-      geprüfte Kopien isoliert im Originalspiel werten.
-- [ ] Beiträge vor der Summe anzeigen, Beschreibung in 15 Sprachen und Doku aktualisieren.
-- [ ] Lua- und Spieltests sowie Balancebeispiele für zwei und vier Spieler prüfen.
-- [ ] 0.5.9: Mitspieler sehen „<Name> ist in den Einstellungen“, wenn sie auf
-      jemanden mit offenem Menü warten (GPT). Stand: eingebaut, Unit-Test grün,
-      Test im Spiel offen.
-- [ ] 0.5.9: Joker der Mitspieler zeigen beim Hovern ihre Beschreibung, auch
-      während deren Hand gewertet wird (Antigravity).
 - [ ] „Installieren und neu starten“ im Koop-Menü beim nächsten Release im
       laufenden Spiel prüfen. Die Suche nach Updates ist geprüft.
 - [ ] Memory-Poker-Duell auf Optik und Übergänge durchsehen; Menüs und Lobby
       sind seit 0.5.5 im Balatro-Stil.
 - [ ] Neue Kartenbewegungen über Steam, auf mehreren PCs und auf Telefonen
       ansehen.
-- [ ] Balance der 20 neuen Team-Joker und der Chain-Mults in ganzen Runs prüfen.
+- [ ] Balance der 20 neuen Team-Joker, der Chain-Mults, von The Handshake und
+      All Hands In in ganzen Runs prüfen.
+- [ ] Angebots-Pop-up mit Controller und auf dem Telefon ansehen.
 
 Test auf echten Telefonen, alle mit 0.5.7:
 
@@ -177,6 +165,11 @@ Offen seit der öffentlichen Freigabe:
 
 Erledigt:
 
+- [x] 29. Dezember 2026: 0.5.9-dev. Vierter Team-Joker „All Hands In“ (Summe der
+      Handlevel, gemeinsames Aufsteigen), The Handshake mit erstem und letztem
+      Joker je Spieler, Angebots-Pop-up, Geldsenden bis zum Kontostand, sichtbare
+      Beträge der Team-Joker, Hover mit Besitzer-Werten, Hinweis auf offene Menüs.
+      Geprüft mit zwei und vier Spielfenstern auf einem PC.
 - [x] 29. Dezember 2026: Repository öffentlich, v0.5.8-dev veröffentlicht und mit
       dem öffentlichen Setup ohne Konto installiert.
 - [x] 29. Dezember 2026: 0.5.8-dev. Setup und Update ohne GitHub-Konto.

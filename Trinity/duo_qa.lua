@@ -45,6 +45,15 @@ local function own_vote()
     for _,vote in ipairs(type(T.view.ballots)=='table' and T.view.ballots or {})do if vote.seat==seat then return vote.action end end
   end end
 end
+-- The voter's circle must sit on the button that was chosen, and only there.
+local function voted_on(action,count)
+  local mine;for seat,id in ipairs(T.visual.seats(T.view.players))do if id==T.me then mine=seat end end
+  local other=T.vote_badges[action=='skip'and 'select'or 'skip'];local mark=T.vote_badges[action]
+  check(mark and not mark.REMOVED,'No vote circle on '..action)
+  if count then local n=0;for _ in pairs(mark.seats)do n=n+1 end;check(n==count,'Wrong number of vote circles')
+  else check(mark.seats[mine],'Own vote circle is missing')end
+  check(not(other and other.seats[mine]),'The old vote circle stayed')
+end
 local function playable()
   return G.STATE==G.STATES.SELECTING_HAND and not G.CONTROLLER.locked and G.buttons and #G.hand.cards>=5
     and T.view and T.view.phase=='BLIND_ACTIVE' and not T.view.presentation and not T.pending_action
@@ -181,8 +190,11 @@ function T.duo_qa_update(dt)
   elseif q.step==6 and q.clock>.4 and own_vote()=='select'then
     if q.changed then flag('voted');go(9)else press(skip_button(),'skip');go(7)end
   elseif q.step==7 and q.clock>.4 and own_vote()=='skip'then
-    q.changed=true;shot('blind-changed');press(blind_button('select_blind_button'),'select again');go(6)
+    voted_on('skip');q.changed=true;shot('blind-changed');press(blind_button('select_blind_button'),'select again');go(6)
   elseif q.step==8 and others('voted')then
+    if not q.votes_at then q.votes_at=q.clock end
+    if q.clock-q.votes_at<1 then return end
+    voted_on('select',R().seats-1);shot('votes')
     check(G.STATE==G.STATES.BLIND_SELECT,'Blind started before everyone agreed')
     press(blind_button('select_blind_button'),'select');go(9)
   elseif q.step==9 and playable()and q.clock>1 then
