@@ -165,7 +165,7 @@ hat HP, Angriff oder eine fremde Spiellogik. [Vanilla-Boss-Scope](VANILLA_BOSSES
 
 ## Team-Aktionen
 
-Team-Aktionen → Neuer Transfer → Empfänger wählen. Eine Hand, $1–$5 oder eine
+Team-Aktionen → Neuer Transfer → Empfänger wählen. Eine Hand, Geld bis zum eigenen Kontostand oder eine
 bereits eigene geeignete Verbrauchskarte anbieten. Empfänger nimmt an oder lehnt ab,
 Absender kann abbrechen. Erst Annahme verschiebt reale Ressourcen. Während des
 Angebots sind Quellaktionen gesperrt. Empfänger braucht einen legalen Slot; Negative

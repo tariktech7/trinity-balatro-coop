@@ -160,6 +160,13 @@ test('accepted hand/cash/card transfers conserve resources and are replay safe',
   assert(#s.players.p1.items==0 and s.players.p2.free_slots==1)
   assert(not X.offer(s,'p1',{id='c',to='p2',kind='consumable',uid='other'}))
 end)
+test('a player can send every dollar they own but not one more',function()
+  local s=setup();s.players.p1.money=137
+  assert(not X.offer(s,'p1',{id='over',to='p2',kind='money',amount=138}))
+  assert(not X.offer(s,'p1',{id='half',to='p2',kind='money',amount=1.5}) and not X.offer(s,'p1',{id='minus',to='p2',kind='money',amount=-3}))
+  local before=s.players.p2.money;local id=assert(X.offer(s,'p1',{id='all',to='p2',kind='money',amount=137}))
+  assert(X.resolve(s,'p2',id,true,S.mail));assert(s.players.p1.money==0 and s.players.p2.money==before+137)
+end)
 test('transfers reject theft, full slots, low funds and cancel without cost',function()
   local s=setup();assert(not X.offer(s,'p1',{id='a',to='p2',kind='money',amount=99}))
   assert(not X.offer(s,'p1',{id='b',to='p1',kind='hand'}))

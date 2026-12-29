@@ -16,7 +16,7 @@ function X.offer(s,from,m)
     amount=1
   elseif m.kind=='money' then
     amount=m.amount
-    if type(amount)~='number' or amount%1~=0 or amount<1 or amount>5 or (p.money or 0)<amount then return nil,'insufficient actual money' end
+    if type(amount)~='number' or amount%1~=0 or amount<1 or (p.money or 0)<amount then return nil,'insufficient actual money' end
   elseif m.kind=='consumable' then
     item=find(p.items,m.uid)
     if not item or (q.free_slots or 0)<1 and not (item.edition and item.edition.negative) then return nil,'missing card or full recipient slots' end

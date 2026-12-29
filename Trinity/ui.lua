@@ -548,6 +548,12 @@ G.FUNCS.trinity_run_details=function()
       K.row({text(T.loc('balance_help'),.33)}),
       K.row({text('2: x2.1     3: x3.3     4: x4.6'..(s.mode=='hardcore' and '     Hardcore x1.25' or ''),.45,G.C.GOLD)})})}})})
 end
+-- Everything the player owns can be sent. The host knows the same wallet and
+-- refuses more; the smaller number wins while a purchase is still on its way.
+function T.gift_limit()
+  local p=T.view and T.view.players and T.view.players[T.me]
+  return math.max(0,math.floor(math.min(G.GAME.dollars or 0,p and p.money or 0)))
+end
 function T.offer(kind)
   if not T.active() or not T.connected() or G.CONTROLLER.locked or T.pending_action or T.resource_pending() or not T.recipient then return end
   T.offer_serial=math.max(T.offer_serial or 0,G.GAME.trinity_offer_serial or 0)+1;T.waiting_offer=true
@@ -589,8 +595,18 @@ function T.team_menu(new_transfer)
   elseif T.recipient then
     nodes[#nodes+1]=row({text(T.loc('recipient')..': '..T.members[T.recipient].name,.34)})
   end
-  nodes[#nodes+1]=btn('trinity_amount','$'..tostring(T.gift_amount or 1))
-  nodes[#nodes+1]=btn('trinity_gift_money',T.loc('gift_money'))
+  local limit=T.gift_limit()
+  if limit>0 then
+    T.gift_amount=math.max(1,math.min(limit,T.gift_amount or 1))
+    if limit>1 then
+      -- The slider covers any wallet, the buttons hit an exact dollar.
+      local step={col=true,minw=.8,minh=.6}
+      nodes[#nodes+1]=row({btn('trinity_amount_less','-',nil,step),
+        create_slider{id='trinity_amount',w=4,h=.4,text_scale=.4,colour=G.C.MONEY,ref_table=T,ref_value='gift_amount',min=1,max=limit},
+        btn('trinity_amount_more','+',nil,step)})
+    else nodes[#nodes+1]=row({text(localize('$')..'1',.4,G.C.MONEY)}) end
+    nodes[#nodes+1]=btn('trinity_gift_money',T.loc('gift_money'))
+  end
   local own=T.view and T.view.players[T.me]
   if own and own.hands and own.hands>0 and T.view.phase=='BLIND_ACTIVE'
     and (not T.options or T.options.mode~='hardcore') then
@@ -643,7 +659,9 @@ G.FUNCS.trinity_target=function()
   local ids={};for _,id in ipairs(T.ids()) do if id~=T.me then ids[#ids+1]=id end end
   local i=1;for k,id in ipairs(ids) do if id==T.recipient then i=k%#ids+1 end end;T.recipient=ids[i];T.team_menu(true)
 end
-G.FUNCS.trinity_amount=function() T.gift_amount=(T.gift_amount or 1)%5+1;T.team_menu(true) end
+for fn,change in pairs({trinity_amount_less=-1,trinity_amount_more=1}) do
+  G.FUNCS[fn]=function() T.gift_amount=math.max(1,math.min(T.gift_limit(),(T.gift_amount or 1)+change));T.team_menu(true) end
+end
 G.FUNCS.trinity_item=function() local n=#T.metadata().items;if n>0 then T.gift_item=(T.gift_item or 1)%n+1 end;T.team_menu(true) end
 function T.rules_menu()
   local index=(T.rule_page or 0)%#T.sy.chains+1;local ch=T.sy.chains[index]
