@@ -165,6 +165,9 @@ Offen seit der öffentlichen Freigabe:
 
 Erledigt:
 
+- [x] 29. Dezember 2026: v0.5.9-dev als Release veröffentlicht, Prüfsummen und
+      Inhalt des ZIP gegen das Repo geprüft, auf einem Windows-PC installiert. Die
+      Update-Suche des Setups aus 0.5.8 findet die neue Version.
 - [x] 29. Dezember 2026: 0.5.9-dev. Vierter Team-Joker „All Hands In“ (Summe der
       Handlevel, gemeinsames Aufsteigen), The Handshake mit erstem und letztem
       Joker je Spieler, Angebots-Pop-up, Geldsenden bis zum Kontostand, sichtbare
