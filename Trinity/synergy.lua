@@ -25,9 +25,10 @@ function S.open(s,ante)
   s.effect_serial=s.effect_serial or 0
   for _,p in pairs(s.players) do p.mail=p.mail or {} end
 end
-function S.mail(s,id,kind,amount,source,when)
+function S.mail(s,id,kind,amount,source,when,joker)
   s.effect_serial=s.effect_serial+1
   local m={id=s.run..':'..s.effect_serial,kind=kind,amount=amount,source=source,when=when or 'now',round=s.round}
+  if type(joker)=='string' and #joker<=64 and joker:match('^[%w_]+$') then m.joker=joker end
   s.players[id].mail[#s.players[id].mail+1]=m
   return m
 end
@@ -137,9 +138,56 @@ function S.team_mods(s,ids)
     elseif k=='inner_circle' then xmult=d.xmult end
     if chips>0 or mult>0 or xmult>1 then
       out.chips=out.chips+chips;out.mult=out.mult+mult;out.xmult=out.xmult*xmult
-      out.sources[#out.sources+1]={owner=id,uid=uid}
+      out.sources[#out.sources+1]={owner=id,uid=uid,key=d.key,
+        chips=chips>0 and chips or nil,mult=mult>0 and mult or nil,xmult=xmult>1 and xmult or nil}
     end
   end)
+  return out
+end
+local function finite_num(n,lo,hi)
+  return type(n)=='number' and n==n and n>=lo and n<=(hi or 1e15)
+end
+function S.clean_mods(raw)
+  local out={chips=0,mult=0,xmult=1,sources={}}
+  if type(raw)~='table' then return out end
+  if finite_num(raw.chips,0) then out.chips=raw.chips end
+  if finite_num(raw.mult,0) then out.mult=raw.mult end
+  if finite_num(raw.xmult,1) then out.xmult=raw.xmult end
+  if type(raw.sources)=='table' then
+    for i=1,math.min(#raw.sources,64) do
+      local src=raw.sources[i]
+      if type(src)=='table' and type(src.owner)=='string' and #src.owner<=80 and type(src.uid)=='string' and #src.uid<=80 then
+        local valid=true
+        local item={owner=src.owner,uid=src.uid}
+        if src.key~=nil then
+          if type(src.key)=='string' and #src.key<=64 and src.key:match('^[%w_]+$') then item.key=src.key else valid=false end
+        end
+        if src.chips~=nil then
+          if finite_num(src.chips,0) and src.chips>0 then item.chips=src.chips else valid=false end
+        end
+        if src.mult~=nil then
+          if finite_num(src.mult,0) and src.mult>0 then item.mult=src.mult else valid=false end
+        end
+        if src.xmult~=nil then
+          if finite_num(src.xmult,1) and src.xmult>1 then item.xmult=src.xmult else valid=false end
+        end
+        if valid then out.sources[#out.sources+1]=item end
+      end
+    end
+  end
+  if type(raw.chain)=='table' then
+    out.chain={}
+    for i=1,math.min(#raw.chain,16) do
+      local c=raw.chain[i]
+      if type(c)=='table' and type(c.name)=='string' and #c.name<=64 then
+        local item={name=c.name}
+        if finite_num(c.mult,0) and c.mult>0 then item.mult=c.mult end
+        if finite_num(c.xmult,1) and c.xmult>1 then item.xmult=c.xmult end
+        if item.mult or item.xmult then out.chain[#out.chain+1]=item end
+      end
+    end
+    if #out.chain==0 then out.chain=nil end
+  end
   return out
 end
 function S.random(seed,key)
@@ -150,17 +198,19 @@ end
 -- player can commit a hand; the wallet mail and the ledger stay in step.
 function S.team_enter(s,id)
   each_team_joker(s,function(d,ref)
-    if d.hand then s.players[id].hands=s.players[id].hands+d.hand;S.mail(s,id,'hand',d.hand,ref)
-    elseif d.discard then S.mail(s,id,'discard',d.discard,ref) end
+    if d.hand then s.players[id].hands=s.players[id].hands+d.hand;S.mail(s,id,'hand',d.hand,ref,nil,d.key)
+    elseif d.discard then S.mail(s,id,'discard',d.discard,ref,nil,d.key) end
   end)
 end
 function S.team_clear(s)
   s.team=s.team or {gain={},groups=0}
-  each_team_joker(s,function(d,ref)
-    if d.key=='snowball' or d.key=='golden_thread' and boss(s) then s.team.gain[ref]=(s.team.gain[ref] or 0)+d.step
+  each_team_joker(s,function(d,ref,owner)
+    if d.key=='snowball' or d.key=='golden_thread' and boss(s) then
+      s.team.gain[ref]=(s.team.gain[ref] or 0)+d.step
+      if s.players[owner] then S.mail(s,owner,'growth',d.step,ref,'clear',d.key) end
     elseif d.money and (not d.groups or (s.hand_groups or 0)<=d.groups) then
-      for who in pairs(s.players) do S.mail(s,who,'money',d.money,ref,'clear') end
-    elseif d.reroll then for who in pairs(s.players) do S.mail(s,who,'reroll',d.reroll,ref,'clear') end end
+      for who in pairs(s.players) do S.mail(s,who,'money',d.money,ref,'clear',d.key) end
+    elseif d.reroll then for who in pairs(s.players) do S.mail(s,who,'reroll',d.reroll,ref,'clear',d.key) end end
   end)
 end
 function S.team_view(s)

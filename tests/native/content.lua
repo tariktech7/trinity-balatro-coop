@@ -206,4 +206,95 @@ test('genuine native Mr. Bones permits a shared save at 25 percent, without live
   assert(A.exhaust(s,'p1',1));assert(A.exhaust(s,'p2',1))
   assert(s.bones_saved and s.phase=='BLIND_COMPLETE' and s.lives==nil and #s.players.p1.mail==0)
 end)
+
+test('team Jokers export bounded per-joker amounts matching the unchanged total',function()
+  local s,ids=setup(3)
+  S.metadata(s.players.p2,{jokers={{key='j_trinity_maestro',uid='m1'},{key='j_trinity_team_radio',uid='r1'}}})
+  local g=group(s,ids,plans(3,flush,pair),{{key='j_trinity_snowball',uid='s1'},{key='j_trinity_inner_circle',uid='i1'}})
+  s.team={gain={['p1:s1']=6},groups=0}
+  local m=S.team_mods(s,ids)
+  assert(m.chips==35 and m.mult==11 and m.xmult==2)
+  local sc,sm,sx=0,0,1
+  for _,src in ipairs(m.sources) do
+    assert(src.key and src.owner and src.uid)
+    sc=sc+(src.chips or 0);sm=sm+(src.mult or 0);sx=sx*(src.xmult or 1)
+  end
+  assert(sc==m.chips and sm==m.mult and math.abs(sx-m.xmult)<1e-9,'per-joker amounts diverge from totals')
+  local cleaned=S.clean_mods({chips=35,mult=11,xmult=2,
+    sources={{owner='p1',uid='s1',key='snowball',mult=6},{owner='p2',uid='bad',key='../../evil',mult=0/0},{owner=123,uid='x'}},
+    chain={{name='Double Flush',xmult=1.5,fn=function()end},{name='Bad',xmult=0/0}}})
+  assert(#cleaned.sources==1 and cleaned.sources[1].key=='snowball' and cleaned.sources[1].mult==6)
+  assert(#cleaned.chain==1 and cleaned.chain[1].name=='Double Flush' and not cleaned.chain[1].fn)
+  local bad=S.clean_mods({chips=-5,mult=math.huge,xmult=0.5,sources='nope'})
+  assert(bad.chips==0 and bad.mult==0 and bad.xmult==1 and #bad.sources==0)
+end)
+
+test('content calculate emits per-joker steps in order with unchanged sums and once-only clear notifications',function()
+  local own_m={sort_id=11};local own_x={sort_id=12};local played={sort_id=99}
+  local dict={fx_mult='%s Mult',fx_upgrade='Upgraded!',fx_reroll='+%s Reroll',fx_hand='+%s Hand',fx_discard='+%s Discard',coop_entry='Co-op'}
+  local evals,banners,money_adds={},{},0
+  local env
+  local t={me='p1',sy=S,mod={},active=function()return true end,jokers_enabled=function()return true end,
+    loc=function(k)return dict[k] or k end,error=function()end,clear_shop_tax=function()end,
+    view={round=1,phase='BLIND_COMPLETE',players={p1={mail={}}}}}
+  env=setmetatable({TRINITY=t,SMODS={Atlas=function()end,Joker=function()end,find_card=function()return {}end},
+    Event=function(e)return e end,
+    G={E_MANAGER={add_event=function(_,e)assert(e.func())end},STAGE=1,STAGES={RUN=1},STATE=2,STATES={SHOP=2,BLIND_SELECT=3},CONTROLLER={locked=false},
+      GAME={round=1,blind={in_blind=false},current_round={free_rerolls=0}},
+      C={CHIPS={},MULT={},MONEY={},GREEN={},BLUE={},RED={},UI={TEXT_LIGHT={}}},
+      jokers={cards={own_m,own_x}}},
+    localize=function(arg)if type(arg)=='table' and arg.key then return arg.key:gsub('^j_trinity_','') end;return '' end,
+    card_eval_status_text=function(c,ev,amt,_,_,extra)evals[#evals+1]={card=c,eval=ev,amt=amt,extra=extra}end,
+    attention_text=function(args)banners[#banners+1]=args.text end,
+    play_sound=function()end,ease_dollars=function(n)money_adds=money_adds+n end,
+    calculate_reroll_cost=function()end},{__index=_G})
+  local chunk=assert(loadfile('Trinity/content.lua'));setfenv(chunk,env);chunk()
+  -- 1) main_scoring: own Maestro (+5) + mate Team Radio (+35) + legacy remainder (+2 Mult)
+  t.native_mods={chips=35,mult=7,xmult=3,
+    sources={{owner='p1',uid='11',key='maestro',mult=5},
+             {owner='p2',uid='21',key='team_radio',chips=35},
+             {owner='p1',uid='12',key='inner_circle',xmult=2},
+             {owner='p2',uid='22',key='anchor_chain',xmult=1.5}},
+    chain={{name='Double Flush',xmult=1.5}}}
+  local main=t.mod.calculate(t.mod,{main_scoring=true,full_hand={played}})
+  assert(main.mult==5 and main.message_card==own_m)
+  assert(main.extra.chips==35 and main.extra.message_card==played and main.extra.chip_message.message=='trinity_joker:team_radio:chips:+35')
+  assert(main.extra.extra.mult==2 and main.extra.extra.message=='trinity_coop_entry')
+  assert(t.mod.calculate(t.mod,{main_scoring=true,full_hand={played}})==nil,'main_scoring ran twice')
+  -- 2) final_scoring_step: own Inner Circle (X2) + mate Anchor Chain (X1.5) + Chain (X1.5)
+  local fin=t.mod.calculate(t.mod,{final_scoring_step=true,full_hand={played}})
+  assert(fin.xmult==2 and fin.message_card==own_x)
+  assert(fin.extra.xmult==1.5 and fin.extra.message_card==played and fin.extra.xmult_message.message=='trinity_joker:anchor_chain:xmult:X1.5')
+  assert(fin.extra.extra.xmult==1.5 and fin.extra.extra.xmult_message.message=='trinity_chain:Double Flush:X1.5')
+  assert(t.mod.calculate(t.mod,{final_scoring_step=true,full_hand={played}})==nil,'final_scoring_step ran twice')
+  assert(t.joker_effect_text('maestro','mult','+5')=='maestro +5 Mult')
+  assert(t.joker_effect_text('team_radio','chips','+35')=='team_radio +35')
+  assert(t.joker_effect_text('payday','money','$2')=='payday $2')
+  -- 3) S.team_clear mails: growth (owner only), money (owner Joker + mate banner)
+  local s=setup(2)
+  S.metadata(s.players.p1,{jokers={{key='j_trinity_snowball',uid='11'},{key='j_trinity_payday',uid='12'}}})
+  S.metadata(s.players.p2,{jokers={{key='j_trinity_payday',uid='22'}}})
+  S.clear(s);S.clear(s)
+  local p1_growth,p2_growth=0,0
+  for _,m in ipairs(s.players.p1.mail) do if m.kind=='growth' then p1_growth=p1_growth+1;assert(m.joker=='snowball') end end
+  for _,m in ipairs(s.players.p2.mail) do if m.kind=='growth' then p2_growth=p2_growth+1 end end
+  assert(p1_growth==1 and p2_growth==0,'growth mail must be sent once to owner only')
+  t.view.players.p1.mail=s.players.p1.mail
+  t.apply_mail();t.apply_mail()
+  assert(money_adds==4 and #evals==2 and #banners==1,'money/growth must apply and notify once')
+  assert(evals[1].card==own_m and evals[1].extra.message=='Upgraded!')
+  assert(evals[2].card==own_x and evals[2].eval=='dollars' and evals[2].amt==2)
+  assert(banners[1]=='payday $2')
+end)
+
+test('presentation translates joker effect messages and sequence allows safe effect sounds',function()
+  local Q=assert(loadfile('Trinity/sequence.lua'))()
+  local e=Q.clean_event{kind='status',at=.1,area='play',index=1,eval='extra',
+    extra={message='trinity_joker:maestro:mult:+5',mult_mod=5,sound='multhit1',volume=.8}}
+  assert(e and e.extra.sound=='multhit1' and e.extra.volume==.8)
+  local bad=Q.clean_event{kind='status',at=.1,area='play',index=1,eval='extra',
+    extra={message='ok',sound='../../evil',volume=99}}
+  assert(bad and not bad.extra.sound and not bad.extra.volume)
+end)
+
 end

@@ -98,6 +98,10 @@ function Q.clean_event(e)
       if ({message=true,edition=true,mult_mod=true,chip_mod=true,Xmult_mod=true,Xchip_mod=true,swap=true,no_juice=true,delay=true,level_up=true})[k]
         and (type(v)=='boolean' or scalar(v) or type(v)=='string' and #v<=160)then out.extra[k]=v end
     end
+    if type(e.extra)=='table' then
+      if ({chips1=true,multhit1=true,multhit2=true,coin3=true,generic1=true,tar1=true})[e.extra.sound] then out.extra.sound=e.extra.sound end
+      if scalar(e.extra.volume) and e.extra.volume>=0 and e.extra.volume<=2 then out.extra.volume=e.extra.volume end
+    end
     if type(e.extra)=='table' and type(e.extra.colour)=='table'then
       local c=e.extra.colour
       if scalar(c[1])and scalar(c[2])and scalar(c[3])then out.extra.colour={c[1],c[2],c[3],scalar(c[4])and c[4]or 1}end

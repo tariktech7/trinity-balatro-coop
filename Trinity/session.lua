@@ -714,7 +714,9 @@ function T.handle(from,m)
       T.run_id=d.run;T.options=d.options or {mode='classic'};T.pending_run=d;return
     elseif kind=='restart' and T.in_run and not T.restarting and type(d.run)=='string' and d.run~=T.run_id and type(d.seed)=='string' and type(d.ids)=='table' and #d.ids>=2 and #d.ids<=4 then
       d.restart=true;d.options=type(d.options)=='table' and d.options or T.options;T.pending_run=d;return
-    elseif kind=='grant' and T.pending_action and d.action==T.pending_action.id then T.granted=d;return
+    elseif kind=='grant' and T.pending_action and d.action==T.pending_action.id then
+      if T.sy and T.sy.clean_mods then d.mods=T.sy.clean_mods(d.mods) end
+      T.granted=d;return
     elseif kind=='unready_result' then T.unready_result=d;return
     elseif kind=='reject' then
       if T.pending_action and d.action==T.pending_action.id and T.pending_action.stage=='begin' then T.pending_action=nil end

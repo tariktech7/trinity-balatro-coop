@@ -14,6 +14,76 @@
 - 272 Lua-Checks einschließlich LAN-Loopback bestanden. Die genaue Ursache
   des früheren Fehlers in Schritt 17.1 bleibt offen. Die isolierten
   Mehrfenster-Skripte konnten in der Sandbox keine Testordner anlegen.
+# Koop-Joker-Anzeige und Besitzer-Hover-Kontext (feat/joker-hover) - 29. Dezember 2026
+
+- `Trinity/synergy.lua`: `S.team_mods` exportiert in `sources` je Joker `key`,
+  `chips`, `mult` und `xmult` (Summen/Produkte und Reihenfolge unveraendert).
+  `S.clean_mods` prueft und begrenzt `grant.mods` (`sources`, `chain`) auf der
+  Empfangsseite und verwirft fehlerhafte Eintraege. `S.team_enter` und
+  `S.team_clear` setzen `joker` auf Ressourcen-/Clear-Mails; Wachstum
+  (`snowball`, `golden_thread` beim Boss) schickt eine einmalige `growth`-Mail
+  nur an den Besitzer.
+- `Trinity/session.lua`: `grant` wird vor dem Setzen von `T.granted` mit
+  `T.sy.clean_mods` bereinigt.
+- `Trinity/content.lua`: `T.mod.calculate` loest jeden Koop-Joker als eigenen
+  nativen Schritt aus (Chips/Mult in `main_scoring`, X-Mult vor Chains in
+  `final_scoring_step`): eigener Joker wackelt mit nativem Betrag und Sound an
+  seiner Karte; fremde Joker zeigen Name + Betrag an der gespielten Hand.
+  Restbetraege (z. B. `late_mods`/Alt-Buffs) bleiben als Fallback exakt erhalten.
+  `T.apply_mail` zeigt Wachstum am Besitzer-Joker (`Upgraded!`/`Verbessert!`)
+  sowie Geld/Reroll/Hand/Abwurf einmalig am Besitzer-Joker bzw. als Banner mit
+  Joker-Name bei Mitspielern.
+- `Trinity/sequence.lua` & `Trinity/presentation.lua`: Sichere Sound-Namen und
+  Lautstaerke auf `extra` freigegeben; `visible_status` uebersetzt
+  `trinity_joker:...` in die eigene Sprache. Neue Keys (`trinity_fx_mult`,
+  `trinity_fx_upgrade`, `trinity_fx_reroll`, `trinity_fx_hand`,
+  `trinity_fx_discard`) in allen 15 Sprachdateien.
+- Teil 2 (Hover-Kontext): `Trinity/preview.lua` erfasst `frame.jctx` nur fuer
+  vorhandene aufgedeckte Kontext-Joker (`Fortune Teller`, `Blue Joker`,
+  `Abstract Joker`, `Erosion`, `Mail-In Rebate`, `Bull`, `Ancient Joker`,
+  `Castle`, `The Idol`, `Satellite`, `Bootstraps`, Wahrscheinlichkeits-Joker) —
+  ohne Handkarten zu verraten, streng validiert in `P.clean`.
+  `Trinity/presentation.lua` legt `jctx` in `Card:generate_UIBox_ability_table`
+  nur temporaer ueber Proxy-Tabellen an und stellt `G.GAME`, `G.jokers`,
+  `G.deck`, `G.playing_cards` und `SMODS.get_probability_vars` per `pcall` auch
+  im Fehlerfall garantiert wieder her.
+- Geprueft: 243/243 Unit-Tests (`flush_run.lua` / `Test-Native.ps1`-Runner).
+  Teil 1 zusaetzlich im echten isolierten Spiel (`duoq.sh`, `T=h`): 2 Spieler
+  (Port 47600, 507/409 Checks) und 4 Spieler (Port 47700, 567/518/528/536
+  Checks) — Effektvergleich ueber alle Spieler inkl. `The Maestro +5 Mult`,
+  `Team Radio +35`, `The Inner Circle X2 Mult` exakt identisch; Abbruch danach
+  in vorbestehendem `duo_qa.lua` Schritt 17.1 (`bl_trinity_taxman`).
+  Teil 2 (`jctx`) per Unit-Tests geprueft, noch nicht in einem separaten
+  In-Game-Hover-Lauf.
+
+# Joker-Hover bei Mitspielern (Worktree feat/joker-hover) - 29. Dezember 2026
+
+- `Trinity/preview.lua`: `P.capture` und `P.clean` senden bzw. pruefen pro
+  aufgedecktem Joker ein eng begrenztes `ability`-Snapshot (nur Zahlen, kurze
+  Texte bis 64 Zeichen ohne Steuerzeichen, Booleans; Tiefe <= 2, max. 24 Keys je
+  Tabelle und 32 Eintraege gesamt; reservierte und `perma_*`-Felder ausgelassen).
+  Verdeckte Joker ohne `key` senden und behalten kein `ability`.
+- `Trinity/presentation.lua`: Nur aufgedeckte Joker der Zuschauerbuehne erhalten
+  `hover`/`collide` (`no_ui=false`, `bypass_lock=true`); `click`, `drag`, `focus`
+  bleiben aus (auch nach `CardArea:set_ranks`, das sonst `drag`/`collide` wieder
+  aktiviert). `Card:update` laeuft fuer `trinity_display_only` nicht in die
+  Spiellogik, damit Besitzer-Werte nicht ueberschrieben werden. `decorate` nutzt
+  `set_edition(..., true, true)` fuer native Editions-Tooltips. Offene Popups
+  aktualisieren bei Wertänderung live und werden beim Entfernen/Beenden sauber
+  abgeraeumt (inkl. `G.CONTROLLER.hovering`/`cursor_hover`).
+- `Trinity/content.lua`: `team_state` liest fuer `j_trinity_snowball` und
+  `j_trinity_golden_thread` `card.trinity_owner` und `card.native_id`.
+- Offen/Grenzen: Joker, deren Beschreibung direkt `G.GAME`, `G.jokers`, `G.deck`,
+  `G.playing_cards` oder `G.GAME.probabilities` des Betrachters liest
+  (u. a. Fortune Teller, Blue Joker, Abstract Joker, Erosion, Mail-In Rebate,
+  Bull, Ancient Joker, Castle, The Idol, Satellite, Bootstraps, Luchador,
+  Blueprint/Brainstorm-Badge, Wahrscheinlichkeits-Joker), sowie ein Test mit zwei
+  echten verbundenen Clients (`duoq.sh` / Steam).
+- Geprueft: 238/238 Unit-Tests (`tools/Test-Native.ps1`), isolierter
+  Einzelspieler-Fixture-Lauf im echten Balatro (`hover-qa.json`: 23/23 Checks ok,
+  inkl. Screenshots fuer Green Joker, Throwback, Snowball und Debuff+Foil,
+  0 Objekt-Leaks in `G.I.CARD`/`G.I.POPUP`/`G.I.MOVEABLE`, `sort_id` und
+  `GAMESPEED` unveraendert).
 
 # Ohne GitHub-Konto 0.5.8-dev - 29. Dezember 2026
 
