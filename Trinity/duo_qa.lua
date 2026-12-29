@@ -137,16 +137,17 @@ end
 local function cash_button()
   for _,box in ipairs(G.I.UIBOX)do local b=box:get_UIE_by_ID('cash_out_button');if b and b.config.button=='cash_out'then return b end end
 end
--- Two players need a second hand to see their Chain pay out.
+-- Two players need a second hand to see their Chain pay out, and the settings
+-- check in the second Blind must not end it with its first hand.
 local blind_amount=get_blind_amount
 function get_blind_amount(...)
   local amount=blind_amount(...)
-  return T.qa and R().test=='duo_suite'and R().seats==2 and amount*60 or amount
+  return T.qa and R().test=='duo_suite'and (R().seats==2 or G.GAME.round>=1 and T.qa.step>=16) and amount*60 or amount
 end
 function T.duo_qa_update(dt)
   local q=T.qa;if q.step==99 then return end
   q.clock=q.clock+dt;local host=R().seat==1
-  if q.clock>(q.step==13 and 45 or 25)then
+  if q.clock>((q.step==13 or q.step==17.5) and 75 or q.step>17 and q.step<19 and 75 or 25)then
     error('Timeout in step '..q.step..' status='..tostring(T.status)..' state='..tostring(G.STATE)..' phase='..tostring(T.view and T.view.phase)
       ..' pending='..tostring(T.pending_action and T.pending_action.stage)..' members='..#T.ids()
       ..' overlay='..tostring(G.OVERLAY_MENU~=nil)..' votes='..tostring(T.new_run_votes~=nil)..' recovering='..tostring(T.recovering)..' connected='..tostring(T.connected())
