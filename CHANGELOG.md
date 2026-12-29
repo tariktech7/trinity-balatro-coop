@@ -5,6 +5,8 @@
 - Setup for Windows (2.3.0) and macOS (1.1.0) and the in-game update no longer
   know any GitHub login. Open Setup, click Install, done.
 - Setup no longer downloads or starts the GitHub command line tool.
+- TRINITY has a new public home. **Download the new Setup once**: Setup and in-game
+  updates from 0.5.7-dev and older still look at the old, private place.
 - A clear message when GitHub limits anonymous requests.
 
 ## 0.5.7-dev - Chains give real Mult

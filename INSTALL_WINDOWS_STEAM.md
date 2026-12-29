@@ -1,13 +1,13 @@
 # Installing on Windows with Steam
 
 For a download without the TRINITY Setup, take the mod ZIP from the
-[current release](https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest)
+[current release](https://github.com/tariktech7/trinity-balatro-coop/releases/latest)
 and follow the [manual installation](#manual-installation). If Lovely and
 Steamodded are already in place, replacing the `Trinity` folder is enough.
 
 ## Setup / updater
 
-Double-click [TRINITY-Setup.exe from the current release](https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest):
+Double-click [TRINITY-Setup.exe from the current release](https://github.com/tariktech7/trinity-balatro-coop/releases/latest):
 a regular Windows app, no PowerShell scripts and no PowerShell runtime. Check the
 game folder and choose Install / Update. If Steam or Balatro is missing, the
 installer leads to the official Steam setup; signing in and buying the game happen
@@ -37,7 +37,7 @@ The checksums in the release show whether the download matches the published fil
 
 ## Manual installation
 
-The versioned mod ZIP from the [current release](https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest)
+The versioned mod ZIP from the [current release](https://github.com/tariktech7/trinity-balatro-coop/releases/latest)
 contains the `Trinity/` folder.
 
 This guide assumes your own Steam installation of Balatro. Lovely, Steamodded and

@@ -42,7 +42,7 @@ final class SetupTask {
 }
 
 struct Installer {
-    static let repo = "JoyBoyra/trinity-balatro-coop"
+    static let repo = "tariktech7/trinity-balatro-coop"
     static let steamOptions = "/bin/bash ./trinity-launch.sh %command%"
     static let anime = ["assets/1x/anime_faces.png", "assets/1x/anime_faces_hc.png",
                         "assets/2x/anime_faces.png", "assets/2x/anime_faces_hc.png"]

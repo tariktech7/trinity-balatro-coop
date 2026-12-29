@@ -16,7 +16,7 @@ using Microsoft.Win32;
 
 namespace TrinityInstaller {
     sealed class Installer {
-        public const string Repository = "JoyBoyra/trinity-balatro-coop";
+        public const string Repository = "tariktech7/trinity-balatro-coop";
         public readonly string Home, BackupRoot;
         readonly Action<string> report;
         readonly Dictionary<string, object> dependencies;

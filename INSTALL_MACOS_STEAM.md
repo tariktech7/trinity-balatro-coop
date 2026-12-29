@@ -5,7 +5,7 @@ through Steam. The Setup runs on Apple Silicon and Intel. If the Steam version
 needs Rosetta on an Apple Silicon Mac, follow the macOS prompt on launch.
 
 1. Download **TRINITY-Setup-macOS.zip** from the
-   [current release](https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest).
+   [current release](https://github.com/tariktech7/trinity-balatro-coop/releases/latest).
    Unpack the archive and open **TRINITY Setup**.
 2. Close Balatro. Check the detected game folder or use **Choose** to select the
    Steam folder containing **Balatro.app**. Steam shows it under

@@ -10,7 +10,9 @@ Kurzregeln stehen in [AGENTS.md](AGENTS.md), der vollständige Ablauf in
 ## Projekt
 
 TRINITY ist eine Koop-Mod für das originale Balatro (Steamodded + Lovely, Lua)
-für 2 bis 4 Spieler. Desktop spielt über Steam, Telefone im selben WLAN.
+für 2 bis 4 Spieler. Das Repository ist öffentlich unter
+`tariktech7/trinity-balatro-coop`; das alte private Repository von `JoyBoyra` ist
+ein Archiv und bekommt keine Pushes mehr. Desktop spielt über Steam, Telefone im selben WLAN.
 Die Version steht in `Trinity/Trinity.json` und `Trinity/main.lua` und muss in
 beiden gleich sein.
 
@@ -112,7 +114,7 @@ Grenzen, gemessen am 23. Dezember 2026:
 
 ## Nur nach ausdrücklichem Ja von `tariktech7`
 
-- Hochladen in die private AltStore-Quelle, Repository öffentlich machen.
+- Hochladen in die private AltStore-Quelle.
 - Issues schließen, Branches oder Daten löschen, Nachrichten an Dritte.
 - Kosten, Verträge, Zugangsdaten.
 
@@ -140,7 +142,8 @@ Test auf echten Telefonen, alle mit 0.5.7:
 
 Test mit echten Steam-Clients:
 
-- [ ] Fixes nachprüfen, danach die Issues #6, #8, #9, #11 und #14 abnehmen.
+- [ ] Fixes nachprüfen: Einladungen, erster Blind, Vorschau der Mitspieler,
+      Shop-Ausgang, Handreihenfolge.
 - [ ] Steam-Fehler auf dem Mac (Fix in 0.4.13) bestätigen.
 - [ ] Memory-Poker-Duell zwischen zwei Spielern.
 - [ ] Komplette Runs mit 2, 3 und 4 Spielern (#4), Ausfall und
@@ -152,12 +155,10 @@ Lokal:
 - [ ] Joker, Chains und Blinds auf Randfälle (#2).
 - [ ] Oberfläche, Controller und Balance der fünf Modi (#3).
 
-Vor einer öffentlichen Freigabe:
+Offen seit der öffentlichen Freigabe:
 
-- [ ] `JoyBoyra` stellt das Repository auf öffentlich (nur dieses Konto darf das).
-- [ ] Danach v0.5.8-dev veröffentlichen, nicht vorher: Setup lädt nur noch anonym.
-- [ ] Rechte an der Anime-Kartengrafik klären.
-- [ ] Alte PR-Verweise auf private Mailadressen prüfen.
+- [ ] Rechte an der Anime-Kartengrafik klären. Tarik hat am 29. Dezember 2026
+      entschieden, sie trotzdem mit zu veröffentlichen.
 - [ ] Installer signieren, sonst warnt Edge beim Download.
 
 Erledigt:

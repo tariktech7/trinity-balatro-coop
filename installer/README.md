@@ -1,6 +1,6 @@
 # TRINITY Setup 2.3.0 / Windows x64
 
-Download **TRINITY-Setup.exe** from the [latest release](https://github.com/JoyBoyra/trinity-balatro-coop/releases/latest) and double-click it. This is a compiled
+Download **TRINITY-Setup.exe** from the [latest release](https://github.com/tariktech7/trinity-balatro-coop/releases/latest) and double-click it. This is a compiled
 C# Windows application. It does not host PowerShell, extract scripts, run a shell
 or require Git, Python, an SDK or a separate runtime installation on Windows 10/11.
 The Windows .NET Framework is used directly. No command line is needed.

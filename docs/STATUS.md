@@ -3,9 +3,10 @@
 - Setup (Windows 2.3.0, macOS 1.1.0) und `updater.lua` kennen keinen GitHub-Login
   mehr. GitHub CLI, Geraetecode und `--login-update` sind entfernt.
 - Downloads laufen anonym ueber HTTPS, Pruefsummen und Sicherungen wie bisher.
-- Erst veroeffentlichen, wenn das Repository oeffentlich ist: Solange es privat
-  ist, antwortet GitHub anonym mit 404 und Setup kann nichts laden.
-- Sichtbarkeit aendern darf nur der Besitzer `JoyBoyra` (Adminrecht).
+- Neues oeffentliches Repository `tariktech7/trinity-balatro-coop` mit dem Verlauf
+  von `main`. Alte PRs, Branches und Releases bleiben im privaten Archiv.
+- Setup und In-Game-Update aelterer Versionen suchen noch im Archiv. Ein neues
+  Setup einmal herunterladen und installieren stellt sie um.
 
 # Chain-Mult 0.5.7-dev - 24. Dezember 2026
 
