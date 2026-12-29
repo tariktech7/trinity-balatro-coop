@@ -129,6 +129,15 @@ The screenshots come from local in-game QA.
 [Compatibility](docs/COMPATIBILITY.md) · [Checkpoints](docs/SAVE_FORMAT.md) ·
 [Security reports](SECURITY.md)
 
+## Made by
+
+- [JoyBoyra](https://github.com/JoyBoyra): started the project; first native mod,
+  Steam invitations and code join, anime deck skins, native hand sequence.
+- [tariktech7](https://github.com/tariktech7): co-op modes, team Jokers, menus,
+  installer and releases.
+
+Early commits by "TRINITY contributors" come from this team.
+
 ## License
 
 GNU GPL v3. The Steam transport derives from Dallowin's GPL-3.0 code (see
