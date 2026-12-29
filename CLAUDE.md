@@ -163,6 +163,8 @@ Offen seit der öffentlichen Freigabe:
 
 Erledigt:
 
+- [x] 29. Dezember 2026: Repository öffentlich, v0.5.8-dev veröffentlicht und mit
+      dem öffentlichen Setup ohne Konto installiert.
 - [x] 29. Dezember 2026: 0.5.8-dev. Setup und Update ohne GitHub-Konto.
 - [x] 24. Dezember 2026: 0.5.7-dev. Zehn Team-Chains geben echten Mult in der
       nächsten Hand statt später angehängter Chips, für alle sichtbar.

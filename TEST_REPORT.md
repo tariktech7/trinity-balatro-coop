@@ -3,12 +3,12 @@
 ## Setup without a GitHub account, 29 December 2026
 
 - Windows Setup 2.3.0: built, 44 self-checks pass, window rendered and viewed.
-- Anonymous release check: works in a throwaway build pointed at another public
-  repository. Against this repository it returns a clean 404 while it is private.
+- The published Setup, downloaded without a login, found v0.5.8-dev, downloaded
+  everything anonymously and installed it over 0.5.7-dev on one Windows PC.
 - Unit: 270 checks pass (three login tests removed or replaced).
 
-Not tested: a full install from this repository without an account (needs the
-public switch), the macOS Setup on a real Mac.
+Not tested: a PC without an earlier TRINITY, the in-game update button, the macOS
+Setup on a real Mac.
 
 ## Chains give Mult, 24 December 2026
 
