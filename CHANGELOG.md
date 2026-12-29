@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 0.5.10-dev - Continue with every group
 
 - **Continue** keeps the latest co-op run for each group on your account.
   Pick a group by player names, deck, stake, Ante, round and save time.
@@ -8,6 +8,9 @@
   automatically offer the matching save.
 - Older checkpoints stay available. Each group has its own backup.
   **Previous save** is next to the run it belongs to.
+- The list shows four runs at a time and scrolls with the mouse wheel, by
+  dragging, with the bar or with the arrow buttons.
+- **The Trader** has new artwork text: "I receive" and "you receive".
 
 ## 0.5.9-dev - All Hands In
 

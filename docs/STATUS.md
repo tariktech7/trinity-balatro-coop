@@ -1,16 +1,18 @@
-# Fortsetzen je Spielergruppe (feat/continue-list) - 29. Dezember 2026
+# Fortsetzen je Spielergruppe (0.5.10-dev) - 29. Dezember 2026
 
 - Pro Konto und Spielergruppe bleibt der letzte Koop-Run samt Sicherung erhalten.
   Die Reihenfolge und der Host des nächsten Runs sind für den Schlüssel egal.
   Die alten Dateien bleiben erhalten. Details stehen in [SAVE_FORMAT.md](SAVE_FORMAT.md).
-- Fortsetzen zeigt zwei Einträge je Seite. Der Host fragt beim Beitritt gezielt
-  nach einem Run. Der Gast meldet höchstens zwei Positionen mit Prüfsummen.
-- 313 lokale Checks grün. Alte Testkopien beider Plätze wurden separat in Lua
-  gelesen und die atomare Ersetzung unter Windows geprüft.
-- Die erweiterte Duo-Prüfung legt vor dem Fortsetzen eine zweite Gruppe an
-  und prüft nach dem Speichern deren Prüfsumme. Der Spielstart in der Sandbox
-  scheiterte am LÖVE-Dateisystem. Offen bleiben die Spielprüfung mit zwei und
-  vier Plätzen, die Sichtprüfung bei 720p und auf Telefonen sowie echte Steam-Clients.
+- Fortsetzen zeigt vier Zeilen und scrollt mit Mausrad, Ziehen, Balken und
+  Pfeilen (`trinity_save_up`/`_down` in `Trinity/ui.lua`, `K.replace_list` in
+  `ui_kit.lua`). Der Host fragt beim Beitritt gezielt nach einem Run. Der Gast
+  meldet höchstens zwei Positionen mit Prüfsummen.
+- The Trader hat im Bild den Text „i receive:“ und „you receive:“.
+- `duo_suite` blendet den echten Mauszeiger aus. Lag er auf einem Joker, zählte
+  dessen Wackeln als Effekt und der Vergleich der Sitze schlug fehl.
+- Geprüft: 315 lokale Checks; `duo_suite` mit zwei und vier Spielfenstern samt
+  Fortsetzen neben einer fremden Gruppe; 30 Gruppen im Spiel bei 1280x720.
+- Offen: Telefon, Controller und echte Steam-Clients.
 
 # Stimmen am Blind-Knopf (0.5.9-dev) - 29. Dezember 2026
 

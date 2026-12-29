@@ -29,8 +29,9 @@ The first safe checkpoint of a new run replaces only that group's primary.
 Winning, losing or leaving a run does not delete the last checkpoint. The
 existing save guards still apply. Groups never expire.
 
-Continue lists the current account's groups by save time, newest first. Two
-entries fit on a page. Use the native arrows or the mouse wheel. The list
+Continue lists the current account's groups by save time, newest first. Four
+rows are visible. Scroll with the mouse wheel, by dragging the list or its bar,
+or with the arrow buttons. The list
 caches small summaries in memory by file size and modification time. The
 first listing after launch rebuilds them from the files. A write invalidates
 the affected summaries even if the timestamps match. Loading always reopens

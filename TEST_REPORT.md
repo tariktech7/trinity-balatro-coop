@@ -1,8 +1,8 @@
-# Actual test report - native 0.5.9-dev
+# Actual test report - native 0.5.10-dev
 
-## Unreleased group saves, 29 December 2026
+## Group saves and Continue list, 29 December 2026
 
-- 313 local checks passed. Fixtures cover group and account separation,
+- 315 local checks passed. Fixtures cover group and account separation,
   legacy pairs, stale rows, corrupt files, failed writes, cache rebuilds,
   a targeted join among 30 groups and native page callbacks.
 - A separate Lua harness read copies of two seats' earlier isolated QA saves.
@@ -10,9 +10,15 @@
   a test serializer. The original files remained unchanged.
 - The game's layout calculation with simulated font metrics fit 1, 4 and 30
   entries in all 15 languages. This was a sizing check without rendering.
-- The extended two-process run stopped in LÖVE filesystem initialization
-  before the suite started. Pending checks include the new Continue flow in
-  the game, touch and controller input, and recovery on real Steam clients.
+- `duo_suite` with 2 and 4 real game processes over LAN loopback: pass. It
+  saves a run, adds a different group and continues the right run; the other
+  group's file is unchanged.
+- One real game window at 1280x720 with 30 groups and one old checkpoint: all 31
+  entries listed, a damaged file hides nothing, about 0.11 s for the first
+  listing and 0.02 s afterwards. Wheel, swipe, bar, arrows and a click on a
+  chosen row were driven with simulated input. A swipe that starts on a button
+  only scrolls.
+- Not tested: phones, controllers and separate Steam clients.
 
 ## All Hands In, offers and vote circles, 29 December 2026
 
