@@ -21,6 +21,7 @@ function P.clean(frame,reveal)
     if j.edition~=nil and j.edition~='foil' and j.edition~='holo' and j.edition~='polychrome' and j.edition~='negative' then return end
     out.jokers[i]={id=integer(j.id,1,2147483647)and j.id or nil,key=j.key,edition=j.edition,debuff=j.debuff==true}
   end
+  if frame.menu=='settings' or frame.menu=='menu' then out.menu=frame.menu end
   if type(frame.back)=='string' and #frame.back<=64 then out.back=frame.back end
   local seen={}
   for _,c in ipairs(frame.hand) do
@@ -74,6 +75,10 @@ function P.capture(g,seq,volley)
     local edition
     for _,key in ipairs({'negative','polychrome','holo','foil'})do if j.edition and j.edition[key] then edition=key;break end end
     f.jokers[#f.jokers+1]={id=j.sort_id,key=j.facing=='front' and j.config and j.config.center and j.config.center.key or nil,edition=j.facing=='front'and edition or nil,debuff=j.facing=='front'and j.debuff==true}
+  end
+  -- An open menu pauses this game, so everyone else has to wait for it.
+  if g.OVERLAY_MENU and g.SETTINGS and g.SETTINGS.paused then
+    f.menu=trinity and trinity.settings_box==g.OVERLAY_MENU and 'settings' or 'menu'
   end
   local back=g.GAME.selected_back
   f.back=back and back.effect and back.effect.center and back.effect.center.key or 'b_red'
@@ -133,6 +138,18 @@ function P.count(members)
   local connected,seats=0,0
   for _,m in pairs(members) do seats=seats+1;if m.connected then connected=connected+1 end end
   return connected,seats
+end
+-- Who keeps this player waiting with an open menu? Only once there is nothing
+-- left to do here, so the note never disturbs someone who is still playing.
+function P.blocker(source,at)
+  local view=source.view;local p=view and view.players and view.players[source.me]
+  if not p or view.phase~='BLIND_ACTIVE' and view.phase~='BLIND_COMPLETE' then return end
+  if view.phase=='BLIND_ACTIVE' and not (view.presentation or p.hand_ready or p.pending or p.entered and (p.hands or 0)<=0) then return end
+  local ids={};for id in pairs(source.members)do ids[#ids+1]=id end;table.sort(ids)
+  for _,id in ipairs(ids)do
+    local e=source.previews and source.previews[id]
+    if id~=source.me and source.members[id].connected and e and at-e.at<=P.stale_after and e.frame.menu then return id,e.frame.menu end
+  end
 end
 function P.status(view,id,member)
   if not member.connected then return 'recovering' end

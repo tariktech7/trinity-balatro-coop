@@ -774,6 +774,11 @@ function T.ui_update()
   -- The bounded preview sidebar contains team chips, readiness and team actions.
   -- A second top-exterior box was offscreen and overlapped native slots if moved in.
 end
+-- Teammates are told whether an open menu is the settings or another one.
+for _,name in ipairs({'options','settings'})do
+  local open=G.FUNCS[name]
+  G.FUNCS[name]=function(...)open(...);T.settings_box=G.OVERLAY_MENU end
+end
 local update=Game.update
 function Game:update(dt)
   -- Old Trinity builds could leave GAMESPEED fractional (or nil after the

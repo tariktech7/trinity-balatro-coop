@@ -51,6 +51,18 @@ test('native spectator capture conceals hand and face-down played cards while pr
   g.STATE=2;g.play.cards={}
   assert(#P.capture(g,3).hand==0)
 end)
+test('an open menu is reported, and only a player who has to wait is told who blocks',function()
+  local g={STATE=1,STAGE=1,STAGES={RUN=1},STATES={SELECTING_HAND=1,SHOP=2,BLIND_SELECT=3,HAND_PLAYED=4,DRAW_TO_HAND=5},GAME={round=1},SETTINGS={paused=false}}
+  assert(not P.capture(g,1).menu);g.OVERLAY_MENU={};assert(not P.capture(g,2).menu)
+  g.SETTINGS.paused=true;assert(P.capture(g,3).menu=='menu')
+  local f=frame(4);f.menu='shell';assert(P.clean(f).menu==nil);f.menu='settings';assert(P.clean(f).menu=='settings')
+  local cache={};assert(P.accept(cache,'b',f,10))
+  local own={entered=true,hands=2};local s={me='a',members={a={connected=true},b={connected=true}},previews=cache,view={phase='BLIND_ACTIVE',players={a=own,b={}}}}
+  assert(not P.blocker(s,10));own.hand_ready=true;local id,menu=P.blocker(s,10);assert(id=='b' and menu=='settings')
+  assert(not P.blocker(s,14),'a silent player is not in a menu')
+  s.view.phase='SHOPS';assert(not P.blocker(s,10));s.view.phase='BLIND_COMPLETE';assert(P.blocker(s,10)=='b')
+  s.members.b.connected=false;assert(not P.blocker(s,10))
+end)
 test('host stamps preview ownership and rejects outsiders, cross-run packets and replays',function()
   local savedT,savedG,preload,loaded=TRINITY,G,package.preload.json,package.loaded.json
   package.preload.json=function() return {} end;package.loaded.json=nil

@@ -223,9 +223,32 @@ function T.seat_total(source,seats)
   if source.run_id or source.view then return seats end
   return T.lobby_capacity()
 end
+local function short(name)
+  local utf8=require('utf8');name=tostring(name or '?'):gsub('[%c]','')
+  return utf8.len(name)and utf8.len(name)>12 and name:sub(1,utf8.offset(name,13)-1)..'...'or name
+end
+-- "Bugra is in the settings", over the own hand while the game waits for Bugra.
+function T.menu_note_update(source)
+  local id,menu
+  if source and not G.OVERLAY_MENU and G.hand and G.STAGE==G.STAGES.RUN
+    and G.STATE~=G.STATES.SHOP and G.STATE~=G.STATES.BLIND_SELECT then id,menu=T.preview.blocker(source,G.TIMERS.REAL)end
+  -- A short look into a menu is not worth a message.
+  local note=id and T.loc(menu=='settings'and 'in_settings'or 'in_menu',short(source.members[id].name))
+  if note~=T.menu_note_text then T.menu_note_text=note;T.menu_note_at=G.TIMERS.REAL end
+  if T.menu_note and (T.menu_note.REMOVED or T.menu_note.note~=note)then
+    if not T.menu_note.REMOVED then T.menu_note:remove()end
+    T.menu_note=nil
+  end
+  if not note or T.menu_note or G.TIMERS.REAL-T.menu_note_at<.6 then return end
+  T.menu_note=UIBox({definition={n=G.UIT.ROOT,config={align='cm',colour=G.C.BLACK,r=.1,padding=.18,emboss=.05},nodes={
+    {n=G.UIT.O,config={object=DynaText({string={note},colours={G.C.ORANGE},shadow=true,float=true,silent=true,pop_in=0,scale=.5})}}}},
+    config={align='cm',offset={x=0,y=0},major=G.hand,bond='Weak'}})
+  T.menu_note.note=note
+end
 function T.preview_ui_update(fixture)
   local source=fixture or T
   if T.presentation_fixture then T.presentation_update(T);return end
+  T.menu_note_update(source.lobby and not T.joining and not T.solo_content and source or nil)
   if not source.lobby or T.joining or T.solo_content or G.OVERLAY_MENU then T.visual_remove();T.preview_ui_remove();return end
   T.visual_ui_update(source)
   if source==T and G.TIMERS.REAL-(T.preview_layout_at or -10)<.1 then return end
@@ -265,8 +288,9 @@ function T.preview_ui_update(fixture)
     local fresh=m.connected and e and G.TIMERS.REAL-e.at<=T.preview.stale_after
     local f=fresh and e.frame
     local selected=0;if f then for _,c in ipairs(f.hand) do if c.selected then selected=selected+1 end end end
-    local status=T.loc(T.preview.status(source.view,id,m))
-    if f and f.phase=='hand' then status=status..' / '..selected..'/'..#f.hand end
+    local menu=id~=source.me and f and f.menu
+    local status=T.loc(menu and 'status_'..menu or T.preview.status(source.view,id,m))
+    if f and f.phase=='hand' and not menu then status=status..' / '..selected..'/'..#f.hand end
     local name=tostring(m.name or '?'):gsub('[%c]','')
     local utf8=require('utf8');if utf8.len(name)>12 then name=name:sub(1,utf8.offset(name,13)-1)..'...' end
     source.preview_labels[id]=source.preview_labels[id] or {}
@@ -283,10 +307,11 @@ function T.preview_ui_update(fixture)
     source.preview_labels[id].stock=p and T.loc('preview_stock',math.max(0,p.hands or 0),number_format(math.floor(p.money or 0)))or ''
     local name_label=text(nil,.32,G.C.WHITE)
     name_label.config.ref_table=source.preview_labels[id];name_label.config.ref_value='name'
-    local label=text(nil,.26,locked and G.C.GREEN or G.C.UI.TEXT_LIGHT)
+    local colour=menu and G.C.ORANGE or locked and G.C.GREEN or G.C.UI.TEXT_LIGHT
+    local label=text(nil,.26,colour)
     label.config.ref_table=source.preview_labels[id];label.config.ref_value='status'
     if seats>=3 then
-      local combined=text(nil,.22,locked and G.C.GREEN or G.C.UI.TEXT_LIGHT);combined.config.ref_table=source.preview_labels[id];combined.config.ref_value='combined'
+      local combined=text(nil,.22,colour);combined.config.ref_table=source.preview_labels[id];combined.config.ref_value='combined'
       nodes[#nodes+1]=row({{n=G.UIT.O,config={dot={seat,locked}}},combined})
     else
       nodes[#nodes+1]=row({{n=G.UIT.O,config={dot={seat,locked}}},name_label});nodes[#nodes+1]=row({label})
@@ -302,7 +327,7 @@ function T.preview_ui_update(fixture)
       if has_cards then nodes[#nodes+1]=row({{n=G.UIT.O,config={preview_id=id}}})
       else nodes[#nodes+1]=row({text(T.loc(f and f.phase=='shop' and 'preview_shop' or 'preview_waiting_cards'),.22,G.C.UI.TEXT_LIGHT)}) end
     end
-    signature[#signature+1]=id..name..tostring(m.connected)..tostring(locked)
+    signature[#signature+1]=id..name..tostring(m.connected)..tostring(locked)..tostring(menu)
     signature[#signature+1]=tostring(show_cards and has_cards or false)..(f and f.phase or '')
   end
   if seats==1 then nodes[#nodes+1]=row({text(T.loc('preview_waiting'),.22)}) end

@@ -125,6 +125,11 @@ Fehlern stehen in [KNOWN_ISSUES.md](KNOWN_ISSUES.md), die Diskussion in den Issu
 
 Als Nächstes:
 
+- [ ] 0.5.9: Mitspieler sehen „<Name> ist in den Einstellungen“, wenn sie auf
+      jemanden mit offenem Menü warten (GPT). Stand: eingebaut, Unit-Test grün,
+      Test im Spiel offen.
+- [ ] 0.5.9: Joker der Mitspieler zeigen beim Hovern ihre Beschreibung, auch
+      während deren Hand gewertet wird (Antigravity).
 - [ ] „Installieren und neu starten“ im Koop-Menü beim nächsten Release im
       laufenden Spiel prüfen. Die Suche nach Updates ist geprüft.
 - [ ] Memory-Poker-Duell auf Optik und Übergänge durchsehen; Menüs und Lobby

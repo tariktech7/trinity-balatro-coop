@@ -236,7 +236,25 @@ function T.duo_qa_update(dt)
   elseif q.step==16.2 and G.STATE==G.STATES.BLIND_SELECT and not G.booster_pack and G.blind_select and T.view.plan and T.view.plan.key==T.flow.native_key(G.GAME)and not G.CONTROLLER.locked and q.clock>1 then
     press(blind_button('select_blind_button'),'second Blind');go(17)
   elseif q.step==17 and playable()then
-    shot('second-blind');q.old_run=T.run_id;go(18)
+    shot('second-blind');q.old_run=T.run_id
+    -- Seat 2 opens the settings while the others have locked a hand.
+    if R().seat==2 then G.FUNCS.options();go(17.2)
+    else G.hand:unhighlight_all();for i=1,5 do G.hand:add_to_highlighted(G.hand.cards[#G.hand.cards+1-i])end;go(17.1)end
+  elseif q.step==17.1 and q.clock>.4 then
+    if not q.locked then check(#G.hand.highlighted==5,'Selection failed: '..#G.hand.highlighted..' '..tostring(G.GAME.blind.name));q.locked=true;press(play_button(),'lock before the menu ('..tostring(G.GAME.blind.name)..')');return end
+    local name;for id,m in pairs(T.members)do if T.previews[id]and T.previews[id].frame.menu then name=m.name end end
+    if q.clock>2 and T.menu_note and name then
+      check(T.menu_note.note==T.loc('in_settings',name),'The wrong player is named: '..T.menu_note.note)
+      if not q.note_at then q.note_at=q.clock;return end
+      if q.clock<q.note_at+.6 then return end
+      shot('in-settings');flag('saw-menu');go(17.3)
+    end
+  elseif q.step==17.2 and q.clock>1 and others('saw-menu')then
+    G.FUNCS.exit_overlay_menu();go(17.4)
+  elseif q.step==17.3 and q.clock>1 and not T.menu_note then
+    check(mine().hand_ready,'The locked hand was lost');press(play_button(),'withdraw after the menu');go(17.4)
+  elseif q.step==17.4 and q.clock>1 and playable()and not mine().hand_ready then
+    G.hand:unhighlight_all();go(18)
   elseif q.step==18 and q.clock>1 then
     -- An unchanged side panel must not create anything: leftovers slow the game
     -- down more and more the longer a run lasts.
