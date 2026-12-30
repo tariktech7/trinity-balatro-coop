@@ -20,8 +20,40 @@ local function runtime_fixture()
     evaluate_poker_hand=stub,get_X_same=stub,copy_table=function(v)return v end,
     pseudoseed=stub,require=function(name)return require(name)end},{__index=_G})
   local chunk=assert(loadfile('Trinity/coop_runtime.lua'));setfenv(chunk,env);chunk()
-  return t,G,SMODS
+  return t,G,SMODS,env
 end
+
+test('the price tag of the team Joker goes once it is bought',function()
+  local t,G,_,env=runtime_fixture()
+  local stub=function()end
+  local tags={}
+  env.UIBox=function(def)
+    local box={config=def.config,text=def.definition.nodes[1].nodes[1].config.text}
+    function box:remove()self.REMOVED=true end
+    tags[#tags+1]=box;return box
+  end
+  env.darken=function(c)return c end;env.lighten=env.darken;env.play_sound=stub
+  setmetatable(env.CardArea,{__call=function()
+    local area={cards={},T={},ARGS={}}
+    function area:emplace(c)self.cards[#self.cards+1]=c end
+    return area
+  end})
+  setmetatable(env.Card,{__call=function()
+    return {ID=1,T={},states={drag={}},children={},start_materialize=stub,juice_up=stub}
+  end})
+  G.UIT={ROOT=1,R=2,T=3};G.C.BLACK={};G.C.WHITE={};G.STATE=G.STATES.SHOP
+  t.prepare_coop_atlas=stub;t.coop_ids=function()return {'a','b'}end;t.loc=function(key)return key end
+  local coop={offer={key='handshake',share=50}}
+  t.coop_view=function()return {coop=coop}end
+  t.coop_slot_update()
+  local price;for _,box in ipairs(tags)do if box.text=='$50'then price=box end end
+  assert(price and not price.REMOVED,'the offer shows no price')
+  coop.owned=coop.offer;coop.offer=nil
+  t.coop_slot_update()
+  assert(price.REMOVED,'the price still hangs on the bought team Joker')
+  local label=tags[#tags]
+  assert(label.text=='coop_entry'and not label.REMOVED,'the bought team Joker has no Co-op label')
+end)
 
 test('Joker lookups ignore a coop slot whose CardArea was already cleared',function()
   local t,G,SMODS=runtime_fixture()

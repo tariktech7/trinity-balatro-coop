@@ -1,3 +1,25 @@
+# Haende der Mitspieler wie die eigenen 0.5.10-dev - 30. Dezember 2026
+
+- Joker-Hover: `P.facts` liest beim Besitzer die Werte, die sein eigener Joker-Text
+  gerade nennt, und schickt Zahlen und Wortschluessel (`@poker_hands:Pair`), nie
+  freien Text. `P.clean` prueft beides. `readable`/`owner_text` in `presentation.lua`
+  setzen sie in Balatros eigenes Popup ein. Klicken und Ziehen bleiben gesperrt.
+  Misprint schickt nichts: Sein Text zeigt die naechste Karte des Decks.
+- Wiedergabe: Effekte liefen beim Eintreffen der Pakete, also alle 0,1 s gebuendelt.
+  Jetzt laeuft jede fremde Hand `HEAD_START` (0,2 s) spaeter und im Originalabstand;
+  kommt etwas zu spaet, waechst der Abstand bis `MAX_WAIT`. Zeitlupe entfernt.
+- Das Punktefeld bewegt `update_hand_text` selbst. Neu im Band: Ton und Pulse des
+  Feldes (`config`), `land` (Karte erreicht den Tisch) und das Herunterzaehlen.
+- Seitenleiste: Rahmen, Kaesten und Schriftgroessen wie in `create_UIBox_HUD`, eine
+  Zeile je Spieler, Abstimmungen in einer Liste. Lange Woerter schrumpfen nur in
+  ihrer Spalte. In breiten Fenstern rueckt sie in den freien Rand.
+- Preisschild des Team-Jokers: `T.coop_price` wurde nie gesetzt, das Schild blieb nach
+  dem Kauf haengen. Jetzt gesetzt, mit Test in `tests/native/coop.lua`.
+- `duo_suite` zeigt mit eigenem Zeiger auf fremde Joker und vergleicht den Text mit
+  dem des Besitzers; `hands_only` endet nach den Haenden. `preview_suite` kennt
+  `language` und prueft die Kartengroesse.
+- Geprueft: siehe `TEST_REPORT.md`. Offen: Steam, mehrere PCs, Telefone.
+
 # Fehler aus ganzen Koop-Runs 0.5.9-dev - 30. Dezember 2026
 
 - `campaign_qa.lua` (neu): `campaign_suite` spielt mit 2 bis 4 echten Prozessen
