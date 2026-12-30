@@ -1,5 +1,25 @@
 # Actual test report - native 0.5.11-dev
 
+## All Hands In balance (0.5.11-dev), 30 December 2026
+
+- Removed `coop_level` mail propagation and `level_seq`/`level_ack`; host now
+  exposes `all_hands_others` and updates `s.seq` on valid `coop_own_levels`
+  changes. `T.metadata()` always reports `trinity_own_levels` while
+  `all_hands` is active or applied.
+- Updated `tests/native/coop.lua` (sum-only, `all_hands_others`, `amount > 1`,
+  two upgrades in one frame, legacy `coop_level` mail ignored, metadata guard).
+- 330 unit checks pass. In the game over LAN loopback with 2 and 4 processes:
+  buying, a real Jupiter card, a real Black Hole, The Arm twice, saving and
+  selling. Each upgrade raised the sum by one and only the user's own level.
+- `duo_suite` passes with 2 and 4 processes on the combined build. One earlier
+  run with 4 windows showed a single 0.24 s delay in a teammate's hand; the
+  repeat did not.
+- `campaign_suite` with bots, before the All Hands In change and stopped by a time
+  limit: 21 rounds up to Ante 8 with 2 seats, 12 rounds with 4 seats, no problem
+  reported.
+- Found and fixed: the game crashed when the lobby menu was closed before the
+  first run. The unit test fails without the fix.
+
 ## Combined build, 30 December 2026
 
 - 330 local checks passed with tools/Test-Native.ps1. These include the

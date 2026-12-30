@@ -247,7 +247,7 @@ return {
     trinity_coop_need_one_card="Select exactly one card from your hand.",
     trinity_coop_need_both_cards="Both players must select one card. Wait for the live preview.",
     trinity_coop_solo_name="Local content test",
-    trinity_coop_level_up="%s +%d",
+    trinity_coop_level_up="%s Lv.%d",
     trinity_short_discard="D",
     trinity_royal_flush="Royal Flush",
     trinity_chain_twin_pair="Twin Pair",
@@ -508,7 +508,7 @@ return {
       j_trinity_coop_all_hands={name="All Hands In",text={
         "Every poker hand uses the {C:attention}sum{}",
         "of all players' own hand levels",
-        "Level-ups raise every teammate too",
+        "Your level-ups raise the sum",
         "{C:inactive}(Flush currently Lv. #1#){}",
       }},
     },

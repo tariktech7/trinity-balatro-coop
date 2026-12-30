@@ -247,7 +247,7 @@ return {
     trinity_coop_need_one_card="Wybierz dokładnie jedną kartę z ręki.",
     trinity_coop_need_both_cards="Obaj gracze muszą wybrać jedną kartę. poczekaj na żywy przegląd.",
     trinity_coop_solo_name="Lokalne testy zawartości",
-    trinity_coop_level_up="%s +%d",
+    trinity_coop_level_up="%s Poz. %d",
     trinity_short_discard="D",
     trinity_royal_flush="Poker królewski",
     trinity_chain_twin_pair="Twin pary",
@@ -511,7 +511,7 @@ return {
       j_trinity_coop_all_hands={name="Wszystkie ręce",text={
         "Każdy układ używa {C:attention}sumy{} własnych",
         "poziomów wszystkich graczy.",
-        "Ulepszenia podnoszą też resztę drużyny.",
+        "Twoje ulepszenia podnoszą sumę.",
         "{C:inactive}(Kolor teraz Poz. #1#){}",
       }},
     },

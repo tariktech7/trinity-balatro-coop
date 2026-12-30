@@ -360,7 +360,7 @@ function T.preview_ui_update(fixture)
   local top=#nodes
   local signature={tostring(connected),tostring(seats),focus or 'all',
     tostring(G.ROOM_ATTACH.T.w),tostring(G.ROOM_ATTACH.T.h),tostring(G.deck and G.deck.T.y),
-    tostring(T.preview_hidden),tostring(voting),source.preview_summary and tostring(source.preview_summary.barrier~=''),tostring(source.pending_action and source.pending_action.stage),tostring(source.view~=nil),source.view and tostring(source.view.phase)or '',source.status or '',tostring(G.STATE),
+    tostring(T.preview_hidden),tostring(voting),tostring(source.preview_summary and source.preview_summary.barrier~=''),tostring(source.pending_action and source.pending_action.stage),tostring(source.view~=nil),source.view and tostring(source.view.phase)or '',source.status or '',tostring(G.STATE),
     G.STATE==G.STATES.BLIND_SELECT and source.blind_choice_status or '',
     source.view and tostring(source.view.plan~=nil) or 'nil',
     source.view and source.view.presentation and source.view.sy and source.view.sy.last_chain_volley==source.view.presentation.volley and source.view.sy.last_chain or '',vote_signature}

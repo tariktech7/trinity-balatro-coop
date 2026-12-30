@@ -1,7 +1,8 @@
 # Known limits — 0.5.11-dev
 
-Everyone in a lobby needs 0.5.11-dev. The combined build still needs an
-in-game test. The observations below come from the earlier builds.
+Everyone in a lobby needs 0.5.11-dev. The combined build was tested with
+two and four game processes on one PC, not over Steam or on phones. The
+observations below come from the earlier builds.
 
 ## New in 0.5.10 — 29 December 2026
 
@@ -16,11 +17,12 @@ in-game test. The observations below come from the earlier builds.
 
 - **Loopback only:** tested with two and four game processes on one PC, not over
   Steam or on phones.
-- **Balance is open:** All Hands In and The Handshake grow quickly with four
-  players. Whole runs still have to show whether they are too strong.
+- **Balance is open:** The Handshake and All Hands In (now sum-only without
+  teammate level-ups) still need whole four-player runs to confirm balance.
 - **Offer box:** not tried with a controller or on a phone screen.
-- **All Hands In after a rejoin:** a player who returns from an older checkpoint
-  can repeat a Planet card that the team already counted.
+- **All Hands In (0.5.11-dev):** level propagation (`coop_level` mail) was
+  removed; each player's own level is synced directly, so a rejoin from an older
+  checkpoint no longer repeats a teammate-wide level-up.
 
 ## From the old repository (called 0.5.9-dev and 0.5.10-dev there)
 

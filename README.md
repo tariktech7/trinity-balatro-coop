@@ -68,7 +68,7 @@ Your team shares one Team Joker slot. Everyone must agree to the purchase and pa
 | **The Handshake** | $50 per player | Scores the best hand from the cards everyone played, including card bonuses and each player's first and last eligible Joker. |
 | **The Trader** | $50 per player | Reveals teammates' hands on activation and lets the team agree to up to three card swaps per Blind. |
 | **Jokermania** | $50 per player | Gives each player a chance to borrow teammates' scoring Jokers for one hand per Blind. |
-| **All Hands In** | $50 per player | Uses the sum of everyone's levels for each poker hand and shares level increases with every teammate. |
+| **All Hands In** | $50 per player | Uses the sum of everyone's levels for each poker hand; your level-ups raise only your own level (and the sum). |
 
 <table>
   <tr>
@@ -149,7 +149,7 @@ See the [installer notes](installer/README.md) and [compatibility details](docs/
 
 ## Development status
 
-**0.5.11-dev** combines two separate development builds. It passed **330 local checks**. The screenshots and the LAN tests on one Windows PC come from earlier builds. In-game testing of the combined build and acceptance with separate Steam clients are still open.
+**0.5.11-dev** combines two separate development builds. It passed **330 local checks**. It was also tested with two and four game windows over LAN on one Windows PC. Acceptance with separate Steam clients is still open. The screenshots come from local test runs of earlier builds.
 
 [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Known issues](KNOWN_ISSUES.md) · [Project status](docs/STATUS.md)
 

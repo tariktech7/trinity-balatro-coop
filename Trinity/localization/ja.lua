@@ -247,7 +247,7 @@ return {
     trinity_coop_need_one_card="自分の手から正確に1枚のカードを選ぶ。",
     trinity_coop_need_both_cards="2人のプレイヤーは1枚のカードを選択しなければなりません.ライブプレビューを待つ。",
     trinity_coop_solo_name="地元コンテンツテスト",
-    trinity_coop_level_up="%s +%d",
+    trinity_coop_level_up="%s Lv.%d",
     trinity_short_discard="D",
     trinity_royal_flush="ロイヤルフラッシュ",
     trinity_chain_twin_pair="ツインカップル",
@@ -508,7 +508,7 @@ return {
       }},
       j_trinity_coop_all_hands={name="全員集合",text={
         "各役は全員の自分のレベルの{C:attention}合計{}を使う。",
-        "レベル上昇は仲間全員にも適用される。",
+        "自分の上昇分だけ合計が上がる。",
         "{C:inactive}(フラッシュ現在 Lv.#1#){}",
       }},
     },

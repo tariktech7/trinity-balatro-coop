@@ -125,8 +125,8 @@ Fehlern stehen in [KNOWN_ISSUES.md](KNOWN_ISSUES.md), die Diskussion in den Issu
 
 Als Nächstes:
 
-- [ ] 0.5.11-dev im Spiel prüfen, insbesondere die gemeinsame Anzeige in
-      duo_suite und den Wiedereinstieg in campaign_suite.
+- [ ] `campaign_suite` mit 0.5.11-dev bis zum Sieg über Ante 8 und mit
+      Wiedereinstieg laufen lassen. Bisher bis Ante 8 (2 Plätze) und Runde 12 (4 Plätze).
 - [ ] Fortsetzen-Liste auf dem Telefon und mit Controller bedienen.
 - [ ] „Installieren und neu starten“ im Koop-Menü beim nächsten Release im
       laufenden Spiel prüfen. Die Suche nach Updates ist geprüft.
@@ -135,7 +135,7 @@ Als Nächstes:
 - [ ] Neue Kartenbewegungen über Steam, auf mehreren PCs und auf Telefonen
       ansehen.
 - [ ] Balance der 20 neuen Team-Joker, der Chain-Mults, von The Handshake und
-      All Hands In in ganzen Runs prüfen.
+      All Hands In (seit 0.5.11-dev nur Summe, kein Mitleveln) in ganzen Runs prüfen.
 - [ ] Angebots-Pop-up mit Controller und auf dem Telefon ansehen.
 
 Test auf echten Telefonen, alle mit 0.5.11-dev:
@@ -169,7 +169,9 @@ Offen seit der öffentlichen Freigabe:
 Erledigt:
 
 - [x] 30. Dezember 2026. Beide Entwicklungsstände für 0.5.11-dev zusammengeführt.
-      Aufrufe, Tonfilter und den Wiedereinstieg der Kampagne abgeglichen.
+      Aufrufe, Tonfilter und den Wiedereinstieg der Kampagne abgeglichen. Mit zwei
+      und vier Spielfenstern geprüft, Absturz beim Schließen der Lobby behoben.
+      Das alte Repo trägt oben den Hinweis, dass es stillgelegt ist.
 - [x] 30. Dezember 2026. Gemeinsamen Joker-Hover, Beträge und Seitenleiste lokal
       geprüft. Die Berichte trennen die alten Spielläufe von den aktuellen Tests.
 - [x] 30. Dezember 2026 im alten Repo (dort 0.5.10-dev genannt). Joker-Hover,

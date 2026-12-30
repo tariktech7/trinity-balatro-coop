@@ -216,20 +216,20 @@ Editionen, Rerolls und Abstimmungen wie Handschlag, Tauscher und Jokermania.
    `mult = max(s_mult + l_mult * (L - 1), 1)`. Vorschau, Run-Info, Planeten-Text
    und Handanzeige lesen `G.GAME.hands` direkt und zeigen dadurch dasselbe
    wirksame Level.
-2. **Gemeinsames Leveln:** Erhoeht ein Spieler das eigene Level einer Hand
-   (Planet, Black Hole, Space Joker, Orbital-Tag oder Mod-Effekte ueber
-   `SMODS.upgrade_poker_hands`), steigt das eigene Level bei allen anderen Sitzen
-   genau einmal um denselben Betrag mit. Weitergegebene Erhoehungen loesen keine
-   weitere Weitergabe aus (`T.all_hands_applying`). Am Team-Joker erscheint eine
-   kurze Meldung (z. B. `Flush +1`).
+2. **Nur eigenes Level steigt (Balance 0.5.11-dev):** Erhoeht ein Spieler das
+   eigene Level einer Hand (Planet, Black Hole, Space Joker, Orbital-Tag oder
+   Mod-Effekte ueber `SMODS.upgrade_poker_hands`), steigt **nur** sein eigenes
+   Level. Die gemeinsame Summe steigt dadurch um denselben Betrag fuer alle; es
+   gibt keine `coop_level`-Mail und kein Mitleveln der anderen Sitze mehr. Bei
+   einem Anstieg durch Mitspieler zeigt der Team-Joker kurz die neue Summe
+   (z. B. `Flush Lv.13`).
 3. **Senkungen (The Arm):** Eine Verringerung trifft ausschliesslich das eigene
-   Level des betroffenen Spielers. Es gibt keine Mail an Mitspieler; die Team-Summe
-   sinkt entsprechend. Hinweis: Balatros *The Arm* prueft nativ `level > 1` auf
-   dem wirksamen Level; faellt der eigene Wert dadurch auf 0, wird mit `max(0, ...)`
-   geklemmt.
+   Level des betroffenen Spielers. Die Team-Summe sinkt entsprechend. Hinweis:
+   Balatros *The Arm* prueft nativ `level > 1` auf dem wirksamen Level; faellt
+   der eigene Wert dadurch auf 0, wird mit `max(0, ...)` geklemmt.
 4. **Kauf und Verkauf:** Der Kauf veraendert keine eigenen Level. Der Verkauf
-   beendet die Summe sofort; jeder Spieler behaelt sein eigenes Level inklusive
-   aller gemeinsam erhaltenen Aufwertungen.
+   beendet die Summe sofort; jeder Spieler behaelt nur seine selbst gemachten
+   Aufwertungen.
 5. **Nur 2 bis 4 Spieler:** Wie bei den anderen drei Team-Jokern laeuft der Effekt
    nur in echten Koop-Runs mit 2 bis 4 Sitzen.
 
@@ -241,38 +241,40 @@ Editionen, Rerolls und Abstimmungen wie Handschlag, Tauscher und Jokermania.
 |---|---:|---:|---:|---:|---:|
 | Vor Kauf (Sitz 1 / Sitz 2) | 3 / 7 | 3 / 7 | 65 / 125 | 8 / 16 | 520 / 2.000 |
 | Nach Kauf *All Hands In* | 3 / 7 | **10** | **170** | **22** | **3.740** |
-| Sitz 1 nutzt *Jupiter* (+1 Flush) | 4 / 8 | **12** (+2) | **200** | **26** | **5.200** |
-| Sitz 2 trifft *The Arm* (-1 Flush) | 4 / 7 | **11** (-1) | **185** | **24** | **4.440** |
-| Nach Verkauf (Sitz 1 / Sitz 2) | 4 / 7 | 4 / 7 | 80 / 125 | 10 / 16 | 800 / 2.000 |
+| Sitz 1 nutzt *Jupiter* (+1 Flush) | 4 / 7 | **11** (+1) | **185** | **24** | **4.440** |
+| Sitz 2 trifft *The Arm* (-1 Flush) | 4 / 6 | **10** (-1) | **170** | **22** | **3.740** |
+| Nach Verkauf (Sitz 1 / Sitz 2) | 4 / 6 | 4 / 6 | 80 / 110 | 10 / 14 | 800 / 1.540 |
 
 **4 Spieler:** Start eigene Level `1 / 2 / 3 / 4` (Summe `10`).
 
 | Ereignis | Eigene Level | Wirksames Level | Chips | Mult | Grundpunkte (`Chips x Mult`) |
 |---|---:|---:|---:|---:|---:|
 | Nach Kauf *All Hands In* | 1 / 2 / 3 / 4 | **10** | **170** | **22** | **3.740** |
-| Ein Planet (+1 Flush) auf Sitz 1 | 2 / 3 / 4 / 5 | **14** (+4) | **230** | **30** | **6.900** |
-| Ein zweiter Planet (+1) auf Sitz 3 | 3 / 4 / 5 / 6 | **18** (+4) | **290** | **38** | **11.020** |
-| *The Arm* (-1) trifft Sitz 2 | 3 / 3 / 5 / 6 | **17** (-1) | **275** | **36** | **9.900** |
-| Nach Verkauf | 3 / 3 / 5 / 6 | 3 / 3 / 5 / 6 | 65 / 65 / 95 / 110 | 8 / 8 / 12 / 14 | 520 / 520 / 1.140 / 1.540 |
+| Ein Planet (+1 Flush) auf Sitz 1 | 2 / 2 / 3 / 4 | **11** (+1) | **185** | **24** | **4.440** |
+| Ein zweiter Planet (+1) auf Sitz 3 | 2 / 2 / 4 / 4 | **12** (+1) | **200** | **26** | **5.200** |
+| *The Arm* (-1) trifft Sitz 2 | 2 / 1 / 4 / 4 | **11** (-1) | **185** | **24** | **4.440** |
+| Nach Verkauf | 2 / 1 / 4 / 4 | 2 / 1 / 4 / 4 | 50 / 35 / 80 / 80 | 6 / 4 / 10 / 10 | 300 / 140 / 800 / 800 |
 
 ### Trennung von eigenem Level und Team-Summe
 
 - Das eigene Level liegt getrennt in `G.GAME.trinity_own_levels` und wird niemals
   mit der Team-Summe vermischt. `T.metadata()` meldet als `coop_own_levels`
-  ausschliesslich diese eigenen Werte.
+  ausschliesslich diese eigenen Werte (sobald `all_hands` aktiv ist oder
+  `trinity_all_hands_applied` gesetzt ist).
 - Vor `save_run()` stellt `T.all_hands_restore_own()` voruebergehend die eigenen
   Level in `G.GAME.hands` her und schaltet nach dem Schreiben wieder auf die
   Team-Summe zurueck. Checkpoints speichern dadurch niemals die Summe als eigenes
   Level.
+- Der Host sendet neben `all_hands_levels` (Gesamtsumme) auch
+  `all_hands_others` (Summe aller anderen Sitze). Jeder Client berechnet
+  `Summe = all_hands_others + eigenes Level`, sodass keine Rueckkopplung
+  entstehen kann. Aenderungen an den eigenen Leveln melden `T.all_hands_dirty`
+  sofort per `status`-Paket (auch in Shop, Pack oder Blind-Auswahl).
 - Waehrend einer laufenden Wertung (`T.local_scoring`) friert `T.all_hands_sync()`
-  `G.GAME.hands` ein; eingehende `coop_level`-Mails warten in `T.apply_mail()`
-  bis nach dem Ende der Hand.
+  `G.GAME.hands` ein. Alte `coop_level`-Mails aus 0.5.10-Spielstaenden werden
+  still ignoriert und als erledigt markiert.
 - Der Host prueft Level-Namen (max. 64 Zeichen, keine Steuerzeichen), Anzahlen
-  (max. 64), Grenzen (`0..10000`, Delta `±1000`) und monotone Sequenznummern je
-  Sitz (`level_seq`). Jede Erhoehung wird ueber bestehende `mail`/`ack_mail`-Wege
-  genau einmal ausgeliefert — auch an voruebergehend getrennte Mitspieler beim
-  Wiederverbinden. Veraltete `coop_own_levels`-Pakete ueberschreiben den Host-Stand
-  nicht, solange *All Hands In* aktiv ist.
+  (max. 64) und Grenzen (`0..10000`).
 
 ## Seltene Editionen und Grafik
 

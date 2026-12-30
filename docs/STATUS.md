@@ -1,5 +1,25 @@
 # Gemeinsame Version 0.5.11-dev - 30. Dezember 2026
 
+## All Hands In Balance (ohne Mitleveln) - 30. Dezember 2026
+
+- Auf Tariks Rückmeldung („zu stark“): `coop_level`-Mail, `level_seq`,
+  `level_ack`, `coop_level_events` und `trinity_level_outbox` wurden entfernt.
+  Eine Erhöhung (Planet, Black Hole, Space Joker, Orbital-Tag, Mods) hebt nur
+  noch das eigene Level des Auslösers; die Summe gilt weiter für alle.
+- Host sendet `all_hands_others` (Summe der anderen Sitze). Der Client rechnet
+  `all_hands_others + eigenes Level`; `T.metadata()` meldet `trinity_own_levels`
+  immer, solange `all_hands` aktiv ist oder angewandt wurde (verhindert jede
+  Rückkopplung, auch wenn `trinity_all_hands_applied` nach Fehler/Save kurz
+  `false` war). Eigene Level-Änderungen setzen `T.all_hands_dirty` und senden
+  sofort `status` (auch in Shop, Pack, Blind-Auswahl). Laufende Wertung bleibt
+  eingefroren. Alte `coop_level`-Mails aus 0.5.10-Spielständen werden still
+  ignoriert.
+- Alle 15 Sprachdateien (`j_trinity_coop_all_hands` und `trinity_coop_level_up`
+  als `%s Lv.%d`), `README.md`, `CHANGELOG.md`, `KNOWN_ISSUES.md`,
+  `docs/COOP_JOKERS.md`, `CLAUDE.md` und `TEST_REPORT.md` angepasst.
+- Absturz behoben: `preview_ui_update` setzte ohne laufenden Run einen leeren
+  Wert in die Signatur, wenn das Lobby-Menü vor dem ersten Run zuging.
+
 Beide Entwicklungsstände sind zusammengeführt. Alle Mitspieler brauchen
 0.5.11-dev. Beim Vorrechnen erscheint der Betrag jedes Team-Jokers im
 Originaltakt. Für die Beschreibung fremder Joker gelten die geprüften Werte

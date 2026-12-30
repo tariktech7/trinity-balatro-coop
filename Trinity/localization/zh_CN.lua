@@ -247,7 +247,7 @@ return {
     trinity_coop_need_one_card="从你的手中选择一个准确的卡。",
     trinity_coop_need_both_cards="兩個玩家必須選擇一張卡,等待直播。",
     trinity_coop_solo_name="地方内容测试",
-    trinity_coop_level_up="%s +%d",
+    trinity_coop_level_up="%s Lv.%d",
     trinity_short_discard="D",
     trinity_royal_flush="皇家同花顺",
     trinity_chain_twin_pair="双胞胎",
@@ -505,7 +505,7 @@ return {
       }},
       j_trinity_coop_all_hands={name="全员同手",text={
         "每种牌型使用所有玩家自身等级的{C:attention}总和{}。",
-        "升级时也会让队友一起提升。",
+        "自身升级只提高总和。",
         "{C:inactive}(同花当前 Lv.#1#){}",
       }},
     },

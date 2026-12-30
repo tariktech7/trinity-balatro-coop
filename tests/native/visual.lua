@@ -65,6 +65,9 @@ test('side panel keeps vote circles, waiting menus and team purchases without re
   g.STATE=3;v.phase='SHOPS';v.coop={action='buy',votes={b=true}};update()
   assert(contains('coop_vote_buy 1/2'))
   v.coop.votes={};update();assert(not contains('coop_vote_buy 1/2'))
+  -- Lobby menu closed before the first run: there is no team summary yet.
+  t.lobby_capacity=function()return 2 end
+  t.view=nil;t.preview_summary=nil;g.STATE=4;update();assert(contains('lobby 2/2'))
 end)
 
 test('Blind indicators show disagreement without changing unanimous native vote rules',function()

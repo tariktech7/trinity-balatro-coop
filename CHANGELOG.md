@@ -5,6 +5,18 @@
 This build brings the two separate 0.5.10-dev builds together.
 Everyone in the lobby needs 0.5.11-dev.
 
+### All Hands In balance
+
+- **Your level-ups raise only your own level.** All Hands In still scores every
+  poker hand with the sum of all players' own levels, but Planets, Black Hole,
+  Space Joker, Orbital tags and similar upgrades no longer raise teammates' own
+  levels as well. Selling leaves each player with only the levels they earned
+  themselves. Legacy `coop_level` mails from 0.5.10 saves are silently ignored.
+
+### Lobby crash
+
+- Closing the lobby menu before the first run no longer crashes the game.
+
 ### Teammates' hands like your own
 
 - **Point at a teammate's Joker.** While a teammate's hand is on the table, their

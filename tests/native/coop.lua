@@ -394,7 +394,7 @@ local function all_hands_runtime(hands,view_ref)
       G.GAME.trinity_mail=G.GAME.trinity_mail or {}
       for _,m in ipairs(p and p.mail or {})do G.GAME.trinity_mail[m.id]=true end
     end,
-    loc=function(k,...)return string.format(k=='coop_level_up'and '%s +%d'or k,...)end}
+    loc=function(k,...)return string.format(k=='coop_level_up'and '%s Lv.%d'or k,...)end}
   local env=setmetatable({TRINITY=t,G=G,SMODS=SMODS,Card={},CardArea={},UIBox=stub,UIBox_button=stub,
     love={math={newRandomGenerator=function()return {}end},timer={getTime=function()return 0 end}},
     localize=function(k)return tostring(k)end,
@@ -427,7 +427,7 @@ test('team Joker tooltips use the shared All Hands In level through preview fact
   end
 end)
 
-test('all_hands rules 1-5: sum, propagation, Arm, buy/sell, voting and price',function()
+test('all_hands rules 1-5: sum only, no teammate level-up, Arm, buy/sell, voting and price',function()
   local s,ids=setup(3,'all_hands')
   -- Rule 5: same $50 price and unanimous vote
   C.metadata(s,ids[1],{coop_shop=true,coop_own_levels={Flush=3,Pair=1}})
@@ -438,32 +438,27 @@ test('all_hands rules 1-5: sum, propagation, Arm, buy/sell, voting and price',fu
   assert(s.coop.owned.key=='all_hands' and s.players[ids[1]].money==950)
   -- Rule 4: purchase does not change own levels
   assert(s.players[ids[1]].own_levels.Flush==3 and s.players[ids[2]].own_levels.Flush==7 and s.players[ids[3]].own_levels.Flush==2)
-  -- Rule 1: every seat sees sum 3+7+2=12 and Pair 1+2+4=7
+  -- Rule 1: every seat sees sum 3+7+2=12 and Pair 1+2+4=7, and all_hands_others excludes viewer
   local v1=C.view(s,ids[1])
   assert(v1.all_hands_levels.Flush==12 and v1.all_hands_levels.Pair==7)
-  -- Rule 2: Planet on seat 1 (+1) raises every other seat by +1 -> sum rises by +3 (12 -> 15)
-  assert(C.level_events(s,ids[1],{{seq=1,hand='Flush',delta=1}},Sy.mail))
-  assert(s.players[ids[1]].own_levels.Flush==4 and s.players[ids[2]].own_levels.Flush==8 and s.players[ids[3]].own_levels.Flush==3)
-  assert(C.view(s,ids[1]).all_hands_levels.Flush==15)
-  assert(#s.players[ids[1]].mail==1) -- only the buy mail, no echo to sender
-  assert(s.players[ids[2]].mail[#s.players[ids[2]].mail].kind=='coop_level' and s.players[ids[2]].mail[#s.players[ids[2]].mail].amount==1)
-  assert(s.players[ids[3]].mail[#s.players[ids[3]].mail].kind=='coop_level' and s.players[ids[3]].mail[#s.players[ids[3]].mail].hand=='Flush')
-  -- Duplicate event seq does nothing
-  assert(C.level_events(s,ids[1],{{seq=1,hand='Flush',delta=1}},Sy.mail))
-  assert(C.view(s,ids[1]).all_hands_levels.Flush==15)
-  -- Rule 3: The Arm (-1) lowers only affected seat, no mail to teammates
-  local m1_before,m3_before=#s.players[ids[1]].mail,#s.players[ids[3]].mail
-  assert(C.level_events(s,ids[2],{{seq=1,hand='Flush',delta=-1}},Sy.mail))
-  assert(s.players[ids[2]].own_levels.Flush==7 and s.players[ids[1]].own_levels.Flush==4 and s.players[ids[3]].own_levels.Flush==3)
-  assert(C.view(s,ids[1]).all_hands_levels.Flush==14)
-  assert(#s.players[ids[1]].mail==m1_before and #s.players[ids[3]].mail==m3_before)
-  -- Rule 4: stale metadata cannot lower host sum while unacked mail is pending
-  C.metadata(s,ids[2],{coop_shop=true,coop_own_levels={Flush=7}})
-  assert(C.view(s,ids[1]).all_hands_levels.Flush==14)
-  -- Rule 4: selling ends sum immediately; own levels keep propagated gains
+  assert(v1.all_hands_others.Flush==9 and v1.all_hands_others.Pair==6)
+  assert(v1.level_ack==nil and not C.level_events)
+  -- Rule 2: Planet on seat 1 (+1) raises ONLY seat 1 -> sum 12 -> 13 (NOT 15!), NO coop_level mail
+  local seq_before=s.seq
+  C.metadata(s,ids[1],{coop_shop=true,coop_own_levels={Flush=4,Pair=1}})
+  assert(s.seq>seq_before,'own level update must bump seq so teammates get the new sum')
+  assert(s.players[ids[1]].own_levels.Flush==4 and s.players[ids[2]].own_levels.Flush==7 and s.players[ids[3]].own_levels.Flush==2)
+  assert(C.view(s,ids[1]).all_hands_levels.Flush==13)
+  assert(C.view(s,ids[2]).all_hands_levels.Flush==13 and C.view(s,ids[2]).all_hands_others.Flush==6)
+  assert(#s.players[ids[1]].mail==1 and #s.players[ids[2]].mail==1 and #s.players[ids[3]].mail==1)
+  -- Rule 3: The Arm (-1) lowers only affected seat, sum drops 13 -> 12
+  C.metadata(s,ids[2],{coop_shop=true,coop_own_levels={Flush=6,Pair=2}})
+  assert(s.players[ids[2]].own_levels.Flush==6 and s.players[ids[1]].own_levels.Flush==4 and s.players[ids[3]].own_levels.Flush==2)
+  assert(C.view(s,ids[1]).all_hands_levels.Flush==12)
+  -- Rule 4: selling ends sum immediately; each player keeps only own level-ups
   for _,id in ipairs(ids)do assert(vote(s,id,'sell'))end;ack(s)
-  assert(not s.coop.owned and not C.view(s,ids[1]).all_hands_levels)
-  assert(s.players[ids[1]].own_levels.Flush==4 and s.players[ids[2]].own_levels.Flush==7 and s.players[ids[3]].own_levels.Flush==3)
+  assert(not s.coop.owned and not C.view(s,ids[1]).all_hands_levels and not C.view(s,ids[1]).all_hands_others)
+  assert(s.players[ids[1]].own_levels.Flush==4 and s.players[ids[2]].own_levels.Flush==6 and s.players[ids[3]].own_levels.Flush==2)
 end)
 
 test('all_hands validates level payloads and rejects invalid/oversized data',function()
@@ -471,11 +466,10 @@ test('all_hands validates level payloads and rejects invalid/oversized data',fun
   C.metadata(s,ids[1],{coop_own_levels={Flush=2,Bad=-1,Nan=0/0,Big=10001,Frac=1.5,['ctrl\nname']=3}})
   assert(s.players[ids[1]].own_levels.Flush==2 and not s.players[ids[1]].own_levels.Bad and not s.players[ids[1]].own_levels.Big)
   assert(not s.players[ids[1]].own_levels.Nan and not s.players[ids[1]].own_levels.Frac and not s.players[ids[1]].own_levels['ctrl\nname'])
-  assert(not C.level_events(s,ids[1],{{seq=0,hand='Flush',delta=1},{seq=1,hand='Flush',delta=0},{seq=2,hand='Flush',delta=5000}},Sy.mail))
-  assert((s.players[ids[1]].level_seq or 0)==0 and s.players[ids[1]].own_levels.Flush==2)
+  assert(C.view(s,ids[1]).all_hands_levels.Flush==2)
 end)
 
-test('all_hands runtime: formula, no loop, mid-scoring freeze, save/load, reconnect mail',function()
+test('all_hands runtime: formula, no feedback loop, mid-scoring freeze, save/load, old mail ignored',function()
   local s,ids=setup(2,'all_hands');s.coop.owned={key='all_hands',share=50};s.coop.spent=true
   C.metadata(s,ids[1],{coop_own_levels={Flush=3}})
   C.metadata(s,ids[2],{coop_shop=true,coop_own_levels={Flush=7}})
@@ -483,7 +477,6 @@ test('all_hands runtime: formula, no loop, mid-scoring freeze, save/load, reconn
   local view_ref={v=A.view(s,ids[1])}
   local t,G,SMODS,env,sent,notices=all_hands_runtime(hands,view_ref)
   -- Upgrading before all_hands is bought must initialize own levels BEFORE the jump
-  -- (regression from real 2-player QA where before.own doubled the initial boost).
   local pre_view=view_ref.v;view_ref.v={coop={}}
   env.level_up_hand(nil,'Flush',true,2)
   assert(G.GAME.hands.Flush.level==5 and G.GAME.trinity_own_levels.Flush==5,'own level double-counted pre-buy boost: '..tostring(G.GAME.trinity_own_levels.Flush))
@@ -494,50 +487,57 @@ test('all_hands runtime: formula, no loop, mid-scoring freeze, save/load, reconn
   -- Native formula for level 10 (3+7): chips=35+15*9=170, mult=4+2*9=22
   assert(G.GAME.hands.Flush.level==10 and G.GAME.hands.Flush.chips==170 and G.GAME.hands.Flush.mult==22)
   assert(G.GAME.trinity_own_levels.Flush==3,'own level was polluted by the sum')
-  -- Metadata always reports own level, never the sum
-  assert(t.metadata().coop_own_levels.Flush==3)
+  -- Regression: even if trinity_all_hands_applied is cleared while display still holds sum, metadata reports own level
+  G.GAME.trinity_all_hands_applied=false
+  assert(t.metadata().coop_own_levels.Flush==3,'metadata leaked summed display level')
+  t.all_hands_sync()
   -- Mid-scoring freeze ignores remote level jump
   t.local_scoring=true
+  view_ref.v.coop.all_hands_others.Flush=12
   view_ref.v.coop.all_hands_levels.Flush=15
   t.all_hands_sync()
   assert(G.GAME.hands.Flush.level==10,'hand level changed mid-scoring')
   t.local_scoring=false
   t.all_hands_sync()
   assert(G.GAME.hands.Flush.level==15)
-  -- Local level-up updates own level and emits exactly one coop_level event
-  env.level_up_hand(nil,'Flush',false,1)
-  assert(G.GAME.trinity_own_levels.Flush==4 and #sent==1 and sent[1].kind=='coop_level' and sent[1].data.events[1].delta==1)
-  -- Receive propagated mail from teammate (simulates reconnect too): applies once, NO re-broadcast
+  assert(#notices==1 and notices[1]=='Flush Lv.15','expected new sum notice without +1 framing')
+  -- Local level-up (amount>1) updates own level only, marks dirty, NO coop_level request, no feedback loop
+  env.level_up_hand(nil,'Flush',false,3)
+  assert(G.GAME.trinity_own_levels.Flush==6 and t.all_hands_dirty==true and #sent==0)
+  t.all_hands_sync()
+  assert(G.GAME.hands.Flush.level==18 and G.GAME.trinity_own_levels.Flush==6)
+  -- Two upgrades in one frame still stay exact
+  env.level_up_hand(nil,'Flush',false,1);env.level_up_hand(nil,'Flush',false,1)
+  assert(G.GAME.trinity_own_levels.Flush==8)
+  t.all_hands_sync()
+  assert(G.GAME.hands.Flush.level==20 and t.metadata().coop_own_levels.Flush==8)
+  -- Legacy 0.5.10 coop_level mail is silently ignored and marked read (no extra level-up)
   local mail_id='run-ah:99'
   view_ref.v.players[ids[1]].mail={{id=mail_id,kind='coop_level',amount=1,hand='Flush',joker='coop_all_hands'}}
-  view_ref.v.coop.all_hands_levels.Flush=17
   t.apply_mail();t.apply_mail()
-  assert(G.GAME.trinity_own_levels.Flush==5,'mail did not apply once (got '..tostring(G.GAME.trinity_own_levels.Flush)..')')
-  assert(#sent==1,'propagated mail re-triggered broadcast')
-  assert(#notices==1 and notices[1]=='Flush +1','expected Flush +1 notice once')
-  -- Save/load restore writes own level (5), never the effective sum (17)
+  assert(G.GAME.trinity_own_levels.Flush==8 and G.GAME.trinity_mail[mail_id]==true)
+  assert(#sent==0)
+  -- Save/load restore writes own level (8), never the effective sum (20)
   assert(t.all_hands_restore_own())
-  assert(G.GAME.hands.Flush.level==5 and G.GAME.hands.Flush.chips==35+15*4 and G.GAME.hands.Flush.mult==4+2*4)
-  -- Sell restores own level with propagated gains kept
-  view_ref.v.coop.owned=nil;view_ref.v.coop.all_hands_levels=nil
+  assert(G.GAME.hands.Flush.level==8 and G.GAME.hands.Flush.chips==35+15*7 and G.GAME.hands.Flush.mult==4+2*7)
+  -- Sell restores own level
+  view_ref.v.coop.owned=nil;view_ref.v.coop.all_hands_levels=nil;view_ref.v.coop.all_hands_others=nil
   t.all_hands_sync()
-  assert(G.GAME.hands.Flush.level==5 and not G.GAME.trinity_all_hands_applied)
+  assert(G.GAME.hands.Flush.level==8 and not G.GAME.trinity_all_hands_applied)
 end)
 
-test('all_hands: own levels stop at 1, saves keep the sum on screen, a rejoin continues the numbering',function()
+test('all_hands: own levels stop at 1, saves keep the sum on screen, solo stays untouched',function()
   local s,ids=setup(2,'all_hands');s.coop.owned={key='all_hands',share=50}
   C.metadata(s,ids[1],{coop_own_levels={Flush=1}});C.metadata(s,ids[2],{coop_own_levels={Flush=5}})
-  assert(C.level_events(s,ids[1],{{seq=1,hand='Flush',delta=-1}},Sy.mail))
-  assert(s.players[ids[1]].own_levels.Flush==1 and C.sum_levels(s).Flush==6,'The Arm took a level below 1')
-  s.players[ids[1]].level_seq=9
   local view_ref={v=A.view(s,ids[1])}
-  local t,G,_,env,sent=all_hands_runtime({Flush={level=1,s_chips=35,l_chips=15,chips=35,s_mult=4,l_mult=2,mult=4}},view_ref)
+  local t,G,_,env=all_hands_runtime({Flush={level=1,s_chips=35,l_chips=15,chips=35,s_mult=4,l_mult=2,mult=4}},view_ref)
   t.view=view_ref.v;t.all_hands_sync();assert(G.GAME.hands.Flush.level==6)
   env.level_up_hand(nil,'Flush',true,-1)
-  assert(G.GAME.trinity_own_levels.Flush==1 and #sent==0,'a level that was not lost was reported')
+  assert(G.GAME.trinity_own_levels.Flush==1 and not t.all_hands_dirty,'a level that was not lost marked dirty')
   t.all_hands_sync();assert(G.GAME.hands.Flush.level==6)
   env.level_up_hand(nil,'Flush',true,1)
-  assert(sent[1].data.events[1].seq==10,'the host would drop this level as already known')
+  assert(G.GAME.trinity_own_levels.Flush==2 and t.all_hands_dirty==true)
+  t.all_hands_sync();assert(G.GAME.hands.Flush.level==7)
   t.local_scoring=true
   local saved;t.all_hands_saving(function()saved=G.GAME.hands.Flush.level end)
   assert(saved==2 and G.GAME.hands.Flush.level==7 and G.GAME.hands.Flush.chips==125 and G.GAME.trinity_all_hands_applied)

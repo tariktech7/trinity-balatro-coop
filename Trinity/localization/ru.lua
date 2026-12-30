@@ -247,7 +247,7 @@ return {
     trinity_coop_need_one_card="Выберите одну карточку из вашей руки.",
     trinity_coop_need_both_cards="Оба игрока должны выбрать одну карту.Почекайте живого просмотра.",
     trinity_coop_solo_name="Местный тест контента",
-    trinity_coop_level_up="%s +%d",
+    trinity_coop_level_up="%s Ур. %d",
     trinity_short_discard="Д",
     trinity_royal_flush="Роял-флеш",
     trinity_chain_twin_pair="Близнецы пары",
@@ -510,7 +510,7 @@ return {
       j_trinity_coop_all_hands={name="Все руки вместе",text={
         "Каждая комбинация использует {C:attention}сумму{}",
         "личных уровней всех игроков.",
-        "Повышения растут и у союзников.",
+        "Твои повышения растят сумму.",
         "{C:inactive}(Флеш сейчас Ур. #1#){}",
       }},
     },

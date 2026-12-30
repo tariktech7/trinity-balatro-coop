@@ -247,7 +247,7 @@ return {
     trinity_coop_need_one_card="Markiere genau eine eigene Handkarte.",
     trinity_coop_need_both_cards="Beide müssen eine Karte markieren. Warte auf die Liveansicht.",
     trinity_coop_solo_name="Lokaler Inhaltstest",
-    trinity_coop_level_up="%s +%d",
+    trinity_coop_level_up="%s Lv.%d",
     trinity_short_discard="A",
     trinity_royal_flush="Royal Flush",
     trinity_chain_twin_pair="Zwillingspaar",
@@ -509,7 +509,7 @@ return {
       j_trinity_coop_all_hands={name="Alle Hände rein",text={
         "Jede Pokerhand nutzt die {C:attention}Summe{}",
         "der eigenen Level aller Spieler",
-        "Aufwertungen steigen bei allen mit",
+        "Eigene Aufwertungen heben die Summe",
         "{C:inactive}(Flush aktuell Lv. #1#){}",
       }},
     },
