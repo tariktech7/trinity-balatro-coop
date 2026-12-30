@@ -52,10 +52,10 @@ local function playable()
 end
 -- What a player really sees while a hand is counted: every text and every wobble
 -- on a card, in order. The owner's own screen is the reference for the others.
-local seen={}
+local seen,pointing={},false
 local function witness(what,card,text)
   local p=T.view and T.view.presentation
-  if not p or p.phase~='player'or type(card)~='table'then return end
+  if pointing or not p or p.phase~='player'or type(card)~='table'then return end
   local own=T.native_tape and T.local_scoring
   local d=T.native_display;if not own and not(d and d.remote)then return end
   for _,which in ipairs({'play','jokers','hand'})do
@@ -84,7 +84,37 @@ local function watch_effects()
   attention_text=function(args)witness('text',args and args.major,type(args.text)=='string'and args.text);return text(args)end
   Moveable.juice_up=function(self,...)witness('juice',self);return juice(self,...)end
 end
+-- Everything else a counted hand consists of: sounds, the score field and its
+-- pulses, with the real time it happened.
+local stage,field={},{}
+local function log_stage(what)
+  local p=T.view and T.view.presentation
+  if pointing or not p or p.phase~='player'then return end
+  local own=T.native_tape and T.local_scoring;local d=T.native_display
+  if not own and not(d and d.remote)then return end
+  local key=p.volley..'-'..p.seat..(own and '-own'or '-watch'..R().seat)
+  stage[key]=stage[key]or {};local list=stage[key]
+  list[#list+1]={what=what,at=G.TIMERS.REAL}
+end
+local function watch_stage()
+  local sound,juice,pulse=play_sound,UIElement.juice_up,DynaText.pulse
+  play_sound=function(name,pitch,volume)log_stage(('sound %s %.2f'):format(name,pitch or 1));return sound(name,pitch,volume)end
+  local function part(object)
+    for name,box in pairs(G.hand_text_area or {})do if box==object or type(box)=='table'and box.config and box.config.object==object then return name end end
+  end
+  UIElement.juice_up=function(self,...)local name=part(self);if name then log_stage('juice '..name)end;return juice(self,...)end
+  DynaText.pulse=function(self,...)local name=part(self);if name then log_stage('pulse '..name)end;return pulse(self,...)end
+end
+local function poll_stage()
+  local hud=G.GAME.current_round.current_hand
+  for _,name in ipairs({'handname','hand_level','chips','mult','chip_total'})do
+    local value=tostring(hud[name]);if field[name]~=value then field[name]=value;log_stage(name..' = '..value)end
+  end
+end
 local function save_effects()
+  for key,list in pairs(stage)do
+    local f=assert(io.open(R().shared..'/stage-'..key,'wb'));f:write(json.encode(list));f:close()
+  end
   for key,list in pairs(seen)do
     local f=assert(io.open(R().shared..'/effects-'..key,'wb'));list.table=nil;f:write(json.encode(list));f:close()
   end
@@ -92,7 +122,7 @@ local function save_effects()
 end
 -- One slow frame may show two effects at once, so only a clear drift fails.
 local function compare_effects()
-  local own,rate=0,T.replay_speed(R().seats)
+  local own=0
   for volley=1,8 do for seat=1,R().seats do if seat~=R().seat then
     local raw=read('effects-'..volley..'-'..seat..'-own')
     if raw then
@@ -100,7 +130,7 @@ local function compare_effects()
       for i=1,math.max(#theirs,#mine)do
         local a,b=theirs[i],mine[i]
         check(a and b and a.what==b.what,'Effect '..i..' of hand '..volley..'/'..seat..' differs: '..tostring(a and a.what)..' / '..tostring(b and b.what))
-        check(math.abs((b.at-mine[1].at)*rate-(a.at-theirs[1].at))<.35,'Effect '..i..' of hand '..volley..'/'..seat..' is out of time')
+        check(math.abs((b.at-mine[1].at)-(a.at-theirs[1].at))<.2,'Effect '..i..' of hand '..volley..'/'..seat..' is out of time')
       end
     end
   end end end
@@ -115,6 +145,71 @@ local function compare_effects()
   end end
   check(shown,'The Chain mult was not visible on the hand')
 end
+-- The words a player reads on a Joker, exactly as the native popup gets them.
+local function popup_words(card)
+  local words={}
+  local function walk(node)
+    if type(node)~='table'then return end
+    local c=node.config
+    if c and c.text then words[#words+1]=tostring(c.text)end
+    local object=c and c.object
+    for _,s in ipairs(object and object.config and type(object.config.string)=='table'and object.config.string or {})do words[#words+1]=tostring(type(s)=='table'and s.string or s)end
+    for _,child in ipairs(node.nodes or node)do walk(child)end
+  end
+  walk(card.ability_UIBox_table.main)
+  return (table.concat(words):gsub('%s+',' '))
+end
+-- A pointer of our own instead of the real mouse; everything after it is native.
+local pointer={x=0,y=0}
+local told,wanted={},{}
+local function note_own_jokers()
+  local growing;for _,c in ipairs(G.jokers.cards)do if c.config.center.key=='j_green_joker'then growing=c.ability.mult end end
+  if not growing or told.mult==growing then return end
+  told.mult=growing;told.list=told.list or {}
+  for _,c in ipairs(G.jokers.cards)do
+    c.ability_UIBox_table=c:generate_UIBox_ability_table()
+    told.list[#told.list+1]={key=c.config.center.key,words=popup_words(c)}
+  end
+  local f=assert(io.open(R().shared..'/jokers-'..R().seat,'wb'));f:write(json.encode(told.list));f:close()
+end
+local function point_at_jokers()
+  if love.mouse.getPosition~=pointer.read then
+    pointer.read=function()return pointer.x,pointer.y end;love.mouse.getPosition=pointer.read
+    local hover=Card.hover;function Card:hover(...)pointing=true;hover(self,...);pointing=false end
+  end
+  note_own_jokers()
+  local d=T.native_display;pointer.x,pointer.y=0,0
+  if pointer.card and(not d or not d.remote or pointer.display~=d)then
+    check(pointer.card.REMOVED or not pointer.card.children.h_popup,'A Joker popup outlived its hand');pointer.card=nil
+  end
+  if not d or not d.remote or d.hold or G.TIMERS.REAL-d.at<.5 then return end
+  local p=T.view and T.view.presentation;if not p or p.phase~='player'then return end
+  if pointer.display~=d then pointer.display=d;pointer.index=1;pointer.since=G.TIMERS.REAL end
+  local c=d.jokers.cards[pointer.index];if not c then return end
+  local unit=G.TILESCALE*G.TILESIZE
+  pointer.x=(c.VT.x+c.VT.w/2+G.ROOM.T.x)*unit;pointer.y=(c.VT.y+c.VT.h/2+G.ROOM.T.y)*unit
+  if c.children.h_popup and G.TIMERS.REAL-pointer.since>.25 then
+    pointer.card=c
+    local key=c.config.center.key
+    wanted[#wanted+1]={seat=p.seat,key=key,words=popup_words(c)}
+    check(not c.states.click.can and not c.states.drag.can,'A teammate Joker can be clicked')
+    check((c.ability.eternal==true)==(key=='j_green_joker'),'A sticker is missing or wrong')
+    if (key=='j_green_joker'or key=='j_todo_list'or key:find('trinity'))and not T.qa['popup'..key]then T.qa['popup'..key]=true;shot('popup-'..key)end
+    pointer.index=pointer.index+1;pointer.since=G.TIMERS.REAL
+  end
+end
+local function compare_jokers()
+  local kinds={}
+  for _,w in ipairs(wanted)do
+    local match=false
+    for _,own in ipairs(json.decode(assert(read('jokers-'..w.seat))))do if own.key==w.key and own.words==w.words then match=true end end
+    check(match,'Seat '..w.seat..' '..w.key..' reads differently here: '..w.words)
+    kinds[w.key]=true
+  end
+  local n=0;for _ in pairs(kinds)do n=n+1 end
+  check(kinds.j_green_joker and kinds.j_todo_list and n>=4,'Too few teammate Jokers were pointed at: '..#wanted)
+  T.qa.pointed=#wanted
+end
 local function play_button()return G.buttons and G.buttons:get_UIE_by_ID('play_button')end
 local function cash_button()
   for _,box in ipairs(G.I.UIBOX)do local b=box:get_UIE_by_ID('cash_out_button');if b and b.config.button=='cash_out'then return b end end
@@ -123,7 +218,7 @@ end
 local blind_amount=get_blind_amount
 function get_blind_amount(...)
   local amount=blind_amount(...)
-  return T.qa and R().test=='duo_suite'and R().seats==2 and amount*60 or amount
+  return T.qa and R().test=='duo_suite'and R().seats==2 and amount*90 or amount
 end
 function T.duo_qa_update(dt)
   local q=T.qa;if q.step==99 then return end
@@ -169,7 +264,7 @@ function T.duo_qa_update(dt)
     q.withdrawn=q.withdrawn or 0
     if not q.dressed then
       -- Scoring cards, held cards and Jokers that all have something to show.
-      q.dressed=true;watch_effects()
+      q.dressed=true;watch_effects();watch_stage()
       for i,c in ipairs(G.hand.cards)do
         c:set_base(G.P_CARDS['H_'..c.config.card_key:sub(3)]) -- two Flushes make a Chain
         if i%4==0 then c:set_edition({foil=true},true,true)
@@ -177,6 +272,12 @@ function T.duo_qa_update(dt)
       end
       for _,key in ipairs({'j_joker','j_even_steven','j_odd_todd'})do
         local joker=create_card('Joker',G.jokers,nil,nil,nil,nil,key,'duo');joker:add_to_deck();G.jokers:emplace(joker)
+      end
+      -- Two Jokers whose text only their owner knows: one has grown, one names a hand.
+      for _,key in ipairs({'j_todo_list','j_green_joker'})do
+        local joker=create_card('Joker',G.jokers,nil,nil,nil,nil,key,'duo');joker:add_to_deck();G.jokers:emplace(joker,1)
+        if key=='j_green_joker'then joker.ability.mult=10*R().seat;joker:set_eternal(true)
+        else joker.ability.to_do_poker_hand=({'Pair','Two Pair','Straight','Full House'})[R().seat]end
       end
     end
     G.hand:unhighlight_all();for i=1,5 do G.hand:add_to_highlighted(G.hand.cards[i])end
@@ -204,6 +305,7 @@ function T.duo_qa_update(dt)
       q.withdrawn=q.withdrawn+1;go(10)
     end
   elseif q.step==13 then
+    point_at_jokers();poll_stage()
     if T.native_mods and T.native_mods.chain then q.chain=T.native_mods.chain[1]end
     if T.native_mods then q.mods={chips=T.native_mods.chips,mult=T.native_mods.mult,xmult=T.native_mods.xmult}end
     if q.clock>1 and T.view.presentation and not q.watched then q.watched=true;shot('group')end
@@ -216,7 +318,9 @@ function T.duo_qa_update(dt)
     elseif playable()and q.clock>1 then
       check(T.view.total>0,'Group did not score');go(9)
     end
-  elseif q.step==13.5 and others('effects')then compare_effects();go(14)
+  elseif q.step==13.5 and others('effects')then
+    compare_effects();compare_jokers()
+    if R().hands_only then write('duo.json',{ok=true,hands_only=true,pointed=q.pointed,checks=q.checks});go(99)else go(14)end
   elseif q.step==14 and q.clock>1 and cash_button()then G.FUNCS.cash_out(cash_button());go(15)
   elseif q.step==15 and G.STATE==G.STATES.SHOP and G.shop and not G.CONTROLLER.locked and q.clock>2 then
     shot('shop');G.FUNCS.toggle_shop();go(16)
@@ -301,7 +405,7 @@ function T.duo_qa_update(dt)
   elseif q.step==25 and T.run_id~=q.old_run and T.in_run and not T.restarting and G.STATE==G.STATES.BLIND_SELECT and G.blind_select
     and T.view and T.view.plan and not G.CONTROLLER.locked and q.clock>2 then
     check(#T.ids()==R().seats and T.connected()and G.GAME.round==0,'Defeat did not lead to a shared new run')
-    write('duo.json',{ok=true,new_run=true,seat=R().seat,seats=R().seats,checks=q.checks,withdrawn=q.withdrawn,hands=q.hands,first_total=q.total,group_seconds=q.group_seconds,
+    write('duo.json',{ok=true,new_run=true,seat=R().seat,seats=R().seats,checks=q.checks,withdrawn=q.withdrawn,hands=q.hands,pointed=q.pointed,first_total=q.total,group_seconds=q.group_seconds,
       mods=q.mods,transport='lan-loopback',processes=R().seats})
     go(99)
   end

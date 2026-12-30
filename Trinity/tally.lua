@@ -105,7 +105,7 @@ function T.tally_update()
   local drain=(age-Q.name_seconds-Q.hold_seconds)/Q.drain_seconds
   if drain>=0 then
     t.draining=math.min(1,drain)
-    kit.hand{chip_total=math.floor(model.total*(1-t.draining))}
+    G.GAME.current_round.current_hand.chip_total=math.floor(model.total*(1-t.draining))
     if t.draining==1 then T.tally_revealed=t.key end
   end
 end

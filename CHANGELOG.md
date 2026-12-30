@@ -1,5 +1,26 @@
 # Changes
 
+## 0.5.10-dev - Teammates' hands like your own
+
+- **Point at a teammate's Joker.** While a teammate's hand is on the table, their
+  Jokers answer the mouse like your own: name, text, rarity, edition and stickers.
+  The numbers are the owner's, so a grown Green Joker shows its real Mult.
+  Words such as a poker hand or a suit appear in your own language.
+- **A teammate's hand counts exactly like your own.** Effects used to arrive in
+  bursts ten times a second. They now run at their own time, 1 to 5 ms off on
+  average. The slow motion with two players is gone. The score field pulses like the
+  native one, the sum counts down with its sound, and the cards arrive and leave one
+  after another.
+- **A side panel you can read.** Same frame, boxes and text sizes as Balatro's own
+  field on the left, one box per player, bigger buttons. It names every vote in one
+  list and stays readable at 960x540.
+- **The team Joker keeps clear of the Boss Blind** when the side panel is tall.
+- **The price leaves the team Joker once it is bought.** The tag stayed on the card,
+  and the deck covered half of it. It now hangs above the card as in the shop.
+- A teammate's cards could be picked up with the mouse while they were shown. Not
+  any more.
+- All players need this version.
+
 ## 0.5.9-dev - Fixes from full four-player test runs
 
 - **No freeze after a dropout.** When a player lost the connection while the hands

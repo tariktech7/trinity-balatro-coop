@@ -7,6 +7,42 @@ end
 local function integer(n,lo,hi) return number(n,lo,hi) and n==math.floor(n) end
 local function clamp(n,lo,hi) return math.max(lo,math.min(hi,n)) end
 local function quantize(n) return math.floor(n*100+.5)/100 end
+-- What a Joker's own text says right now. Words travel as keys of the game's
+-- vocabulary and are read in the viewer's language; free text never travels.
+local max_vars=12
+local words={poker_hands=true,ranks=true,suits_singular=true,suits_plural=true}
+local function clean_vars(list)
+  if type(list)~='table' then return end
+  local last=0;local out={}
+  for i=1,max_vars do
+    local value=rawget(list,i)
+    if type(value)=='string' then
+      local set,key=value:match('^@([%a_]+):([%w_ ]+)$')
+      if #value>64 or not (words[set] or set=='loyalty' and key:match('^%d%d?%d?$')) then value=false end
+    elseif not number(value,-1e300,1e300) then value=value~=nil and false or nil end
+    if value~=nil then last=i;out[i]=value end
+  end
+  if last==0 then return end
+  for i=1,last do if out[i]==nil then out[i]=false end end
+  return out
+end
+function P.facts(card)
+  local center=card.config.center
+  -- Misprint has no fixed value, and its text shows the next card of the deck.
+  if center.key=='j_misprint' then return end
+  local real=localize
+  localize=function(args,set,...)
+    if type(args)=='string' and words[set] then return '@'..set..':'..args end
+    if type(args)=='table' and args.type=='variable' and tostring(args.key):match('^loyalty_') then return '@loyalty:'..tostring(args.vars and args.vars[1]) end
+    return real(args,set,...)
+  end
+  local ok,vars=pcall(function()
+    if type(center.loc_vars)=='function' then local found=center:loc_vars({},card);return found and found.vars end
+    return (card:generate_UIBox_ability_table(true))
+  end)
+  localize=real
+  return ok and clean_vars(vars) or nil
+end
 function P.clean(frame,reveal)
   if type(frame)~='table' or not integer(frame.seq,1,2147483647)
     or not integer(frame.round,0,1000000) or not phases[frame.phase]
@@ -20,6 +56,11 @@ function P.clean(frame,reveal)
     if type(j)~='table' or j.key~=nil and (type(j.key)~='string' or #j.key>96 or not j.key:match('^j_[%w_]+$')) then return end
     if j.edition~=nil and j.edition~='foil' and j.edition~='holo' and j.edition~='polychrome' and j.edition~='negative' then return end
     out.jokers[i]={id=integer(j.id,1,2147483647)and j.id or nil,key=j.key,edition=j.edition,debuff=j.debuff==true}
+    if j.key then
+      local item=out.jokers[i]
+      item.vars=clean_vars(j.vars);item.eternal=j.eternal==true or nil;item.rental=j.rental==true or nil
+      item.perish=integer(j.perish,0,1000)and j.perish or nil
+    end
   end
   if type(frame.back)=='string' and #frame.back<=64 then out.back=frame.back end
   local seen={}
@@ -73,7 +114,14 @@ function P.capture(g,seq,volley)
     if #f.jokers>=64 then break end
     local edition
     for _,key in ipairs({'negative','polychrome','holo','foil'})do if j.edition and j.edition[key] then edition=key;break end end
-    f.jokers[#f.jokers+1]={id=j.sort_id,key=j.facing=='front' and j.config and j.config.center and j.config.center.key or nil,edition=j.facing=='front'and edition or nil,debuff=j.facing=='front'and j.debuff==true}
+    local item={id=j.sort_id,key=j.facing=='front' and j.config and j.config.center and j.config.center.key or nil,edition=j.facing=='front'and edition or nil,debuff=j.facing=='front'and j.debuff==true}
+    -- Teammates can only point at these Jokers while this hand is on stage.
+    if item.key and trinity and trinity.native_tape and g==G then
+      item.vars=P.facts(j)
+      local a=j.ability or {}
+      item.eternal=a.eternal and true or nil;item.rental=a.rental and true or nil;item.perish=a.perishable and a.perish_tally or nil
+    end
+    f.jokers[#f.jokers+1]=item
   end
   local back=g.GAME.selected_back
   f.back=back and back.effect and back.effect.center and back.effect.center.key or 'b_red'

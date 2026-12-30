@@ -1,4 +1,25 @@
-# Actual test report - native 0.5.9-dev
+# Actual test report - native 0.5.10-dev
+
+## Teammates' hands and the side panel, 30 December 2026
+
+On one Windows PC, isolated profiles, two to four real game processes over the LAN
+transport on loopback.
+
+- **Same count as the own hand:** each seat logged its own hand and every hand it
+  watched. With four players at 4x speed the distance between two effects differed by
+  0 to 4 ms on average and 90 ms at most; with two players at normal speed by 1 ms on
+  average and 5 ms at most. A hand lasted as long for the watcher as for its owner.
+  Before the change it was 16 to 41 ms on average and up to 195 ms.
+- **Joker popups:** a test pointer (not the real mouse) went over every shown Joker,
+  six per hand. The text was identical to the one the owner saw, including a grown,
+  eternal Green Joker and the hand on To Do List.
+- `duo_suite` with two, three and four processes: all checks pass on every seat.
+- **Side panel:** rendered and viewed at 960x540, 1024x768 and 1280x720 with two to
+  four seats, during play, in the shop and on the Blind screen, also in German and
+  Russian. The other twelve languages were not viewed.
+- Unit: 281 checks pass. The price tag test failed before the fix.
+
+Not tested: Steam, several PCs, phones, a controller on a teammate's Joker.
 
 ## Whole co-op runs, 30 December 2026
 

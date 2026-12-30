@@ -77,6 +77,31 @@ test('Joker previews validate keys, editions and bounds while concealing hidden 
   for i=1,64 do f.jokers[i]={key='j_joker'}end;assert(P.clean(f))
   f.jokers[65]={key='j_joker'};assert(not P.clean(f))
 end)
+test('a teammate gets the live values of a Joker as numbers and known words, never as free text',function()
+  local f={seq=1,round=1,volley=1,phase='play',hand={},play={},jokers={{id=1,key='j_green_joker',eternal=true,rental='yes',perish=3,
+    vars={1,2,'@poker_hands:Two Pair','@suits_plural:Hearts','buy my mod','@name:secret',1/0,{},'@loyalty:4'}}}}
+  local j=assert(P.clean(f)).jokers[1]
+  assert(j.vars[1]==1 and j.vars[2]==2 and j.vars[3]=='@poker_hands:Two Pair'and j.vars[4]=='@suits_plural:Hearts'and j.vars[9]=='@loyalty:4','a live value is missing')
+  for i=5,8 do assert(j.vars[i]==false,'an unknown value was passed on')end
+  assert(j.eternal and j.perish==3 and j.rental==nil)
+  f.jokers[1].vars=setmetatable({},{__index=function()return 1 end});assert(#(P.clean(f).jokers[1].vars or {})==0)
+  local long={};for i=1,500 do long[i]=i end;f.jokers[1].vars=long;assert(#P.clean(f).jokers[1].vars<=12,'values are not bounded')
+end)
+test('the owner reads a Joker exactly as the game describes it to him',function()
+  local real=rawget(_G,'localize')
+  localize=function(key)return 'German '..tostring(key)end
+  local own=localize
+  local function card(key,vars,center)center=center or {};center.key=key
+    return {config={center=center},generate_UIBox_ability_table=function(_,only)assert(only==true,'a popup was built');return vars()end}end
+  local t=assert(P.facts(card('j_trousers',function()return {2,localize('Two Pair','poker_hands'),14}end)))
+  assert(t[1]==2 and t[2]=='@poker_hands:Two Pair'and t[3]==14,'the word was sent in the own language')
+  local loyal=P.facts(card('j_loyalty_card',function()return {4,6,localize{type='variable',key='loyalty_inactive',vars={3}}}end));assert(loyal[3]=='@loyalty:3')
+  local cola=P.facts(card('j_diet_cola',function()return {localize{type='name_text',key='tag_double'}}end));assert(cola==nil or cola[1]==false)
+  assert(P.facts(card('j_misprint',function()error('Misprint shows the next card of the deck')end))==nil)
+  local team=P.facts(card('j_trinity_snowball',function()error('wrong path')end,{loc_vars=function(self,info,c)return {vars={5,c.config.center.key and 20}}end}));assert(team[2]==20)
+  assert(P.facts(card('j_broken',function()error('other mod')end))==nil)
+  assert(localize==own,'the game kept the replaced text function');localize=real
+end)
 test('authority exports immutable accepted raw scores and native chips/mult without score recomputation',function()
   local A=assert(loadfile('Trinity/authority.lua'))();local s=A.new('run',{'b','a'})
   A.open(s,1,10000);A.enter(s,'a',1,4,10000);A.enter(s,'b',1,4,10000)
@@ -122,7 +147,7 @@ test('the team tally adds every seat, the bonus and the shared hand exactly once
 end)
 test('the Round score waits for the team total and then takes all of it',function()
   local t={run_id='r',sequence=Q,stage_kit={hand=function()end},active=function()return true end,loc=function(k)return k end}
-  local seen;local env=setmetatable({TRINITY=t,play_sound=function()end,G={TIMERS={REAL=0},ROOM={jiggle=0},GAME={chips=700},FUNCS={}}},{__index=_G})
+  local seen;local env=setmetatable({TRINITY=t,play_sound=function()end,G={TIMERS={REAL=0},ROOM={jiggle=0},GAME={chips=700,current_round={current_hand={}}},FUNCS={}}},{__index=_G})
   env.G.FUNCS.chip_UI_set=function()seen=env.G.GAME.chips end
   setfenv(assert(loadfile('Trinity/tally.lua')),env)()
   local p={round=1,volley=2,phase='player'}
@@ -353,10 +378,10 @@ test('native presentation never writes Balatro\'s game-speed setting',function()
   G.SETTINGS.GAMESPEED=1
   t.native_begin()
   assert(G.SETTINGS.GAMESPEED==1,'native_begin changed the game-speed setting')
-  assert(t.native_tape.speed==.75,'the observer playback rate was lost')
+
   t.native_finish()
   assert(G.SETTINGS.GAMESPEED==1,'native_finish changed the game-speed setting')
-  t.native_tape={round=1,volley=1,index=1,at=0,events={},sent=0,speed=.75}
+  t.native_tape={round=1,volley=1,index=1,at=0,events={},sent=0}
   t.native_reset()
   assert(G.SETTINGS.GAMESPEED==1,'native_reset changed the game-speed setting')
 end)
@@ -379,28 +404,42 @@ test('a nil or legacy fractional game speed is repaired before the native update
   assert(not f.repair_gamespeed() and fg.SETTINGS.GAMESPEED==.75,'a later modded speed was changed')
 end)
 
-test('observer acknowledgement follows the stretched tape and ignores a bad speed',function()
+test('an observer finishes a hand only after its last effect was readable',function()
   local t,G=speed_fixture()
-  local stream={at=10,speed=.75,cursor=1,events={{at=.4}}}
+  local stream={at=10,wait=.2,cursor=1,events={{at=.4}}}
   local p={done=true,events=1}
-  assert(t.replay_speed(2)==.75 and t.replay_speed(3)==1 and t.replay_speed(4)==1,'larger groups must not wait for slow motion')
-  G.TIMERS.REAL=10.92
-  assert(not t.presentation_ready(p,stream),'acked before the stretched event finished')
-  G.TIMERS.REAL=10.95
-  assert(t.presentation_ready(p,stream),'acked after the stretched event and margin')
+  G.TIMERS.REAL=10.85;assert(not t.presentation_ready(p,stream),'acked before the last text was readable')
+  G.TIMERS.REAL=10.95;assert(t.presentation_ready(p,stream),'waited too long')
   assert(not t.presentation_ready({done=false,events=1},stream),'acked a stage that is still running')
-  stream.cursor=0
-  assert(not t.presentation_ready(p,stream),'acked with events left')
-  stream.cursor=1;stream.speed=.001;G.TIMERS.REAL=100
-  assert(t.presentation_ready(p,stream),'a bad speed stalled the acknowledgement')
-  stream.speed=64;G.TIMERS.REAL=10.35
-  assert(not t.presentation_ready(p,stream),'a bad speed rushed the acknowledgement')
-  stream.speed=nil;G.TIMERS.REAL=10.5
-  assert(not t.presentation_ready(p,stream),'a stream without a speed acked too early')
-  G.TIMERS.REAL=10.71
-  assert(t.presentation_ready(p,stream),'a stream without a speed did not run at real time')
+  stream.cursor=0;assert(not t.presentation_ready(p,stream),'acked with events left')
+  -- The finished sum counts down for half a second at normal speed.
+  stream.cursor=1;stream.events[1].config={drain=1}
+  assert(not t.presentation_ready(p,stream),'the sum was cut off');G.TIMERS.REAL=11.15;assert(t.presentation_ready(p,stream))
 end)
 
+test('a teammate hand runs a moment behind and widens that distance only for a slow line',function()
+  local t,G=speed_fixture()
+  t.me='b';t.host='a';t.sequence=Q;t.preview={clean=function(f)return f end};t.is_host=function()return false end
+  t.visual.seats=function()return {'a','b'}end
+  t.view={round=1,volley=1,players={},presentation={round=1,volley=1,index=1,seat=1,phase='player'}}
+  local function packet(offset,...)
+    local events={};for i,at in ipairs({...})do events[i]={kind='juice',at=at,area='play',index=1}end
+    assert(t.native_receive('a',{round=1,volley=1,frame={round=1,volley=1,play={},jokers={},hand={}},offset=offset,events=events},false))
+  end
+  G.TIMERS.REAL=10;packet(0,0);local stream=t.native_streams.a;local usual=stream.wait
+  assert(usual>.12 and usual<=.25,'two packets do not fit into the head start')
+  G.TIMERS.REAL=10.2;packet(1,.1,.15);assert(stream.wait==usual,'a punctual packet moved the hand')
+  G.TIMERS.REAL=10.7;packet(3,.3);assert(stream.wait>=.4 and stream.wait<.5,'a late effect is not shown at its own distance')
+  G.TIMERS.REAL=40;packet(4,.4);assert(stream.wait<=.6,'a lost line stops the hand')
+end)
+
+test('the score field of a teammate hand keeps only Balatro\'s own sounds and pulses',function()
+  local e=Q.clean_event{kind='hand',at=1,values={chips=5},config={sound='button',volume=.4,pitch=9,nopulse=true,status='+15',func=function()end,drain=4}}
+  assert(e.config.sound=='button'and e.config.volume==.4 and not e.config.pitch and e.config.nopulse and e.config.status=='+15'and e.config.drain==4 and not e.config.func)
+  e=Q.clean_event{kind='hand',at=1,values={},config={sound='../music',drain=1/0,status=('x'):rep(99)}}
+  assert(not e.config.sound and not e.config.drain and not e.config.status)
+  assert(Q.clean_event{kind='motion',at=0,area='play',index=1,action='land'})
+end)
 test('leaving clears a pending Boss reroll and the Blind intent',function()
   local t={host='a',me='a',run_id='r',in_run=true,handed_over=true,members={},
     is_host=function()return true end,clear_visuals=function()end,lan_scan_stop=function()end,
@@ -422,11 +461,11 @@ test('the Blind rows name the player and the picked Blind',function()
     members={a={connected=true,name='Anna'},b={connected=true,name='Ben'}},
     loc=function(key)return key end,message=function(msg)return msg end}
   local node=function(str)return {n=0,config={text=str}}end
-  local env=setmetatable({TRINITY=t,G={UIT={C=1,T=2,O=3,R=4},C={GREEN={},RED={},ORANGE={}}},
+  local env=setmetatable({TRINITY=t,G={UIT={C=1,T=2,O=3,R=4},C={GREEN={},RED={},ORANGE={},UI={}}},
     text=function(str,scale)return {n=0,config={text=str,scale=scale}}end,
     row=function(nodes)return {nodes=nodes}end,Sprite=function()return {}end,
     Moveable=function()return {states={click={},drag={},hover={},collide={}},juice_up=function()end}end,
-    prep_draw=function()end},{__index=_G})
+    prep_draw=function()end,require=function(name)return name=='utf8'and {len=function(s)return #s end,offset=function(_,n)return n end}or require(name)end},{__index=_G})
   env._G=env;local chunk=assert(loadfile('Trinity/preview_ui.lua'));setfenv(chunk,env);chunk()
   local source={members=t.members,view={phase='BLIND_SELECT',
     players={a={},b={}},plan={signature='sig',key='1:Small'},ballot_key='1:Small',ballot_signature='sig',
@@ -443,8 +482,8 @@ test('the Blind rows name the player and the picked Blind',function()
   end
   walk(nodes)
   local joined=table.concat(texts,'|')
-  assert(joined:find('Anna: blind_small',1,true),'the picked Blind is not named for the partner')
-  assert(joined:find('Ben: vote_pending',1,true),'the waiting seat is not named')
+  assert(joined:find('Anna|blind_small',1,true),'the picked Blind is not named for the partner')
+  assert(joined:find('Ben|vote_pending',1,true),'the waiting seat is not named')
 end)
 
 local function gameplay_fixture(select_stub,delete_stub)
@@ -500,7 +539,7 @@ end)
 test('the panel counts the seats of this run and never squeezes four votes into one row',function()
   local t={visual=V,flow={native_key=function()return 'k'end},loc=function(key)return key end,lobby_capacity=function()return 4 end}
   local moveable=function()return {states={click={},drag={},hover={},collide={}},juice_up=function(self)self.juiced=true end}end
-  local env=setmetatable({TRINITY=t,G={UIT={C=1,T=2,O=3,R=4},C={GREEN={},RED={},ORANGE={}},FUNCS={}},Sprite=moveable,Moveable=moveable},{__index=_G})
+  local env=setmetatable({TRINITY=t,G={UIT={C=1,T=2,O=3,R=4},C={GREEN={},RED={},ORANGE={},UI={}},FUNCS={}},Sprite=moveable,Moveable=moveable,require=function(name)return name=='utf8'and {len=function(s)return #s end,offset=function(_,n)return n end}or require(name)end},{__index=_G})
   env._G=env;local chunk=assert(loadfile('Trinity/preview_ui.lua'));setfenv(chunk,env);chunk()
   for n=2,4 do
     assert(t.seat_total({run_id='r'},n)==n,'a run of '..n..' was shown as four seats')
@@ -510,9 +549,9 @@ test('the panel counts the seats of this run and never squeezes four votes into 
       local all={}
       for _,r in ipairs(t.vote_ui_nodes(source,'shop'))do
         local here=0
-        for _,column in ipairs(r.nodes)do local object=column.nodes and column.nodes[1].nodes[1].config.object
+        for _,column in ipairs(r.nodes)do local object=column.nodes and column.nodes[1]and column.nodes[1].config.object
           if object then here=here+1;all[#all+1]=object end end
-        assert(here<=2,'more than two votes share a row')
+        assert(here<=1,'two votes share a row')
       end
       return all
     end

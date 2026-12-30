@@ -17,4 +17,4 @@ payload = '$prefix(TRINITY and TRINITY.capture_score($score, hand_chips, mult) o
 target = "functions/common_events.lua"
 pattern = '(?<body>function update_hand_text\(config, vals\)[\s\S]*?func = function\(\)\s*)local col = G.C.GREEN'
 position = "at"
-payload = '$body if TRINITY and TRINITY.capture_hand_display then TRINITY.capture_hand_display(vals) end local col = G.C.GREEN'
+payload = '$body if TRINITY and TRINITY.capture_hand_display then TRINITY.capture_hand_display(vals,config) end local col = G.C.GREEN'
