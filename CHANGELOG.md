@@ -1,5 +1,9 @@
 # Changes
 
+## 0.5.12-dev
+
+The Host and Join tabs and the Continue buttons respond to clicks again on the Continue page.
+
 ## 0.5.11-dev - Both versions in one
 
 This build brings the two separate 0.5.10-dev builds together.

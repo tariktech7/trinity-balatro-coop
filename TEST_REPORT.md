@@ -1,4 +1,14 @@
-# Actual test report - native 0.5.11-dev
+# Actual test report - native 0.5.12-dev
+
+## Continue screen input (0.5.12-dev), 30 December 2026
+
+- 331 local checks passed. The new fixture uses a nonzero room offset and a
+  non-unit scale. It checks that tabs receive native input and that tapping the
+  second visible Continue button selects exactly that save, with mouse and touch.
+  Without the fix the list swallowed the tab click.
+- In the game with simulated mouse clicks: 0.5.11-dev ignored the lower part of
+  the Host and Join tabs and the Continue button; 0.5.12-dev reacts to all of
+  them. Tabs checked at 1280x800 and 1600x720, Continue at 1280x800.
 
 ## All Hands In balance (0.5.11-dev), 30 December 2026
 

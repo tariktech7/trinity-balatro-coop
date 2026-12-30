@@ -1,3 +1,11 @@
+# Continue-Tabs (0.5.12-dev) - 30. Dezember 2026
+
+Die Maus- und Touch-Koordinaten werden jetzt in den lokalen Spielraum der
+Speicherliste umgerechnet. Ein Tab-Klick oberhalb der Liste erreicht die
+native Eingabe. Ein Tap auf die zweite sichtbare Fortsetzen-Schaltfläche
+öffnet genau deren Spielstand. Der neue Test reproduziert den Fehler ohne
+Korrektur. Alle 331 lokalen Checks sind grün. Tabs und Fortsetzen sind im Spiel mit simulierten Klicks geprüft.
+
 # Gemeinsame Version 0.5.11-dev - 30. Dezember 2026
 
 ## All Hands In Balance (ohne Mitleveln) - 30. Dezember 2026

@@ -179,7 +179,7 @@ local function menu_fixture(GameUpdate)
   t.join_code=function()t.error('join-error')end
   t.lan_scan_start=function()t.lan_scans=(t.lan_scans or 0)+1 end
   t.lan_scan_stop=function()end
-  local g={FUNCS={},ROOM={jiggle=0},TIMERS={REAL=1},SETTINGS={language='en-us'},P_CENTERS={},P_CENTER_POOLS={Stake={}},
+  local g={FUNCS={},ROOM={jiggle=0,T={x=0,y=0}},TIMERS={REAL=1},SETTINGS={language='en-us'},P_CENTERS={},P_CENTER_POOLS={Stake={}},
     TILESIZE=1,TILESCALE=1,I={UIBOX={},NODE={}},CONTROLLER={locks={},set_HID_flags=function()end},
     UIT={T=1,R=2,C=3,O=4,ROOT=5,B=6},C={WHITE={},BLUE={},GREEN={},ORANGE={},RED={},PURPLE={},UI={TEXT_LIGHT={},TEXT_DARK={},TEXT_INACTIVE={},BACKGROUND_INACTIVE={}}}}
   local env=setmetatable({TRINITY=t,G=g,Game={update=GameUpdate},localize=function(key)return key end,
@@ -549,6 +549,28 @@ test('group saves: scrolling removes each old list and leaves the overlay and fo
   g.OVERLAY_MENU:remove();g.OVERLAY_MENU=nil
   assert(not next(g.I.UIBOX) and not next(g.I.NODE))
   love.wheelmoved(0,-1);assert(t.save_offset==26)
+end)
+test('group saves: room offset keeps tabs clickable and routes Resume to its visible row',function()
+  for _,touch in ipairs({false,true}) do
+    local t,g,love,node=scroll_fixture(5)
+    g.ROOM.T={x=1.5,y=1.42}
+    g.TILESIZE,g.TILESCALE=20,2
+    local scale=g.TILESIZE*g.TILESCALE
+    local function tap(x,y)
+      x=(x+g.ROOM.T.x)*scale
+      y=(y+g.ROOM.T.y)*scale
+      love.mousepressed(x,y,1,touch)
+      love.mousereleased(x,y,1,touch)
+    end
+    local list=node('trinity_save_list').VT
+    tap(list.x+4,list.y-.5) -- Tab above the list.
+    assert(t.native_presses==1 and t.native_releases==1,'the list swallowed a tab click')
+    assert(not t.attempts)
+    local button=node('trinity_resume_2').VT
+    tap(button.x+button.w/2,button.y+button.h/2)
+    assert(t.attempts==1 and t.selected==2 and not t.previous,'the visible Resume button did not select its row')
+    assert(t.native_presses==1 and t.native_releases==1,'Resume leaked to native input')
+  end
 end)
 test('group saves: thumb drag, touch swipe and canceled taps never activate a row',function()
   local t,g,love,node,run=scroll_fixture(30)

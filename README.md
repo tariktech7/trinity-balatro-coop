@@ -117,7 +117,7 @@ Download Setup or the manual mod ZIP from the [latest release](https://github.co
 | Windows | `TRINITY-Setup.exe` | Windows 10 or 11 (64-bit). [Windows guide](INSTALL_WINDOWS_STEAM.md) |
 | macOS | `TRINITY-Setup-macOS.zip` | macOS 13 or later, Apple Silicon or Intel. [macOS guide](INSTALL_MACOS_STEAM.md) |
 
-On desktop, each player needs their own Steam account and copy of Balatro (app 2379780, version 1.0.1o or later). Everyone needs TRINITY 0.5.11-dev and the same Steamodded version. Steam handles the connection, so you can play without a dedicated server.
+On desktop, each player needs their own Steam account and copy of Balatro (app 2379780, version 1.0.1o or later). Everyone needs TRINITY 0.5.12-dev and the same Steamodded version. Steam handles the connection, so you can play without a dedicated server.
 
 <details>
 <summary>Manual install and checksum verification</summary>
@@ -149,7 +149,7 @@ See the [installer notes](installer/README.md) and [compatibility details](docs/
 
 ## Development status
 
-**0.5.11-dev** combines two separate development builds. It passed **330 local checks**. It was also tested with two and four game windows over LAN on one Windows PC. Acceptance with separate Steam clients is still open. The screenshots come from local test runs of earlier builds.
+**0.5.12-dev** fixes clicks on the Continue screen and passed **331 local checks**. The clicks were also checked in the game. The previous build was tested with two and four game windows over LAN on one Windows PC. Acceptance with separate Steam clients is still open. The screenshots come from local test runs of earlier builds.
 
 [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Known issues](KNOWN_ISSUES.md) · [Project status](docs/STATUS.md)
 

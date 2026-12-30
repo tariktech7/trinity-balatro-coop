@@ -120,12 +120,14 @@ Grenzen, gemessen am 23. Dezember 2026:
 
 ## Aufgaben
 
-Stand 30. Dezember 2026, Version 0.5.11-dev, 330 lokale Checks grün. Details zu
+Stand 30. Dezember 2026, Version 0.5.12-dev, 331 lokale Checks grün. Details zu
 Fehlern stehen in [KNOWN_ISSUES.md](KNOWN_ISSUES.md), die Diskussion in den Issues.
 
 Als Nächstes:
 
-- [ ] `campaign_suite` mit 0.5.11-dev bis zum Sieg über Ante 8 und mit
+- [ ] Ziehen der Speicherliste (Balken, Wischen) in 0.5.12-dev im Spiel prüfen.
+
+- [ ] `campaign_suite` mit 0.5.12-dev bis zum Sieg über Ante 8 und mit
       Wiedereinstieg laufen lassen. Bisher bis Ante 8 (2 Plätze) und Runde 12 (4 Plätze).
 - [ ] Fortsetzen-Liste auf dem Telefon und mit Controller bedienen.
 - [ ] „Installieren und neu starten“ im Koop-Menü beim nächsten Release im
@@ -138,7 +140,7 @@ Als Nächstes:
       All Hands In (seit 0.5.11-dev nur Summe, kein Mitleveln) in ganzen Runs prüfen.
 - [ ] Angebots-Pop-up mit Controller und auf dem Telefon ansehen.
 
-Test auf echten Telefonen, alle mit 0.5.11-dev:
+Test auf echten Telefonen, alle mit 0.5.12-dev:
 
 - [ ] iOS-Update über die bestehende App, Spielstand bleibt erhalten.
 - [ ] Lobby erstellen, in der Liste finden und beitreten, ohne Hänger.
@@ -168,6 +170,7 @@ Offen seit der öffentlichen Freigabe:
 
 Erledigt:
 
+- [x] 30. Dezember 2026. Continue-Eingabe mit Raumversatz korrigiert und Tabs sowie Fortsetzen im Spiel geprüft (0.5.12-dev).
 - [x] 30. Dezember 2026. Beide Entwicklungsstände für 0.5.11-dev zusammengeführt.
       Aufrufe, Tonfilter und den Wiedereinstieg der Kampagne abgeglichen. Mit zwei
       und vier Spielfenstern geprüft, Absturz beim Schließen der Lobby behoben.

@@ -183,7 +183,9 @@ local function save_button(object,x,y)
 end
 local function point(x,y)
   local scale=G.TILESIZE*G.TILESCALE
-  return x/scale,y/scale
+  -- The list and buttons use coordinates local to the room.
+  local room=G.ROOM.T
+  return x/scale-room.x,y/scale-room.y
 end
 local function drag_thumb(slot,y)
   local fraction=(y-drag.track-drag.grab)/drag.travel
