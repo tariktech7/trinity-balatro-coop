@@ -12,9 +12,9 @@
 </p>
 
 <p align="center">
-  <a href="https://cdn.jsdelivr.net/gh/tariktech7/trinity-balatro-coop@v0.5.10-dev/docs/media/trinity-trailer.mp4"><img src="docs/media/trinity-preview.webp" alt="Animated preview of a TRINITY co-op run. Open the full gameplay trailer." width="960" height="540"></a>
+  <a href="https://cdn.jsdelivr.net/gh/tariktech7/trinity-balatro-coop@main/docs/media/trinity-trailer.mp4"><img src="docs/media/trinity-preview.webp" alt="Animated preview of a TRINITY co-op run. Open the full gameplay trailer." width="960" height="540"></a>
   <br>
-  <a href="https://cdn.jsdelivr.net/gh/tariktech7/trinity-balatro-coop@v0.5.10-dev/docs/media/trinity-trailer.mp4">Watch the full trailer</a>
+  <a href="https://cdn.jsdelivr.net/gh/tariktech7/trinity-balatro-coop@main/docs/media/trinity-trailer.mp4">Watch the full trailer</a>
 </p>
 
 ## Start in three steps
@@ -31,11 +31,11 @@
 
 ### Play a run together
 
-Play your own hands and shop with your own money. In each round, called a Blind, your scores add up toward one team target. A live preview shows what your teammates are doing while their unplayed cards stay hidden.
+Play your own hands and combine your scores to beat each round, called a Blind. The live preview normally hides unplayed cards. While a teammate scores, hover over a face-up Joker to see its current values.
 
 ### Vote on Blinds
 
-Vote to play or skip a Blind. A circle in each player's color appears on their chosen button, and the team moves on once everyone agrees.
+Vote to play or skip a Blind. A circle in each player's color appears on their chosen button, and the side panel lists the votes. The team moves on once everyone agrees.
 
 <table>
   <tr>
@@ -117,7 +117,7 @@ Download Setup or the manual mod ZIP from the [latest release](https://github.co
 | Windows | `TRINITY-Setup.exe` | Windows 10 or 11 (64-bit). [Windows guide](INSTALL_WINDOWS_STEAM.md) |
 | macOS | `TRINITY-Setup-macOS.zip` | macOS 13 or later, Apple Silicon or Intel. [macOS guide](INSTALL_MACOS_STEAM.md) |
 
-On desktop, each player needs their own Steam account and copy of Balatro (app 2379780, version 1.0.1o or later). Everyone needs the same TRINITY build and Steamodded version. Steam handles the connection, so you can play without a dedicated server.
+On desktop, each player needs their own Steam account and copy of Balatro (app 2379780, version 1.0.1o or later). Everyone needs TRINITY 0.5.11-dev and the same Steamodded version. Steam handles the connection, so you can play without a dedicated server.
 
 <details>
 <summary>Manual install and checksum verification</summary>
@@ -149,7 +149,7 @@ See the [installer notes](installer/README.md) and [compatibility details](docs/
 
 ## Development status
 
-**0.5.10-dev** is a development build. The test report records **315 passing local checks** and isolated two- and four-player runs on one Windows PC over LAN. Full acceptance with separate Steam clients is still open. The screenshots come from local in-game test runs.
+**0.5.11-dev** combines two separate development builds. It passed **330 local checks**. The screenshots and the LAN tests on one Windows PC come from earlier builds. In-game testing of the combined build and acceptance with separate Steam clients are still open.
 
 [Changelog](CHANGELOG.md) · [Test report](TEST_REPORT.md) · [Known issues](KNOWN_ISSUES.md) · [Project status](docs/STATUS.md)
 

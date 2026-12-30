@@ -122,8 +122,39 @@ local function inherit(obj,old)
   for _,item in ipairs(obj.leaving)do item.sprite.parent=obj end
   obj.actual_play,obj.flip_at,obj.seen=old.actual_play,old.flip_at,old.seen
 end
-local function row(nodes) return {n=G.UIT.R,config={align='cm',padding=.025},nodes=nodes} end
-local function text(value,scale,colour) return {n=G.UIT.T,config={text=value,scale=scale,colour=colour or G.C.WHITE}} end
+-- The panel is built like Balatro's own field on the left: a coloured frame, a
+-- dark ground and one raised box per topic, with the text sizes used there.
+local WIDE,TEXT,NAME=3.15,.34,.38
+local function row(nodes,maxw) return {n=G.UIT.R,config={align='cm',padding=.02,maxw=maxw},nodes=nodes} end
+local function text(value,scale,colour) return {n=G.UIT.T,config={text=value,scale=scale or TEXT,colour=colour or G.C.UI.TEXT_LIGHT,shadow=true}} end
+local function box(nodes) return {n=G.UIT.R,config={align='cm',padding=.05,minw=WIDE+.1,r=.1,emboss=.05,colour=G.C.DYN_UI.BOSS_MAIN},nodes=nodes} end
+-- Dot, name and state of one player. Long words shrink to their own column.
+local function line(mark,name,state,colour)
+  return {n=G.UIT.R,config={align='cm',padding=.02},nodes={
+    {n=G.UIT.C,config={align='cm',minw=.34},nodes={mark}},
+    {n=G.UIT.C,config={align='cl',minw=1.32,maxw=1.32},nodes={text(name,NAME)}},
+    {n=G.UIT.C,config={align='cm',minw=.1},nodes={}},
+    {n=G.UIT.C,config={align='cr',minw=1.36,maxw=1.36},nodes={text(state,TEXT,colour)}}}}
+end
+local function lines(value,colour,limit)
+  local out={}
+  for i,part in ipairs(T.ui_lines(value,23))do
+    if i>(limit or 3)then break end
+    out[i]=row({text(part,.3,colour)},WIDE)
+  end
+  return out
+end
+local function short(name,length)
+  local utf8=require('utf8');name=tostring(name or '?'):gsub('[%c]','')
+  if not utf8.len(name)then return '?'end
+  return utf8.len(name)>length and name:sub(1,utf8.offset(name,length+1)-1)or name
+end
+-- Two words stand below each other, as on Run Info.
+local function panel_button(action,label,colour,wide)
+  local words={};for word in label:gsub('%-','- '):gmatch('%S+')do words[#words+1]=word end
+  if wide or #words~=2 then words={label}end
+  return UIBox_button({button=action,label=words,col=true,minw=wide and WIDE or 1.52,minh=wide and .5 or .72,scale=.34,colour=colour})
+end
 function T.visual_remove()
   if T.presentation_remove then T.presentation_remove() end
 end
@@ -139,11 +170,11 @@ local function vote_context()
     or (G.STATE==G.STATES.SELECTING_HAND or G.STATE==G.STATES.HAND_PLAYED or G.STATE==G.STATES.DRAW_TO_HAND) and 'hand' or 'transfer'
 end
 local function vote_dot(seat,filled)
-  local obj=Moveable(0,0,.22,.22);passive(obj)
+  local obj=Moveable(0,0,.26,.26);passive(obj)
   function obj:draw()
     prep_draw(self,1)
     love.graphics.setColor(({G.C.RED,G.C.GREEN,G.C.BLUE,G.C.YELLOW})[seat])
-    love.graphics.setLineWidth(.025)
+    love.graphics.setLineWidth(.035)
     love.graphics.circle(filled and 'fill' or 'line',self.VT.w/2,self.VT.h/2,math.min(self.VT.w,self.VT.h)*.42)
     love.graphics.pop()
   end
@@ -170,14 +201,11 @@ function T.vote_ui_nodes(source,context,key,probe)
   local fingerprint=table.concat(signature,'|')
   if probe then return {},fingerprint end
   local nodes={}
-  -- One heading for the shared Blind decision; the rows below name the slot.
-  if model.kind=='blind' then nodes[#nodes+1]=row({text(T.loc('blind_choice'),.24,G.C.GREEN)}) end
-
-  -- While hands are played every seat's own row already says who is ready.
-  if model.required>0 and model.kind~='hand' then
-    local dots={}
-    -- Three or four names do not fit side by side in the narrow panel.
-    local per_row=#model.dots>2 and 2 or #model.dots
+  -- One heading for the shared Blind decision; every row below names the slot.
+  -- While hands are played every seat's own box already says who is ready.
+  local covers=model.required>0 and model.kind~='hand'
+  if covers then
+    if model.kind=='blind' then nodes[#nodes+1]=row({text(T.loc('blind_choice'),NAME,G.C.GREEN)}) end
     source.vote_marks=source.vote_marks or {}
     for _,dot in ipairs(model.dots)do
       local mark=vote_dot(dot.seat,dot.action~=nil)
@@ -186,28 +214,20 @@ function T.vote_ui_nodes(source,context,key,probe)
         source.vote_marks[dot.seat]=state
         if dot.action then mark:juice_up(.6,.3)end
       end
-      local label=tostring(dot.name or dot.seat)..': '..dot_label(dot,model.kind=='blind' and blind_key or nil)
-      dots[#dots+1]={n=G.UIT.C,config={align='cm',padding=.015},nodes={row({{n=G.UIT.O,config={object=mark}}}),row({text(label,.16)})}}
-      signature[#signature+1]=dot.seat..':'..(dot.action or '-')
-      if #dots==per_row then nodes[#nodes+1]=row(dots);dots={}end
+      nodes[#nodes+1]=line({n=G.UIT.O,config={object=mark}},short(dot.name or dot.seat,10),
+        dot_label(dot,model.kind=='blind' and blind_key or nil),dot.action=='skip'and G.C.ORANGE or dot.action and G.C.GREEN or nil)
     end
-    if #dots>0 then nodes[#nodes+1]=row(dots)end
-    local summary={text(model.count..'/'..model.required..' '..T.loc(model.conflict and 'vote_disagree' or 'vote_'..(model.action or 'open')),.21)}
-    if model.unanimous then
-      local check=Sprite(0,0,.22,.22,G.ASSET_ATLAS.icons,{x=1,y=0});passive(check)
-      table.insert(summary,1,{n=G.UIT.O,config={object=check}})
-    end
-    nodes[#nodes+1]=row(summary)
+    if model.conflict then nodes[#nodes+1]=row({text(T.loc('vote_disagree'),TEXT,G.C.ORANGE)},WIDE)end
   end
   if model.transfer then
     local f=model.transfer
     local dots={}
-    if f.state=='accepted' then local check=Sprite(0,0,.2,.2,G.ASSET_ATLAS.icons,{x=1,y=0});passive(check);dots[#dots+1]={n=G.UIT.O,config={object=check}} end
+    if f.state=='accepted' then local check=Sprite(0,0,.26,.26,G.ASSET_ATLAS.icons,{x=1,y=0});passive(check);dots[#dots+1]={n=G.UIT.O,config={object=check}} end
     for _,seat in ipairs({f.from,f.to})do dots[#dots+1]={n=G.UIT.O,config={object=vote_dot(seat,seat==f.from or f.state~='offered')}} end
-    dots[#dots+1]=text(T.loc('vote_transfer')..' '..(f.state=='offered' and '1/2' or '2/2')..' '..T.loc('vote_'..f.state),.18)
-    nodes[#nodes+1]=row(dots);signature[#signature+1]=f.from..':'..f.to..':'..f.state..':'..tostring(f.seq)
+    dots[#dots+1]=text(' '..T.loc('vote_transfer')..': '..T.loc('vote_'..f.state),.3)
+    nodes[#nodes+1]=row(dots,WIDE);signature[#signature+1]=f.from..':'..f.to..':'..f.state..':'..tostring(f.seq)
   end
-  return nodes,fingerprint
+  return nodes,fingerprint,covers
 end
 function T.preview_ui_remove()
   if T.preview_box then T.preview_box:remove();T.preview_box=nil end
@@ -223,17 +243,13 @@ function T.seat_total(source,seats)
   if source.run_id or source.view then return seats end
   return T.lobby_capacity()
 end
-local function short(name)
-  local utf8=require('utf8');name=tostring(name or '?'):gsub('[%c]','')
-  return utf8.len(name)and utf8.len(name)>12 and name:sub(1,utf8.offset(name,13)-1)..'...'or name
-end
 -- "Bugra is in the settings", below the Jokers while the game waits for Bugra.
 function T.menu_note_update(source)
   local id,menu
   if source and not G.OVERLAY_MENU and G.hand and G.STAGE==G.STAGES.RUN
     and G.STATE~=G.STATES.SHOP and G.STATE~=G.STATES.BLIND_SELECT then id,menu=T.preview.blocker(source,G.TIMERS.REAL)end
   -- A short look into a menu is not worth a message.
-  local note=id and T.loc(menu=='settings'and 'in_settings'or 'in_menu',short(source.members[id].name))
+  local note=id and T.loc(menu=='settings'and 'in_settings'or 'in_menu',short(source.members[id].name,12))
   if note~=T.menu_note_text then T.menu_note_text=note;T.menu_note_at=G.TIMERS.REAL end
   if T.menu_note and (T.menu_note.REMOVED or T.menu_note.note~=note)then
     if not T.menu_note.REMOVED then T.menu_note:remove()end
@@ -292,6 +308,16 @@ function T.vote_badges_update(source)
     end
   end
 end
+-- Wide windows leave a free border beside the table; the panel leans into it.
+function T.preview_shift()return -.08+math.max(0,math.min(.4,(G.ROOM and G.ROOM.T.x or 0)-.3))end
+-- True while every player owes the same decision, so the votes name them all.
+function T.votes_open(source,context,key)
+  local model=T.visual.indicators(source.view,source.members,context or vote_context(),key or T.flow.native_key(G.GAME))
+  if not model or model.required==0 or model.kind=='hand'then return false end
+  local ids=T.visual.seats(source.view.players);local own
+  for _,dot in ipairs(model.dots)do if ids[dot.seat]==source.me then own=dot.action end end
+  return true,own
+end
 function T.preview_ui_update(fixture)
   local source=fixture or T
   if T.presentation_fixture then T.presentation_update(T);return end
@@ -309,91 +335,107 @@ function T.preview_ui_update(fixture)
   -- This runs ten times a second and mostly ends at the signature check below.
   -- Describe objects here and create them after it: every Moveable, Sprite or
   -- DynaText made before that check would stay in G.I forever and cost FPS.
-  local nodes={row({text(T.loc('lobby')..' '..connected..'/'..T.seat_total(source,seats),.28,G.C.GREEN)})}
+  local nodes={}
+  -- During a run the boxes already show who is there; only a gap needs a line.
+  if not source.view or connected<seats then
+    nodes[1]=row({text(T.loc('lobby')..' '..connected..'/'..T.seat_total(source,seats),NAME,connected<seats and G.C.ORANGE or G.C.GREEN)})
+  end
   local _,vote_signature=T.vote_ui_nodes(source,source.qa_context,source.qa_key,true)
+  local blind_screen=G.STATE==G.STATES.BLIND_SELECT
+  -- Boxes for votes replace the plain player rows on the Blind screen and in the shop.
+  local voting,own_vote=T.votes_open(source,source.qa_context,source.qa_key)
   if source.view then
     source.preview_summary=source.preview_summary or {}
     source.preview_summary.chips=T.loc('team_chips')..' '..number_format(T.shown_total and T.shown_total(source.view)or source.view.total or 0)..' / '..number_format(source.view.target or 0)
-    local chips=text(nil,.23,G.C.CHIPS);chips.config.ref_table=source.preview_summary;chips.config.ref_value='chips'
+    local chips=text(nil,.3,G.C.CHIPS);chips.config.ref_table=source.preview_summary;chips.config.ref_value='chips'
     -- The native Round score shows the same number while a Blind is played.
-    if source.view.phase~='BLIND_ACTIVE' and G.STATE~=G.STATES.BLIND_SELECT and (source.view.target or 0)>0 then nodes[#nodes+1]=row({chips})end
+    if source.view.phase~='BLIND_ACTIVE' and G.STATE~=G.STATES.BLIND_SELECT and (source.view.target or 0)>0 then nodes[#nodes+1]=row({chips},WIDE)end
     local barrier=source.view.hand_barrier
     source.preview_summary.barrier=barrier and type(barrier.ready)=='number' and type(barrier.required)=='number' and source.view.phase=='BLIND_ACTIVE' and
-      (barrier.active and T.loc('hand_resolving') or T.loc('hand_ready')..' '..barrier.ready..'/'..barrier.required) or ''
-    local ready=text(nil,.27,G.C.GREEN);ready.config.ref_table=source.preview_summary;ready.config.ref_value='barrier'
-    if source.view.phase=='BLIND_ACTIVE' then nodes[#nodes+1]=row({ready})end
+      (barrier.active and T.loc('vote_resolving') or T.loc('hand_ready')..' '..barrier.ready..'/'..barrier.required) or ''
+    local ready=text(nil,TEXT,G.C.GREEN);ready.config.ref_table=source.preview_summary;ready.config.ref_value='barrier'
+    if source.view.phase=='BLIND_ACTIVE' and seats==2 and source.preview_summary.barrier~='' then nodes[#nodes+1]=row({ready},WIDE)end
   end
-  if fixture then nodes[#nodes+1]=row({text('UI fixture / no peers',.18,G.C.ORANGE)}) end
+  if fixture then nodes[#nodes+1]=row({text('UI fixture / no peers',.2,G.C.ORANGE)}) end
+  local top=#nodes
   local signature={tostring(connected),tostring(seats),focus or 'all',
     tostring(G.ROOM_ATTACH.T.w),tostring(G.ROOM_ATTACH.T.h),tostring(G.deck and G.deck.T.y),
-    tostring(T.preview_hidden),tostring(source.pending_action and source.pending_action.stage),tostring(source.view~=nil),source.view and tostring(source.view.phase)or '',source.status or '',tostring(G.STATE),
+    tostring(T.preview_hidden),tostring(voting),source.preview_summary and tostring(source.preview_summary.barrier~=''),tostring(source.pending_action and source.pending_action.stage),tostring(source.view~=nil),source.view and tostring(source.view.phase)or '',source.status or '',tostring(G.STATE),
     G.STATE==G.STATES.BLIND_SELECT and source.blind_choice_status or '',
     source.view and tostring(source.view.plan~=nil) or 'nil',
     source.view and source.view.presentation and source.view.sy and source.view.sy.last_chain_volley==source.view.presentation.volley and source.view.sy.last_chain or '',vote_signature}
   local ids={};for id in pairs(source.members) do ids[#ids+1]=id end;table.sort(ids)
+  local shared
   for _,id in ipairs(ids) do
     local m=source.members[id];local e=source.previews and source.previews[id]
     local fresh=m.connected and e and G.TIMERS.REAL-e.at<=T.preview.stale_after
     local f=fresh and e.frame
     local selected=0;if f then for _,c in ipairs(f.hand) do if c.selected then selected=selected+1 end end end
     local menu=id~=source.me and f and f.menu
-    local status=T.loc(menu and 'status_'..menu or T.preview.status(source.view,id,m))
-    if f and f.phase=='hand' and not menu then status=status..' / '..selected..'/'..#f.hand end
-    local name=tostring(m.name or '?'):gsub('[%c]','')
-    local utf8=require('utf8');if utf8.len(name)>12 then name=name:sub(1,utf8.offset(name,13)-1)..'...' end
+    local state=menu and 'status_'..menu or T.preview.status(source.view,id,m,id==source.me and source==T and {phase=G.STATE==G.STATES.SHOP and 'shop' or nil} or f)
+    -- One word is enough next to a name; the sentence would be too small to read.
+    local status=T.loc(({hand_queued='vote_queued',hand_resolving='vote_resolving'})[state]or state)
+    if f and f.phase=='hand' and not menu then status=status..' '..selected..'/'..#f.hand end
+    local name=id==source.me and T.loc('preview_you')or short(m.name,12)
     source.preview_labels[id]=source.preview_labels[id] or {}
-    source.preview_labels[id].name=name..(id==source.me and ' ('..T.loc('preview_you')..')' or '')
-    source.preview_labels[id].status=status
-    local short_name=name
-    if utf8.len(short_name)>8 then short_name=short_name:sub(1,utf8.offset(short_name,9)-1) end
-    source.preview_labels[id].combined=short_name..(id==source.me and ' ('..T.loc('preview_you')..')' or '')..' / '..status
-    if utf8.len(source.preview_labels[id].combined)>28 then source.preview_labels[id].combined=source.preview_labels[id].combined:sub(1,utf8.offset(source.preview_labels[id].combined,27)-1):gsub('%s+$','')..'...' end
+    source.preview_labels[id].name=name
     local seat;for i,other in ipairs(ids)do if other==id then seat=i end end
     local p=source.view and source.view.players and source.view.players[id]
     local locked=p and (p.hand_ready or p.pending)and true or false
     -- What a teammate can still do, for gifts and for timing the last hands.
     source.preview_labels[id].stock=p and T.loc('preview_stock',math.max(0,p.hands or 0),number_format(math.floor(p.money or 0)))or ''
-    local name_label=text(nil,.32,G.C.WHITE)
-    name_label.config.ref_table=source.preview_labels[id];name_label.config.ref_value='name'
-    local colour=menu and G.C.ORANGE or locked and G.C.GREEN or G.C.UI.TEXT_LIGHT
-    local label=text(nil,.26,colour)
-    label.config.ref_table=source.preview_labels[id];label.config.ref_value='status'
-    if seats>=3 then
-      local combined=text(nil,.22,colour);combined.config.ref_table=source.preview_labels[id];combined.config.ref_value='combined'
-      nodes[#nodes+1]=row({{n=G.UIT.O,config={dot={seat,locked}}},combined})
+    local parts={}
+    local colour=(menu or not m.connected) and G.C.ORANGE or(locked or p and p.ready)and G.C.GREEN or nil
+    if m.connected then parts[1]=line({n=G.UIT.O,config={dot={seat,locked or p and p.ready and true or false}}},name,status,colour)
     else
-      nodes[#nodes+1]=row({{n=G.UIT.O,config={dot={seat,locked}}},name_label});nodes[#nodes+1]=row({label})
-      if p and source.view.phase=='BLIND_ACTIVE' and id~=source.me then
-        local stock=text(nil,.24,G.C.MONEY);stock.config.ref_table=source.preview_labels[id];stock.config.ref_value='stock';nodes[#nodes+1]=row({stock})
-      end
+      parts[1]=line({n=G.UIT.O,config={dot={seat,false}}},name,'...',colour)
+      for _,part in ipairs(lines(status,colour,2))do parts[#parts+1]=part end
+    end
+    if seats==2 and p and source.view.phase=='BLIND_ACTIVE' and id~=source.me then
+      local stock=text(nil,TEXT,G.C.MONEY);stock.config.ref_table=source.preview_labels[id];stock.config.ref_value='stock';parts[#parts+1]=row({stock},WIDE)
     end
     -- The Blind screen must stay clear: no card previews over the native Blinds.
     local show_cards=not T.preview_hidden and id~=source.me
       and G.STATE~=G.STATES.BLIND_SELECT and (not focus or focus==id)
     local has_cards=f and (#f.hand>0 or #T.preview.presentation(e,G.TIMERS.REAL)>0)
     if show_cards then
-      if has_cards then nodes[#nodes+1]=row({{n=G.UIT.O,config={preview_id=id}}})
-      else nodes[#nodes+1]=row({text(T.loc(f and f.phase=='shop' and 'preview_shop' or 'preview_waiting_cards'),.22,G.C.UI.TEXT_LIGHT)}) end
+      if has_cards then parts[#parts+1]=row({{n=G.UIT.O,config={preview_id=id}}})
+      -- Outside a Blind nobody holds cards; the status line already says where they are.
+      elseif not source.view or source.view.phase=='BLIND_ACTIVE' then parts[#parts+1]=row({text(T.loc('preview_waiting_cards'),.3)},WIDE) end
     end
-    signature[#signature+1]=id..name..tostring(m.connected)..tostring(locked)..tostring(menu)
+    -- Without cards one box holds everybody and leaves room for the team Joker.
+    if blind_screen and not voting then
+      shared=shared or {};for _,part in ipairs(parts)do shared[#shared+1]=part end
+    elseif not voting then nodes[#nodes+1]=box(parts)end
+    signature[#signature+1]=id..name..status..tostring(m.connected)..tostring(locked)..tostring(p and p.ready)
     signature[#signature+1]=tostring(show_cards and has_cards or false)..(f and f.phase or '')
   end
-  if seats==1 then nodes[#nodes+1]=row({text(T.loc('preview_waiting'),.22)}) end
+  if shared then nodes[#nodes+1]=box(shared)end
+  if seats==1 then nodes[#nodes+1]=row({text(T.loc('preview_waiting'),.3)},WIDE) end
   local message=source.status
-  if G.STATE==G.STATES.BLIND_SELECT and source.blind_choice_status then message=source.blind_choice_status end
+  -- The own choice already stands in the list.
+  if blind_screen and source.blind_choice_status then message=not own_vote and source.blind_choice_status or nil end
   if message and message~='' then
-    local utf8=require('utf8')
-    if utf8.len(message)>32 then message=message:sub(1,utf8.offset(message,33)-1)..'...' end
-    nodes[#nodes+1]=row({text(message,.18,G.C.ORANGE)})
+    for _,part in ipairs(lines(message,G.C.ORANGE,seats>2 and not voting and 2 or 3))do nodes[#nodes+1]=part end
   end
   if source.view and source.view.presentation and source.view.sy and source.view.sy.last_chain
     and source.view.sy.last_chain_volley==source.view.presentation.volley then
-    nodes[#nodes+1]=row({text(T.loc('chain')..': '..T.chain_name(source.view.sy.last_chain),.2,G.C.PURPLE)})
+    nodes[#nodes+1]=row({text(T.loc('chain')..': '..T.chain_name(source.view.sy.last_chain),TEXT,G.C.PURPLE)},WIDE)
   end
-  if source==T and source.view and source.view.coop then nodes[#nodes+1]=row({UIBox_button({button='trinity_coop_menu',label={T.loc('coop_short')},minw=2,minh=.35,scale=.23,colour=G.C.GREEN})})end
-  nodes[#nodes+1]=row({UIBox_button({button='trinity_team',label={T.loc('team_actions')},minw=2,minh=.35,scale=.23,colour=G.C.BLUE})})
+  -- An open team purchase holds back Next Round, so everybody has to see it.
+  local co=source.view and source.view.coop
+  if co and co.action and next(co.votes or {}) then
+    local yes=0;for _ in pairs(co.votes)do yes=yes+1 end
+    local purchase=T.loc('coop_vote_'..co.action)..' '..yes..'/'..seats
+    nodes[#nodes+1]=row({text(purchase,TEXT,G.C.GREEN)},WIDE);signature[#signature+1]=purchase
+  end
+  local pair=source.view and(source.view.coop or fixture)
+  signature[#signature+1]=tostring(not not pair)
   local key=table.concat(signature,'|')
   if key==T.preview_ui_signature then return end
+  nodes[#nodes+1]={n=G.UIT.R,config={align='cm',padding=.05},nodes={
+    pair and panel_button('trinity_coop_menu',T.loc('coop_short'),G.C.GREEN)or nil}}
+  local buttons=nodes[#nodes].nodes;buttons[#buttons+1]=panel_button('trinity_team',T.loc('team_actions'),G.C.BLUE,not pair)
   -- Detach the live cards first; removing the box would delete them.
   local previous={}
   for id,obj in pairs(T.preview_canvases or {})do if not obj.REMOVED then
@@ -403,30 +445,31 @@ function T.preview_ui_update(fixture)
   T.preview_ui_remove();T.preview_ui_signature=key;T.preview_canvases={}
   -- Without a plan there is nothing to vote on yet; say so instead of showing a
   -- Blind screen that looks like a dead button.
-  local insert_at=2
+  local insert_at=top+1
   if G.STATE==G.STATES.BLIND_SELECT and source.view and not source.view.plan and seats>=2 then
-    for _,line in ipairs(T.ui_lines(T.loc('blind_waiting'),32)) do
-      table.insert(nodes,insert_at,row({text(line,.18,G.C.ORANGE)}));insert_at=insert_at+1
-    end
+    for _,part in ipairs(lines(T.loc('blind_waiting'),G.C.ORANGE)) do table.insert(nodes,insert_at,part);insert_at=insert_at+1 end
   end
   local vote_nodes=T.vote_ui_nodes(source,source.qa_context,source.qa_key)
-  for _,node in ipairs(vote_nodes)do table.insert(nodes,insert_at,node);insert_at=insert_at+1 end
+  if #vote_nodes>0 then table.insert(nodes,insert_at,box(vote_nodes))end
   local canvases={};local canvas_height=0
-  for _,r in ipairs(nodes) do for _,n in ipairs(r.nodes) do
-    if n.config.dot then n.config.object=vote_dot(n.config.dot[1],n.config.dot[2]) end
-    if n.config.preview_id then
+  local function fill(list)for _,n in ipairs(list or {})do
+    if n.config and n.config.dot then n.config.object=vote_dot(n.config.dot[1],n.config.dot[2]) end
+    if n.config and n.config.preview_id then
       n.config.object=canvas(n.config.preview_id,source,focus~=nil,seats-1)
       local id=n.config.preview_id;T.preview_canvases[id]=n.config.object
       if previous[id]then inherit(n.config.object,previous[id]);previous[id]=nil end
       canvases[#canvases+1]=n.config.object;canvas_height=canvas_height+n.config.object.T.h
     end
+    fill(n.nodes)
   end end
+  fill(nodes)
   for _,old in pairs(previous)do
     for _,sprite in pairs(old.sprites)do sprite:remove()end
     for _,item in ipairs(old.leaving)do item.sprite:remove()end
   end
-  T.preview_box=UIBox({definition={n=G.UIT.ROOT,config={align='cm',colour=G.C.BLACK,r=.1,padding=.06},nodes=nodes},
-    config={align='tri',offset={x=-.08,y=2.95},major=G.ROOM_ATTACH,bond='Weak'}})
+  T.preview_box=UIBox({definition={n=G.UIT.ROOT,config={align='cm',colour=G.C.DYN_UI.MAIN,r=.1,padding=.05},nodes={
+      {n=G.UIT.R,config={align='cm',colour=G.C.DYN_UI.BOSS_DARK,r=.1,padding=.05},nodes=nodes}}},
+    config={align='tri',offset={x=T.preview_shift(),y=2.95},major=G.ROOM_ATTACH,bond='Weak'}})
   local bottom=G.ROOM_ATTACH.T.h-.12
   if G.STAGE==G.STAGES.RUN and G.deck then bottom=math.min(bottom,G.deck.T.y-.12) end
   local available=bottom-2.95
@@ -461,6 +504,7 @@ function T.preview_qa_update(dt)
     if q.request.width and not q.sized then
       q.sized=true;assert(love.window.setMode(q.request.width,q.request.height,{resizable=true}));q.clock=0;return
     end
+    if q.request.language then G.SETTINGS.language=q.request.language;G:set_language();SMODS.load_mod_localization(T.mod.path,T.mod.id)end
     G.SETTINGS.tutorial_complete=true;G.FUNCS.start_run(nil,{stake=1,seed='PREVIEWQ'});q.step=1
   elseif q.step==1 and G.STATE==G.STATES.BLIND_SELECT and G.blind_select and not G.CONTROLLER.locked then
     G.FUNCS.select_blind({UIBox=G.blind_select_opts.small,config={ref_table=G.P_BLINDS.bl_small}});q.step=2
@@ -493,7 +537,7 @@ function T.preview_qa_update(dt)
     if q.clock>2 then
       q.bounds=q.bounds or {}
       local b=assert(T.preview_box).VT
-      assert(b.x>=0 and b.y>=0 and b.x+b.w<=G.ROOM_ATTACH.T.w+.02,'Preview outside horizontal viewport')
+      assert(b.x>=0 and b.y>=0 and b.x+b.w<=G.ROOM_ATTACH.T.w+math.max(.02,G.ROOM.T.x-.1),'Preview outside horizontal viewport')
       assert(b.y+b.h<=G.deck.T.y-.1,'Preview overlaps original deck')
       local team=T.coop_slot_card()
       if q.request.team_card then
@@ -504,6 +548,7 @@ function T.preview_qa_update(dt)
       local record={seats=case.seats,state=case.state,deck_top=G.deck.T.y,box={x=b.x,y=b.y,w=b.w,h=b.h},canvases={}}
       for _,obj in ipairs(G.I.MOVEABLE) do if obj.trinity_preview_canvas and not obj.REMOVED then
         local v=obj.VT;local entry={x=v.x,y=v.y,w=v.w,h=v.h,sprites={}}
+        assert(obj.preview_scale>=.55,'The cards in the panel are too small: '..obj.preview_scale)
         for key,sprite in pairs(obj.sprites)do
           local s=sprite.VT;entry.sprites[key]={x=s.x,y=s.y,w=s.w,h=s.h}
           assert(s.x>=b.x-.02 and s.x+s.w<=b.x+b.w+.02 and s.y>=b.y-.02 and s.y+s.h<=b.y+b.h+.02,'Preview sprite outside panel')

@@ -453,6 +453,10 @@ local function host_action(from,kind,d)
   elseif kind=='begin' then
     if type(d.metadata)=='table'then T.sy.metadata(s.players[from],d.metadata);if T.coop then T.coop.metadata(s,from,d.metadata);if d.metadata.coop_level_events then T.coop.level_events(s,from,d.metadata.coop_level_events,T.sy.mail)end end end
     if not all_connected() then
+      -- A waiting seat repeats its request. Rejecting an accepted hand would make
+      -- that game forget it while the ledger waits for it forever.
+      local p=s.players[from]
+      if d.action and (p.pending==d.action or p.hand_ready==d.action) then return end
       if from==T.me then T.pending_action=nil;T.granted=nil;T.error('A player is recovering')
       else T.send(from,'reject',{action=d.action,reason='A player is recovering'}) end
       return
@@ -503,7 +507,13 @@ local function host_action(from,kind,d)
     if ok and T.sequence then T.sequence.cancel(s,from)end
   elseif kind=='exhaust' then ok,err=T.A.exhaust(s,from,d.round)
   elseif kind=='shop_ready' then
-    if T.coop and T.coop.pending(s)then return end
+    -- A voucher bought just before Ready still reaches everybody in the shop.
+    T.sy.status(s,from,d.metadata)
+    if T.coop and T.coop.pending(s)then
+      local reason='Finish the team transaction first'
+      if from==T.me then T.error(reason) else T.send(from,'error',{reason=reason}) end
+      return
+    end
     if d.round~=s.round or (s.phase~='BLIND_COMPLETE' and s.phase~='SHOPS') or next(T.X.view(s)) then return end
     s.phase='SHOPS';s.players[from].ready=d.value==true;s.seq=s.seq+1
     local all=all_connected();for _,p in pairs(s.players) do if not p.ready then all=false end end

@@ -83,6 +83,17 @@ test('buttons answered by co-op stay clickable and Play toggles into Withdraw',f
   t.visual={seats=function()return {'me'}end};t.view.ballot_key='1:Small';t.view.ballot_signature='s'
   t.view.ballots={{seat=1,action='skip'}};t.update_blind_intent();assert(t.blind_intent)
   t.view.ballots={{seat=1,action='select'}};t.update_blind_intent();assert(not t.blind_intent)
+  -- Four Boss Tags reroll one after another. A tap made meanwhile is sent afterwards.
+  local before=#requests;t.view.reroll={owner='mate'};t.view.ballots={}
+  F.select_blind({});t.update_blind_intent();env.G.TIMERS.REAL=env.G.TIMERS.REAL+9;t.update_blind_intent()
+  assert(t.blind_intent and #requests==before,'a tap during a Boss reroll was lost')
+  t.view.reroll=nil;t.view.plan={key='1:Small',signature='s2'};t.view.ballot_signature='s2';t.update_blind_intent()
+  assert(#requests==before+1 and requests[#requests]=='choice'and t.blind_choice_status:find('registered',1,true))
+  t.view.ballots={{seat=1,action='select'}};t.update_blind_intent();assert(not t.blind_intent and t.blind_choice_status)
+  -- The next reroll withdraws every vote, so the panel must ask again.
+  -- A guest still holds the decision of the previous Blind at that point.
+  t.choice={key='0:Boss'}
+  t.view.ballots={};t.update_blind_intent();assert(not t.blind_choice_status,'the panel still says registered')
 end)
 test('progress validation rejects corrupted and nonfinite wins',function()
   local p=P.new();assert(P.valid(p));p.decks.b_red={[1]=math.huge};assert(not P.valid(p))
@@ -189,13 +200,21 @@ test('gameplay hook scales preview and native Blind once and leaves Solo unchang
     t.members={};for i=1,n do t.members[tostring(i)]={connected=i~=n} end
     for _,ante in ipairs({1,4,8}) do for _,boss in ipairs({1,2,4,6}) do for _,deck in ipairs({1,2}) do
       env.G.GAME.round_resets.ante=ante;env.G.GAME.starting_params.ante_scaling=deck
-      local expected=math.floor(native(ante)*t.scaling.factor(n,ante,'classic'))
+      local expected=t.scaling.amount(native(ante),n,ante,'classic')
       assert(env.get_blind_amount(ante)==expected)
       local blind={mult=boss};env.Blind.set_blind(blind,{key='fixture'},false)
       assert(blind.chips==expected*boss*deck and t.native_target==blind.chips)
     end end end
   end
   t.in_run=false;assert(env.get_blind_amount(8)==native(8))
+end)
+test('every seat count shows whole targets that match the scaling factor',function()
+  local C=assert(loadfile('Trinity/scaling.lua'))()
+  assert(C.amount(800,4,2,'classic')*1.5==5520,'four players saw 5518.5 in Ante 2')
+  for n=2,4 do for _,mode in ipairs({'classic','hardcore'})do for _,native in ipairs({300,800,900,2000,2600,5000,8000,11000,20000,35000,50000,110000})do
+    local amount=C.amount(native,n,1,mode)
+    assert(amount%2==0 and math.abs(amount-native*C.factor(n,1,mode))<=1.001)
+  end end end
 end)
 test('exhausted native clients resume deferred round exit once after the shared summary',function()
   local t={in_run=true,host='host',connected=function()return true end,view={round=1,total=50,phase='BLIND_COMPLETE',presentation={phase='summary'}}}
@@ -223,6 +242,47 @@ test('native refill waits for the shared summary and skips draws after a clear',
   t.pending_action=nil;env.Game:update_draw_to_hand(0);assert(draws==1)
   t.view.phase='BLIND_COMPLETE';env.Game:update_draw_to_hand(0)
   assert(draws==1 and env.G.STATE==9 and env.G.GAME.chips==50)
+end)
+
+test('a cleared selection comes back complete although Cerulean Bell keeps one card',function()
+  local t={in_run=true,host='host',me='p1',options={}}
+  local area={}
+  local env=setmetatable({TRINITY=t,Game={},Card={},CardArea=area,Blind={}}, {__index=_G})
+  -- Balatro's own rules: a forced card stays selected and nothing checks for doubles.
+  function area:unhighlight_all()
+    for i=#self.highlighted,1,-1 do if not self.highlighted[i].forced then table.remove(self.highlighted,i)end end
+  end
+  function area:add_to_highlighted(c)self.highlighted[#self.highlighted+1]=c end
+  env.G={STAGE=1,STAGES={RUN=1},STATE=1,STATES={},GAME={round=3},FUNCS={}}
+  env.require=function()return {}end
+  setfenv(assert(loadfile('Trinity/gameplay.lua')),env)()
+  local cards={};for i=1,8 do cards[i]={sort_id=i,forced=i==2}end
+  env.G.hand=setmetatable({cards=cards,highlighted={cards[2]}},{__index=area})
+  local function picked()
+    local seen,n={},0;for _,c in ipairs(env.G.hand.highlighted)do assert(not seen[c.sort_id],'a card was picked twice');seen[c.sort_id]=true;n=n+1 end
+    return n,seen
+  end
+  local ok=t.select_reserved({1,2,5});local n,seen=picked()
+  assert(ok and n==3 and seen[1]and seen[2]and seen[5],'the reserved hand was thrown away')
+  assert(t.select_reserved({1,2,5})and picked()==3)
+  env.G.hand.highlighted={};cards[2].forced=nil
+  assert(t.select_reserved({1,2,5})and picked()==3)
+  assert(not t.select_reserved({1,99}),'a card that is gone has to be reported')
+end)
+test('a pack still closes when a teammate drops out while its card is taken',function()
+  local online=true
+  local t={in_run=true,host='host',me='p1',options={},connected=function()return online end,resource_pending=function()return false end}
+  local env=setmetatable({TRINITY=t,Game={},Card={},CardArea={},Blind={}}, {__index=_G})
+  local closed,skipped=0,0
+  env.G={STAGE=1,STAGES={RUN=1},STATE=1,STATES={SHOP=2},GAME={round=3},FUNCS={end_consumeable=function()closed=closed+1 end}}
+  env.G.FUNCS.skip_booster=function(e)skipped=skipped+1;env.G.FUNCS.end_consumeable(e)end
+  env.require=function()return {}end
+  setfenv(assert(loadfile('Trinity/gameplay.lua')),env)()
+  -- Balatro closes the pack once, by itself, after the taken card has played out.
+  online=false;env.G.FUNCS.end_consumeable(nil,1)
+  assert(closed==1,'the pack stayed off screen for good')
+  env.G.FUNCS.skip_booster({});assert(skipped==0 and closed==1,'Skip has to wait for the missing player')
+  online=true;env.G.FUNCS.skip_booster({});assert(skipped==1 and closed==2)
 end)
 
 test('shop rolls isolate player streams by default and share them with the host setting',function()

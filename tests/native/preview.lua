@@ -8,6 +8,7 @@ test('preview readiness uses each player and the active hand or shop barrier',fu
   p.pending='action';assert(P.status(v,'a',m)=='hand_resolving');p.pending=nil
   p.hands=0;assert(P.status(v,'a',m)=='preview_no_hands')
   v.phase='SHOPS';assert(P.status(v,'a',m)=='not_ready');p.ready=true;assert(P.status(v,'a',m)=='ready')
+  v.phase='BLIND_COMPLETE';assert(P.status(v,'a',m)=='preview_cashout'and P.status(v,'a',m,{phase='shop'})=='preview_shop')
   m.connected=false;assert(P.status(v,'a',m)=='recovering')
 end)
 local function frame(seq)
@@ -115,55 +116,36 @@ test('granted fast hands have a public frame before animation while unrevealed d
   c.facing='back';f=assert(P.begin_frame(g,2,2));assert(not f.play[1].front and not f.play[1].center and not f.play[1].edition and not f.play[1].seal)
 end)
 
-test('joker hover ability snapshots preserve valid scaling values and conceal face-down jokers',function()
-  local g={STATE=1,STAGE=1,STAGES={RUN=1},STATES={SELECTING_HAND=1,SHOP=2,BLIND_SELECT=3,HAND_PLAYED=4,DRAW_TO_HAND=5},
-    GAME={round=2},hand={T={x=0,y=0,w=10,h=2},cards={}},play={cards={}},
-    jokers={config={card_limit=5},cards={
+test('stage captures owner values and stickers only on visible jokers',function()
+  local g={STATE=1,STAGE=1,STAGES={RUN=1},STATES={SELECTING_HAND=1},GAME={round=2},
+    jokers={cards={
       {sort_id=7,facing='front',edition={holo=true},debuff=true,config={center={key='j_green_joker'}},
-        ability={name='Green Joker',set='Joker',effect='',order=58,perma_bonus=0,mult=12,x_mult=1,
-          extra={hand_add=1,discard_sub=1},perishable=true,perish_tally=0,to_do_poker_hand='Flush'}},
+        ability={mult=12,perishable=true,perish_tally=0,rental=true},
+        generate_UIBox_ability_table=function(self,only)assert(only);return {self.ability.mult}end},
       {sort_id=8,facing='back',edition={polychrome=true},debuff=true,config={center={key='j_joker'}},
-        ability={mult=99,extra={chips=500}}},
-      {sort_id=9,facing='front',config={center={key='j_ice_cream'}},
-        ability={extra={chips=0,chip_mod=5},bad_fn=function()end,bad_str=string.rep('x',65),bad_num=0/0}},
+        ability={eternal=true},generate_UIBox_ability_table=function()return {99}end}
     }}}
-  local f=assert(P.capture(g,10,1))
-  local j1,j2,j3=f.jokers[1],f.jokers[2],f.jokers[3]
+  local t={};local env={TRINITY=t,G=g};env._G=env;setmetatable(env,{__index=_G})
+  local chunk=assert(loadfile('Trinity/preview.lua'));setfenv(chunk,env);local p=chunk()
+  assert(not p.capture(g,9,1).jokers[1].vars)
+  t.native_tape={}
+  local f=assert(p.capture(g,10,1));local j1,j2=f.jokers[1],f.jokers[2]
   assert(j1.key=='j_green_joker' and j1.edition=='holo' and j1.debuff)
-  assert(j1.ability.mult==12 and j1.ability.extra.hand_add==1 and j1.ability.perishable==true and j1.ability.perish_tally==0)
-  assert(j1.ability.to_do_poker_hand=='Flush')
-  assert(not j1.ability.name and not j1.ability.set and not j1.ability.effect and not j1.ability.order and not j1.ability.perma_bonus)
-  assert(not j2.key and not j2.edition and not j2.debuff and not j2.ability,'face-down joker leaked state')
-  assert(j3.ability.extra.chips==0 and j3.ability.extra.chip_mod==5 and not j3.ability.bad_fn and not j3.ability.bad_str and not j3.ability.bad_num)
+  assert(j1.vars[1]==12 and j1.rental and j1.perish==0 and not j1.ability)
+  assert(not j2.key and not j2.edition and not j2.debuff and not j2.vars and not j2.eternal)
+  assert(not p.facts(g.jokers.cards[2]))
 end)
 
-test('joker hover ability validation rejects invalid, deep, oversized and hidden payloads',function()
-  local function clean_joker(j)
-    local f=frame(1);f.jokers={j};return assert(P.clean(f)).jokers[1]
-  end
-  local hidden=clean_joker({id=1,ability={mult=12}})
-  assert(not hidden.key and not hidden.ability,'hidden joker kept ability')
-  local good=clean_joker({id=1,key='j_joker',ability={name='Fake',set='Tarot',perma_mult=5,mult=14,extra={chips=40}}})
-  assert(good.ability.mult==14 and good.ability.extra.chips==40 and not good.ability.name and not good.ability.set and not good.ability.perma_mult)
-  for _,bad in ipairs({
-    'not-a-table',
-    {fn=function()end},
-    {x=0/0},
-    {x=math.huge},
-    {s=string.rep('a',65)},
-    {s='bad\nline'},
-    {['bad-key']=1},
-    {a={b={c=1}}},
-    {extra={a={b=1}}},
-  }) do
-    local j=clean_joker({id=1,key='j_joker',ability=bad})
-    assert(j.ability==nil,'invalid ability was accepted')
-  end
-  local too_many={};for i=1,25 do too_many['k'..i]=i end
-  assert(clean_joker({id=1,key='j_joker',ability=too_many}).ability==nil,'more than 24 keys accepted')
-  local too_total={};for i=1,16 do too_total['a'..i]=i end;too_total.extra={}
-  for i=1,16 do too_total.extra['b'..i]=i end
-  assert(clean_joker({id=1,key='j_joker',ability=too_total}).ability==nil,'more than 32 total entries accepted')
+test('joker hover facts reject invalid, nested, oversized and hidden data on relay',function()
+  local f=frame()
+  local vars={0,'@ranks:King',{},0/0,math.huge,-math.huge,'free text',true,'@bad:key',
+    '@suits_plural:'..string.rep('x',65),'@loyalty:1000',42,99}
+  f.jokers={{key='j_joker',vars=vars},{id=8,vars=vars,rental=true,debuff=true,edition='foil'},
+    {key='j_misprint',vars={123}}}
+  local j=assert(P.clean(f)).jokers
+  assert(#j[1].vars==12 and j[1].vars[1]==0 and j[1].vars[2]=='@ranks:King' and j[1].vars[12]==42)
+  for i=3,11 do assert(j[1].vars[i]==false)end
+  assert(not j[2].vars and not j[2].edition and not j[2].rental and not j[2].debuff and not j[3].vars)
 end)
 
 test('presentation enables hover only on face-up remote jokers, keeps hand passive and cleans popups',function()
@@ -185,6 +167,11 @@ test('presentation enables hover only on face-up remote jokers, keeps hand passi
     flip=function(c)c.facing=c.facing=='back'and 'front'or 'back'end,
     shatter=function(c)if c.area then c.area:remove_card(c)end;c.REMOVED=true end,
     start_dissolve=function(c)if c.area then c.area:remove_card(c)end;c.REMOVED=true end}
+  local env
+  function Card:generate_UIBox_ability_table()
+    if self.ability.name=='Misprint' then error('native hint would read the viewer deck')end
+    return env.localize{type='descriptions',key=self.config.center.key,vars={self.ability.mult}}
+  end
   local function card_ctor(x,y,w,h,front,center)
     card_id=card_id+1
     local c=setmetatable({ID=card_id,T={x=x,y=y,w=w,h=h},VT={x=x,y=y,w=w,h=h,r=0},velocity={x=0,y=0},
@@ -196,7 +183,6 @@ test('presentation enables hover only on face-up remote jokers, keeps hand passi
     function c:set_edition(ed)self.edition=ed and {type=next(ed),[next(ed)]=true}or nil end
     function c:start_materialize()end
     function c:stop_hover()if self.children.h_popup then self.children.h_popup:remove();self.children.h_popup=nil end end
-    function c:generate_UIBox_ability_table()return {mult=self.ability.mult}end
     function c:align_h_popup()return {}end
     function c:remove()if self.children.h_popup then self.children.h_popup:remove();self.children.h_popup=nil end;self.REMOVED=true end
     return c
@@ -204,7 +190,7 @@ test('presentation enables hover only on face-up remote jokers, keeps hand passi
   local G={TIMERS={REAL=10},STATE=1,STATES={SELECTING_HAND=1,BLIND_SELECT=3},SETTINGS={GAMESPEED=1},
     GAME={current_round={current_hand={}}},
     CARD_W=2,CARD_H=2.8,ROOM={T={w=20,h=12}},sort_id=100,CONTROLLER=ctrl,
-    P_CENTERS={c_base={set='Default'},b_red={set='Back',pos={x=0,y=0}},j_green_joker={name='Green Joker',set='Joker'}},
+    P_CENTERS={c_base={set='Default'},b_red={set='Back',pos={x=0,y=0}},j_green_joker={key='j_green_joker',name='Green Joker',set='Joker'}},
     P_CARDS={S_A={}},deck={T={x=0,y=0}},
     play={T={x=4,y=4,w=6,h=3},cards={}},jokers={T={x=2,y=0,w=8,h=3},cards={}},hand={T={x=2,y=8,w=8,h=3},cards={}},
     UIT={R=1,O=2},C={WHITE={}},
@@ -215,19 +201,20 @@ test('presentation enables hover only on face-up remote jokers, keeps hand passi
     members={owner={name='Mate',connected=true},viewer={name='Me',connected=true}},
     view={round=1,volley=1,players={owner={},viewer={}},
       presentation={round=1,volley=1,index=1,seat=1,phase='player',done=false,events=0}},
-    native_streams={owner={key='r:1:1',at=10,events={},cursor=0,due={},
+    joker_effect_text=function(key,kind,amount)return key..' '..amount..' '..kind end,
+    native_streams={owner={key='r:1:1',at=10,wait=.2,events={},cursor=0,due={},
       stage={round=1,volley=1,joker_limit=5,back='b_red',play={},
         hand={{id=10,x=.2,y=0}},
         jokers={
-          {id=1,key='j_green_joker',edition='foil',debuff=true,ability={mult=12,extra={hand_add=1,discard_sub=1}}},
+          {id=1,key='j_green_joker',edition='foil',debuff=true,vars={12}},
           {id=2}
         }}}}}
   local CardArea={draw=function()end,set_ranks=function(self)for _,c in ipairs(self.cards)do c.states.drag.can=true;c.states.collide.can=true end end}
-  local env=setmetatable({TRINITY=t,G=G,Card=setmetatable(Card,{__call=function(_,...)return card_ctor(...)end}),
+  env=setmetatable({TRINITY=t,G=G,localize=function(a)return a.vars end,Card=setmetatable(Card,{__call=function(_,...)return card_ctor(...)end}),
     CardArea=setmetatable(CardArea,{__call=function(_,...)return setmetatable(area_ctor(...),{__index=CardArea})end}),
     Node={hover=function(c)c.children.h_popup=popup()end},
     DynaText=function()return {}end,UIBox=function()return {remove=function()end}end,
-    Game={update=function()end},card_eval_status_text=function()end,
+    Game={update=function()end},card_eval_status_text=function(c,eval,amt,percent,dir,extra)c.message=extra.message end,
     copy_table=function(x)local o={};for k,v in pairs(x)do o[k]=v end;return o end,
     require=function(n)if n=='utf8'then return {len=function(s)return #s end,offset=function(_,i)return i end}end;return require(n)end,
     play_sound=function()end},{__index=_G})
@@ -237,20 +224,57 @@ test('presentation enables hover only on face-up remote jokers, keeps hand passi
   local j_vis,j_hid,h_card=d.cards.jokers[1],d.cards.jokers[2],d.cards.hand[10]
   assert(j_vis.states.hover.can and j_vis.states.collide.can and not j_vis.no_ui and j_vis.bypass_lock)
   assert(not j_vis.states.click.can and not j_vis.states.drag.can and not j_vis.states.focus.can)
-  assert(j_vis.ability.mult==12 and j_vis.edition.type=='foil' and j_vis.edition.foil and j_vis.debuff and j_vis.trinity_owner=='owner')
+  assert(j_vis:generate_UIBox_ability_table()[1]==12 and j_vis.edition.type=='foil' and j_vis.edition.foil and j_vis.debuff and j_vis.trinity_owner=='owner')
   assert(not j_hid.states.hover.can and not j_hid.states.collide.can and j_hid.no_ui and j_hid.facing=='back')
   assert(not h_card.states.hover.can and not h_card.states.collide.can and h_card.no_ui and h_card.facing=='back')
+  assert(t.stage_kit.name(1)=='Mate')
+  local effect=t.sequence.clean_event{kind='status',at=.1,area='jokers',index=1,eval='extra',
+    extra={message='trinity_joker:maestro:mult:+5'}}
+  t.native_streams.owner.events={effect}
+  env.card_eval_status_text(j_vis,'extra',nil,nil,nil,effect.extra)
+  assert(j_vis.message=='maestro +5 mult');j_vis.message=nil
+  G.TIMERS.REAL=10.4;t.presentation_update(t)
+  assert(j_vis.message=='maestro +5 mult' and effect.extra.message=='trinity_joker:maestro:mult:+5')
   j_vis:update(0.016);assert(native_updates==0,'display card ran native Card:update')
+  -- The other display copies (card flights and the Handshake search) must
+  -- also stay detached from native center updates.
+  Card.update({trinity_display_only=true},.016)
+  assert(native_updates==0)
+  Card.update({},.016);assert(native_updates==1)
   -- Open popup, then update owner scaling value in place without replacing the card.
   j_vis.children.h_popup=popup();ctrl.hovering.target=j_vis
   t.native_streams.owner.stage={round=1,volley=1,joker_limit=5,back='b_red',play={},hand={{id=10,x=.2,y=0}},
-    jokers={{id=1,key='j_green_joker',edition='foil',debuff=true,ability={mult=15,extra={hand_add=1,discard_sub=1}}},{id=2}}}
+    jokers={{id=1,key='j_green_joker',edition='foil',debuff=true,vars={15}},{id=2}}}
   t.presentation_update(t)
-  assert(d.cards.jokers[1]==j_vis and j_vis.ability.mult==15 and j_vis.children.h_popup and removed==1,'popup did not refresh live')
+  assert(d.cards.jokers[1]==j_vis and j_vis.ability_UIBox_table[1]==15 and j_vis.children.h_popup and removed==1,'popup did not refresh live')
+  local original=env.localize
+  local broken=function()error('broken tooltip')end
+  env.localize=broken
+  assert(not pcall(j_vis.generate_UIBox_ability_table,j_vis) and env.localize==broken)
+  env.localize=original
+  -- Hiding an already open Joker must also close its popup.
+  local function change(first)
+    t.native_streams.owner.stage={round=1,volley=1,play={},hand={{id=10,x=.2,y=0}},jokers={first,{id=2}}}
+    t.presentation_update(t)
+  end
+  change({id=1})
+  assert(not j_vis.trinity_vars and not j_vis.states.hover.can and not j_vis.children.h_popup and j_vis.facing=='back')
+  assert(not ctrl.hovering.target and removed==2)
+  assert(not j_vis.ability_UIBox_table and not j_vis.config.h_popup)
+  G.P_CENTERS.j_misprint={key='j_misprint',name='Misprint',set='Joker'}
+  change({id=1,key='j_misprint'})
+  assert(j_vis:generate_UIBox_ability_table() and j_vis.ability.name=='Misprint')
+  G.localization={misc={poker_hands={Pair='Paar'}}}
+  G.P_CENTERS.j_todo_list={key='j_todo_list',name='To Do List',set='Joker'}
+  change({id=1,key='j_todo_list',vars={4,'@poker_hands:Pair'}})
+  assert(j_vis:generate_UIBox_ability_table()[2]=='Paar')
+  change({id=1,key='j_green_joker',vars={16}})
+  assert(j_vis.states.hover.can and j_vis:generate_UIBox_ability_table()[1]==16)
+  j_vis.children.h_popup=popup();ctrl.hovering.target=j_vis
   -- Remove joker: popup disappears and hover target clears.
   t.native_streams.owner.stage={round=1,volley=1,joker_limit=5,back='b_red',play={},hand={{id=10,x=.2,y=0}},jokers={{id=2}}}
   t.presentation_update(t)
-  assert(not j_vis.children.h_popup and not j_vis.states.hover.can and j_vis.no_ui and ctrl.hovering.target==nil and removed==2,'removed joker kept popup')
+  assert(not j_vis.children.h_popup and not j_vis.states.hover.can and j_vis.no_ui and ctrl.hovering.target==nil and removed==3,'removed joker kept popup')
   -- Cleanup removes remaining display cleanly.
   t.presentation_remove()
   assert(t.native_display==nil and G.sort_id==100)
@@ -271,84 +295,19 @@ test('trinity scaling jokers resolve team gain for the remote owner and original
   assert(mate_thread[1]==thread.xmult+10,'golden thread did not read owner gain')
 end)
 
-test('joker hover owner context captures minimal needed fields and rejects invalid values',function()
-  local g={STATE=1,STAGE=1,STAGES={RUN=1},STATES={SELECTING_HAND=1,SHOP=2,BLIND_SELECT=3,HAND_PLAYED=4,DRAW_TO_HAND=5},
-    GAME={round=1,dollars=42,dollar_buffer=3,starting_deck_size=52,probabilities={normal=2},
-      consumeable_usage_total={tarot=7},
-      consumeable_usage={a={set='Planet'},b={set='Tarot'},c={set='Planet'}},
-      current_round={mail_card={rank='Queen'},ancient_card={suit='Hearts'},castle_card={suit='Clubs'},idol_card={rank='King',suit='Diamonds'}}},
-    deck={cards={{},{},{}}},playing_cards={{},{},{},{}},
-    hand={T={x=0,y=0,w=10,h=2},cards={{sort_id=1,T={x=1,y=0,w=1},config={card_key='S_A'}}}},play={cards={}},
-    jokers={config={card_limit=5},cards={{sort_id=1,facing='front',config={center={key='j_joker'}}}}}}
-  assert(P.capture(g,1,1).jctx==nil,'jctx should be omitted when no context joker is present')
-  g.jokers.cards={
-    {sort_id=1,facing='front',config={center={key='j_bull'}}},
-    {sort_id=2,facing='front',config={center={key='j_bootstraps'}}},
-    {sort_id=3,facing='front',config={center={key='j_fortune_teller'}}},
-    {sort_id=4,facing='front',config={center={key='j_satellite'}}},
-    {sort_id=5,facing='front',config={center={key='j_blue_joker'}}},
-    {sort_id=6,facing='front',config={center={key='j_abstract'}}},
-    {sort_id=7,facing='front',config={center={key='j_erosion'}}},
-    {sort_id=8,facing='front',config={center={key='j_mail'}}},
-    {sort_id=9,facing='front',config={center={key='j_ancient'}}},
-    {sort_id=10,facing='front',config={center={key='j_castle'}}},
-    {sort_id=11,facing='front',config={center={key='j_idol'}}},
-    {sort_id=12,facing='front',config={center={key='j_bloodstone'}}},
-  }
-  local f=assert(P.capture(g,2,1))
-  local c=assert(f.jctx)
-  assert(c.dollars==42 and c.dollar_buffer==3 and c.tarot==7 and c.planets==2 and c.deck==3 and c.playing==4 and c.start_deck==52 and c.jokers==12)
-  assert(c.mail_rank=='Queen' and c.ancient_suit=='Hearts' and c.castle_suit=='Clubs' and c.idol_rank=='King' and c.idol_suit=='Diamonds' and c.prob==2)
-  assert(not f.hand[1].front,'jctx capture leaked hand card identity')
-  -- Invalid/poisoned jctx payloads are dropped completely
-  for _,bad in ipairs({'x',{dollars=0/0},{tarot=-1},{deck=5000},{jokers=129},{mail_rank='Joker'},{ancient_suit='Stars'},{extra=1},{prob=math.huge}}) do
-    local test_f=frame(3);test_f.jctx=bad
-    assert(P.clean(test_f).jctx==nil,'invalid jctx accepted')
+test('Trinity loc_vars travel as bounded facts with the original team gain',function()
+  local S=assert(loadfile('Trinity/synergy.lua'))()
+  local t={me='owner',sy=S,active=function()return true end,mod={},view={team={groups=4,gain={['owner:42']=10}}}}
+  local centers={}
+  local env=setmetatable({TRINITY=t,SMODS={Atlas=function()end,Joker=function(j)centers[j.key]=j end}},{__index=_G})
+  local chunk=assert(loadfile('Trinity/content.lua'));setfenv(chunk,env);chunk()
+  local f=frame();f.jokers={}
+  for i,key in ipairs({'snowball','golden_thread'})do
+    local center=assert(centers[key])
+    f.jokers[i]={key='j_trinity_'..key,vars=P.facts({config={center=center},sort_id=42})}
   end
-end)
-
-test('presentation hover applies owner jctx and always restores viewer globals even on error',function()
-  local orig_game={dollars=5,dollar_buffer=0,starting_deck_size=52,probabilities={normal=1},
-    consumeable_usage_total={tarot=1},consumeable_usage={},
-    current_round={mail_card={rank='2'},ancient_card={suit='Spades'},castle_card={suit='Spades'},idol_card={rank='2',suit='Spades'}}}
-  local orig_jokers={cards={{id='mine'}}}
-  local orig_deck={cards={{id='d1'}}}
-  local orig_playing={{id='p1'}}
-  local orig_prob=function(_,n,d) return n,d end
-  local smods={get_probability_vars=orig_prob}
-  local observed
-  local env
-  local Card={juice_up=function()end,highlight=function()end,
-    generate_UIBox_ability_table=function(self)
-      if self.fail_now then error('boom') end
-      local G=env.G
-      local pn,pd=smods.get_probability_vars(self,1,3)
-      local planets=0;for _,v in pairs(G.GAME.consumeable_usage) do if v.set=='Planet' then planets=planets+1 end end
-      observed={dollars=G.GAME.dollars,buf=G.GAME.dollar_buffer,tarot=G.GAME.consumeable_usage_total.tarot,
-        planets=planets,deck=#G.deck.cards,playing=#G.playing_cards,start=G.GAME.starting_deck_size,jokers=#G.jokers.cards,
-        mail=G.GAME.current_round.mail_card.rank,ancient=G.GAME.current_round.ancient_card.suit,
-        castle=G.GAME.current_round.castle_card.suit,idol=G.GAME.current_round.idol_card.rank..'_'..G.GAME.current_round.idol_card.suit,
-        pn=pn,pd=pd}
-      return observed
-    end}
-  local t={run_id='r',me='viewer',sequence=assert(loadfile('Trinity/sequence.lua'))(),
-    visual={seats=function()return {}end},loc=function(k)return k end}
-  env=setmetatable({TRINITY=t,Card=Card,CardArea={draw=function()end},Game={update=function()end},
-    card_eval_status_text=function()end,UIBox=function()end,SMODS=smods,
-    G={GAME=orig_game,jokers=orig_jokers,deck=orig_deck,playing_cards=orig_playing,TIMERS={REAL=0},SETTINGS={GAMESPEED=1}}},{__index=_G})
-  env._G=env
-  local chunk=assert(loadfile('Trinity/presentation.lua'));setfenv(chunk,env);chunk()
-  local card=setmetatable({trinity_display_only=true,no_ui=false,
-    trinity_jctx={dollars=99,dollar_buffer=5,tarot=8,planets=4,deck=30,playing=40,start_deck=50,jokers=5,
-      mail_rank='Ace',ancient_suit='Hearts',castle_suit='Clubs',idol_rank='King',idol_suit='Diamonds',prob=2}},{__index=Card})
-  local res=card:generate_UIBox_ability_table()
-  assert(res.dollars==99 and res.buf==5 and res.tarot==8 and res.planets==4 and res.deck==30 and res.playing==40 and res.start==50 and res.jokers==5)
-  assert(res.mail=='Ace' and res.ancient=='Hearts' and res.castle=='Clubs' and res.idol=='King_Diamonds' and res.pn==2 and res.pd==3)
-  assert(env.G.GAME==orig_game and env.G.jokers==orig_jokers and env.G.deck==orig_deck and env.G.playing_cards==orig_playing and smods.get_probability_vars==orig_prob)
-  card.fail_now=true
-  local ok=pcall(card.generate_UIBox_ability_table,card)
-  assert(not ok,'expected error to propagate')
-  assert(env.G.GAME==orig_game and env.G.jokers==orig_jokers and env.G.deck==orig_deck and env.G.playing_cards==orig_playing and smods.get_probability_vars==orig_prob,'globals leaked on error')
+  local j=assert(P.clean(f)).jokers
+  assert(j[1].vars[2]==10 and j[2].vars[1]==S.joker_defs.j_trinity_golden_thread.xmult+10)
 end)
 
 end

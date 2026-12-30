@@ -14,15 +14,15 @@ for presentation. The existing ready barrier still reserves each hand once.
    queued seat. The grant is used only after its matching state has arrived.
 2. The current owner runs the original Balatro hand once, with the original play
    and Joker areas, actual card effects, and native score expression, at the
-   player's own game speed. The recording is replayed by observers at a 0.75
-   playback rate; Balatro's game-speed setting is never written.
+   player's own game speed. Observers replay the recording at the same speed;
+   Balatro's game-speed setting is never written.
 3. Observers show detached native Card/CardArea objects at those same native play
    and Joker positions. Their real hand remains drawn. The owner streams bounded
-   native status text, Chips/Mult, juice, flip, dissolve and shatter events at a
-   0.75 playback rate: an effect recorded one second into the hand fires after
-   1.33 s for the observer. Balatro's game-speed setting is never written, so
-   the observer's animations run at their own speed. No observer evaluates a
-   Joker, poker hand or enhancement. Display cards are never
+   native status text, Chips/Mult, juice, flip, dissolve and shatter events. The
+   observer runs 0.2 s behind the owner, so packets sent ten times a second do not
+   turn into bursts; a late packet widens that distance up to 0.6 s. No observer
+   evaluates a Joker, poker hand or enhancement. A Joker's popup uses the values its
+   owner sent, as numbers and vocabulary keys. Display cards are never
    added to an inventory, deck or playing_cards, and gameplay sort IDs are unchanged.
 4. The host accepts the existing native score exactly once, then waits for all
    original viewers to finish that stage. Acknowledgements carry round, group,

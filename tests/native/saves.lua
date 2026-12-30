@@ -143,4 +143,22 @@ fixture('only the requested pair is read and offered among 30 groups',function(p
   t.fs.write(p.group_path(t.me,ids),'bad');assert(not p.copy(copies[1].id,'r7',ids))
   assert(p.list()[1].unreadable and p.list()[1].previous)
 end)
+fixture('campaign rejoin passes the matching Continue row even with a newer group',function(p,snap,t,disk,load,reads,env)
+  t.storage=p;t.qa={step=1,request={shared='shared',seats=2,seat=1}}
+  env.G.STATE=1;env.G.STAGE=2;env.G.STAGES={MAIN_MENU=2};env.G.MAIN_MENU_UI={}
+  env.G.TIMERS={REAL=4};env.G.FUNCS={};env.love.timer={getTime=function()return 4 end,getDelta=function()return .01 end}
+  env.require=function(key)assert(key=='json');return {}end
+  local shared={}
+  env.io={open=function(path)return {close=function()end,read=function()return shared[path]end,
+    write=function(_,bytes)shared[path]=bytes end}end}
+  t.ids=function()return {'g','me'}end;t.members={};t.start=function()t.run_id='campaign' end
+  local function boot()setfenv(assert(loadfile('Trinity/campaign_qa.lua')),env)()end
+  boot();t.campaign_qa_update(.01)
+  p.save_checkpoint(snap({'g','me'},t.run_id));p.save_checkpoint(snap({'b','me'},'newer'))
+  assert(p.list()[1].run=='newer')
+  t.run_id=nil;t.qa={step=0,request={shared='shared',seats=2,seat=2,rejoin=true}}
+  env.G.FUNCS.trinity_resume=function(e)t.restore_checkpoint(e and e.config.ref_table,false)end
+  boot();t.campaign_qa_update(.01)
+  assert(t.resume_run=='campaign' and t.joining and t.host=='g')
+end)
 end

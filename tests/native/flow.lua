@@ -32,6 +32,49 @@ test('host status publish during native start broadcasts without capturing an un
   G.GAME.blind_on_deck=nil;t.publish();assert(sends==3 and t.authority.plan.key=='0:Small')
   TRINITY=oldT;G=oldG;package.preload.json=preload;package.loaded.json=loaded
 end)
+test('Next Round names an open team decision instead of doing nothing',function()
+  local oldT,oldG,preload,loaded=TRINITY,G,package.preload.json,package.loaded.json
+  package.preload.json=function()return {}end;package.loaded.json=nil
+  local sent={}
+  local t={me='host',host='host',lobby='token',run_id='run',members={host={connected=true},guest={connected=true}},in_run=true,
+    active=function()return true end,flow=F,sy={status=function()end},coop={pending=function()return true end},message=function(m)return m end,
+    authority={run='run',round=3,seq=0,phase='SHOPS',players={host={},guest={}}},debug=function()end,
+    A={view=function(s)return {seq=s.seq}end},STEAMNET={send=function(id,p)sent[#sent+1]={id=id,kind=p.kind,data=p.data}end}}
+  TRINITY=t;G={STATE=2,STATES={BLIND_SELECT=1},TIMERS={REAL=0},GAME={round=3}}
+  assert(loadfile('Trinity/session.lua'))()
+  t.handle('guest',{protocol=1,kind='shop_ready',lobby='token',run='run',data={run='run',round=3,value=true}})
+  local told;for _,p in ipairs(sent)do if p.id=='guest'and p.kind=='error'then told=p.data.reason end end
+  local ready=t.authority.players.guest.ready
+  TRINITY=oldT;G=oldG;package.preload.json=preload;package.loaded.json=loaded
+  assert(not ready and told=='Finish the team transaction first','the click was swallowed')
+end)
+test('an accepted hand survives a teammate who drops out before its turn',function()
+  local oldT,oldG,preload,loaded=TRINITY,G,package.preload.json,package.loaded.json
+  package.preload.json=function()return {}end;package.loaded.json=nil
+  local sent={}
+  local players={host={},guest={pending='hand-1'},mate={}}
+  local t={me='host',host='host',lobby='token',run_id='run',in_run=true,active=function()return true end,flow=F,message=function(m)return m end,
+    members={host={connected=true},guest={connected=true},mate={connected=false}},debug=function()end,
+    authority={run='run',round=3,seq=0,phase='BLIND_ACTIVE',players=players},
+    A={view=function(s)return {seq=s.seq}end},STEAMNET={send=function(id,p)sent[#sent+1]={id=id,kind=p.kind,data=p.data}end}}
+  TRINITY=t;G={STATE=2,STATES={BLIND_SELECT=1},TIMERS={REAL=0},GAME={round=3}}
+  assert(loadfile('Trinity/session.lua'))()
+  -- A waiting seat repeats its request every second, also while somebody is away.
+  local function rejected(action)
+    sent={};t.handle('guest',{protocol=1,kind='begin',lobby='token',run='run',data={run='run',round=3,action=action}})
+    for _,p in ipairs(sent)do if p.id=='guest'and p.kind=='reject'then return true end end
+    return false
+  end
+  local released=rejected('hand-1')
+  players.guest={hand_ready='hand-1'};local locked=rejected('hand-1')
+  players.guest={};local new=rejected('hand-2')
+  players.host.pending='own';t.pending_action={id='own',stage='begin'}
+  t.handle('host',{protocol=1,kind='begin',lobby='token',run='run',data={run='run',round=3,action='own'}})
+  local own=t.pending_action
+  TRINITY=oldT;G=oldG;package.preload.json=preload;package.loaded.json=loaded
+  assert(not released and not locked and own,'the host threw away a hand it still waits for')
+  assert(new,'a new hand has to wait for the missing player')
+end)
 local function setup()
   local s={players={a={},b={},c={}},seq=0,phase='BLIND_SELECT'}
   assert(F.capture(s,'3:Boss',2,{Small='bl_small',Big='bl_big',Boss='bl_wall'},{Small='tag_double',Big='tag_boss'}))

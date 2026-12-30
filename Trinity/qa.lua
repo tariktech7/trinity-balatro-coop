@@ -170,6 +170,12 @@ function T.qa_update(dt)
     if not ok then write('duo-failure.json',{reason=tostring(err),step=q.step});q.step=99 end
     return
   end
+  if q.request.test=='campaign_suite'then
+    if not T.campaign_qa_update then T.load('campaign_qa.lua')end
+    local ok,err=xpcall(function()T.campaign_qa_update(dt)end,debug.traceback)
+    if not ok then write('campaign-failure.json',{reason=tostring(err),step=q.step,state=G.STATE,round=G.GAME and G.GAME.round});q.step=99 end
+    return
+  end
   if q.request.test=='shop_supply_suite'then
     if not T.shop_supply_qa_update then T.load('shop_supply_qa.lua')end
     local ok,err=xpcall(function()T.shop_supply_qa_update(dt)end,debug.traceback)

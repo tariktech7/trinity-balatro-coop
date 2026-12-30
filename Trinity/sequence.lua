@@ -78,6 +78,8 @@ end
 -- Only a small primitive tree is allowed across the wire. Never deserialize Lua
 -- objects/functions or invoke a remote Joker's calculate/set_ability callback.
 local function scalar(n)return type(n)=='number' and n==n and math.abs(n)<1e300 end
+local effect_sounds={};for _,name in ipairs({'button','cancel','card1','chips1','chips2','coin3','foil1','foil2','generic1','holo1','multhit1','multhit2',
+  'negative','other1','polychrome1','slice1','tar1','tarot1','tarot2','timpani','xchips','gong','whoosh1'})do effect_sounds[name]=true end
 function Q.clean_event(e)
   if type(e)~='table' or not scalar(e.at) or e.at<0 or e.at>3600 then return end
   if e.kind~='status' and e.kind~='juice' and e.kind~='hand' and e.kind~='motion' then return end
@@ -100,16 +102,18 @@ function Q.clean_event(e)
       if ({message=true,edition=true,mult_mod=true,chip_mod=true,Xmult_mod=true,Xchip_mod=true,swap=true,no_juice=true,delay=true,level_up=true})[k]
         and (type(v)=='boolean' or scalar(v) or type(v)=='string' and #v<=160)then out.extra[k]=v end
     end
-    if type(e.extra)=='table' then
-      if ({chips1=true,multhit1=true,multhit2=true,coin3=true,generic1=true,tar1=true})[e.extra.sound] then out.extra.sound=e.extra.sound end
-      if scalar(e.extra.volume) and e.extra.volume>=0 and e.extra.volume<=2 then out.extra.volume=e.extra.volume end
-    end
     if type(e.extra)=='table' and type(e.extra.colour)=='table'then
       local c=e.extra.colour
       if scalar(c[1])and scalar(c[2])and scalar(c[3])then out.extra.colour={c[1],c[2],c[3],scalar(c[4])and c[4]or 1}end
     end
+    if type(e.extra)=='table'then
+      for _,k in ipairs({'sound','sound_override'})do if effect_sounds[e.extra[k]or false]then out.extra[k]=e.extra[k]end end
+      local volume,pitch=e.extra.volume,e.extra.pitch
+      if scalar(volume)and volume>=0 and volume<=3 then out.extra.volume=volume end
+      if scalar(pitch)and pitch>0 and pitch<=3 then out.extra.pitch=pitch end
+    end
   elseif e.kind=='motion'then
-    if not ({flip=true,shatter=true,start_dissolve=true,raise=true,lower=true})[e.action]then return end
+    if not ({flip=true,shatter=true,start_dissolve=true,raise=true,lower=true,land=true})[e.action]then return end
     out.action=e.action
   elseif e.kind=='hand'then
     out.values={}
@@ -117,6 +121,12 @@ function Q.clean_event(e)
       local v=e.values and e.values[k]
       if scalar(v) or type(v)=='string' and #v<=96 then out.values[k]=v end
     end
+    -- How the owner's score field moved: only Balatro's own two field sounds.
+    local c=type(e.config)=='table'and e.config or {}
+    out.config={sound=(c.sound=='button'or c.sound=='chips2')and c.sound or nil,nopulse=c.nopulse==true or nil,
+      modded=c.modded==true or nil,still=c.still==true or nil,status=c.status==true or type(c.status)=='string'and #c.status<=32 and c.status or nil}
+    for _,k in ipairs({'volume','pitch'})do if scalar(c[k])and c[k]>0 and c[k]<=2 then out.config[k]=c[k]end end
+    if scalar(c.drain)and c.drain>=.25 and c.drain<=64 then out.config.drain=c.drain end
   else out.a=scalar(e.a)and e.a or .2;out.b=scalar(e.b)and e.b or .1 end
   return out
 end

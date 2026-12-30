@@ -1,10 +1,25 @@
-# Actual test report - native 0.5.10-dev
+# Actual test report - native 0.5.11-dev
 
-## Group saves and Continue list, 29 December 2026
+## Combined build, 30 December 2026
+
+- 330 local checks passed with tools/Test-Native.ps1. These include the
+  owner's Joker values, hidden cards, popup cleanup, shared hand levels,
+  playback timing, vote circles and the side panel.
+- Two campaign fixtures check that a returning seat selects the correct
+  run even with a newer group save and that Joker X Mult applies before
+  a flat Chain bonus. These fixtures use simulated game data.
+- Balatro was not launched for this check. In-game runs, Steam and phone
+  testing of the combined build are open.
+
+All results below refer to earlier builds.
+
+## Public repository (0.5.10-dev and 0.5.9-dev)
+
+### Group saves and Continue list, 29 December 2026
 
 - 315 local checks passed. Fixtures cover group and account separation,
   legacy pairs, stale rows, corrupt files, failed writes, cache rebuilds,
-  a targeted join among 30 groups and native page callbacks.
+  a targeted join among 30 groups and Continue list controls.
 - A separate Lua harness read copies of two seats' earlier isolated QA saves.
   It checked SHA-256, both recovery paths and Windows file replacement with
   a test serializer. The original files remained unchanged.
@@ -20,7 +35,7 @@
   only scrolls.
 - Not tested: phones, controllers and separate Steam clients.
 
-## All Hands In, offers and vote circles, 29 December 2026
+### All Hands In, offers and vote circles, 29 December 2026
 
 On one Windows PC, isolated profiles, real game processes over the LAN transport.
 
@@ -38,6 +53,58 @@ On one Windows PC, isolated profiles, real game processes over the LAN transport
   scoring effect and failed `duo_suite`. It is ignored now.
 
 Not tested: Steam, several PCs, phones, macOS, controllers, balance in whole runs.
+
+## From the old repository (called 0.5.9-dev and 0.5.10-dev there)
+
+### Teammates' hands and the side panel (0.5.10-dev), 30 December 2026
+
+On one Windows PC, isolated profiles, two to four real game processes over the LAN
+transport on loopback.
+
+- **Same count as the own hand:** each seat logged its own hand and every hand it
+  watched. With four players at 4x speed the distance between two effects differed by
+  0 to 4 ms on average and 90 ms at most; with two players at normal speed by 1 ms on
+  average and 5 ms at most. A hand lasted as long for the watcher as for its owner.
+  Before the change it was 16 to 41 ms on average and up to 195 ms.
+- **Joker popups:** a test pointer (not the real mouse) went over every shown Joker,
+  six per hand. The text was identical to the one the owner saw, including a grown,
+  eternal Green Joker and the hand on To Do List.
+- `duo_suite` with two, three and four processes: all checks pass on every seat.
+- **Side panel:** rendered and viewed at 960x540, 1024x768 and 1280x720 with two to
+  four seats, during play, in the shop and on the Blind screen, also in German and
+  Russian. The other twelve languages were not viewed.
+- Unit: 281 checks pass. The price tag test failed before the fix.
+
+Not tested: Steam, several PCs, phones, a controller on a teammate's Joker.
+
+### Whole co-op runs (0.5.9-dev), 30 December 2026
+
+On one Windows PC at 4x speed, isolated profiles, two to four real game processes
+over the LAN transport on loopback, played by a test bot (`campaign_suite`). The bot
+gets free hand levels and, in most runs, a free team Joker, so nothing here says
+anything about balance.
+
+- **Scoring:** 318 plain hands were counted a second time, independent of the
+  mod: 0 differences. For 537 hands with native Jokers, special cards or special
+  Bosses only chips x Mult and the team sum were compared. In the four won runs
+  team total, target, Ante and remaining hands agreed on all seats in every round.
+- **Wins over the Ante 8 Boss:** two runs with two players and one each with three and four,
+  the last one on this code, with no problem reported on any seat. The win reached the
+  normal profile exactly once.
+- **Dropout:** one game was killed in the middle of a hand group and came back after
+  19 seconds with the right score. The first try froze the run and showed the bug
+  fixed in this version; the same step then passed twice.
+- **Cerulean Bell:** two players, forced Boss, a real right click after every Ready.
+  Only the forced card stayed selected, and the full hand was still played.
+- **Speed:** 192 to 200 FPS from the first to the last round, no growing object count
+  beyond the cards that were bought.
+- `duo_suite` with four processes: all checks pass on every seat.
+- Runs that stopped early were caused by the bugs in the changelog or by the bot
+  itself, for example picking a second card while a pack was closing.
+- Unit: 276 checks pass.
+
+Not tested: Steam, several PCs, phones, human balance. A dropout exactly while a pack
+card is taken is only covered by a unit test.
 
 ## Setup without a GitHub account, 29 December 2026
 
@@ -78,7 +145,7 @@ On one Windows PC, isolated profiles, real game processes over the LAN transport
   time. 0.5.5-dev failed: 19 effects became 23, in another order and on other
   cards. Now all of them match, in every pairing of 2 and of 4 players, and with
   one player at game speed 1 and the other at 4.
-- With 2 players a teammate's hand still plays in slow motion (0.75x), on purpose.
+- With two players, that build played a teammate's hand at 0.75x. This changed in 0.5.11-dev.
 - Skipping the Big Blind after a shop with a Charm Tag: failed before for both
   players, now the pack opens and can be left.
 - `preview_suite` and `visual_suite`: pass.

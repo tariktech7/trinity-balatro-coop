@@ -47,12 +47,27 @@ test('Chain caps, expiry, no reused hands, Silence and once-per-Ante rerolls',fu
   play(s,'p1','Pair');play(s,'p2','Pair');assert(s.sy.count==1)
   local w=setup();S.queue(w,{chain='A',xmult=1.75,exclude='p2'});S.queue(w,{chain='B',xmult=1.5,exclude='p2'})
   local x=1;for _,c in ipairs(grant(w,'p1').chain)do x=x*(c.xmult or 1)end;assert(math.abs(x-2)<1e-9,'Chains together exceed X2')
+  local full=setup();for _,name in ipairs({'A','B','C'})do S.queue(full,{chain=name,xmult=1.5,exclude='p2'})end
+  assert(#grant(full,'p1').chain==2 and #full.sy.pending==1,'a Chain without room was spent for nothing')
   local t=setup();S.queue(t,{chain='A',xmult=1.5,exclude='p2'});for i=1,4 do play(t,'p2','High Card') end
   assert(not grant(t,'p1').chain,'an expired Chain was paid')
   local u=setup();u.boss='bl_trinity_silence';play(u,'p1','Pair');play(u,'p2','Pair');assert(u.sy.count==0)
   local v=setup();play(v,'p1','Flush');play(v,'p2','Full House');assert(#v.players.p1.mail==1)
   A.open(v,2,100000,1);for id in pairs(v.players) do assert(A.enter(v,id,2,4,100000)) end
   play(v,'p1','Flush');play(v,'p2','Full House');assert(v.sy.count==0)
+end)
+test('a voucher that lowers the Ante lowers it once for every seat',function()
+  for n=2,4 do
+    local s=setup(n);local m={ante_vouchers={'v_hieroglyph','v_grabber',7}}
+    S.status(s,'p1',m);S.status(s,'p1',m)
+    assert(#s.players.p1.mail==0,'the buyer already paid in the own game')
+    for i=2,n do
+      local mail=s.players['p'..i].mail
+      assert(#mail==1 and mail[1].kind=='ante' and mail[1].amount==1 and mail[1].when=='clear','one seat kept its old Ante')
+    end
+    S.status(s,'p2',{ante_vouchers={'v_hieroglyph'}});assert(#s.players.p1.mail==1 and #s.players.p2.mail==1)
+    S.status(s,'p1',{ante_vouchers={'v_hieroglyph','v_petroglyph'}});assert(#s.players.p2.mail==2)
+  end
 end)
 test('a Chain finished in a group reaches the hand that still waits, and a canceled hand returns it',function()
   local s=setup(3);local ids={'p1','p2','p3'}
@@ -295,6 +310,26 @@ test('presentation translates joker effect messages and sequence allows safe eff
   local bad=Q.clean_event{kind='status',at=.1,area='play',index=1,eval='extra',
     extra={message='ok',sound='../../evil',volume=99}}
   assert(bad and not bad.extra.sound and not bad.extra.volume)
+  local muted=Q.clean_event{kind='status',at=.1,area='coop',index=1,eval='extra',
+    extra={sound='tar1',sound_override='chips2',volume=0,pitch=0}}
+  assert(muted.extra.sound=='tar1' and muted.extra.sound_override=='chips2' and muted.extra.volume==0 and not muted.extra.pitch)
 end)
 
+test('campaign check applies team Joker X Mult before a flat Chain bonus',function()
+  local t={qa={step=0,request={shared='shared',seat=2}},view={volley=1},
+    native_mods={mult=5,xmult=2,chain={{name='House Edge',mult=10}}}}
+  local card={config={center={key='c_base'},card_key='H_5'},highlighted=true,ability={}}
+  local g={STATE=1,STAGE=1,STAGES={MAIN_MENU=1},MAIN_MENU_UI={},TIMERS={REAL=4},
+    hand={cards={card},highlighted={card}},jokers={cards={}},
+    GAME={round=1,used_vouchers={},hands={['High Card']={chips=5,mult=1}}}}
+  local result
+  local env=setmetatable({TRINITY=t,G=g,copy_table=function(x)return x end,
+    require=function()return {encode=function(data)if data.volley then result=data end;return ''end}end,
+    io={open=function()return {close=function()end,write=function()end}end},love={timer={getTime=function()return 4 end,getDelta=function()return .01 end},
+    graphics={captureScreenshot=function()end}}},{__index=_G})
+  setfenv(assert(loadfile('Trinity/campaign_qa.lua')),env)()
+  t.campaign_qa_update(.01);t.native_begin()
+  t.pending_action={score=220,category='High Card'};t.native_finish()
+  assert(result and result.want==220,'expected (5+5) chips times ((1+5) x 2 + 10) Mult')
+end)
 end

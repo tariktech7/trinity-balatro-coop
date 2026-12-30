@@ -11,8 +11,8 @@ Kurzregeln stehen in [AGENTS.md](AGENTS.md), der vollständige Ablauf in
 
 TRINITY ist eine Koop-Mod für das originale Balatro (Steamodded + Lovely, Lua)
 für 2 bis 4 Spieler. Das Repository ist öffentlich unter
-`tariktech7/trinity-balatro-coop`; das alte private Repository von `JoyBoyra` ist
-ein Archiv und bekommt keine Pushes mehr. Desktop spielt über Steam, Telefone im selben WLAN.
+`tariktech7/trinity-balatro-coop`. Desktop spielt über Steam,
+Telefone im selben WLAN.
 Die Version steht in `Trinity/Trinity.json` und `Trinity/main.lua` und muss in
 beiden gleich sein.
 
@@ -120,11 +120,13 @@ Grenzen, gemessen am 23. Dezember 2026:
 
 ## Aufgaben
 
-Stand 29. Dezember 2026, Version 0.5.10-dev, 315 lokale Checks grün. Details zu
+Stand 30. Dezember 2026, Version 0.5.11-dev, 330 lokale Checks grün. Details zu
 Fehlern stehen in [KNOWN_ISSUES.md](KNOWN_ISSUES.md), die Diskussion in den Issues.
 
 Als Nächstes:
 
+- [ ] 0.5.11-dev im Spiel prüfen, insbesondere die gemeinsame Anzeige in
+      duo_suite und den Wiedereinstieg in campaign_suite.
 - [ ] Fortsetzen-Liste auf dem Telefon und mit Controller bedienen.
 - [ ] „Installieren und neu starten“ im Koop-Menü beim nächsten Release im
       laufenden Spiel prüfen. Die Suche nach Updates ist geprüft.
@@ -136,7 +138,7 @@ Als Nächstes:
       All Hands In in ganzen Runs prüfen.
 - [ ] Angebots-Pop-up mit Controller und auf dem Telefon ansehen.
 
-Test auf echten Telefonen, alle mit 0.5.7:
+Test auf echten Telefonen, alle mit 0.5.11-dev:
 
 - [ ] iOS-Update über die bestehende App, Spielstand bleibt erhalten.
 - [ ] Lobby erstellen, in der Liste finden und beitreten, ohne Hänger.
@@ -165,6 +167,16 @@ Offen seit der öffentlichen Freigabe:
 - [ ] Installer signieren, sonst warnt Edge beim Download.
 
 Erledigt:
+
+- [x] 30. Dezember 2026. Beide Entwicklungsstände für 0.5.11-dev zusammengeführt.
+      Aufrufe, Tonfilter und den Wiedereinstieg der Kampagne abgeglichen.
+- [x] 30. Dezember 2026. Gemeinsamen Joker-Hover, Beträge und Seitenleiste lokal
+      geprüft. Die Berichte trennen die alten Spielläufe von den aktuellen Tests.
+- [x] 30. Dezember 2026 im alten Repo (dort 0.5.10-dev genannt). Joker-Hover,
+      Wiedergabe im Originaltakt und größere Seitenleiste.
+- [x] 30. Dezember 2026 im alten Repo (dort 0.5.9-dev genannt). Ganze Koop-Runs
+      mit zwei bis vier Prozessen nachgerechnet und Ausfälle bei der Wertung
+      behoben. Die neue Prüfung heißt `campaign_suite`.
 
 - [x] 30. Dezember 2026: v0.5.10-dev als Release veröffentlicht, Prüfsummen und
       Inhalt des ZIP gegen das Repo geprüft, auf einem Windows-PC installiert. Die

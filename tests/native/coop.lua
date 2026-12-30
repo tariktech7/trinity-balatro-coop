@@ -20,8 +20,40 @@ local function runtime_fixture(initial_metadata)
     evaluate_poker_hand=stub,get_X_same=stub,copy_table=function(v)return v end,
     pseudoseed=stub,require=function(name)return require(name)end},{__index=_G})
   local chunk=assert(loadfile('Trinity/coop_runtime.lua'));setfenv(chunk,env);chunk()
-  return t,G,SMODS
+  return t,G,SMODS,env
 end
+
+test('the price tag of the team Joker goes once it is bought',function()
+  local t,G,_,env=runtime_fixture()
+  local stub=function()end
+  local tags={}
+  env.UIBox=function(def)
+    local box={config=def.config,text=def.definition.nodes[1].nodes[1].config.text}
+    function box:remove()self.REMOVED=true end
+    tags[#tags+1]=box;return box
+  end
+  env.darken=function(c)return c end;env.lighten=env.darken;env.play_sound=stub
+  setmetatable(env.CardArea,{__call=function()
+    local area={cards={},T={},ARGS={}}
+    function area:emplace(c)self.cards[#self.cards+1]=c end
+    return area
+  end})
+  setmetatable(env.Card,{__call=function()
+    return {ID=1,T={},states={drag={}},children={},start_materialize=stub,juice_up=stub}
+  end})
+  G.UIT={ROOT=1,R=2,T=3};G.C.BLACK={};G.C.WHITE={};G.STATE=G.STATES.SHOP
+  t.prepare_coop_atlas=stub;t.coop_ids=function()return {'a','b'}end;t.loc=function(key)return key end
+  local coop={offer={key='handshake',share=50}}
+  t.coop_view=function()return {coop=coop}end
+  t.coop_slot_update()
+  local price;for _,box in ipairs(tags)do if box.text=='$50'then price=box end end
+  assert(price and not price.REMOVED,'the offer shows no price')
+  coop.owned=coop.offer;coop.offer=nil
+  t.coop_slot_update()
+  assert(price.REMOVED,'the price still hangs on the bought team Joker')
+  local label=tags[#tags]
+  assert(label.text=='coop_entry'and not label.REMOVED,'the bought team Joker has no Co-op label')
+end)
 
 test('Joker lookups ignore a coop slot whose CardArea was already cleared',function()
   local t,G,SMODS=runtime_fixture()
@@ -338,7 +370,8 @@ local function all_hands_runtime(hands,view_ref)
     GAME={hands=hands,round=1},sort_id=0,CARD_W=1,CARD_H=1,P_CENTERS={},P_CARDS={},
     C={CLEAR={},GREEN={},MONEY={},BLUE={},UI={TEXT_LIGHT={}}},I={MOVEABLE={}},TIMERS={REAL=0},
     CONTROLLER={locked=false},handlist={'Flush','Pair'}}
-  local SMODS={get_card_areas=function()return {}end,Atlas=stub,Joker=stub,
+  local SMODS={get_card_areas=function()return {}end,Atlas=stub,
+    Joker=function(center)G.P_CENTERS['j_trinity_'..center.key]=center end,
     calculate_context=stub,always_scores=function()return false end,
     upgrade_poker_hands=function(args)
       local list=type(args.hands)=='table'and args.hands or {args.hands}
@@ -375,6 +408,24 @@ local function all_hands_runtime(hands,view_ref)
   local chunk=assert(loadfile('Trinity/coop_runtime.lua'));setfenv(chunk,env);chunk()
   return t,G,SMODS,env,sent,notices
 end
+
+test('team Joker tooltips use the shared All Hands In level through preview facts',function()
+  local P=assert(loadfile('Trinity/preview.lua'))()
+  local co={owned={key='all_hands'},all_hands_levels={Flush=14}}
+  local t,G=all_hands_runtime({Flush={level=3}},{v={coop=co}})
+  local f={seq=1,round=1,phase='play',hand={},play={},jokers={}}
+  for i,key in ipairs(t.coop.keys)do
+    local id='j_trinity_coop_'..key
+    local center=assert(G.P_CENTERS[id])
+    f.jokers[i]={key=id,vars=P.facts({config={center=center},facing='front'})}
+  end
+  local jokers=assert(P.clean(f)).jokers
+  assert(#jokers==4)
+  for _,j in ipairs(jokers)do
+    if j.key=='j_trinity_coop_all_hands' then assert(j.vars[1]==14)
+    else assert(not j.vars)end
+  end
+end)
 
 test('all_hands rules 1-5: sum, propagation, Arm, buy/sell, voting and price',function()
   local s,ids=setup(3,'all_hands')

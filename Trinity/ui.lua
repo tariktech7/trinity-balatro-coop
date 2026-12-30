@@ -310,7 +310,11 @@ local function lobby_page(nodes,mode)
   local action
   if T.joining then action=K.col({text(T.loc('joining'),.5)},{minw=5,minh=.9})
   elseif T.in_run then action=nil
-  elseif host then action=K.play('trinity_start',T.loc('start'),#ids>=2 and G.C.BLUE or false,{col=true,minw=6})
+  elseif host then
+    -- A click could only answer that somebody is missing; the seat list says who.
+    local complete=#ids>=2
+    for _,id in ipairs(ids) do local m=T.members[id];complete=complete and m.ready and m.connected end
+    action=K.play('trinity_start',T.loc('start'),complete and G.C.BLUE or false,{col=true,minw=6})
   else
     local ready=T.members[T.me] and T.members[T.me].ready
     action=K.play('trinity_ready',T.loc(ready and 'mark_unready' or 'mark_ready'),ready and G.C.ORANGE or G.C.GREEN,{col=true,minw=6})
@@ -505,7 +509,8 @@ function T.menu(page,saves)
   elseif page=='lobby' and T.lobby then lobby_page(nodes,mode) end
   if not steam and (page=='host' or T.status=='') then
     local diagnostic=T.STEAMNET.failure_code and T.STEAMNET.failure_code()
-    nodes[#nodes+1]=K.warn(T.loc('steam_required')..(diagnostic and ' ['..diagnostic..']' or ''))
+    local missing=T.loc('steam_required')..(diagnostic and ' ['..diagnostic..']' or '')
+    if missing~=T.status then nodes[#nodes+1]=K.warn(missing) end
   end
   if T.status~='' then nodes[#nodes+1]=K.warn(T.status) end
   -- The version is visible on purpose: a device report can be matched to a build

@@ -1,5 +1,60 @@
 # Changes
 
+## 0.5.11-dev - Both versions in one
+
+This build brings the two separate 0.5.10-dev builds together.
+Everyone in the lobby needs 0.5.11-dev.
+
+### Teammates' hands like your own
+
+- **Point at a teammate's Joker.** While a teammate's hand is on the table, their
+  Jokers answer the mouse like your own: name, text, rarity, edition and stickers.
+  The numbers are the owner's, so a grown Green Joker shows its real Mult.
+  Words such as a poker hand or a suit appear in your own language.
+- **A teammate's hand counts exactly like your own.** Effects used to arrive in
+  bursts ten times a second. They now follow the original timing, even with
+  two players. Earlier local tests measured an average difference of 1 to 5 ms.
+  The score field pulses, the sum counts down with sound, and the cards arrive
+  and leave one after another.
+- **A side panel you can read.** Same frame, boxes and text sizes as Balatro's own
+  field on the left, one box per player, bigger buttons. It names every vote in one
+  list and stays readable at 960x540.
+- **The team Joker keeps clear of the Boss Blind** when the side panel is tall.
+- **The price leaves the team Joker once it is bought.** The tag stayed on the card,
+  and the deck covered half of it. It now hangs above the card as in the shop.
+- You can no longer click or drag a teammate's cards during scoring.
+
+### Fixes from full four-player test runs
+
+- **No freeze after a dropout.** When a player lost the connection while the hands
+  of the group were being shown, the next player's game threw its own accepted hand
+  away. After the reconnect everybody waited for that hand forever. It is kept now.
+- **Packs always close.** When a player dropped out just while a teammate took a
+  card from a pack, that pack stayed off screen and the teammate could not go on.
+- **Cerulean Bell no longer rejects a ready hand.** A right click after Ready clears
+  the selection, and TRINITY picks the cards again when the hand is due. It counted
+  the forced card twice and threw the hand out of the group.
+- **Hieroglyph and Petroglyph count for the team.** They lowered the Ante only for
+  the player who bought them. From then on that player saw other targets, missed
+  shared Boss and Tag changes and would have won at another time. Now everybody
+  goes back one Ante per bought voucher; only the buyer loses the hand or discard.
+- **Boss Tags no longer block the Blind screen.** When several players rerolled the
+  Boss, a tap on Select in between was lost and the panel kept saying "Waiting for
+  the host's Blind plan". The tap is now kept, and when a reroll withdraws the
+  votes, the panel asks again.
+- **Everybody sees an open team purchase.** When one player wanted to buy the team
+  Joker, the others saw nothing and their Next Round button did nothing. The side
+  panel now shows "Team purchase 1/4", and Next Round says what it waits for.
+- **Whole numbers as targets.** With four players the Big Blind in Ante 2 asked for
+  5,518.5 chips. Targets are now always whole numbers.
+- **Start waits for everyone.** The host's Start button stays grey until all
+  players are ready. Before, a click only answered "All players must be ready and
+  connected". The lobby also no longer shows its Steam error twice.
+- **The side panel says Shop in the shop.** It showed "Cash out" for every player
+  who was already shopping, and "Waiting for hand cards" outside of Blinds.
+- **No wasted Chains.** A Chain that finds the X2 limit already reached now waits
+  for the next hand instead of being used up without effect.
+
 ## 0.5.10-dev - Continue with every group
 
 - **Continue** keeps the latest co-op run for each group on your account.

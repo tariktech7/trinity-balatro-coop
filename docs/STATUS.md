@@ -1,3 +1,70 @@
+# Gemeinsame Version 0.5.11-dev - 30. Dezember 2026
+
+Beide Entwicklungsstände sind zusammengeführt. Alle Mitspieler brauchen
+0.5.11-dev. Beim Vorrechnen erscheint der Betrag jedes Team-Jokers im
+Originaltakt. Für die Beschreibung fremder Joker gelten die geprüften Werte
+des Besitzers. Beim Verdecken schließt sich der Hinweis. Der frühere Ansatz
+mit Kopien der Fähigkeiten und des Spielkontexts entfällt.
+
+Die Seitenleiste nennt die Stimmen, die farbigen Kreise bleiben auf den
+Blind-Knöpfen. Menühinweis, Angebote, Geldregler, die vier Team-Joker und
+die Fortsetzen-Liste je Gruppe bleiben erhalten. Setup und Updates verwenden
+das öffentliche Repository von tariktech7.
+
+Der Kampagnentest speichert wie der Duo-Test in der isolierten Gruppenliste.
+Beim Wiedereinstieg wählt er den Lauf des Hosts anhand der Run-ID. Seine
+Gegenrechnung wendet den Joker-Multiplikator vor dem festen Chain-Bonus an.
+
+330 lokale Prüfungen mit tools/Test-Native.ps1 bestanden. Im Spiel wurde
+dieser gemeinsame Stand noch nicht geprüft. Die nachfolgenden Berichte
+beziehen sich auf die jeweiligen Vorgängerversionen.
+
+# Aus dem alten Repo, dort 0.5.9-dev und 0.5.10-dev genannt
+
+## Haende der Mitspieler wie die eigenen 0.5.10-dev - 30. Dezember 2026
+
+- Joker-Hover: `P.facts` liest beim Besitzer die Werte, die sein eigener Joker-Text
+  gerade nennt, und schickt Zahlen und Wortschluessel (`@poker_hands:Pair`), nie
+  freien Text. `P.clean` prueft beides. `readable`/`owner_text` in `presentation.lua`
+  setzen sie in Balatros eigenes Popup ein. Klicken und Ziehen bleiben gesperrt.
+  Misprint schickt nichts: Sein Text zeigt die naechste Karte des Decks.
+- Wiedergabe: Effekte liefen beim Eintreffen der Pakete, also alle 0,1 s gebuendelt.
+  Jetzt laeuft jede fremde Hand `HEAD_START` (0,2 s) spaeter und im Originalabstand;
+  kommt etwas zu spaet, waechst der Abstand bis `MAX_WAIT`. Zeitlupe entfernt.
+- Das Punktefeld bewegt `update_hand_text` selbst. Neu im Band: Ton und Pulse des
+  Feldes (`config`), `land` (Karte erreicht den Tisch) und das Herunterzaehlen.
+- Seitenleiste: Rahmen, Kaesten und Schriftgroessen wie in `create_UIBox_HUD`, eine
+  Zeile je Spieler, Abstimmungen in einer Liste. Lange Woerter schrumpfen nur in
+  ihrer Spalte. In breiten Fenstern rueckt sie in den freien Rand.
+- Preisschild des Team-Jokers: `T.coop_price` wurde nie gesetzt, das Schild blieb nach
+  dem Kauf haengen. Jetzt gesetzt, mit Test in `tests/native/coop.lua`.
+- `duo_suite` zeigt mit eigenem Zeiger auf fremde Joker und vergleicht den Text mit
+  dem des Besitzers; `hands_only` endet nach den Haenden. `preview_suite` kennt
+  `language` und prueft die Kartengroesse.
+- Geprueft: siehe `TEST_REPORT.md`. Offen: Steam, mehrere PCs, Telefone.
+
+## Fehler aus ganzen Koop-Runs 0.5.9-dev - 30. Dezember 2026
+
+- `campaign_qa.lua` (neu): `campaign_suite` spielt mit 2 bis 4 echten Prozessen
+  einen ganzen Run. Er rechnet einfache Haende unabhaengig nach und vergleicht
+  Teamkonto, Ziel, Geld, Haende, Ante und FPS auf jedem Platz.
+- Ausfall waehrend der Wertung: `begin` wird jede Sekunde wiederholt. Der Host lehnte
+  das bei fehlendem Mitspieler auch fuer angenommene Haende ab, das Spiel vergass sie
+  und das Konto wartete ewig. Angenommene Haende werden jetzt nicht mehr abgelehnt.
+- Packs: `end_consumeable` ruft nur Balatro selbst auf, einmal nach der genommenen
+  Karte. Die Sperre bei fehlendem Mitspieler liegt jetzt allein auf `skip_booster`.
+- Cerulean Bell: `T.select_reserved` waehlt die gesperrten Karten neu aus, ohne die
+  Zwangskarte doppelt zu zaehlen (Rechtsklick nach Bereit).
+- Hieroglyph/Petroglyph: `Card:apply_to_run` merkt den Kauf in `G.GAME.trinity_ante`,
+  `S.team_ante` schickt den anderen je Voucher einmal die Post `ante`. Vorher blieb
+  der Kaeufer allein einen Ante zurueck, und `update_blind_plan` glich nicht mehr ab.
+- Boss-Tags: Ein Tipp waehrend eines Boss-Neuwurfs bleibt als `blind_intent`
+  erhalten. Zieht ein Neuwurf die Stimmen zurueck, verschwindet auch der Hinweis.
+- Offener Teamkauf steht in der Seitenleiste, `shop_ready` meldet den Grund.
+- Ziele sind ganze Zahlen (`scaling.amount`), Start erst wenn alle bereit sind,
+  Seitenleiste zeigt Shop statt Cash out, volle Chain-Grenze verbraucht nichts.
+- Geprueft: siehe `TEST_REPORT.md`. Offen: Steam, mehrere PCs, Telefone.
+
 # Fortsetzen je Spielergruppe (0.5.10-dev) - 29. Dezember 2026
 
 - Pro Konto und Spielergruppe bleibt der letzte Koop-Run samt Sicherung erhalten.
@@ -131,7 +198,7 @@
   `trinity_joker:...` in die eigene Sprache. Neue Keys (`trinity_fx_mult`,
   `trinity_fx_upgrade`, `trinity_fx_reroll`, `trinity_fx_hand`,
   `trinity_fx_discard`) in allen 15 Sprachdateien.
-- Teil 2 (Hover-Kontext): `Trinity/preview.lua` erfasst `frame.jctx` nur fuer
+- Teil 2 (historisch, durch P.facts in 0.5.11-dev ersetzt): `Trinity/preview.lua` erfasst `frame.jctx` nur fuer
   vorhandene aufgedeckte Kontext-Joker (`Fortune Teller`, `Blue Joker`,
   `Abstract Joker`, `Erosion`, `Mail-In Rebate`, `Bull`, `Ancient Joker`,
   `Castle`, `The Idol`, `Satellite`, `Bootstraps`, Wahrscheinlichkeits-Joker) —
@@ -150,6 +217,8 @@
   In-Game-Hover-Lauf.
 
 # Joker-Hover bei Mitspielern (Worktree feat/joker-hover) - 29. Dezember 2026
+
+Dieser frühere Ansatz wurde in 0.5.11-dev durch P.facts und owner_text ersetzt.
 
 - `Trinity/preview.lua`: `P.capture` und `P.clean` senden bzw. pruefen pro
   aufgedecktem Joker ein eng begrenztes `ability`-Snapshot (nur Zahlen, kurze
@@ -878,8 +947,8 @@ Lovely 0.10.0 und der getestete Steamodded-Commit bleiben gepinnt; Paket/Dateien
 werden per SHA-256 geprueft. Bestehende Loader/Modordner werden gesichert, Fehler
 nehmen Dateioperationen zurueck; Originalspiel, Solo-Saves und fremde Mods bleiben.
 
-Oeffentliche Releases funktionieren ohne Anmeldung. Fuer das private Repository
-oeffnen drei Settings-Klicks in 1,8 Sekunden einen GitHub-Device-Login im Browser,
+Die folgenden Login-Schritte beschreiben den alten Installer vor 0.5.8-dev.
+Damals öffneten drei Settings-Klicks in 1,8 Sekunden einen GitHub-Device-Login im Browser,
 ueber die offizielle, bei Bedarf geprueft geladene GitHub CLI. Keine eingebauten
 Tokens/Passwoerter; Zugang bleibt von echten Repository-Rechten abhaengig. UI-
 Dreifachklick/Geraetecode und WPF-Start beobachtet. Loginabschluss selbst ist eine
@@ -1091,7 +1160,7 @@ Die Mod ist installierbarer Entwicklungsstand; COMPLETE/Stable ist nicht erreich
 Altes Standalone/RPG-Material und alte ZIPs bleiben archiviert in `local/legacy-v2/`.
 Backups in `local/mod-reset-backup/` und `local/content-v03-backup/` erhalten.
 Beim Architekturreset war kein Git vorhanden; keine alte Historie wurde geloescht.
-Seit 2026-11-16: privates GitHub-Repository JoyBoyra/trinity-balatro-coop,
+Das öffentliche GitHub-Repository ist tariktech7/trinity-balatro-coop,
 gemeinsamer Projektplan in PROJECT_PLAN.md und Arbeitsablauf in CONTRIBUTING.md.
 Aktuelle Nutzeranweisung erlaubt gepruefte direkte Commits auf main. Jede
 Mod-Codeaenderung aktualisiert diesen Stand; Push-/PR-CI pruefen Repository-Hygiene

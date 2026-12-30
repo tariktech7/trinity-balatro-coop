@@ -32,6 +32,7 @@ end
 function T.metadata()
   local m={money=G.GAME.dollars,discards=G.GAME.current_round.discards_left,jokers={},ack_mail={},items={},pack_items={},
     free_slots=math.max(0,G.consumeables.config.card_limit-#G.consumeables.cards)}
+  m.ante_vouchers=G.GAME.trinity_ante
   local p=T.view and T.view.players[T.me]
   for _,entry in ipairs(p and p.mail or {}) do
     if G.GAME.trinity_mail and G.GAME.trinity_mail[entry.id] and #m.ack_mail<256 then m.ack_mail[#m.ack_mail+1]=entry.id end
@@ -129,6 +130,8 @@ function T.apply_mail()
     if not G.GAME.trinity_mail[m.id] and clear then
       if m.kind=='money' then ease_dollars(m.amount,true)
       elseif m.kind=='hand' then ease_hands_played(m.amount)
+      elseif m.kind=='ante' then
+        local r=G.GAME.round_resets;ease_ante(-m.amount);r.blind_ante=(r.blind_ante or r.ante)-m.amount
       elseif m.kind=='discard' and G.GAME.blind.in_blind then ease_discard(m.amount)
       elseif m.kind=='reroll' then G.GAME.current_round.free_rerolls=(G.GAME.current_round.free_rerolls or 0)+m.amount;calculate_reroll_cost(true)
       elseif m.kind=='remove_card' then

@@ -470,8 +470,10 @@ local function place_slot()
   local deck=G.deck.T
   local top=G.consumeables and G.consumeables.T.y+G.consumeables.T.h or 0
   if T.preview_box and not T.preview_box.REMOVED then top=T.preview_box.T.y+T.preview_box.T.h end
-  local above=deck.y-top>=G.CARD_H*slot_scale+.6
-  local scale=above and slot_scale or slot_narrow
+  -- On the Blind screen the gap beside the deck belongs to the Boss Blind.
+  local fits=math.min(slot_scale,(deck.y-top-.75)/G.CARD_H)
+  local above=fits>=(G.STATE==G.STATES.BLIND_SELECT and .3 or slot_scale)
+  local scale=above and fits or slot_narrow
   local w,h=G.CARD_W*scale,G.CARD_H*scale
   area.T.w=w;area.T.h=h
   if above then area.T.x=deck.x+(deck.w-w)/2;area.T.y=deck.y-.3-h
@@ -497,9 +499,8 @@ function T.coop_slot_update()
     local c=T.coop_slot_card()
     -- Buying keeps the very same card on the table; only its price tag goes.
     local kept=c and T.coop_card_signature==card_sig
-    clear_tag('coop_price')
+    clear_tags()
     if not kept then
-      clear_tags()
       for i=#T.coop_slot.cards,1,-1 do retire(T.coop_slot.cards[i])end
       c=nil
     end
@@ -511,9 +512,10 @@ function T.coop_slot_update()
       c.states.drag.can=false;c.cost=owned.share*#T.coop_ids();c.sell_cost=math.floor(owned.share/2)*#T.coop_ids()
       if owned.edition then c:set_edition({[owned.edition]=true},true,true)end
       T.coop_slot:emplace(c);c:start_materialize()
-      T.coop_label=tag(c,'tm',-.02,T.loc('coop_entry'),.28,G.C.WHITE,G.C.GREEN)
     elseif kept and not offer then c:juice_up(.5,.4);play_sound('card1')end
-    if owned and offer then T.coop_price=tag(c,'bm',-.12,'$'..owned.share,.28,G.C.MONEY)end
+    -- The price hangs above the card, as in the shop, until the team has bought it.
+    if offer then T.coop_price=tag(c,'tm',-.02,'$'..owned.share,.34,G.C.MONEY)
+    elseif owned then T.coop_label=tag(c,'tm',-.02,T.loc('coop_entry'),.28,G.C.WHITE,G.C.GREEN)end
     T.coop_slot_signature=sig;T.coop_card_signature=card_sig
   end
   place_slot()
