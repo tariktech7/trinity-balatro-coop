@@ -155,7 +155,8 @@ Lokal:
 Vor einer öffentlichen Freigabe:
 
 - [ ] `JoyBoyra` stellt das Repository auf öffentlich (nur dieses Konto darf das).
-- [ ] Danach v0.5.10-dev veröffentlichen, nicht vorher: Setup lädt nur noch anonym.
+- [ ] Release v0.5.10-dev prüfen (Tag gesetzt am 30. Dezember 2026). Setup und Update
+      laden erst, wenn das Repository öffentlich ist; bis dahin nur die ZIP mit Login.
 - [ ] Rechte an der Anime-Kartengrafik klären.
 - [ ] Alte PR-Verweise auf private Mailadressen prüfen.
 - [ ] Installer signieren, sonst warnt Edge beim Download.
