@@ -8,6 +8,7 @@ test('preview readiness uses each player and the active hand or shop barrier',fu
   p.pending='action';assert(P.status(v,'a',m)=='hand_resolving');p.pending=nil
   p.hands=0;assert(P.status(v,'a',m)=='preview_no_hands')
   v.phase='SHOPS';assert(P.status(v,'a',m)=='not_ready');p.ready=true;assert(P.status(v,'a',m)=='ready')
+  v.phase='BLIND_COMPLETE';assert(P.status(v,'a',m)=='preview_cashout'and P.status(v,'a',m,{phase='shop'})=='preview_shop')
   m.connected=false;assert(P.status(v,'a',m)=='recovering')
 end)
 local function frame(seq)

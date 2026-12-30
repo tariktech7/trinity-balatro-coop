@@ -1,5 +1,37 @@
 # Changes
 
+## 0.5.9-dev - Fixes from full four-player test runs
+
+- **No freeze after a dropout.** When a player lost the connection while the hands
+  of the group were being shown, the next player's game threw its own accepted hand
+  away. After the reconnect everybody waited for that hand forever. It is kept now.
+- **Packs always close.** When a player dropped out just while a teammate took a
+  card from a pack, that pack stayed off screen and the teammate could not go on.
+- **Cerulean Bell no longer rejects a ready hand.** A right click after Ready clears
+  the selection, and TRINITY picks the cards again when the hand is due. It counted
+  the forced card twice and threw the hand out of the group.
+- **Hieroglyph and Petroglyph count for the team.** They lowered the Ante only for
+  the player who bought them. From then on that player saw other targets, missed
+  shared Boss and Tag changes and would have won at another time. Now everybody
+  goes back one Ante per bought voucher; only the buyer loses the hand or discard.
+- **Boss Tags no longer block the Blind screen.** When several players rerolled the
+  Boss, a tap on Select in between was lost and the panel kept saying "Waiting for
+  the host's Blind plan". The tap is now kept, and when a reroll withdraws the
+  votes, the panel asks again.
+- **Everybody sees an open team purchase.** When one player wanted to buy the team
+  Joker, the others saw nothing and their Next Round button did nothing. The side
+  panel now shows "Team purchase 1/4", and Next Round says what it waits for.
+- **Whole numbers as targets.** With four players the Big Blind in Ante 2 asked for
+  5,518.5 chips. Targets are now always whole numbers.
+- **Start waits for everyone.** The host's Start button stays grey until all
+  players are ready. Before, a click only answered "All players must be ready and
+  connected". The lobby also no longer shows its Steam error twice.
+- **The side panel says Shop in the shop.** It showed "Cash out" for every player
+  who was already shopping, and "Waiting for hand cards" outside of Blinds.
+- **No wasted Chains.** A Chain that finds the X2 limit already reached now waits
+  for the next hand instead of being used up without effect.
+- All players need this version.
+
 ## 0.5.8-dev - No GitHub account needed
 
 - Setup for Windows (2.3.0) and macOS (1.1.0) and the in-game update no longer

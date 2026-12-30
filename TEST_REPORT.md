@@ -1,4 +1,33 @@
-# Actual test report - native 0.5.8-dev
+# Actual test report - native 0.5.9-dev
+
+## Whole co-op runs, 30 December 2026
+
+On one Windows PC at 4x speed, isolated profiles, two to four real game processes
+over the LAN transport on loopback, played by a test bot (`campaign_suite`). The bot
+gets free hand levels and, in most runs, a free team Joker, so nothing here says
+anything about balance.
+
+- **Scoring:** 318 plain hands were counted a second time, independent of the
+  mod: 0 differences. For 537 hands with native Jokers, special cards or special
+  Bosses only chips x Mult and the team sum were compared. In the four won runs
+  team total, target, Ante and remaining hands agreed on all seats in every round.
+- **Wins over the Ante 8 Boss:** two runs with two players and one each with three and four,
+  the last one on this code, with no problem reported on any seat. The win reached the
+  normal profile exactly once.
+- **Dropout:** one game was killed in the middle of a hand group and came back after
+  19 seconds with the right score. The first try froze the run and showed the bug
+  fixed in this version; the same step then passed twice.
+- **Cerulean Bell:** two players, forced Boss, a real right click after every Ready.
+  Only the forced card stayed selected, and the full hand was still played.
+- **Speed:** 192 to 200 FPS from the first to the last round, no growing object count
+  beyond the cards that were bought.
+- `duo_suite` with four processes: all checks pass on every seat.
+- Runs that stopped early were caused by the bugs in the changelog or by the bot
+  itself, for example picking a second card while a pack was closing.
+- Unit: 276 checks pass.
+
+Not tested: Steam, several PCs, phones, human balance. A dropout exactly while a pack
+card is taken is only covered by a unit test.
 
 ## Setup without a GitHub account, 29 December 2026
 

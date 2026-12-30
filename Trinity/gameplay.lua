@@ -23,7 +23,7 @@ end
 refs.blind_amount=get_blind_amount
 function get_blind_amount(ante,...)
   local amount=refs.blind_amount(ante,...)
-  if T.active() then return math.floor(amount*T.scaling.factor(count(),ante,T.options and T.options.mode)) end
+  if T.active() then return T.scaling.amount(amount,count(),ante,T.options and T.options.mode) end
   return amount
 end
 refs.shuffle=CardArea.shuffle
@@ -104,6 +104,23 @@ for _,name in ipairs({'add_to_highlighted','remove_from_highlighted','sort'}) do
     if self==G.hand and hand_locked() then return end
     return original(self,...)
   end end
+end
+-- A right click still clears a locked selection, so pick the reserved cards again.
+function T.select_reserved(cards)
+  local selected,owned={},{}
+  for _,c in ipairs(G.hand.highlighted) do selected[c.sort_id]=true end
+  local valid=#G.hand.highlighted==#cards
+  for _,id in ipairs(cards) do if not selected[id] then valid=false;break end end
+  if valid then return true end
+  for _,c in ipairs(G.hand.cards) do owned[c.sort_id]=c end
+  for _,id in ipairs(cards) do if not owned[id] then return false end end
+  T.native_play=true
+  G.hand:unhighlight_all()
+  -- Cerulean Bell's forced card stays selected here; adding it again would count twice.
+  selected={};for _,c in ipairs(G.hand.highlighted) do selected[c.sort_id]=true end
+  for _,id in ipairs(cards) do if not selected[id] then G.hand:add_to_highlighted(owned[id]) end end
+  T.native_play=false
+  return #G.hand.highlighted==#cards
 end
 for _,name in ipairs({'click','drag'}) do
   local original=Card[name]
@@ -265,6 +282,8 @@ for key,kind in pairs({select_blind='select',skip_blind='skip'}) do
     -- Everyone may change their mind until the choice is unanimous.
     rearm(e)
     if T.boss_pending or (T.view and T.view.reroll) then
+      -- Kept as well: the reroll ends by itself and the tap follows then.
+      T.blind_intent={key=native_key,action=kind,at=G.TIMERS.REAL}
       T.blind_choice_status=T.loc('blind_waiting');return
     end
     if T.is_host() and T.view and not T.view.plan then T.publish_plan_now() end
@@ -297,8 +316,19 @@ end
 -- attempts; every repeat costs a state broadcast for the whole lobby.
 function T.update_blind_intent()
   local intent=T.blind_intent
-  if not intent then return end
   local view,key=T.view,T.flow.native_key(G.GAME)
+  local rerolling=T.boss_pending or view and view.reroll
+  if not intent then
+    -- A Boss reroll withdraws every vote; do not keep saying "registered".
+    if T.blind_choice_status and not rerolling and not (T.choice and T.choice.key==key) and view and view.plan and view.plan.key==key and view.ballot_key==key then
+      for seat,id in ipairs(T.visual.seats(view.players)) do if id==T.me then
+        for _,vote in ipairs(type(view.ballots)=='table' and view.ballots or {}) do if type(vote)=='table' and vote.seat==seat then return end end
+      end end
+      T.blind_choice_status=nil
+    end
+    return
+  end
+  if rerolling and G.STATE==G.STATES.BLIND_SELECT and intent.key==key then intent.at=G.TIMERS.REAL;return end
   if G.STATE~=G.STATES.BLIND_SELECT or not view or not key then return T.blind_abort('Blind screen closed') end
   local plan,now=view.plan,G.TIMERS.REAL
   if not plan then
@@ -329,6 +359,7 @@ function T.update_blind_intent()
   intent.attempts=(intent.attempts or 1)+1
   if intent.attempts>3 then return T.blind_abort('Blind choice was not confirmed; tap again') end
   intent.sent=now
+  T.blind_choice_status=T.message('Blind choice registered; waiting for unanimous confirmation')
   T.request('choice',{key=key,action=intent.action,signature=plan.signature})
 end
 refs.reroll_boss=G.FUNCS.reroll_boss
@@ -360,13 +391,24 @@ local function update_blind_plan()
   end
 end
 T.update_blind_plan=update_blind_plan
+-- Remember a bought voucher that lowers the Ante; the host passes it on. A deck or
+-- challenge that starts with one applies it on every seat by itself (no card).
+refs.apply_to_run=Card.apply_to_run
+function Card:apply_to_run(center,...)
+  refs.apply_to_run(self,center,...)
+  local key=self and self.config and self.config.center and self.config.center.key
+  if key and T.active() and T.sy.ante_vouchers[key] then
+    G.GAME.trinity_ante=G.GAME.trinity_ante or {};G.GAME.trinity_ante[#G.GAME.trinity_ante+1]=key
+  end
+end
 refs.shop=G.FUNCS.toggle_shop
 G.FUNCS.toggle_shop=function(e,...)
   if not T.active() then return refs.shop(e,...) end
   if T.leaving_shop then return end
   if G.STATE~=G.STATES.SHOP or G.CONTROLLER.locked or T.resource_pending() then return end
   local p=T.view and T.view.players[T.me]
-  T.request('shop_ready',{run=T.run_id,round=round(),value=not (p and p.ready)})
+  T.request('shop_ready',{run=T.run_id,round=round(),value=not (p and p.ready),
+    metadata=T.metadata and T.metadata()})
 end
 function T.update_shop_exit()
   if T.leaving_shop and G.STATE~=G.STATES.SHOP then T.leaving_shop=nil end
@@ -384,7 +426,7 @@ local function shop_closed()
   local p=T.view and T.view.players[T.me]
   return G.STATE==G.STATES.SHOP and p~=nil and p.ready
 end
-for _,key in ipairs({'can_buy','can_buy_and_use','can_open','can_reroll','can_use_consumeable','can_sell_card','can_select_card','can_skip_booster'}) do
+for _,key in ipairs({'can_buy','can_buy_and_use','can_redeem','can_open','can_reroll','can_use_consumeable','can_sell_card','can_select_card','can_skip_booster'}) do
   local original=G.FUNCS[key]
   if original then G.FUNCS[key]=function(e,...)
     original(e,...)
@@ -449,13 +491,13 @@ function Game:delete_run(...)
   if restart then T.next_run(restart) elseif active then T.leave() end
   return result
 end
-for _,key in ipairs({'skip_booster','end_consumeable'}) do
-  local original=G.FUNCS[key]
-  if original then G.FUNCS[key]=function(e,...)
-    if T.active() and (not T.connected() or T.resource_pending()) then return rearm(e) end
-    return original(e,...)
-  end end
-end
+-- Only the Skip click may be refused. end_consumeable is Balatro's own single call
+-- after a taken card; without it the pack would stay off screen for good.
+refs.skip_booster=G.FUNCS.skip_booster
+if refs.skip_booster then G.FUNCS.skip_booster=function(e,...)
+  if T.active() and (not T.connected() or T.resource_pending()) then return rearm(e) end
+  return refs.skip_booster(e,...)
+end end
 for _,key in ipairs({'sell_card','use_consumeable'}) do
   local original=Card[key]
   if original then Card[key]=function(self,...)
@@ -603,22 +645,7 @@ function T.gameplay_update()
     end
     if p and p.stage=='begin' and T.granted and T.granted.action==p.id and (not T.sequence or s.presentation and s.presentation.phase=='player' and T.visual.seats(s.players)[s.presentation.seat]==T.me and T.granted.volley==s.volley)
       and G.STATE==G.STATES.SELECTING_HAND and not G.CONTROLLER.locked and G.play and #G.play.cards==0 then
-      local selected={};for _,c in ipairs(G.hand.highlighted) do selected[c.sort_id]=true end
-      local valid=#G.hand.highlighted==#p.cards
-      for _,id in ipairs(p.cards) do if not selected[id] then valid=false;break end end
-      if not valid then
-        local owned={};for _,c in ipairs(G.hand.cards) do owned[c.sort_id]=c end
-        valid=true
-        for _,id in ipairs(p.cards) do if not owned[id] then valid=false;break end end
-        if valid then
-          T.native_play=true
-          G.hand:unhighlight_all()
-          for _,id in ipairs(p.cards) do G.hand:add_to_highlighted(owned[id]) end
-          T.native_play=false
-          valid=#G.hand.highlighted==#p.cards
-        end
-      end
-      if not valid then
+      if not T.select_reserved(p.cards) then
         T.error('Reserved cards are no longer in your hand. Select your hand again.')
         T.request('cancel',{run=T.run_id,round=round(),action=p.id});T.pending_action=nil;T.granted=nil
       else

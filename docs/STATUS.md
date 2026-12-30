@@ -1,3 +1,26 @@
+# Fehler aus ganzen Koop-Runs 0.5.9-dev - 30. Dezember 2026
+
+- `campaign_qa.lua` (neu): `campaign_suite` spielt mit 2 bis 4 echten Prozessen
+  einen ganzen Run. Er rechnet einfache Haende unabhaengig nach und vergleicht
+  Teamkonto, Ziel, Geld, Haende, Ante und FPS auf jedem Platz.
+- Ausfall waehrend der Wertung: `begin` wird jede Sekunde wiederholt. Der Host lehnte
+  das bei fehlendem Mitspieler auch fuer angenommene Haende ab, das Spiel vergass sie
+  und das Konto wartete ewig. Angenommene Haende werden jetzt nicht mehr abgelehnt.
+- Packs: `end_consumeable` ruft nur Balatro selbst auf, einmal nach der genommenen
+  Karte. Die Sperre bei fehlendem Mitspieler liegt jetzt allein auf `skip_booster`.
+- Cerulean Bell: `T.select_reserved` waehlt die gesperrten Karten neu aus, ohne die
+  Zwangskarte doppelt zu zaehlen (Rechtsklick nach Bereit).
+- Hieroglyph/Petroglyph: `Card:apply_to_run` merkt den Kauf in `G.GAME.trinity_ante`,
+  `S.team_ante` schickt den anderen je Voucher einmal die Post `ante`. Vorher blieb
+  der Kaeufer allein einen Ante zurueck, und `update_blind_plan` glich nicht mehr ab.
+- Boss-Tags: Ein Tipp waehrend eines Boss-Neuwurfs bleibt als `blind_intent`
+  erhalten. Zieht ein Neuwurf die Stimmen zurueck, verschwindet auch der Hinweis.
+- Offener Teamkauf steht in der Seitenleiste, `shop_ready` meldet den Grund.
+- Ziele sind ganze Zahlen (`scaling.amount`), Start erst wenn alle bereit sind,
+  Seitenleiste zeigt Shop statt Cash out, volle Chain-Grenze verbraucht nichts.
+- Nicht veroeffentlicht: Das Setup laedt nur noch anonym, das Repository ist privat.
+- Geprueft: siehe `TEST_REPORT.md`. Offen: Steam, mehrere PCs, Telefone.
+
 # Ohne GitHub-Konto 0.5.8-dev - 29. Dezember 2026
 
 - Setup (Windows 2.3.0, macOS 1.1.0) und `updater.lua` kennen keinen GitHub-Login

@@ -265,7 +265,7 @@ function T.preview_ui_update(fixture)
     local fresh=m.connected and e and G.TIMERS.REAL-e.at<=T.preview.stale_after
     local f=fresh and e.frame
     local selected=0;if f then for _,c in ipairs(f.hand) do if c.selected then selected=selected+1 end end end
-    local status=T.loc(T.preview.status(source.view,id,m))
+    local status=T.loc(T.preview.status(source.view,id,m,id==source.me and source==T and {phase=G.STATE==G.STATES.SHOP and 'shop' or nil} or f))
     if f and f.phase=='hand' then status=status..' / '..selected..'/'..#f.hand end
     local name=tostring(m.name or '?'):gsub('[%c]','')
     local utf8=require('utf8');if utf8.len(name)>12 then name=name:sub(1,utf8.offset(name,13)-1)..'...' end
@@ -300,7 +300,8 @@ function T.preview_ui_update(fixture)
     local has_cards=f and (#f.hand>0 or #T.preview.presentation(e,G.TIMERS.REAL)>0)
     if show_cards then
       if has_cards then nodes[#nodes+1]=row({{n=G.UIT.O,config={preview_id=id}}})
-      else nodes[#nodes+1]=row({text(T.loc(f and f.phase=='shop' and 'preview_shop' or 'preview_waiting_cards'),.22,G.C.UI.TEXT_LIGHT)}) end
+      -- Outside a Blind nobody holds cards; the status line already says where they are.
+      elseif not source.view or source.view.phase=='BLIND_ACTIVE' then nodes[#nodes+1]=row({text(T.loc('preview_waiting_cards'),.22,G.C.UI.TEXT_LIGHT)}) end
     end
     signature[#signature+1]=id..name..tostring(m.connected)..tostring(locked)
     signature[#signature+1]=tostring(show_cards and has_cards or false)..(f and f.phase or '')
@@ -316,6 +317,13 @@ function T.preview_ui_update(fixture)
   if source.view and source.view.presentation and source.view.sy and source.view.sy.last_chain
     and source.view.sy.last_chain_volley==source.view.presentation.volley then
     nodes[#nodes+1]=row({text(T.loc('chain')..': '..T.chain_name(source.view.sy.last_chain),.2,G.C.PURPLE)})
+  end
+  -- An open team purchase holds back Next Round, so everybody has to see it.
+  local co=source.view and source.view.coop
+  if co and co.action and next(co.votes or {}) then
+    local yes=0;for _ in pairs(co.votes)do yes=yes+1 end
+    local line=T.loc('coop_vote_'..co.action)..' '..yes..'/'..seats
+    nodes[#nodes+1]=row({text(line,.27,G.C.GREEN)});signature[#signature+1]=line
   end
   if source==T and source.view and source.view.coop then nodes[#nodes+1]=row({UIBox_button({button='trinity_coop_menu',label={T.loc('coop_short')},minw=2,minh=.35,scale=.23,colour=G.C.GREEN})})end
   nodes[#nodes+1]=row({UIBox_button({button='trinity_team',label={T.loc('team_actions')},minw=2,minh=.35,scale=.23,colour=G.C.BLUE})})

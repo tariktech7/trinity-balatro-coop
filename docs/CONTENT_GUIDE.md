@@ -65,6 +65,8 @@ Blind wählen/überspringen ist einstimmig. Boss-/Tag-Auswahl kommt vom Host. Ei
 natives Tag über den ursprünglichen Callback einmal. Shops, Interesse und Blindreward
 bleiben nativ/persönlich. Next Round ist Bereit/Nicht bereit; während Bereit sind
 Käufe/Verbrauch/Verkäufe gesperrt. Gemeinsamer Wechsel erst nach allen Zusagen.
+Hieroglyph und Petroglyph senken den Ante für das ganze Team, je gekauftem Voucher
+einmal. Die Hand oder den Abwurf verliert nur der Käufer.
 
 Alle Modi haben einmal/Blind +10% Coop-Chips auf die nächste Wertung, nachdem alle
 bereits beigetragen haben; höchstens 10% des zuvor verbleibenden Ziels. Prozentboni

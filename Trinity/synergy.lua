@@ -50,7 +50,8 @@ function S.consume_native(s,id,cap)
   for i=#s.sy.pending,1,-1 do local b=s.sy.pending[i]
     if expired(s,b) then table.remove(s.sy.pending,i)
     elseif b.chain then
-      if b.exclude~=id and s.players[id] then
+      -- A hand that already has its X2 leaves further Chains for the next hand.
+      if b.exclude~=id and s.players[id] and (not b.xmult or room>1.001) then
         local x=b.xmult and math.min(b.xmult,room)
         if x then room=room/x end
         mods.chain=mods.chain or {};mods.chain[#mods.chain+1]={name=b.chain,xmult=x and x>1 and x or nil,mult=b.mult}
@@ -247,8 +248,21 @@ function S.metadata(p,m)
     for i=#(p.mail or {}),1,-1 do if ack[p.mail[i].id] then table.remove(p.mail,i) end end
   end
 end
+-- Hieroglyph and Petroglyph lower the Ante, and a team has only one. The buyer pays
+-- with the own hand or discard; everybody else follows once per bought voucher.
+S.ante_vouchers={v_hieroglyph=true,v_petroglyph=true}
+function S.team_ante(s,id,list)
+  local p=s.players[id];if type(list)~='table' then return end
+  p.ante_vouchers=p.ante_vouchers or {}
+  for i=1,2 do local key=list[i]
+    if type(key)=='string' and S.ante_vouchers[key] and not p.ante_vouchers[key] then
+      p.ante_vouchers[key]=true
+      for _,who in ipairs(sorted(s)) do if who~=id then S.mail(s,who,'ante',1,key..':'..id,'clear') end end
+    end
+  end
+end
 function S.status(s,id,m)
   local p=s.players[id];if not p then return end
-  S.metadata(p,m)
+  S.metadata(p,m);if type(m)=='table' then S.team_ante(s,id,m.ante_vouchers) end
 end
 return S

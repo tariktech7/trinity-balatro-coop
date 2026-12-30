@@ -118,7 +118,7 @@ Grenzen, gemessen am 23. Dezember 2026:
 
 ## Aufgaben
 
-Stand 24. Dezember 2026, Version 0.5.8-dev, 270 lokale Checks grün. Details zu
+Stand 30. Dezember 2026, Version 0.5.9-dev, 276 lokale Checks grün. Details zu
 Fehlern stehen in [KNOWN_ISSUES.md](KNOWN_ISSUES.md), die Diskussion in den Issues.
 
 Als Nächstes:
@@ -155,13 +155,16 @@ Lokal:
 Vor einer öffentlichen Freigabe:
 
 - [ ] `JoyBoyra` stellt das Repository auf öffentlich (nur dieses Konto darf das).
-- [ ] Danach v0.5.8-dev veröffentlichen, nicht vorher: Setup lädt nur noch anonym.
+- [ ] Danach v0.5.9-dev veröffentlichen, nicht vorher: Setup lädt nur noch anonym.
 - [ ] Rechte an der Anime-Kartengrafik klären.
 - [ ] Alte PR-Verweise auf private Mailadressen prüfen.
 - [ ] Installer signieren, sonst warnt Edge beim Download.
 
 Erledigt:
 
+- [x] 30. Dezember 2026: 0.5.9-dev. Ganze Koop-Runs mit 2 bis 4 echten Prozessen
+      gespielt und nachgerechnet, gefundene Fehler behoben, darunter der Hänger nach
+      einem Ausfall mitten in der Wertung. Neu: `campaign_suite`.
 - [x] 29. Dezember 2026: 0.5.8-dev. Setup und Update ohne GitHub-Konto.
 - [x] 24. Dezember 2026: 0.5.7-dev. Zehn Team-Chains geben echten Mult in der
       nächsten Hand statt später angehängter Chips, für alle sichtbar.
